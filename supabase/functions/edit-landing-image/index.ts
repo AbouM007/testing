@@ -55,7 +55,14 @@ serve(async (req) => {
     const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_edit_credit', { p_user_id: userId });
-    if (creditErr || !creditOk) {
+    if (creditErr) {
+      console.error('Credit deduction error:', creditErr);
+      return new Response(JSON.stringify({ error: 'Unable to verify credits. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (!creditOk) {
       return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 0.2 credits.' }), {
         status: 402,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
