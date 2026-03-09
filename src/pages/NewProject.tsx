@@ -71,10 +71,12 @@ export default function NewProject() {
         },
       });
 
-      let textContent: any = {};
-      let isNonLatin = false;
-
       if (!error && fnData) {
+        if (fnData.images) generatedImages = fnData.images;
+        if (fnData.sections?.length > 0) aiSections = fnData.sections;
+        if (fnData.textContent) textContent = fnData.textContent;
+        if (fnData.isNonLatin) isNonLatin = fnData.isNonLatin;
+      }
         if (fnData.images) generatedImages = fnData.images;
         if (fnData.sections?.length > 0) aiSections = fnData.sections;
         if (fnData.textContent) textContent = fnData.textContent;
