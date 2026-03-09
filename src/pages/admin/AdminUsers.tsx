@@ -89,8 +89,10 @@ export default function AdminUsers() {
             <TableRow>
               <TableHead>Email</TableHead>
               <TableHead>Name</TableHead>
+              <TableHead>Plan</TableHead>
               <TableHead>Credits</TableHead>
               <TableHead>Joined</TableHead>
+              <TableHead>Actions</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
