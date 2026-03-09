@@ -203,6 +203,7 @@ BLOCK 1 — CINEMATIC HERO:
 Breathtaking hero shot for "${productName}". Product is center of attention with ${lightingStyle} lighting.
 Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
 Feels like an Apple product launch.
+Include the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.
 Professional typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
