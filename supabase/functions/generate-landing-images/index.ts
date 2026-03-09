@@ -81,10 +81,10 @@ Return ONLY valid JSON (no markdown fences):
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
-    "f1": "<feature 1: icon + name + short benefit, in ${language}, max 8 words>",
-    "f2": "<feature 2: icon + name + short benefit, in ${language}, max 8 words>",
-    "f3": "<feature 3: icon + name + short benefit, in ${language}, max 8 words>",
-    "f4": "<feature 4: icon + name + short benefit, in ${language}, max 8 words>"
+    "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
+    "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
+    "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
+    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
