@@ -34,16 +34,13 @@ export function OrderForm({ language, productName, projectId, price, currency, s
         address: form.address.trim(),
       });
 
-      // Sync order to Google Sheets (fire and forget)
-      supabase.functions.invoke('sync-order-sheets', {
-        body: {
+      // Track order event for analytics
+      try {
+        await supabase.from('analytics_events').insert({
           project_id: projectId,
-          product_name: productName,
-          full_name: form.fullName.trim(),
-          phone: form.phone.trim(),
-          address: form.address.trim(),
-        },
-      }).catch((err: any) => console.error('Sheets sync error:', err));
+          event_type: 'order',
+        });
+      } catch {}
 
       setSubmitted(true);
     } catch (err) {
