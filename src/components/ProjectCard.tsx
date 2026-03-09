@@ -69,53 +69,8 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
-    try {
-      // Fetch project's generated images
-      const { data } = await supabase
-        .from('projects')
-        .select('generated_images')
-        .eq('id', project.id)
-        .single();
-
-      const images = (data?.generated_images as string[]) || [];
-      if (!images.length) {
-        toast.error('No images to download');
-        return;
-      }
-
-      // Download first image (hero) as the main image
-      const imageUrl = images[0];
-      const response = await fetch(imageUrl);
-      const blob = await response.blob();
-
-      // Convert if needed
-      let finalBlob = blob;
-      if (format !== 'png') {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        const loadPromise = new Promise<void>((resolve) => { img.onload = () => resolve(); });
-        img.src = URL.createObjectURL(blob);
-        await loadPromise;
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        canvas.getContext('2d')!.drawImage(img, 0, 0);
-        const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/webp';
-        finalBlob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), mimeType, 0.95));
-        URL.revokeObjectURL(img.src);
-      }
-
-      const link = document.createElement('a');
-      link.download = `${project.name}.${format}`;
-      link.href = URL.createObjectURL(finalBlob);
-      link.click();
-      URL.revokeObjectURL(link.href);
-      toast.success(`Downloaded as ${format.toUpperCase()}`);
-    } catch (err) {
-      console.error('Download failed:', err);
-      toast.error('Download failed');
-    }
+  const handleDownload = (format: 'png' | 'jpeg' | 'webp') => {
+    window.open(`/project/${project.id}?download=${format}`, '_blank');
   };
 
   return (
