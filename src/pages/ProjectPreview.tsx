@@ -128,6 +128,10 @@ export default function ProjectPreview() {
               styleSeed={project.styleSeed}
               productName={project.name}
               generatedImages={stateData?.generatedImages || []}
+              language={(project as any).language || 'English'}
+              price={(project as any).price}
+              currency={(project as any).currency}
+              projectId={project.id}
             />
           </div>
         </div>
