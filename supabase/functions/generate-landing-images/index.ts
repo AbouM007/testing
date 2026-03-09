@@ -300,7 +300,7 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     };
 
     const generateOne = async (prompt: string, idx: number) => {
-      const models = ['google/gemini-3-pro-image-preview', 'google/gemini-2.5-flash-image'];
+      const models = ['google/gemini-2.5-flash-image', 'google/gemini-3-pro-image-preview'];
 
       for (const model of models) {
         for (let attempt = 1; attempt <= 3; attempt++) {
