@@ -128,7 +128,9 @@ DESIGN SYSTEM (apply identically across ALL sections for visual continuity):
 - Consistent font size hierarchy, consistent spacing
 `;
 
-    const productRef = productImageBase64
+    const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+
+    const productRef = referenceImageUrl
       ? '\nUse the provided product photo as the visual reference for the product appearance throughout.'
       : '';
 
