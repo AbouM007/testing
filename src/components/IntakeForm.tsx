@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES } from '@/types/project';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;

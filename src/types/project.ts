@@ -38,6 +38,7 @@ export interface IntakeFormData {
   price: string;
   currency: string;
   language: string;
+  brandColor?: string;
 }
 
 export const LIGHTING_STYLES: StyleSeed['lightingStyle'][] = ['studio', 'natural', 'dramatic', 'neon', 'golden-hour'];
