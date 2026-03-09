@@ -7,10 +7,23 @@ const corsHeaders = {
 };
 
 // Google Sheets API helpers
+function base64url(input: string): string {
+  return btoa(input).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function arrayBufferToBase64url(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
 async function getAccessToken(serviceAccount: any): Promise<string> {
-  const header = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const now = Math.floor(Date.now() / 1000);
-  const claimSet = btoa(
+  const claimSet = base64url(
     JSON.stringify({
       iss: serviceAccount.client_email,
       scope: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive",
@@ -20,14 +33,23 @@ async function getAccessToken(serviceAccount: any): Promise<string> {
     })
   );
 
-  const textEncoder = new TextEncoder();
   const inputStr = `${header}.${claimSet}`;
 
-  // Import the private key
-  const pemContent = serviceAccount.private_key
+  // Handle private key - replace literal \n with actual newlines
+  let pemKey = serviceAccount.private_key;
+  if (typeof pemKey === "string") {
+    pemKey = pemKey.replace(/\\n/g, "\n");
+  }
+  
+  console.log("Private key starts with:", pemKey.substring(0, 40));
+  console.log("Private key length:", pemKey.length);
+
+  const pemContent = pemKey
     .replace(/-----BEGIN PRIVATE KEY-----/g, "")
     .replace(/-----END PRIVATE KEY-----/g, "")
-    .replace(/\s/g, "");
+    .replace(/[\r\n\s]/g, "");
+
+  console.log("PEM content length after cleanup:", pemContent.length);
 
   const binaryKey = Uint8Array.from(atob(pemContent), (c) => c.charCodeAt(0));
 
@@ -42,15 +64,12 @@ async function getAccessToken(serviceAccount: any): Promise<string> {
   const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     cryptoKey,
-    textEncoder.encode(inputStr)
+    new TextEncoder().encode(inputStr)
   );
 
-  const signatureB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  const signatureB64 = arrayBufferToBase64url(signature);
 
-  const jwt = `${header.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.${claimSet.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.${signatureB64}`;
+  const jwt = `${header}.${claimSet}.${signatureB64}`;
 
   const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
@@ -61,6 +80,7 @@ async function getAccessToken(serviceAccount: any): Promise<string> {
   const tokenData = await tokenRes.json();
   console.log("Token response status:", tokenRes.status, "has access_token:", !!tokenData.access_token);
   if (!tokenData.access_token) {
+    console.error("Token error details:", JSON.stringify(tokenData));
     throw new Error(`Failed to get access token: ${JSON.stringify(tokenData)}`);
   }
   return tokenData.access_token;
