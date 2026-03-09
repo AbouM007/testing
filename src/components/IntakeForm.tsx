@@ -7,6 +7,8 @@ import { supabase } from '@/integrations/supabase/client';
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
   onChange?: (data: IntakeFormData) => void;
+  isGenerating?: boolean;
+  generationStep?: string;
 }
 
 export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
