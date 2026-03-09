@@ -175,9 +175,15 @@ Return ONLY valid JSON (no markdown fences):
     }
 
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
+The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
+You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
+If the product is "${productName}", every image MUST feature "${productName}" — not a different variant, not a competing product, not a generic version.
+The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.`;
     const productRef = referenceImageUrl
-      ? `\nCRITICAL PRODUCT IDENTITY RULE: The provided product photo is the ONLY source of truth for the product's appearance. You MUST reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Do NOT invent, redesign, or stylize the product. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. If the product is a folding stool, show THAT exact folding stool. If it's a blue device, show THAT exact blue device. Never substitute with a generic or similar-looking product.`
-      : '';
+      ? `${productIdentityBase}
+VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
+      : productIdentityBase;
 
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
