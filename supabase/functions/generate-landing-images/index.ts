@@ -58,8 +58,9 @@ serve(async (req) => {
 
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
+    const fakeOriginal = Math.round(Number(price) * 1.8);
 
-    // ── Step 1: Generate copy in target language ──
+    // ── Step 1: Generate copy ──
     const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
 Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text in ${language}.
 
@@ -78,6 +79,13 @@ Return ONLY valid JSON (no markdown fences):
     "headline": "<max 5 words about key feature, in ${language}>",
     "subtitle": "<1 short sentence, in ${language}>"
   },
+  "features": {
+    "title": "<features section title in ${language}, max 4 words>",
+    "f1": "<feature 1: icon + name + short benefit, in ${language}, max 8 words>",
+    "f2": "<feature 2: icon + name + short benefit, in ${language}, max 8 words>",
+    "f3": "<feature 3: icon + name + short benefit, in ${language}, max 8 words>",
+    "f4": "<feature 4: icon + name + short benefit, in ${language}, max 8 words>"
+  },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
@@ -88,12 +96,29 @@ Return ONLY valid JSON (no markdown fences):
     "quote1": "<short testimonial in ${language}, max 12 words>",
     "name1": "<local name>",
     "quote2": "<short testimonial in ${language}, max 12 words>",
-    "name2": "<local name>"
+    "name2": "<local name>",
+    "quote3": "<short testimonial in ${language}, max 12 words>",
+    "name3": "<local name>"
+  },
+  "guarantee": {
+    "title": "<trust/guarantee section title in ${language}, max 5 words>",
+    "line1": "<free shipping promise in ${language}, max 8 words>",
+    "line2": "<money-back guarantee in ${language}, max 8 words>",
+    "line3": "<secure payment promise in ${language}, max 8 words>"
+  },
+  "offerStack": {
+    "headline": "<urgent offer headline in ${language}, max 6 words>",
+    "bonus1": "<bonus item or perk in ${language}, max 8 words>",
+    "bonus2": "<another bonus/perk in ${language}, max 8 words>",
+    "originalPrice": "${fakeOriginal} ${currency}",
+    "finalPrice": "${price} ${currency}",
+    "savings": "<you save X in ${language}>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
     "price": "${price} ${currency}",
-    "buttonText": "<CTA in ${language}, max 3 words>"
+    "buttonText": "<CTA in ${language}, max 3 words>",
+    "urgency": "<limited stock/time urgency line in ${language}, max 10 words>"
   }
 }`;
 
@@ -117,9 +142,12 @@ Return ONLY valid JSON (no markdown fences):
       tc = {
         hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
         featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
+        features: { title: 'Key Features', f1: '⚡ Fast & efficient', f2: '🎯 Precise results', f3: '🔒 Safe & secure', f4: '✨ Premium build' },
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
-        socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed' },
-        cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now' },
+        socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
+        guarantee: { title: 'Our Promise', line1: '🚚 Free shipping', line2: '💰 30-day money back', line3: '🔒 Secure payment' },
+        offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
+        cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
       };
     }
 
@@ -129,81 +157,129 @@ Return ONLY valid JSON (no markdown fences):
       : '';
 
     // ── V-Stitch Design System ──
-    const rtlTypography = isRTL
-      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be rendered in perfect, fully legible ${language} script using a professional Arabic font (Dubai, Noto Sans Arabic, Tajawal style). Text flows RIGHT-TO-LEFT. Every Arabic character must be correctly shaped, connected, and readable. No broken, reversed, or garbled characters.`
+    const rtlTypo = isRTL
+      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in perfect, legible ${language} script using a professional Arabic font. Text flows RIGHT-TO-LEFT. Every character correctly shaped and connected.`
       : '';
 
     const vStitch = `
 MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
-- This is a PREMIUM e-commerce product page. Think Apple, Dyson, or Nike level of visual quality.
-- Render style: Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations, NOT clipart.
-- Background: Rich dark environment (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, and depth-of-field blur.
-- Seamless vertical tiling: The BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color so images stack with ZERO visible seam.
-- Lighting: Cinematic ${lightingStyle} with dramatic rim lights, ${hex}-tinted accent lights, and volumetric haze.
-- Mood: ${mood} — ultra-premium, high-end e-commerce aesthetic.
+- PREMIUM e-commerce page. Think Apple, Dyson, Nike level quality.
+- Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations.
+- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, depth-of-field.
+- Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
+- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted accents, volumetric haze.
+- Mood: ${mood} — ultra-premium, high-end.
 - Aspect ratio: 9:16 (portrait/vertical for mobile).
-- TYPOGRAPHY: Bake ALL text directly into the image using professional, premium fonts. The text must look like it was crafted by a world-class graphic designer. Use gorgeous modern sans-serif fonts. White text with ${hex} accents. Subtle text glow/shadow for depth and readability.${rtlTypography}
+- TYPOGRAPHY: Bake ALL text into the image with professional premium fonts. World-class graphic design quality. Modern sans-serif. White + ${hex} accents. Text glow/shadow for depth.${rtlTypo}
 - NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
-- Quality: 8K render quality, ray-traced reflections, realistic materials and textures.
+- 8K render quality.
 `;
 
-    // ── 5 V-Stitch Blocks ──
+    // ── 8 V-Stitch Blocks ──
     const imagePrompts = [
+      // 1 — Hero
       `${vStitch}
 BLOCK 1 — CINEMATIC HERO:
-Create a breathtaking hero shot for "${productName}".
-The product must be the absolute center of attention — rendered in hyper-realistic detail with ${lightingStyle} lighting.
-Show the product floating or on a sleek surface with dramatic ${hex}-tinted rim lighting, volumetric fog, and depth-of-field bokeh.
-The composition should feel like a Super Bowl ad or an Apple product launch.
-Bake this text into the image with STUNNING professional typography:
-- Main headline (massive, premium font, white with subtle ${hex} glow): "${tc.hero?.headline || productName}"
-- Subtitle (clean, light gray, elegant font): "${tc.hero?.subtitle || ''}"
-- Price badge (floating ${hex} glass-morphism pill): "${price} ${currency}"
-Bottom edge: smoothly fades to dark #0a0a0a.${productRef}`,
+Breathtaking hero shot for "${productName}". Product is center of attention with ${lightingStyle} lighting.
+Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
+Feels like an Apple product launch.
+Professional typography baked in:
+- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
+- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
+- Price badge (${hex} glass pill): "${price} ${currency}"
+Bottom fades to #0a0a0a.${productRef}`,
 
+      // 2 — Feature Zoom
       `${vStitch}
-BLOCK 2 — DRAMATIC DETAIL / TEXTURE ZOOM:
-Seamless continuation from above — top edge is dark #0a0a0a.
-Create an extreme macro/close-up shot of "${productName}" showing stunning material detail.
-Think product photography for a luxury magazine: extreme depth-of-field, every texture visible, ${hex} accent lighting catching edges and surfaces.
-Bake this text with premium typography:
-- Feature headline (bold, premium font, ${hex} color): "${tc.featureZoom?.headline || 'Premium Quality'}"
-- Detail line (white, elegant, smaller): "${tc.featureZoom?.subtitle || ''}"
-Background matches Block 1. Seamless top/bottom edges.${productRef}`,
-
-      `${vStitch}
-BLOCK 3 — CINEMATIC BEFORE/AFTER:
-Create a visually stunning vertical split-screen comparison for "${productName}".
-TOP HALF — "THE PROBLEM": Dark, desaturated, cold-toned. Frustrated scenario. Moody blue/gray lighting.
-BOTTOM HALF — "THE SOLUTION": Warm, vibrant, ${hex}-lit. Transformed, successful, product prominently featured.
-Transition: dramatic ${hex} glowing line or smooth gradient.
-Bake these labels with professional typography:
-- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray, bold)
-- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex}, bold)
-Seamless top/bottom edges.${productRef}`,
-
-      `${vStitch}
-BLOCK 4 — LIFESTYLE / SOCIAL PROOF:
-Cinematic lifestyle shots of real people enjoying "${productName}" in ${targetCountry} context.
-2 scenes stacked vertically: each person genuinely happy using the product. Editorial photography style, shallow depth of field, cinematic ${hex} color grading.
-Bake quote overlays with glass-morphism backgrounds and professional typography:
-- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
+BLOCK 2 — TEXTURE / DETAIL ZOOM:
+Top edge: dark #0a0a0a continuation.
+Extreme macro close-up of "${productName}" — stunning material detail, luxury magazine quality.
+Every texture visible, ${hex} accent lighting on edges.
+Typography:
+- Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
 Seamless edges.${productRef}`,
 
+      // 3 — Features Grid
       `${vStitch}
-BLOCK 5 — THE SHOWSTOPPER CLOSE:
-Final image — the MOST visually spectacular of all 5 blocks.
+BLOCK 3 — FEATURES & BENEFITS GRID:
+Top edge: dark #0a0a0a continuation.
+Show the product "${productName}" in the center with 4 key features arranged around it in an elegant grid/infographic layout.
+Each feature has an icon, title, and short benefit. Use glowing ${hex} icon accents on dark card backgrounds.
+Typography:
+- Section title (bold, white): "${tc.features?.title || 'Key Features'}"
+- Feature 1: "${tc.features?.f1 || '⚡ Fast & efficient'}"
+- Feature 2: "${tc.features?.f2 || '🎯 Precise results'}"
+- Feature 3: "${tc.features?.f3 || '🔒 Safe & secure'}"
+- Feature 4: "${tc.features?.f4 || '✨ Premium build'}"
+Seamless edges.${productRef}`,
+
+      // 4 — Before/After
+      `${vStitch}
+BLOCK 4 — CINEMATIC BEFORE/AFTER:
+Vertical split-screen comparison for "${productName}".
+TOP HALF — PROBLEM: Dark, desaturated, cold. Frustrated scenario.
+BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured.
+Dramatic ${hex} glowing transition line between halves.
+Typography:
+- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
+- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
+Seamless edges.${productRef}`,
+
+      // 5 — Social Proof / Testimonials
+      `${vStitch}
+BLOCK 5 — VISUAL TESTIMONIALS:
+3 cinematic lifestyle scenes stacked vertically of real people in ${targetCountry} context.
+Each person genuinely happy using "${productName}". Editorial photography, shallow DoF, ${hex} color grading.
+Glass-morphism quote overlays:
+- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
+- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
+- "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+Seamless edges.${productRef}`,
+
+      // 6 — Guarantee / Trust
+      `${vStitch}
+BLOCK 6 — TRUST & GUARANTEE:
+Top edge: dark #0a0a0a continuation.
+Premium trust-building section for "${productName}". Show trust badges, shield icons, delivery truck, and secure lock visuals.
+Clean dark layout with glowing ${hex} icons and white text.
+Typography:
+- Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
+- Line 1 with truck/shipping icon: "${tc.guarantee?.line1 || '🚚 Free shipping'}"
+- Line 2 with money-back icon: "${tc.guarantee?.line2 || '💰 30-day money back'}"
+- Line 3 with lock/secure icon: "${tc.guarantee?.line3 || '🔒 Secure payment'}"
+Seamless edges.${productRef}`,
+
+      // 7 — Offer Stack / Price Breakdown
+      `${vStitch}
+BLOCK 7 — IRRESISTIBLE OFFER STACK:
+Top edge: dark #0a0a0a continuation.
+Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
+Show the product with bonus items/accessories floating around it with ${hex} glow.
+Typography:
+- Headline (bold, white + ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
+- Bonus 1 with checkmark: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
+- Bonus 2 with checkmark: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Original price (strikethrough, gray): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
+- Final price (HUGE, glowing ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
+Seamless edges.${productRef}`,
+
+      // 8 — Final CTA Showstopper
+      `${vStitch}
+BLOCK 8 — THE SHOWSTOPPER CLOSE:
+MOST visually spectacular image of all 8 blocks.
 "${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
-Movie poster meets luxury product ad. Maximum drama and desire.
-Bake this text with MAXIMUM IMPACT professional typography:
-- Headline (MASSIVE, premium font, white + ${hex} gradient glow): "${tc.cta?.headline || 'Order Now'}"
+Movie poster meets luxury ad. Maximum drama and desire.
+Professional typography with MAXIMUM IMPACT:
+- Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
+- Urgency line (amber/yellow, smaller): "${tc.cta?.urgency || 'Limited stock!'}"
 - Price (large, glowing ${hex}): "${price} ${currency}"
-- CTA button visual (large rounded ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
-Top: dark background. Bottom: dramatic ${hex} gradient.${productRef}`,
+- CTA button visual (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
     ];
 
-    // ── Image generation with retry ──
+    // ── Image generation ──
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     const extractImageUrl = (data: any) => {
@@ -275,28 +351,32 @@ Top: dark background. Bottom: dramatic ${hex} gradient.${productRef}`,
       return '';
     };
 
-    const generatedImages: string[] = new Array(5).fill('');
+    const TOTAL_BLOCKS = imagePrompts.length;
+    const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
 
-    // Use concurrency of 3 for the pro model to avoid rate limits
+    // Concurrency of 4 for speed
     await Promise.all(
-      Array.from({ length: 3 }).map(async () => {
+      Array.from({ length: 4 }).map(async () => {
         while (nextIndex < imagePrompts.length) {
           const i = nextIndex++;
           generatedImages[i] = await generateOne(imagePrompts[i], i);
-          await sleep(500); // Small delay between requests
+          await sleep(300);
         }
       })
     );
 
-    console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/5 blocks`);
+    console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
     const sections = [
       { id: '1', type: 'hero', content: tc.hero || {} },
       { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
-      { id: '3', type: 'beforeAfter', content: tc.beforeAfter || {} },
-      { id: '4', type: 'socialProof', content: tc.socialProof || {} },
-      { id: '5', type: 'cta', content: tc.cta || {} },
+      { id: '3', type: 'features', content: tc.features || {} },
+      { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+      { id: '5', type: 'socialProof', content: tc.socialProof || {} },
+      { id: '6', type: 'guarantee', content: tc.guarantee || {} },
+      { id: '7', type: 'offerStack', content: tc.offerStack || {} },
+      { id: '8', type: 'cta', content: tc.cta || {} },
     ];
 
     return new Response(JSON.stringify({ images: generatedImages, sections }), {
