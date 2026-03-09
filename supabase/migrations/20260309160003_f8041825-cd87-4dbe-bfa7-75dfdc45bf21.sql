@@ -1,0 +1,5 @@
+ALTER TABLE public.projects
+  ADD COLUMN IF NOT EXISTS pixel_facebook TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS pixel_tiktok TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS pixel_snapchat TEXT DEFAULT '',
+  ADD COLUMN IF NOT EXISTS pixel_google TEXT DEFAULT '';

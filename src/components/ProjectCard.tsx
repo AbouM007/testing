@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Project } from '@/types/project';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2 } from 'lucide-react';
+import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -21,6 +22,7 @@ import {
 interface ProjectCardProps {
   project: Project;
   onStatusChange?: (id: string, status: string) => void;
+  onDelete?: (id: string) => void;
 }
 
 const STATUS_STYLES: Record<Project['status'], string> = {
@@ -30,13 +32,32 @@ const STATUS_STYLES: Record<Project['status'], string> = {
   published: 'bg-emerald-500/15 text-emerald-400',
 };
 
-export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
+interface PixelData {
+  pixel_facebook: string;
+  pixel_tiktok: string;
+  pixel_snapchat: string;
+  pixel_google: string;
+}
+
+export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
     project.status === 'published' && project.slug ? `pagez.lovable.dev/${project.slug}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState(false);
+
+  // Pixel dialog state
+  const [showPixelDialog, setShowPixelDialog] = useState(false);
+  const [pixelData, setPixelData] = useState<PixelData>({
+    pixel_facebook: '',
+    pixel_tiktok: '',
+    pixel_snapchat: '',
+    pixel_google: '',
+  });
+  const [pixelLoading, setPixelLoading] = useState(false);
+  const [pixelSaving, setPixelSaving] = useState(false);
 
   const handlePublish = async () => {
     setPublishing(true);
@@ -69,12 +90,9 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const [downloadingFormat, setDownloadingFormat] = useState(false);
-
   const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
     setDownloadingFormat(true);
     try {
-      // Fetch project with generated images
       const { data } = await supabase
         .from('projects')
         .select('generated_images')
@@ -87,7 +105,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
         return;
       }
 
-      // Load all images
       const loadImage = (url: string): Promise<HTMLImageElement> =>
         new Promise((resolve, reject) => {
           const img = new Image();
@@ -98,8 +115,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
         });
 
       const loadedImages = await Promise.all(images.map(loadImage));
-
-      // Stitch vertically onto a canvas
       const width = Math.max(...loadedImages.map(img => img.width));
       const totalHeight = loadedImages.reduce((sum, img) => sum + (img.height * (width / img.width)), 0);
 
@@ -115,7 +130,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
         y += scaledHeight;
       }
 
-      // Convert to desired format
       const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
       const blob = await new Promise<Blob>((resolve) =>
         canvas.toBlob((b) => resolve(b!), mimeType, 0.95)
@@ -135,6 +149,112 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
     }
   };
 
+  const handleOpenPixels = async () => {
+    setShowPixelDialog(true);
+    setPixelLoading(true);
+    try {
+      const { data } = await supabase
+        .from('projects')
+        .select('pixel_facebook, pixel_tiktok, pixel_snapchat, pixel_google')
+        .eq('id', project.id)
+        .single();
+      if (data) {
+        setPixelData({
+          pixel_facebook: (data as any).pixel_facebook || '',
+          pixel_tiktok: (data as any).pixel_tiktok || '',
+          pixel_snapchat: (data as any).pixel_snapchat || '',
+          pixel_google: (data as any).pixel_google || '',
+        });
+      }
+    } catch {
+      // use defaults
+    } finally {
+      setPixelLoading(false);
+    }
+  };
+
+  const handleSavePixels = async () => {
+    setPixelSaving(true);
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({
+          pixel_facebook: pixelData.pixel_facebook,
+          pixel_tiktok: pixelData.pixel_tiktok,
+          pixel_snapchat: pixelData.pixel_snapchat,
+          pixel_google: pixelData.pixel_google,
+        } as any)
+        .eq('id', project.id);
+      if (error) throw error;
+      toast.success('Tracking pixels saved!');
+      setShowPixelDialog(false);
+    } catch {
+      toast.error('Failed to save pixels');
+    } finally {
+      setPixelSaving(false);
+    }
+  };
+
+  const handleViewOrders = () => {
+    // Export orders for this project as Google Sheets CSV download
+    const exportOrders = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('orders')
+          .select('full_name, phone, address, product_name, created_at')
+          .eq('project_id', project.id)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        if (!data || data.length === 0) {
+          toast.info('No orders yet for this landing page');
+          return;
+        }
+
+        // Build CSV
+        const headers = ['Full Name', 'Phone', 'Address', 'Product', 'Date'];
+        const rows = data.map(o => [
+          o.full_name,
+          o.phone,
+          o.address,
+          o.product_name,
+          new Date(o.created_at).toLocaleString(),
+        ]);
+        const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.download = `orders-${project.name.replace(/\s+/g, '-')}.csv`;
+        link.href = URL.createObjectURL(blob);
+        link.click();
+        URL.revokeObjectURL(link.href);
+        toast.success(`${data.length} orders exported as CSV — open in Google Sheets!`);
+      } catch {
+        toast.error('Failed to export orders');
+      }
+    };
+    exportOrders();
+  };
+
+  const handleDelete = async () => {
+    if (!confirm('Are you sure you want to delete this project?')) return;
+    try {
+      const { error } = await supabase.from('projects').delete().eq('id', project.id);
+      if (error) throw error;
+      onDelete?.(project.id);
+      toast.success('Project deleted');
+    } catch {
+      toast.error('Failed to delete');
+    }
+  };
+
+  const PIXEL_FIELDS = [
+    { key: 'pixel_facebook' as const, label: 'Facebook Pixel', placeholder: 'e.g. 123456789012345', icon: '📘' },
+    { key: 'pixel_tiktok' as const, label: 'TikTok Pixel', placeholder: 'e.g. CXXXXXXXXXXXXXX', icon: '🎵' },
+    { key: 'pixel_snapchat' as const, label: 'Snapchat Pixel', placeholder: 'e.g. abc123-def456', icon: '👻' },
+    { key: 'pixel_google' as const, label: 'Google Pixel (GA4)', placeholder: 'e.g. G-XXXXXXXXXX', icon: '🔍' },
+  ];
+
   return (
     <>
       <div className="group relative glass rounded-xl overflow-hidden hover:glow-primary transition-all duration-300">
@@ -147,9 +267,35 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
               <h3 className="font-semibold text-foreground text-lg leading-tight truncate">{project.name}</h3>
               <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{project.description}</p>
             </div>
-            <span className={`text-xs px-2.5 py-1 rounded-full font-medium shrink-0 ml-3 ${STATUS_STYLES[project.status]}`}>
-              {project.status}
-            </span>
+            <div className="flex items-center gap-1.5 shrink-0 ml-3">
+              <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_STYLES[project.status]}`}>
+                {project.status}
+              </span>
+
+              {/* 3-dot menu */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-1.5 rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
+                    <MoreVertical className="w-4 h-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-52">
+                  <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
+                    <Crosshair className="w-4 h-4" />
+                    Tracking Pixels
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
+                    <Sheet className="w-4 h-4" />
+                    Export Orders (CSV)
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                    <Trash2 className="w-4 h-4" />
+                    Delete Project
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
 
           {/* Style seed preview */}
@@ -184,7 +330,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
 
           {/* Actions */}
           <div className="grid grid-cols-4 gap-2">
-            {/* View */}
             <Link
               to={`/project/${project.id}`}
               className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
@@ -193,7 +338,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
               <span className="hidden sm:inline">View</span>
             </Link>
 
-            {/* Download */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                 <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
@@ -208,7 +352,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Edit */}
             <Link
               to={`/project/${project.id}?edit=true`}
               className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
@@ -217,7 +360,6 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
               <span className="hidden sm:inline">Edit</span>
             </Link>
 
-            {/* Publish */}
             <button
               onClick={project.status === 'published' ? () => setShowPublishDialog(true) : handlePublish}
               disabled={publishing}
@@ -252,6 +394,60 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Pixel tracking dialog */}
+      <Dialog open={showPixelDialog} onOpenChange={setShowPixelDialog}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crosshair className="w-5 h-5 text-primary" />
+              Tracking Pixels
+            </DialogTitle>
+            <DialogDescription>
+              Add your pixel IDs to track visitors on this landing page. This lets you retarget visitors with ads.
+            </DialogDescription>
+          </DialogHeader>
+
+          {pixelLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            </div>
+          ) : (
+            <div className="space-y-4 mt-2">
+              {PIXEL_FIELDS.map(({ key, label, placeholder, icon }) => (
+                <div key={key}>
+                  <label className="text-sm font-medium text-foreground flex items-center gap-2 mb-1.5">
+                    <span>{icon}</span> {label}
+                  </label>
+                  <input
+                    value={pixelData[key]}
+                    onChange={e => setPixelData(prev => ({ ...prev, [key]: e.target.value }))}
+                    placeholder={placeholder}
+                    className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  />
+                </div>
+              ))}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  onClick={() => setShowPixelDialog(false)}
+                  className="px-4 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSavePixels}
+                  disabled={pixelSaving}
+                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2"
+                >
+                  {pixelSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Pixels
+                </button>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </>
