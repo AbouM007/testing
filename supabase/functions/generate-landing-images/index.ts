@@ -161,131 +161,122 @@ Return ONLY valid JSON (no markdown fences):
       ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in perfect, legible ${language} script using a professional Arabic font. Text flows RIGHT-TO-LEFT. Every character correctly shaped and connected.`
       : '';
 
-    const fontRule = isRTL
-      ? `Use "Noto Sans Arabic" or "IBM Plex Arabic" — bold weights for headlines, regular for body.`
-      : `Use "Montserrat" for headlines (bold/black weight) and "Inter" or "DM Sans" for body text (regular/medium weight).`;
-
     const vStitch = `
 MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
-- THIS IS BLOCK {BLOCK_NUM} OF 8 IN A CONTINUOUS VERTICAL SCROLL PAGE. All 8 blocks form ONE seamless page.
 - PREMIUM e-commerce page. Think Apple, Dyson, Nike level quality.
 - Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations.
 - Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, depth-of-field.
-
-CRITICAL CONTINUITY RULES:
-- ALL 8 blocks must look like they belong to the SAME page designed by the SAME designer.
-- CONSISTENT color palette across all blocks: primary accent ${hex}, white text, #0a0a0a dark background.
-- CONSISTENT typography: ${fontRule} SAME font family in EVERY block. ALL text in ${language}.${rtlTypo}
-- CONSISTENT lighting direction: ${lightingStyle} lighting always from the same angle across all blocks.
-- CONSISTENT product appearance: "${productName}" must look IDENTICAL in every block it appears.
-- SEAMLESS EDGES: The BOTTOM 50px of this block must be solid #0a0a0a. The TOP 50px must also be solid #0a0a0a. This creates invisible seams when blocks stack.
-- NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
+- Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
+- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted accents, volumetric haze.
 - Mood: ${mood} — ultra-premium, high-end.
 - Aspect ratio: 9:16 (portrait/vertical for mobile).
+- TYPOGRAPHY: Bake ALL text into the image with professional premium fonts. World-class graphic design quality. Modern sans-serif. White + ${hex} accents. Text glow/shadow for depth.${rtlTypo}
+- NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
 - 8K render quality.
-- Visual rhythm: alternate between product-focused and info-focused blocks for variety while keeping the same design DNA.
 `;
-
-    const makePrompt = (blockNum: number, prompt: string) =>
-      vStitch.replace('{BLOCK_NUM}', String(blockNum)) + '\n' + prompt;
 
     // ── 8 V-Stitch Blocks ──
     const imagePrompts = [
       // 1 — Hero
-      makePrompt(1, `BLOCK 1 — CINEMATIC HERO (this is the FIRST block, sets the visual tone for all others):
+      `${vStitch}
+BLOCK 1 — CINEMATIC HERO:
 Breathtaking hero shot for "${productName}". Product is center of attention with ${lightingStyle} lighting.
 Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
 Feels like an Apple product launch.
-Professional typography baked in (${fontRule}):
+Professional typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"
-Top: solid #0a0a0a. Bottom fades to solid #0a0a0a.${productRef}`),
+Bottom fades to #0a0a0a.${productRef}`,
 
       // 2 — Feature Zoom
-      makePrompt(2, `BLOCK 2 — TEXTURE / DETAIL ZOOM (continues directly from Block 1's dark bottom edge):
-Top 50px: solid #0a0a0a matching Block 1's bottom.
+      `${vStitch}
+BLOCK 2 — TEXTURE / DETAIL ZOOM:
+Top edge: dark #0a0a0a continuation.
 Extreme macro close-up of "${productName}" — stunning material detail, luxury magazine quality.
-Every texture visible, ${hex} accent lighting on edges. SAME product, SAME lighting direction as Block 1.
-Typography (SAME font as Block 1, ${fontRule}):
+Every texture visible, ${hex} accent lighting on edges.
+Typography:
 - Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
 - Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 3 — Features Grid
-      makePrompt(3, `BLOCK 3 — FEATURES & BENEFITS GRID (continues from Block 2):
-Top 50px: solid #0a0a0a matching previous block.
+      `${vStitch}
+BLOCK 3 — FEATURES & BENEFITS GRID:
+Top edge: dark #0a0a0a continuation.
 Show the product "${productName}" in the center with 4 key features arranged around it in an elegant grid/infographic layout.
-Each feature has a small ${hex}-glowing icon, feature name, and short benefit. Dark glass card backgrounds.
-Typography (SAME font family as previous blocks, ${fontRule}):
+Each feature has an icon, title, and short benefit. Use glowing ${hex} icon accents on dark card backgrounds.
+Typography:
 - Section title (bold, white): "${tc.features?.title || 'Key Features'}"
 - Feature 1: "${tc.features?.f1 || '⚡ Fast & efficient'}"
 - Feature 2: "${tc.features?.f2 || '🎯 Precise results'}"
 - Feature 3: "${tc.features?.f3 || '🔒 Safe & secure'}"
 - Feature 4: "${tc.features?.f4 || '✨ Premium build'}"
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 4 — Before/After
-      makePrompt(4, `BLOCK 4 — CINEMATIC BEFORE/AFTER (continues from Block 3):
-Top 50px: solid #0a0a0a matching previous block.
+      `${vStitch}
+BLOCK 4 — CINEMATIC BEFORE/AFTER:
 Vertical split-screen comparison for "${productName}".
 TOP HALF — PROBLEM: Dark, desaturated, cold. Frustrated scenario.
-BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured. SAME product appearance as all previous blocks.
+BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured.
 Dramatic ${hex} glowing transition line between halves.
-Typography (SAME font family, ${fontRule}):
+Typography:
 - TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
 - BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 5 — Social Proof / Testimonials
-      makePrompt(5, `BLOCK 5 — VISUAL TESTIMONIALS (continues from Block 4):
-Top 50px: solid #0a0a0a matching previous block.
+      `${vStitch}
+BLOCK 5 — VISUAL TESTIMONIALS:
 3 cinematic lifestyle scenes stacked vertically of real people in ${targetCountry} context.
-Each person genuinely happy using "${productName}". Editorial photography, shallow DoF, ${hex} color grading. SAME color palette and mood as all previous blocks.
-Glass-morphism quote overlays with SAME font family (${fontRule}):
+Each person genuinely happy using "${productName}". Editorial photography, shallow DoF, ${hex} color grading.
+Glass-morphism quote overlays:
 - "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
 - "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
 - "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 6 — Guarantee / Trust
-      makePrompt(6, `BLOCK 6 — TRUST & GUARANTEE (continues from Block 5):
-Top 50px: solid #0a0a0a matching previous block.
+      `${vStitch}
+BLOCK 6 — TRUST & GUARANTEE:
+Top edge: dark #0a0a0a continuation.
 Premium trust-building section for "${productName}". Show trust badges, shield icons, delivery truck, and secure lock visuals.
-Clean dark layout with glowing ${hex} icons and white text. SAME visual language as all previous blocks.
-Typography (SAME font family, ${fontRule}):
+Clean dark layout with glowing ${hex} icons and white text.
+Typography:
 - Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
 - Line 1 with truck/shipping icon: "${tc.guarantee?.line1 || '🚚 Free shipping'}"
 - Line 2 with money-back icon: "${tc.guarantee?.line2 || '💰 30-day money back'}"
 - Line 3 with lock/secure icon: "${tc.guarantee?.line3 || '🔒 Secure payment'}"
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 7 — Offer Stack / Price Breakdown
-      makePrompt(7, `BLOCK 7 — IRRESISTIBLE OFFER STACK (continues from Block 6):
-Top 50px: solid #0a0a0a matching previous block.
-Show "${productName}" with a compelling price breakdown and bonuses. SAME product appearance as all blocks.
+      `${vStitch}
+BLOCK 7 — IRRESISTIBLE OFFER STACK:
+Top edge: dark #0a0a0a continuation.
+Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
 Show the product with bonus items/accessories floating around it with ${hex} glow.
-Typography (SAME font family, ${fontRule}):
+Typography:
 - Headline (bold, white + ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
 - Bonus 1 with checkmark: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
 - Bonus 2 with checkmark: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
 - Original price (strikethrough, gray): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
 - Final price (HUGE, glowing ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
-Bottom 50px: solid #0a0a0a.${productRef}`),
+Seamless edges.${productRef}`,
 
       // 8 — Final CTA Showstopper
-      makePrompt(8, `BLOCK 8 — THE SHOWSTOPPER CLOSE (FINAL block, must feel like the climax of the same page):
-Top 50px: solid #0a0a0a matching previous block.
-MOST visually spectacular image of all 8 blocks, but SAME design DNA — same fonts, same ${hex} accent, same product.
+      `${vStitch}
+BLOCK 8 — THE SHOWSTOPPER CLOSE:
+MOST visually spectacular image of all 8 blocks.
 "${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
 Movie poster meets luxury ad. Maximum drama and desire.
-Typography (SAME font family as ALL previous blocks, ${fontRule}):
+Professional typography with MAXIMUM IMPACT:
 - Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
 - Urgency line (amber/yellow, smaller): "${tc.cta?.urgency || 'Limited stock!'}"
 - Price (large, glowing ${hex}): "${price} ${currency}"
 - CTA button visual (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
-Bottom: dramatic ${hex} gradient fade.${productRef}`),
+Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
     ];
 
     // ── Image generation ──
