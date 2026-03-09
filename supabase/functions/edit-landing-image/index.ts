@@ -73,19 +73,22 @@ serve(async (req) => {
 
     const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
 
-    const prompt = `You are editing ONE existing landing-page image block.
-Apply a CLEARLY VISIBLE change based on the instruction below while preserving the same brand style.
+    const prompt = `You MUST edit the attached landing-page image. Your #1 priority is to execute the user's edit instruction below. Do NOT return the same image. Do NOT ignore the instruction.
 
-EDIT INSTRUCTION: "${editInstruction}"
+=== USER'S EDIT INSTRUCTION (MUST BE APPLIED) ===
+${editInstruction}
+=== END INSTRUCTION ===
 ${langNote}${textPreservation}
 
-Hard requirements:
-- Make the requested change visually obvious at first glance
-- Keep same 9:16 aspect ratio and same overall style
-- ALL text in the image must be copied EXACTLY as provided above — do NOT generate fake/random text
-- If the image contains Arabic text, reproduce it character-by-character from the provided text above
-- Keep seamless dark edges (#0a0a0a) at top and bottom
-- Return one high-quality edited image only`;
+Rules:
+1. APPLY THE EDIT INSTRUCTION ABOVE — this is the most important thing. The output image MUST visibly reflect the requested change.
+2. Keep same 9:16 aspect ratio and same overall brand style/colors.
+3. For any text in the image: if exact text is provided above in "EXACT TEXT TO PRESERVE", copy it character-by-character. For Arabic text, reproduce every letter exactly — do NOT invent or transliterate.
+4. If the instruction asks to change text, use the NEW text from the instruction, not the preserved text.
+5. Keep seamless dark edges (#0a0a0a) at top and bottom.
+6. Return one high-quality edited image.
+
+IMPORTANT: The user will see the result immediately. If you return an unchanged image, the user will report a bug. MAKE THE CHANGE VISIBLE.`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
