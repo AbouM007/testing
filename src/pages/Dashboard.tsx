@@ -112,6 +112,9 @@ export default function Dashboard() {
                   createdAt: project.created_at,
                   updatedAt: project.updated_at,
                 }}
+                onStatusChange={(id, status) => {
+                  setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+                }}
               />
             ))}
           </div>
