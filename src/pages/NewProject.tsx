@@ -34,14 +34,14 @@ export default function NewProject() {
     setLiveData(data);
 
     const seed = generateStyleSeed();
-    const sections = generateMockSections(data.productName, data.productDescription);
+    const fallbackSections = generateMockSections(data.productName, data.productDescription);
 
     let generatedImages: string[] = [];
+    let aiSections = fallbackSections;
 
     try {
-      setGenerationStep('Generating cinematic images with AI…');
+      setGenerationStep('Generating landing page content & images…');
 
-      // Convert File to base64 if provided
       let productImageBase64: string | undefined;
       if (data.imageFile) {
         productImageBase64 = await new Promise<string>((resolve) => {
@@ -64,11 +64,12 @@ export default function NewProject() {
         },
       });
 
-      if (!error && fnData?.images) {
-        generatedImages = fnData.images;
+      if (!error && fnData) {
+        if (fnData.images) generatedImages = fnData.images;
+        if (fnData.sections?.length > 0) aiSections = fnData.sections;
       }
     } catch (err) {
-      console.error('Image generation error:', err);
+      console.error('Generation error:', err);
     }
 
     setGenerating(false);
@@ -77,7 +78,7 @@ export default function NewProject() {
       state: {
         formData: data,
         styleSeed: seed,
-        sections,
+        sections: aiSections,
         generatedImages,
       },
     });
@@ -138,6 +139,9 @@ export default function NewProject() {
                 sections={previewSections}
                 styleSeed={styleSeed}
                 productName={liveData.productName || 'Your Product'}
+                language={liveData.language}
+                price={liveData.price}
+                currency={liveData.currency}
               />
             )}
           </div>
