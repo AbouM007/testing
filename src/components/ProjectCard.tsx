@@ -311,18 +311,35 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
-                    <Crosshair className="w-4 h-4" />
-                    Tracking Pixels
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
-                    <ClipboardList className="w-4 h-4" />
-                    Check Orders
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
-                    <Sheet className="w-4 h-4" />
-                    Export Orders (CSV)
-                  </DropdownMenuItem>
+                  {isTeam && (
+                    <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
+                      <Crosshair className="w-4 h-4" />
+                      Tracking Pixels
+                    </DropdownMenuItem>
+                  )}
+                  {!isTeam && (
+                    <DropdownMenuItem disabled className="gap-2 opacity-50">
+                      <Lock className="w-4 h-4" />
+                      Tracking Pixels (Team+)
+                    </DropdownMenuItem>
+                  )}
+                  {isPro ? (
+                    <>
+                      <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
+                        <ClipboardList className="w-4 h-4" />
+                        Check Orders
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
+                        <Sheet className="w-4 h-4" />
+                        Export Orders (CSV)
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem disabled className="gap-2 opacity-50">
+                      <Lock className="w-4 h-4" />
+                      Orders (Pro+)
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
                     <Trash2 className="w-4 h-4" />
