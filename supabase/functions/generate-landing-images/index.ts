@@ -27,9 +27,10 @@ serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
-    // ── Step 1: Generate text content in the target language ──
-    const textPrompt = `You are a professional copywriter. Create landing page content for the product below.
-CRITICAL: ALL text content must be written ENTIRELY in ${language}. Do not mix languages. Every single word must be in ${language}.
+    // ── Step 1: Generate rich text content in the target language ──
+    const textPrompt = `You are a world-class direct-response copywriter specializing in e-commerce landing pages.
+Create compelling landing page content for the product below.
+CRITICAL: ALL text must be written ENTIRELY in ${language}. Every single word must be in ${language}.
 
 Product: ${productName}
 Description: ${productDescription}
@@ -39,22 +40,45 @@ Target Country: ${targetCountry}
 Return ONLY valid JSON (no markdown fences, no explanation):
 {
   "hero": {
-    "headline": "<compelling headline in ${language}, max 8 words>",
-    "subheadline": "<subheadline in ${language}, max 15 words>",
-    "cta": "<CTA button text in ${language}, max 3 words>"
+    "headline": "<powerful emotional headline in ${language}, max 8 words>",
+    "subheadline": "<benefit-driven subheadline in ${language}, max 15 words>",
+    "cta": "<CTA button text in ${language}, max 3 words>",
+    "tagline": "<short punchy tagline in ${language}, max 5 words>"
   },
-  "features": {
-    "title": "<features section title in ${language}>",
-    "items": ["<benefit 1>", "<benefit 2>", "<benefit 3>", "<benefit 4>"]
+  "problem": {
+    "title": "<problem/solution section title in ${language}>",
+    "painPoint1": "<pain point customers feel, in ${language}>",
+    "painPoint2": "<another pain point, in ${language}>",
+    "solution": "<how this product solves it, in ${language}, max 20 words>"
   },
   "stats": {
-    "line1": "<impressive stat with number in ${language}>",
-    "line2": "<second stat with number in ${language}>",
-    "line3": "<third stat with number in ${language}>"
+    "title": "<stats section title in ${language}>",
+    "stat1": { "number": "<big number like 94%>", "label": "<what it means in ${language}>" },
+    "stat2": { "number": "<big number like 12,500+>", "label": "<what it means in ${language}>" },
+    "stat3": { "number": "<big number like 4.9/5>", "label": "<what it means in ${language}>" },
+    "stat4": { "number": "<big number like 30 days>", "label": "<what it means in ${language}>" }
+  },
+  "beforeAfter": {
+    "title": "<before/after section title in ${language}>",
+    "beforeLabel": "<'Before' word in ${language}>",
+    "afterLabel": "<'After' word in ${language}>",
+    "beforePoints": ["<negative situation 1 in ${language}>", "<negative situation 2 in ${language}>", "<negative situation 3 in ${language}>"],
+    "afterPoints": ["<positive result 1 in ${language}>", "<positive result 2 in ${language}>", "<positive result 3 in ${language}>"]
+  },
+  "features": {
+    "title": "<features/benefits section title in ${language}>",
+    "items": [
+      { "icon": "⚡", "title": "<feature 1 short title in ${language}>", "desc": "<feature 1 description in ${language}, max 10 words>" },
+      { "icon": "🎯", "title": "<feature 2 short title in ${language}>", "desc": "<feature 2 description in ${language}, max 10 words>" },
+      { "icon": "🔒", "title": "<feature 3 short title in ${language}>", "desc": "<feature 3 description in ${language}, max 10 words>" },
+      { "icon": "✨", "title": "<feature 4 short title in ${language}>", "desc": "<feature 4 description in ${language}, max 10 words>" }
+    ]
   },
   "cta": {
-    "headline": "<final CTA headline in ${language}, max 8 words>",
-    "subtext": "<supporting text in ${language}, max 12 words>"
+    "headline": "<final urgent CTA headline in ${language}, max 8 words>",
+    "subtext": "<scarcity/urgency supporting text in ${language}, max 12 words>",
+    "buttonText": "<CTA button text in ${language}, max 4 words>",
+    "guarantee": "<guarantee text in ${language}, max 10 words>"
   }
 }`;
 
@@ -67,82 +91,156 @@ Return ONLY valid JSON (no markdown fences, no explanation):
       }),
     });
 
-    let textContent: any = {};
+    let tc: any = {};
     try {
       const textData = await textRes.json();
       const raw = textData.choices?.[0]?.message?.content || '{}';
       const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
-      textContent = JSON.parse(cleaned);
+      tc = JSON.parse(cleaned);
     } catch (e) {
       console.error('Text parse error:', e);
-      textContent = {
-        hero: { headline: productName, subheadline: productDescription?.slice(0, 80) || '', cta: 'Buy Now' },
-        features: { title: 'Features', items: ['Quality', 'Fast', 'Reliable', 'Modern'] },
-        stats: { line1: '98% satisfaction', line2: '12,500+ sold', line3: '45 countries' },
-        cta: { headline: 'Order Now', subtext: `Get ${productName} today` },
+      tc = {
+        hero: { headline: productName, subheadline: productDescription?.slice(0, 80) || '', cta: 'Buy Now', tagline: 'Premium Quality' },
+        problem: { title: 'Why You Need This', painPoint1: 'Struggling with the old way?', painPoint2: 'Wasting time and money?', solution: `${productName} solves this problem instantly.` },
+        stats: { title: 'The Numbers', stat1: { number: '94%', label: 'Customer satisfaction' }, stat2: { number: '12,500+', label: 'Happy customers' }, stat3: { number: '4.9/5', label: 'Average rating' }, stat4: { number: '30 days', label: 'Money-back guarantee' } },
+        beforeAfter: { title: 'See the Difference', beforeLabel: 'Before', afterLabel: 'After', beforePoints: ['Frustrated', 'Wasting money', 'No results'], afterPoints: ['Confident', 'Saving money', 'Amazing results'] },
+        features: { title: 'Why Choose Us', items: [{ icon: '⚡', title: 'Fast', desc: 'Works immediately' }, { icon: '🎯', title: 'Precise', desc: 'Exactly what you need' }, { icon: '🔒', title: 'Guaranteed', desc: 'Risk-free purchase' }, { icon: '✨', title: 'Premium', desc: 'Top quality materials' }] },
+        cta: { headline: 'Order Now', subtext: 'Limited stock available', buttonText: 'Get Yours Now', guarantee: '30-day money-back guarantee' },
       };
     }
 
-    // ── Step 2: Generate 4 images WITH text baked in using AI ──
+    // ── Step 2: Define design system for visual continuity ──
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
-    const textDirection = isRTL ? 'right-to-left (RTL) text direction' : 'left-to-right text direction';
-    const fontInstruction = 'Use bold, modern, premium typography with clean sans-serif fonts. The text must be sharp, perfectly readable, and beautifully integrated into the design.';
+    const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
 
+    // Shared design system that ALL images must follow
+    const designSystem = `
+DESIGN SYSTEM (apply identically across ALL sections for visual continuity):
+- Primary accent color: ${hex}
+- Background: Very dark near-black (e.g. #0a0a0a or #080810) with very subtle ${hex} glow/gradient
+- Typography: Bold modern sans-serif (like Montserrat or Inter), white text, ${hex} accent highlights
+- Layout: Clean, structured, premium e-commerce aesthetic, ${mood} mood
+- Text direction: ${textDir}
+- Lighting: ${lightingStyle} style
+- CRITICAL FOR CONTINUITY: The BOTTOM EDGE of this image must seamlessly blend into the NEXT image's TOP EDGE. Use the same dark background color fading at edges so images tile perfectly with zero visible seam.
+- Image dimensions: Wide landscape banner (16:9 ratio)
+- No borders, no frames, no rounded corners on the image itself
+- Consistent font size hierarchy, consistent spacing
+`;
+
+    const productRef = productImageBase64
+      ? '\nUse the provided product photo as the visual reference for the product appearance throughout.'
+      : '';
+
+    // ── 6 Section prompts ──
     const imagePrompts = [
-      // 1 — Hero banner
-      `Design a premium full-width hero banner for a landing page. 
-Product: "${productName}".
-The image MUST contain this exact text rendered beautifully with large bold typography:
-Headline: "${textContent.hero?.headline || productName}"
-Subheadline: "${textContent.hero?.subheadline || ''}"
-Price: "${price} ${currency}"
-${fontInstruction}
-${textDirection}. Accent color: ${hex}. ${mood} mood, ${lightingStyle} lighting. 
-Show the product prominently. Cinematic commercial quality, 16:9 aspect ratio.
-The text must be the focal point with dramatic, professional layout. No placeholder text.`,
+      // 1 — Hero
+      `${designSystem}
+SECTION 1 — HERO BANNER:
+Design a stunning hero section for an e-commerce landing page.
+Product: "${productName}"
 
-      // 2 — Features / benefits
-      `Design a premium features section image for a product landing page.
-Product: "${productName}".
-The image MUST contain this exact text rendered with clean modern typography:
-Title: "${textContent.features?.title || 'Features'}"
-• ${textContent.features?.items?.[0] || ''}
-• ${textContent.features?.items?.[1] || ''}
-• ${textContent.features?.items?.[2] || ''}
-• ${textContent.features?.items?.[3] || ''}
-${fontInstruction}
-${textDirection}. Background: clean gradient using ${hex} accent tones. ${mood} aesthetic.
-Include subtle product imagery. Professional marketing design, 16:9 aspect ratio.`,
+Bake this exact text beautifully into the design:
+- Tagline (small, ${hex} color, uppercase): "${tc.hero?.tagline || ''}"
+- Main Headline (very large, bold, white): "${tc.hero?.headline || productName}"
+- Subheadline (medium, light gray): "${tc.hero?.subheadline || ''}"
+- Price badge (prominent, ${hex} background): "${price} ${currency}"
+- CTA Button (${hex} color, rounded pill): "${tc.hero?.cta || 'Buy Now'}"
 
-      // 3 — Social proof / stats
-      `Design a premium social proof / statistics section for a product landing page.
-Product: "${productName}".
-The image MUST contain this exact text rendered with bold impactful typography:
-"${textContent.stats?.line1 || ''}"
-"${textContent.stats?.line2 || ''}"
-"${textContent.stats?.line3 || ''}"
-${fontInstruction}
-${textDirection}. Use ${hex} as accent color. ${mood} style, dark premium background.
-Large numbers with a striking visual hierarchy. Professional marketing design, 16:9 aspect ratio.`,
+Show the product hero-shot prominently (large, center or left). Cinematic lighting on product.
+Bottom edge: fade smoothly to the same dark background color so the next section tiles seamlessly.${productRef}`,
 
-      // 4 — Final CTA
-      `Design a premium call-to-action section for a product landing page.
-Product: "${productName}".
-The image MUST contain this exact text rendered with powerful bold typography:
-Headline: "${textContent.cta?.headline || 'Order Now'}"
-Subtext: "${textContent.cta?.subtext || ''}"
-Price: "${price} ${currency}"
-${fontInstruction}
-${textDirection}. Dramatic ${hex} accent color, ${lightingStyle} lighting, ${mood} atmosphere.
-Include the product with a luxurious presentation. Professional commercial design, 16:9 aspect ratio.`,
+      // 2 — Problem / Why
+      `${designSystem}
+SECTION 2 — PROBLEM & SOLUTION:
+Design a problem/solution section that creates empathy and positions the product as the answer.
+Product: "${productName}"
+
+Bake this exact text into the design:
+- Section title (${hex}, medium): "${tc.problem?.title || 'Why You Need This'}"
+- Pain point 1 with ❌ icon: "${tc.problem?.painPoint1 || ''}"
+- Pain point 2 with ❌ icon: "${tc.problem?.painPoint2 || ''}"
+- Solution statement (white, larger text): "${tc.problem?.solution || ''}"
+
+Visual style: Split or flowing layout. Left side shows a pain/problem visual (dark, frustrated mood), right side shows the product as the bright solution with ${hex} glow. 
+Top edge: same dark background as previous section. Bottom edge: fade to same dark background.${productRef}`,
+
+      // 3 — Stats / Social proof numbers
+      `${designSystem}
+SECTION 3 — STATISTICS & SOCIAL PROOF:
+Design an impressive statistics section with large impactful numbers.
+Product: "${productName}"
+
+Bake this exact text into the design:
+- Section title: "${tc.stats?.title || 'The Numbers'}"
+- Stat 1: Number "${tc.stats?.stat1?.number || '94%'}" with label "${tc.stats?.stat1?.label || 'satisfaction'}"
+- Stat 2: Number "${tc.stats?.stat2?.number || '12,500+'}" with label "${tc.stats?.stat2?.label || 'customers'}"
+- Stat 3: Number "${tc.stats?.stat3?.number || '4.9/5'}" with label "${tc.stats?.stat3?.label || 'rating'}"
+- Stat 4: Number "${tc.stats?.stat4?.number || '30 days'}" with label "${tc.stats?.stat4?.label || 'guarantee'}"
+
+Visual style: Large bold numbers in ${hex} color, labels in white, arranged in a 2x2 or 4-column grid. Dark premium background. Subtle circular or bar chart decorative elements. Very impactful typography.
+Top edge: same dark background. Bottom edge: fade to same dark background.`,
+
+      // 4 — Before / After
+      `${designSystem}
+SECTION 4 — BEFORE & AFTER:
+Design a compelling before/after split comparison section.
+Product: "${productName}"
+
+Bake this exact text into the design:
+- Section title: "${tc.beforeAfter?.title || 'See the Difference'}"
+- LEFT side labeled: "${tc.beforeAfter?.beforeLabel || 'Before'}" (dark, grayish, showing problems):
+  • "${tc.beforeAfter?.beforePoints?.[0] || ''}"
+  • "${tc.beforeAfter?.beforePoints?.[1] || ''}"
+  • "${tc.beforeAfter?.beforePoints?.[2] || ''}"
+- RIGHT side labeled: "${tc.beforeAfter?.afterLabel || 'After'}" (bright, ${hex} glow, showing results):
+  • "${tc.beforeAfter?.afterPoints?.[0] || ''}"
+  • "${tc.beforeAfter?.afterPoints?.[1] || ''}"
+  • "${tc.beforeAfter?.afterPoints?.[2] || ''}"
+
+Visual style: Strong vertical split with a glowing ${hex} divider line in the center. Left = cold/dark/gray tone. Right = warm/${hex} glow, vibrant. Show product on the right side glowing.
+Top edge: same dark background. Bottom edge: fade to same dark background.${productRef}`,
+
+      // 5 — Features grid
+      `${designSystem}
+SECTION 5 — FEATURES & BENEFITS:
+Design a clean features grid showcasing the product's key benefits.
+Product: "${productName}"
+
+Bake this exact text into the design:
+- Section title: "${tc.features?.title || 'Why Choose Us'}"
+- Feature 1: Icon ${tc.features?.items?.[0]?.icon || '⚡'} | Title: "${tc.features?.items?.[0]?.title || ''}" | Desc: "${tc.features?.items?.[0]?.desc || ''}"
+- Feature 2: Icon ${tc.features?.items?.[1]?.icon || '🎯'} | Title: "${tc.features?.items?.[1]?.title || ''}" | Desc: "${tc.features?.items?.[1]?.desc || ''}"
+- Feature 3: Icon ${tc.features?.items?.[2]?.icon || '🔒'} | Title: "${tc.features?.items?.[2]?.title || ''}" | Desc: "${tc.features?.items?.[2]?.desc || ''}"
+- Feature 4: Icon ${tc.features?.items?.[3]?.icon || '✨'} | Title: "${tc.features?.items?.[3]?.title || ''}" | Desc: "${tc.features?.items?.[3]?.desc || ''}"
+
+Visual style: 2x2 card grid on dark background. Each card has a glowing ${hex} icon/border accent, white title, gray description. Subtle card backgrounds slightly lighter than page bg. Clean and spacious.
+Top edge: same dark background. Bottom edge: fade to same dark background.`,
+
+      // 6 — Final CTA
+      `${designSystem}
+SECTION 6 — FINAL CALL TO ACTION:
+Design a powerful, urgent final CTA section that drives purchase.
+Product: "${productName}"
+
+Bake this exact text into the design:
+- Main headline (very large, bold, white + ${hex} highlight): "${tc.cta?.headline || 'Order Now'}"
+- Urgency text (smaller, amber/yellow): "${tc.cta?.subtext || 'Limited stock available'}"
+- Price (very prominent, ${hex}): "${price} ${currency}"
+- CTA Button (large, ${hex} background, white text, pill shape): "${tc.cta?.buttonText || 'Order Now'}"
+- Guarantee badge: "${tc.cta?.guarantee || '30-day guarantee'}"
+
+Visual style: Dramatic full-bleed gradient using ${hex}. Show the product in hero presentation with beautiful lighting. Strong visual hierarchy leading the eye to the button. Premium, high-converting feel.
+Top edge: same dark background fading into ${hex} gradient at bottom.${productRef}`,
     ];
 
+    // ── Fire all 6 image generations in parallel ──
     const imagePromises = imagePrompts.map((prompt) => {
       const messages: any[] = [{
         role: 'user',
         content: productImageBase64
           ? [
-              { type: 'text', text: prompt + '\nUse the provided product photo as reference for the product appearance.' },
+              { type: 'text', text: prompt },
               { type: 'image_url', image_url: { url: productImageBase64 } },
             ]
           : prompt,
@@ -176,12 +274,13 @@ Include the product with a luxurious presentation. Professional commercial desig
       }
     }
 
-    // Build sections for the frontend
     const sections = [
-      { id: '1', type: 'hero', content: textContent.hero || {} },
-      { id: '2', type: 'features', content: textContent.features || {} },
-      { id: '3', type: 'evidence', content: textContent.stats || {} },
-      { id: '4', type: 'cta', content: textContent.cta || {} },
+      { id: '1', type: 'hero', content: tc.hero || {} },
+      { id: '2', type: 'problem', content: tc.problem || {} },
+      { id: '3', type: 'evidence', content: tc.stats || {} },
+      { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+      { id: '5', type: 'features', content: tc.features || {} },
+      { id: '6', type: 'cta', content: tc.cta || {} },
     ];
 
     return new Response(JSON.stringify({ images: generatedImages, sections }), {
