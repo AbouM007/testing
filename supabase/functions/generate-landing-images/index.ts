@@ -236,71 +236,94 @@ Visual style: Dramatic full-bleed gradient using ${hex}. Show the product in her
 Top edge: same dark background fading into ${hex} gradient at bottom.${productRef}`,
     ];
 
-    // ── Fire all 6 image generations in parallel ──
-    const imagePromises = imagePrompts.map((prompt) => {
-      const messages: any[] = [{
-        role: 'user',
-        content: productImageBase64
-          ? [
-              { type: 'text', text: prompt },
-              { type: 'image_url', image_url: { url: productImageBase64 } },
-            ]
-          : prompt,
-      }];
-      return fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: aiHeaders,
-        body: JSON.stringify({
-          model: 'google/gemini-3-pro-image-preview',
-          messages,
-          modalities: ['image', 'text'],
-        }),
-      });
-    });
+    // ── Generate images sequentially with retries (more reliable than parallel) ──
+    const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-    const imageResults = await Promise.all(imagePromises);
+    const extractImageUrl = (data: any) => {
+      const msg = data?.choices?.[0]?.message;
+      // Path 1: images array
+      if (msg?.images?.[0]?.image_url?.url) return msg.images[0].image_url.url as string;
+      // Path 2: content parts
+      if (Array.isArray(msg?.content)) {
+        const imgPart = msg.content.find((p: any) => p?.type === 'image_url' || p?.image_url);
+        if (imgPart?.image_url?.url) return imgPart.image_url.url as string;
+      }
+      // Path 3: inline_data
+      if (msg?.content?.[0]?.inline_data) {
+        const d = msg.content[0].inline_data;
+        return `data:${d.mime_type};base64,${d.data}`;
+      }
+      return '';
+    };
+
+    const generateOne = async (prompt: string, idx: number) => {
+      const models = ['google/gemini-3-pro-image-preview', 'google/gemini-2.5-flash-image'];
+
+      for (const model of models) {
+        for (let attempt = 1; attempt <= 3; attempt++) {
+          try {
+            const controller = new AbortController();
+            const t = setTimeout(() => controller.abort(), 120_000);
+
+            const messages: any[] = [{
+              role: 'user',
+              content: referenceImageUrl
+                ? [
+                    { type: 'text', text: prompt + '\n' + productRef },
+                    { type: 'image_url', image_url: { url: referenceImageUrl } },
+                  ]
+                : prompt,
+            }];
+
+            const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              method: 'POST',
+              headers: aiHeaders,
+              signal: controller.signal,
+              body: JSON.stringify({
+                model,
+                messages,
+                modalities: ['image', 'text'],
+              }),
+            });
+
+            clearTimeout(t);
+
+            if (!res.ok) {
+              const errText = await res.text().catch(() => '');
+              console.error(`Image ${idx + 1} gen failed (model=${model}, attempt=${attempt}):`, res.status, errText.slice(0, 300));
+              await sleep(600 * attempt);
+              continue;
+            }
+
+            // Using res.text() then JSON.parse is sometimes more resilient than res.json() in edge runtime
+            const raw = await res.text();
+            const data = JSON.parse(raw);
+
+            const imageUrl = extractImageUrl(data);
+            if (imageUrl) {
+              console.log(`Image ${idx + 1} extracted successfully (model=${model}), length: ${imageUrl.length}`);
+              return imageUrl;
+            }
+
+            console.error(`Image ${idx + 1} no URL (model=${model}, attempt=${attempt}).`);
+            await sleep(600 * attempt);
+          } catch (e) {
+            console.error(`Image ${idx + 1} error (model=${model}, attempt=${attempt}):`, e);
+            await sleep(600 * attempt);
+          }
+        }
+      }
+
+      return '';
+    };
 
     const generatedImages: string[] = [];
-    for (let i = 0; i < imageResults.length; i++) {
-      const res = imageResults[i];
-      try {
-        if (!res.ok) {
-          const errText = await res.text();
-          console.error(`Image ${i + 1} gen failed:`, res.status, errText);
-          generatedImages.push('');
-          continue;
-        }
-        const data = await res.json();
-        const msg = data.choices?.[0]?.message;
-        console.log(`Image ${i + 1} message keys:`, msg ? Object.keys(msg) : 'no message');
-        // Try multiple paths for the image data
-        let imageUrl = '';
-        // Path 1: images array
-        if (msg?.images?.[0]?.image_url?.url) {
-          imageUrl = msg.images[0].image_url.url;
-        }
-        // Path 2: content parts
-        else if (Array.isArray(msg?.content)) {
-          const imgPart = msg.content.find((p: any) => p.type === 'image_url' || p.image_url);
-          if (imgPart?.image_url?.url) imageUrl = imgPart.image_url.url;
-        }
-        // Path 3: inline_data
-        else if (msg?.content?.[0]?.inline_data) {
-          const d = msg.content[0].inline_data;
-          imageUrl = `data:${d.mime_type};base64,${d.data}`;
-        }
-        if (!imageUrl) {
-          console.error(`Image ${i + 1} no URL. Full msg:`, JSON.stringify(msg).slice(0, 1000));
-        } else {
-          console.log(`Image ${i + 1} extracted successfully, length: ${imageUrl.length}`);
-        }
-        generatedImages.push(imageUrl);
-      } catch (e) {
-        console.error(`Image ${i + 1} parse error:`, e);
-        generatedImages.push('');
-      }
+    for (let i = 0; i < imagePrompts.length; i++) {
+      const img = await generateOne(imagePrompts[i], i);
+      generatedImages.push(img);
     }
-    console.log(`Generated ${generatedImages.filter(x => x).length}/${generatedImages.length} images successfully`);
+
+    console.log(`Generated ${generatedImages.filter(Boolean).length}/${generatedImages.length} images successfully`);
 
     const sections = [
       { id: '1', type: 'hero', content: tc.hero || {} },

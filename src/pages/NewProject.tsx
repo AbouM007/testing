@@ -61,6 +61,7 @@ export default function NewProject() {
           language: data.language,
           styleSeed: seed,
           productImageBase64,
+          productImageUrl: data.imageUrl,
         },
       });
 
