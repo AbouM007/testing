@@ -69,8 +69,70 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleDownload = (format: 'png' | 'jpeg' | 'webp') => {
-    window.open(`/project/${project.id}?download=${format}`, '_blank');
+  const [downloadingFormat, setDownloadingFormat] = useState(false);
+
+  const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
+    setDownloadingFormat(true);
+    try {
+      // Fetch project with generated images
+      const { data } = await supabase
+        .from('projects')
+        .select('generated_images')
+        .eq('id', project.id)
+        .single();
+
+      const images = (data?.generated_images as string[]) || [];
+      if (!images.length) {
+        toast.error('No images to download');
+        return;
+      }
+
+      // Load all images
+      const loadImage = (url: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+
+      const loadedImages = await Promise.all(images.map(loadImage));
+
+      // Stitch vertically onto a canvas
+      const width = Math.max(...loadedImages.map(img => img.width));
+      const totalHeight = loadedImages.reduce((sum, img) => sum + (img.height * (width / img.width)), 0);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = totalHeight;
+      const ctx = canvas.getContext('2d')!;
+
+      let y = 0;
+      for (const img of loadedImages) {
+        const scaledHeight = img.height * (width / img.width);
+        ctx.drawImage(img, 0, y, width, scaledHeight);
+        y += scaledHeight;
+      }
+
+      // Convert to desired format
+      const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+      const blob = await new Promise<Blob>((resolve) =>
+        canvas.toBlob((b) => resolve(b!), mimeType, 0.95)
+      );
+
+      const link = document.createElement('a');
+      link.download = `${project.name}.${format}`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      toast.success(`Downloaded as ${format.toUpperCase()}`);
+    } catch (err) {
+      console.error('Download failed:', err);
+      toast.error('Download failed');
+    } finally {
+      setDownloadingFormat(false);
+    }
   };
 
   return (
@@ -133,9 +195,9 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
 
             {/* Download */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                 <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
-                  <Download className="w-3.5 h-3.5" />
+                  {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   <span className="hidden sm:inline">Save</span>
                 </button>
               </DropdownMenuTrigger>
