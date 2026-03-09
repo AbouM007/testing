@@ -74,35 +74,46 @@ serve(async (req) => {
     const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
 
     const hasProductImage = productImageUrl && typeof productImageUrl === 'string' && productImageUrl.startsWith('http');
+    console.log('Edit request:', { blockIndex, hasProductImage, productImageUrl: hasProductImage ? productImageUrl : 'none', editInstruction });
 
-    const prompt = `You MUST edit the attached landing-page image. Your #1 priority is to execute the user's edit instruction below. Do NOT return the same image. Do NOT ignore the instruction.
+    const productRef = hasProductImage
+      ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY:
+IMAGE #1 below is the REAL product photo. This is the ONLY product that exists.
+IMAGE #2 is the current landing page block to edit.
+The product in your output MUST be IDENTICAL to IMAGE #1 — same shape, same color, same materials, same details.
+Do NOT generate a different product. Do NOT change the product's appearance. The product is sacred — copy it exactly from IMAGE #1.`
+      : '';
 
-=== USER'S EDIT INSTRUCTION (MUST BE APPLIED) ===
+    const prompt = `You are editing a landing-page image block.
+${productRef}
+
+=== USER'S EDIT INSTRUCTION ===
 ${editInstruction}
 === END INSTRUCTION ===
 ${langNote}${textPreservation}
-${hasProductImage ? `\nIMPORTANT — PRODUCT REFERENCE IMAGE:
-A second image is attached showing the REAL product photo provided by the user.
-You MUST use this exact product appearance (shape, color, details) in the edited image.
-Do NOT invent or hallucinate a different product. The product in the output must look like the reference photo.` : ''}
 
 Rules:
-1. APPLY THE EDIT INSTRUCTION ABOVE — this is the most important thing. The output image MUST visibly reflect the requested change.
-2. Keep same 9:16 aspect ratio and same overall brand style/colors.
-3. ${hasProductImage ? 'The product shown MUST match the reference product photo attached (second image). Copy its exact appearance.' : 'Keep the product appearance consistent with the original.'}
-4. For any text in the image: if exact text is provided above in "EXACT TEXT TO PRESERVE", copy it character-by-character. For Arabic text, reproduce every letter exactly — do NOT invent or transliterate.
-5. If the instruction asks to change text, use the NEW text from the instruction, not the preserved text.
+1. APPLY the edit instruction above. The output MUST visibly reflect the requested change.
+2. ${hasProductImage ? 'The product in the output MUST be the EXACT same product as shown in IMAGE #1 (the product photo). Same shape, color, size, and every detail. This is NON-NEGOTIABLE.' : 'Keep the product appearance consistent.'}
+3. Keep same 9:16 aspect ratio and overall brand style/colors.
+4. For text: copy character-by-character from "EXACT TEXT TO PRESERVE" above. For Arabic, reproduce every letter exactly.
+5. If the instruction asks to change text, use the NEW text from the instruction.
 6. Keep seamless dark edges (#0a0a0a) at top and bottom.
 7. Return one high-quality edited image.
 
-IMPORTANT: The user will see the result immediately. If you return an unchanged image, the user will report a bug. MAKE THE CHANGE VISIBLE.`;
+Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
-    const messageContent: any[] = [
-      { type: 'text', text: prompt },
-      { type: 'image_url', image_url: { url: imageUrl } },
-    ];
+    // Put product image FIRST so the model treats it as the primary reference
+    const messageContent: any[] = [];
     if (hasProductImage) {
+      messageContent.push({ type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (use this exact product):' });
       messageContent.push({ type: 'image_url', image_url: { url: productImageUrl } });
+      messageContent.push({ type: 'text', text: '🖼️ IMAGE #2 — CURRENT LANDING PAGE BLOCK (edit this):' });
+    }
+    messageContent.push({ type: 'text', text: hasProductImage ? '' : prompt });
+    messageContent.push({ type: 'image_url', image_url: { url: imageUrl } });
+    if (hasProductImage) {
+      messageContent.push({ type: 'text', text: prompt });
     }
 
     const controller = new AbortController();
