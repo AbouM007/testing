@@ -127,6 +127,7 @@ export default function ProjectPreview() {
               sections={project.sections}
               styleSeed={project.styleSeed}
               productName={project.name}
+              generatedImages={stateData?.generatedImages || []}
             />
           </div>
         </div>
