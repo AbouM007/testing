@@ -97,13 +97,17 @@ export default function ProjectPreview() {
     setEditingBlock(blockIndex);
 
     try {
+      // Get the section content for this block to preserve exact text
+      const sectionContent = project.sections?.[editDialog.blockIndex]?.content || null;
+
       const { data, error } = await supabase.functions.invoke('edit-landing-image', {
         body: {
           imageUrl,
           editInstruction: editInstruction.trim(),
           blockIndex,
           projectId: id,
-          userId: user?.id,
+          sectionContent,
+          language: project.language || 'English',
         },
       });
 
