@@ -11,7 +11,7 @@ interface IntakeFormProps {
   generationStep?: string;
 }
 
-export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep }: IntakeFormProps) {
   const [step, setStep] = useState(0); // 0 = URL, 1 = Market
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
