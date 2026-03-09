@@ -240,45 +240,6 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     }
   };
 
-  const handleOpenInGoogleSheets = async () => {
-    try {
-      // Check if this project already has a linked Google Sheet
-      const { data: proj } = await supabase
-        .from('projects')
-        .select('sheet_id')
-        .eq('id', project.id)
-        .single();
-
-      if (proj?.sheet_id) {
-        // Open existing sheet directly
-        window.open(`https://docs.google.com/spreadsheets/d/${proj.sheet_id}`, '_blank');
-        return;
-      }
-
-      // No sheet yet — trigger creation via edge function with a dummy sync
-      toast.info('Creating Google Sheet for this project...');
-      const { data, error } = await supabase.functions.invoke('sync-order-sheets', {
-        body: {
-          project_id: project.id,
-          product_name: project.name,
-          full_name: '__init__',
-          phone: '__init__',
-          address: '__init__',
-          project_name: project.name,
-        },
-      });
-
-      if (error || !data?.sheet_id) {
-        throw new Error(error?.message || 'Failed to create sheet');
-      }
-
-      window.open(`https://docs.google.com/spreadsheets/d/${data.sheet_id}`, '_blank');
-      toast.success('Google Sheet created! Future orders will sync automatically.');
-    } catch (err) {
-      console.error('Google Sheets export failed:', err);
-      toast.error('Failed to open Google Sheets');
-    }
-  };
 
   const handleDelete = async () => {
     if (!confirm('Are you sure you want to delete this project?')) return;
