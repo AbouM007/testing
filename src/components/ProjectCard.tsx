@@ -58,6 +58,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   });
   const [pixelLoading, setPixelLoading] = useState(false);
   const [pixelSaving, setPixelSaving] = useState(false);
+  const [showOrdersDialog, setShowOrdersDialog] = useState(false);
+  const [ordersData, setOrdersData] = useState<{ product_name: string; full_name: string; phone: string; address: string; created_at: string }[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   const handlePublish = async () => {
     setPublishing(true);
