@@ -73,22 +73,37 @@ serve(async (req) => {
 
     const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
 
+    const hasProductImage = productImageUrl && typeof productImageUrl === 'string' && productImageUrl.startsWith('http');
+
     const prompt = `You MUST edit the attached landing-page image. Your #1 priority is to execute the user's edit instruction below. Do NOT return the same image. Do NOT ignore the instruction.
 
 === USER'S EDIT INSTRUCTION (MUST BE APPLIED) ===
 ${editInstruction}
 === END INSTRUCTION ===
 ${langNote}${textPreservation}
+${hasProductImage ? `\nIMPORTANT — PRODUCT REFERENCE IMAGE:
+A second image is attached showing the REAL product photo provided by the user.
+You MUST use this exact product appearance (shape, color, details) in the edited image.
+Do NOT invent or hallucinate a different product. The product in the output must look like the reference photo.` : ''}
 
 Rules:
 1. APPLY THE EDIT INSTRUCTION ABOVE — this is the most important thing. The output image MUST visibly reflect the requested change.
 2. Keep same 9:16 aspect ratio and same overall brand style/colors.
-3. For any text in the image: if exact text is provided above in "EXACT TEXT TO PRESERVE", copy it character-by-character. For Arabic text, reproduce every letter exactly — do NOT invent or transliterate.
-4. If the instruction asks to change text, use the NEW text from the instruction, not the preserved text.
-5. Keep seamless dark edges (#0a0a0a) at top and bottom.
-6. Return one high-quality edited image.
+3. ${hasProductImage ? 'The product shown MUST match the reference product photo attached (second image). Copy its exact appearance.' : 'Keep the product appearance consistent with the original.'}
+4. For any text in the image: if exact text is provided above in "EXACT TEXT TO PRESERVE", copy it character-by-character. For Arabic text, reproduce every letter exactly — do NOT invent or transliterate.
+5. If the instruction asks to change text, use the NEW text from the instruction, not the preserved text.
+6. Keep seamless dark edges (#0a0a0a) at top and bottom.
+7. Return one high-quality edited image.
 
 IMPORTANT: The user will see the result immediately. If you return an unchanged image, the user will report a bug. MAKE THE CHANGE VISIBLE.`;
+
+    const messageContent: any[] = [
+      { type: 'text', text: prompt },
+      { type: 'image_url', image_url: { url: imageUrl } },
+    ];
+    if (hasProductImage) {
+      messageContent.push({ type: 'image_url', image_url: { url: productImageUrl } });
+    }
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
@@ -101,10 +116,7 @@ IMPORTANT: The user will see the result immediately. If you return an unchanged 
         model: 'google/gemini-3-pro-image-preview',
         messages: [{
           role: 'user',
-          content: [
-            { type: 'text', text: prompt },
-            { type: 'image_url', image_url: { url: imageUrl } },
-          ],
+          content: messageContent,
         }],
         modalities: ['image', 'text'],
       }),
