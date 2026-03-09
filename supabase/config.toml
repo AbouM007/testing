@@ -2,3 +2,9 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
 
 [functions.generate-landing-images]
 verify_jwt = false
+
+[functions.edit-landing-image]
+verify_jwt = false
+
+[functions.fetch-product-url]
+verify_jwt = false
