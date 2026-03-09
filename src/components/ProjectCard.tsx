@@ -70,7 +70,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
       if (error) throw error;
 
-      const url = `pagez.lovable.dev/${slug}`;
+      const url = `${window.location.origin}/p/${slug}`;
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');
