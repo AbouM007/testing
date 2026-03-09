@@ -1,11 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
-import { Sparkles, LayoutGrid, Plus, LogOut, Coins } from 'lucide-react';
+import { Sparkles, LayoutGrid, Plus, LogOut, Coins, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 
 export function Navbar() {
   const { pathname } = useLocation();
   const { user, profile, signOut } = useAuth();
+  const { isAdmin } = useAdminCheck();
 
   const links = [
     { to: '/', label: 'Home', icon: Sparkles },
@@ -50,6 +52,15 @@ export function Navbar() {
                 <Coins className="w-3.5 h-3.5" />
                 {profile.credits}
               </Link>
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/15 transition-colors"
+                >
+                  <Shield className="w-3.5 h-3.5" />
+                  Admin
+                </Link>
+              )}
               <button
                 onClick={signOut}
                 className="px-2 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"

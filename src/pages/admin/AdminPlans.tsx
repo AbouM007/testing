@@ -1,0 +1,213 @@
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Plus, Pencil, Trash2, Star } from 'lucide-react';
+import { toast } from 'sonner';
+
+interface Plan {
+  id: string;
+  name: string;
+  credits: number;
+  price_mad: number;
+  price_per_lp: number;
+  features: string[];
+  is_popular: boolean;
+  is_active: boolean;
+  sort_order: number;
+}
+
+const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0 };
+
+export default function AdminPlans() {
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialog, setDialog] = useState<{ open: boolean; plan: Partial<Plan> | null; isNew: boolean }>({ open: false, plan: null, isNew: true });
+  const [featuresText, setFeaturesText] = useState('');
+
+  const fetchPlans = async () => {
+    // Admin policy allows reading all plans (active+inactive)
+    const { data } = await supabase
+      .from('pricing_plans')
+      .select('*')
+      .order('sort_order');
+    if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+    setLoading(false);
+  };
+
+  useEffect(() => { fetchPlans(); }, []);
+
+  const openEdit = (plan: Plan) => {
+    setDialog({ open: true, plan: { ...plan }, isNew: false });
+    setFeaturesText((plan.features || []).join('\n'));
+  };
+
+  const openNew = () => {
+    setDialog({ open: true, plan: { ...emptyPlan }, isNew: true });
+    setFeaturesText('');
+  };
+
+  const handleSave = async () => {
+    const p = dialog.plan;
+    if (!p || !p.name) return;
+    const features = featuresText.split('\n').map(f => f.trim()).filter(Boolean);
+    const payload = {
+      name: p.name,
+      credits: p.credits || 0,
+      price_mad: p.price_mad || 0,
+      price_per_lp: p.price_per_lp || 0,
+      features,
+      is_popular: p.is_popular || false,
+      is_active: p.is_active !== false,
+      sort_order: p.sort_order || 0,
+      updated_at: new Date().toISOString(),
+    };
+
+    if (dialog.isNew) {
+      const { error } = await supabase.from('pricing_plans').insert(payload);
+      if (error) { toast.error('Failed to create plan'); return; }
+      toast.success('Plan created');
+    } else {
+      const { error } = await supabase.from('pricing_plans').update(payload).eq('id', (p as Plan).id);
+      if (error) { toast.error('Failed to update plan'); return; }
+      toast.success('Plan updated');
+    }
+    setDialog({ open: false, plan: null, isNew: true });
+    fetchPlans();
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('Delete this plan?')) return;
+    await supabase.from('pricing_plans').delete().eq('id', id);
+    toast.success('Plan deleted');
+    fetchPlans();
+  };
+
+  const updateField = (key: string, value: any) => {
+    setDialog(d => ({ ...d, plan: { ...d.plan!, [key]: value } }));
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-2xl font-bold text-foreground">Pricing Plans</h1>
+        <button
+          onClick={openNew}
+          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+        >
+          <Plus className="w-4 h-4" /> Add Plan
+        </button>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Plan</TableHead>
+              <TableHead>Credits</TableHead>
+              <TableHead>Price (MAD)</TableHead>
+              <TableHead>Per LP</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {loading ? (
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
+            ) : plans.length === 0 ? (
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No plans</TableCell></TableRow>
+            ) : (
+              plans.map((p) => (
+                <TableRow key={p.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium">{p.name}</span>
+                      {p.is_popular && <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />}
+                    </div>
+                  </TableCell>
+                  <TableCell>{p.credits}</TableCell>
+                  <TableCell>{p.price_mad}</TableCell>
+                  <TableCell>{p.price_per_lp} MAD</TableCell>
+                  <TableCell>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                      p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'
+                    }`}>
+                      {p.is_active ? 'Active' : 'Inactive'}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1">
+                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                        <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                      </button>
+                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors">
+                        <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                      </button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={dialog.open} onOpenChange={(open) => setDialog(d => ({ ...d, open }))}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{dialog.isNew ? 'New Plan' : 'Edit Plan'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <div>
+              <label className="text-sm font-medium text-foreground">Name</label>
+              <Input value={dialog.plan?.name || ''} onChange={(e) => updateField('name', e.target.value)} />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="text-sm font-medium text-foreground">Credits</label>
+                <Input type="number" value={dialog.plan?.credits || 0} onChange={(e) => updateField('credits', parseInt(e.target.value) || 0)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Price (MAD)</label>
+                <Input type="number" value={dialog.plan?.price_mad || 0} onChange={(e) => updateField('price_mad', parseFloat(e.target.value) || 0)} />
+              </div>
+              <div>
+                <label className="text-sm font-medium text-foreground">Per LP</label>
+                <Input type="number" value={dialog.plan?.price_per_lp || 0} onChange={(e) => updateField('price_per_lp', parseFloat(e.target.value) || 0)} />
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Features (one per line)</label>
+              <textarea
+                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm min-h-[100px]"
+                value={featuresText}
+                onChange={(e) => setFeaturesText(e.target.value)}
+              />
+            </div>
+            <div className="flex items-center gap-4">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={dialog.plan?.is_popular || false} onChange={(e) => updateField('is_popular', e.target.checked)} />
+                Popular
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={dialog.plan?.is_active !== false} onChange={(e) => updateField('is_active', e.target.checked)} />
+                Active
+              </label>
+              <div className="flex items-center gap-1">
+                <label className="text-sm">Order:</label>
+                <Input type="number" className="w-16" value={dialog.plan?.sort_order || 0} onChange={(e) => updateField('sort_order', parseInt(e.target.value) || 0)} />
+              </div>
+            </div>
+            <button
+              onClick={handleSave}
+              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors"
+            >
+              {dialog.isNew ? 'Create Plan' : 'Save Changes'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
