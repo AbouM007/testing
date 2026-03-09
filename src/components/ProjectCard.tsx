@@ -293,10 +293,6 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                     <Sheet className="w-4 h-4" />
                     Export Orders (CSV)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={handleOpenInGoogleSheets} className="gap-2">
-                    <ExternalLink className="w-4 h-4" />
-                    Open in Google Sheets
-                  </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
                     <Trash2 className="w-4 h-4" />
