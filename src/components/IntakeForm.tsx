@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES } from '@/types/project';
-import { ArrowLeft, ArrowRight, Sparkles, Upload, Globe, DollarSign } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Sparkles, Globe, DollarSign, ImagePlus, X } from 'lucide-react';
 
 const STEPS = ['Product', 'Market', 'Visuals', 'Review'];
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
+  onChange?: (data: IntakeFormData) => void;
 }
 
-export function IntakeForm({ onSubmit }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<IntakeFormData>({
     productName: '',
@@ -19,8 +20,15 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
     currency: 'MAD',
     language: 'Arabic (Darija)',
   });
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
 
-  const update = (key: keyof IntakeFormData, value: any) => setForm(f => ({ ...f, [key]: value }));
+  const update = (key: keyof IntakeFormData, value: any) => {
+    const updated = { ...form, [key]: value };
+    setForm(updated);
+    onChange?.(updated);
+  };
+
   const next = () => setStep(s => Math.min(s + 1, 3));
   const prev = () => setStep(s => Math.max(s - 1, 0));
 
@@ -28,6 +36,45 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
     if (step === 0) return form.productName.length > 0 && form.productDescription.length > 0;
     if (step === 1) return form.price.length > 0;
     return true;
+  };
+
+  const handleImageFile = useCallback((file: File | null) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return;
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    update('imageFile', file);
+  }, [form]);
+
+  const handlePaste = useCallback((e: ClipboardEvent) => {
+    if (step !== 2) return;
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) handleImageFile(file);
+        break;
+      }
+    }
+  }, [step, handleImageFile]);
+
+  useEffect(() => {
+    document.addEventListener('paste', handlePaste);
+    return () => document.removeEventListener('paste', handlePaste);
+  }, [handlePaste]);
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    handleImageFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => e.preventDefault();
+
+  const removeImage = () => {
+    setPreviewUrl(null);
+    update('imageFile', undefined);
   };
 
   const slideVariants = {
@@ -42,14 +89,8 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
       <div className="flex items-center gap-2 mb-8">
         {STEPS.map((label, i) => (
           <div key={label} className="flex-1">
-            <div
-              className={`h-1 rounded-full transition-colors duration-300 ${
-                i <= step ? 'bg-primary' : 'bg-border'
-              }`}
-            />
-            <span className={`text-xs mt-1.5 block ${i <= step ? 'text-primary' : 'text-muted-foreground'}`}>
-              {label}
-            </span>
+            <div className={`h-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-primary' : 'bg-border'}`} />
+            <span className={`text-xs mt-1.5 block ${i <= step ? 'text-primary' : 'text-muted-foreground'}`}>{label}</span>
           </div>
         ))}
       </div>
@@ -64,6 +105,7 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
           transition={{ duration: 0.25 }}
           className="space-y-5"
         >
+          {/* Step 0: Product */}
           {step === 0 && (
             <>
               <div className="space-y-2">
@@ -88,6 +130,7 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
             </>
           )}
 
+          {/* Step 1: Market */}
           {step === 1 && (
             <>
               <div className="space-y-2">
@@ -139,22 +182,61 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
             </>
           )}
 
+          {/* Step 2: Visuals */}
           {step === 2 && (
             <div className="space-y-4">
-              <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                <Upload className="w-4 h-4" /> Product Image (optional)
-              </label>
-              <div className="border-2 border-dashed border-border rounded-xl p-10 text-center hover:border-primary/50 transition-colors cursor-pointer">
-                <Upload className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
-                <p className="text-sm text-muted-foreground">Drag and drop or click to upload</p>
-                <p className="text-xs text-muted-foreground mt-1">PNG, JPG up to 10MB</p>
+              <div>
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5 mb-1">
+                  <ImagePlus className="w-4 h-4" /> Product Image
+                  <span className="text-muted-foreground font-normal">(optional)</span>
+                </label>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Paste (Ctrl+V), drag & drop, or click to upload. Our AI will generate visuals even without an image.
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                If no image is provided, our AI will generate product visuals based on your description.
-              </p>
+
+              {previewUrl ? (
+                <div className="relative rounded-xl overflow-hidden border border-border">
+                  <img src={previewUrl} alt="Product preview" className="w-full h-52 object-cover" />
+                  <button
+                    onClick={removeImage}
+                    className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-colors"
+                  >
+                    <X className="w-4 h-4 text-foreground" />
+                  </button>
+                  <div className="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs text-foreground">
+                    ✓ Image added — AI will use this as reference
+                  </div>
+                </div>
+              ) : (
+                <div
+                  ref={dropRef}
+                  onDrop={handleDrop}
+                  onDragOver={handleDragOver}
+                  onClick={() => {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = 'image/*';
+                    input.onchange = (e) => {
+                      const file = (e.target as HTMLInputElement).files?.[0];
+                      if (file) handleImageFile(file);
+                    };
+                    input.click();
+                  }}
+                  className="border-2 border-dashed border-border rounded-xl p-10 text-center hover:border-primary/50 transition-colors cursor-pointer select-none"
+                >
+                  <ImagePlus className="w-8 h-8 mx-auto text-muted-foreground mb-3" />
+                  <p className="text-sm text-foreground font-medium">Paste, drag & drop, or click</p>
+                  <p className="text-xs text-muted-foreground mt-1">PNG, JPG, WEBP up to 10MB</p>
+                  <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+                    <span>⌘V</span> or <span>Ctrl+V</span> to paste from clipboard
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
+          {/* Step 3: Review */}
           {step === 3 && (
             <div className="space-y-4">
               <h3 className="text-lg font-semibold text-foreground">Review & Generate</h3>
@@ -175,10 +257,17 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
                   <span className="text-muted-foreground">Language</span>
                   <span className="text-foreground font-medium">{form.language}</span>
                 </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">Image</span>
+                  <span className="text-foreground font-medium">{form.imageFile ? '✓ Provided' : 'AI Generated'}</span>
+                </div>
                 <div className="border-t border-border pt-3">
                   <p className="text-xs text-muted-foreground line-clamp-3">{form.productDescription}</p>
                 </div>
               </div>
+              <p className="text-xs text-muted-foreground text-center">
+                🎨 AI will generate 4 cinematic images for your landing page
+              </p>
             </div>
           )}
         </motion.div>

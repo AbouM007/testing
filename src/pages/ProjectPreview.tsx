@@ -3,6 +3,7 @@ import { useParams, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, Globe, Code2, Share2, Smartphone, Monitor } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
+
 import { MOCK_PROJECTS, generateMockSections } from '@/lib/mock-data';
 
 export default function ProjectPreview() {
