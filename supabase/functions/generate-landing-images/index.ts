@@ -395,7 +395,7 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
           console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
-          await sleep(1000 * attempt);
+          return imageUrl;
         } catch (e) {
           console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
           await sleep(1000 * attempt);
