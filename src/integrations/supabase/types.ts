@@ -196,6 +196,10 @@ export type Database = {
           is_non_latin: boolean | null
           language: string
           name: string
+          pixel_facebook: string | null
+          pixel_google: string | null
+          pixel_snapchat: string | null
+          pixel_tiktok: string | null
           price: string
           sections: Json | null
           slug: string | null
@@ -217,6 +221,10 @@ export type Database = {
           is_non_latin?: boolean | null
           language?: string
           name: string
+          pixel_facebook?: string | null
+          pixel_google?: string | null
+          pixel_snapchat?: string | null
+          pixel_tiktok?: string | null
           price?: string
           sections?: Json | null
           slug?: string | null
@@ -238,6 +246,10 @@ export type Database = {
           is_non_latin?: boolean | null
           language?: string
           name?: string
+          pixel_facebook?: string | null
+          pixel_google?: string | null
+          pixel_snapchat?: string | null
+          pixel_tiktok?: string | null
           price?: string
           sections?: Json | null
           slug?: string | null
