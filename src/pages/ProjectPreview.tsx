@@ -31,6 +31,8 @@ export default function ProjectPreview() {
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
   const [editInstruction, setEditInstruction] = useState('');
   const [localImages, setLocalImages] = useState<string[]>([]);
+  const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
+  const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
