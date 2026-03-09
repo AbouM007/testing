@@ -211,16 +211,22 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           return;
         }
 
-        // Build CSV
-        const headers = ['Full Name', 'Phone', 'Address', 'Product', 'Date'];
-        const rows = data.map(o => [
-          o.full_name,
-          o.phone,
-          o.address,
-          o.product_name,
-          new Date(o.created_at).toLocaleString(),
-        ]);
-        const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        // Build CSV with proper separate columns
+        const headers = ['Product Name', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Price', 'Currency'];
+        const rows = data.map(o => {
+          const d = new Date(o.created_at);
+          return [
+            o.product_name,
+            d.toLocaleDateString('en-GB'),
+            d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+            o.full_name,
+            o.phone,
+            o.address,
+            project.price || '',
+            project.currency || '',
+          ];
+        });
+        const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
 
         const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
         const link = document.createElement('a');
