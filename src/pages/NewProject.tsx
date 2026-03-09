@@ -38,11 +38,26 @@ export default function NewProject() {
   };
 
   const handleSubmit = async (data: IntakeFormData) => {
+    // Check credits
+    if (!profile || profile.credits < 1) {
+      toast.error('You need at least 1 credit to generate a landing page. Buy credits from your dashboard.');
+      return;
+    }
+
     setGenerating(true);
     setLiveData(data);
 
     const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
     const fallbackSections = generateMockSections(data.productName, data.productDescription);
+
+    // Deduct credit
+    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: user!.id });
+    if (!creditOk) {
+      toast.error('Not enough credits.');
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
 
     let generatedImages: string[] = [];
     let aiSections = fallbackSections;

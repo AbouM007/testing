@@ -1,9 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
-import { Sparkles, LayoutGrid, Plus } from 'lucide-react';
+import { Sparkles, LayoutGrid, Plus, LogOut, Coins } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 
 export function Navbar() {
   const { pathname } = useLocation();
+  const { user, profile, signOut } = useAuth();
 
   const links = [
     { to: '/', label: 'Home', icon: Sparkles },
@@ -38,7 +40,33 @@ export function Navbar() {
               <span className="hidden sm:inline">{label}</span>
             </Link>
           ))}
-          <div className="ml-3">
+
+          {user && profile && (
+            <div className="flex items-center gap-1 ml-2">
+              <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                <Coins className="w-3.5 h-3.5" />
+                {profile.credits}
+              </div>
+              <button
+                onClick={signOut}
+                className="px-2 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {!user && (
+            <Link
+              to="/auth"
+              className="ml-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
+            >
+              Sign In
+            </Link>
+          )}
+
+          <div className="ml-2">
             <ThemeToggle />
           </div>
         </div>
