@@ -33,7 +33,7 @@ export function LandingPagePreview({
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const BLOCK_COUNT = 5;
+  const BLOCK_COUNT = 8;
 
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
