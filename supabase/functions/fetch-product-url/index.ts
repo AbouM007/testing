@@ -133,15 +133,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
         messages: [
           {
             role: 'user',
-            content: `Extract the product information from this web page content and return ONLY a JSON object with these fields:
-- productName: string (the product name, max 60 chars)
-- productDescription: string (a compelling 2-3 sentence product description)
-- imageUrl: string (the main product image URL if you can find an absolute URL, else empty string)
-
-Page content:
-${pageContent}
-
-Return ONLY valid JSON, no markdown, no explanation.`,
+            content: aiPrompt,
           },
         ],
       }),

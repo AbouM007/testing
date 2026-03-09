@@ -361,11 +361,20 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
       return '';
     };
 
-    const generatedImages: string[] = [];
-    for (let i = 0; i < imagePrompts.length; i++) {
-      const img = await generateOne(imagePrompts[i], i);
-      generatedImages.push(img);
-    }
+    const generatedImages: string[] = new Array(imagePrompts.length).fill('');
+
+    // Limited concurrency so it finishes within runtime limits
+    const concurrency = 3;
+    let nextIndex = 0;
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, imagePrompts.length) }).map(async () => {
+        while (nextIndex < imagePrompts.length) {
+          const i = nextIndex++;
+          generatedImages[i] = await generateOne(imagePrompts[i], i);
+        }
+      })
+    );
 
     console.log(`Generated ${generatedImages.filter(Boolean).length}/${generatedImages.length} images successfully`);
 
