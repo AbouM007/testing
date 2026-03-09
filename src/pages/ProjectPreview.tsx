@@ -110,6 +110,7 @@ export default function ProjectPreview() {
           projectId: id,
           sectionContent,
           language: project.language || 'English',
+          productImageUrl: dbProject?.image_url || stateData?.formData?.productImageUrl || null,
         },
       });
 
