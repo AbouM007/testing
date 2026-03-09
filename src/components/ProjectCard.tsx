@@ -309,6 +309,10 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                     <Crosshair className="w-4 h-4" />
                     Tracking Pixels
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
+                    <ClipboardList className="w-4 h-4" />
+                    Check Orders
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
                     <Sheet className="w-4 h-4" />
                     Export Orders (CSV)
