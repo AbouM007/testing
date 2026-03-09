@@ -342,8 +342,9 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
             const raw = await res.text();
             const data = JSON.parse(raw);
 
-            const imageUrl = extractImageUrl(data);
+            let imageUrl = extractImageUrl(data);
             if (imageUrl) {
+              imageUrl = await uploadIfDataUrl(imageUrl, idx);
               console.log(`Image ${idx + 1} extracted successfully (model=${model}), length: ${imageUrl.length}`);
               return imageUrl;
             }

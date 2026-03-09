@@ -141,6 +141,11 @@ Return ONLY valid JSON, no markdown, no explanation.`,
       product = { productName: '', productDescription: '', imageUrl: '' };
     }
 
+    // Prefer deterministic extracted image URL if AI didn't find one
+    if ((!product.imageUrl || product.imageUrl.trim() === '') && extractedImageUrl) {
+      product.imageUrl = extractedImageUrl;
+    }
+
     return new Response(JSON.stringify(product), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
