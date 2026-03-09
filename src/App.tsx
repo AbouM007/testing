@@ -17,6 +17,7 @@ import AdminOverview from "./pages/admin/AdminOverview";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminProjects from "./pages/admin/AdminProjects";
 import AdminPlans from "./pages/admin/AdminPlans";
+import PublicLanding from "./pages/PublicLanding";
 import { AdminRoute } from "./components/AdminRoute";
 
 const queryClient = new QueryClient();
