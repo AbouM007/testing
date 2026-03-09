@@ -259,20 +259,46 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     const imageResults = await Promise.all(imagePromises);
 
     const generatedImages: string[] = [];
-    for (const res of imageResults) {
+    for (let i = 0; i < imageResults.length; i++) {
+      const res = imageResults[i];
       try {
         if (!res.ok) {
-          console.error('Image gen failed:', res.status, await res.text());
+          const errText = await res.text();
+          console.error(`Image ${i + 1} gen failed:`, res.status, errText);
           generatedImages.push('');
           continue;
         }
         const data = await res.json();
-        const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
+        const msg = data.choices?.[0]?.message;
+        console.log(`Image ${i + 1} message keys:`, msg ? Object.keys(msg) : 'no message');
+        // Try multiple paths for the image data
+        let imageUrl = '';
+        // Path 1: images array
+        if (msg?.images?.[0]?.image_url?.url) {
+          imageUrl = msg.images[0].image_url.url;
+        }
+        // Path 2: content parts
+        else if (Array.isArray(msg?.content)) {
+          const imgPart = msg.content.find((p: any) => p.type === 'image_url' || p.image_url);
+          if (imgPart?.image_url?.url) imageUrl = imgPart.image_url.url;
+        }
+        // Path 3: inline_data
+        else if (msg?.content?.[0]?.inline_data) {
+          const d = msg.content[0].inline_data;
+          imageUrl = `data:${d.mime_type};base64,${d.data}`;
+        }
+        if (!imageUrl) {
+          console.error(`Image ${i + 1} no URL. Full msg:`, JSON.stringify(msg).slice(0, 1000));
+        } else {
+          console.log(`Image ${i + 1} extracted successfully, length: ${imageUrl.length}`);
+        }
         generatedImages.push(imageUrl);
-      } catch {
+      } catch (e) {
+        console.error(`Image ${i + 1} parse error:`, e);
         generatedImages.push('');
       }
     }
+    console.log(`Generated ${generatedImages.filter(x => x).length}/${generatedImages.length} images successfully`);
 
     const sections = [
       { id: '1', type: 'hero', content: tc.hero || {} },
