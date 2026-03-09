@@ -23,7 +23,7 @@ serve(async (req) => {
       });
     }
 
-    const { imageUrl, editInstruction, blockIndex, projectId, sectionContent, language } = await req.json();
+    const { imageUrl, editInstruction, blockIndex, projectId, sectionContent, language, productImageUrl } = await req.json();
 
     if (!imageUrl || !editInstruction) {
       throw new Error('imageUrl and editInstruction are required');
