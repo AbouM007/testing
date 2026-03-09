@@ -73,43 +73,47 @@ export function OrderForm({ language, productName, projectId, price, currency, s
           </p>
         )}
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           <input
             value={form.fullName}
             onChange={e => setForm(prev => ({ ...prev, fullName: e.target.value }))}
             placeholder={t.orderForm.fullName}
-            className="w-full px-4 py-3 rounded-xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-sm"
+            className="w-full px-4 py-4 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-base touch-manipulation"
             style={{ ['--tw-ring-color' as any]: styleSeed.hex + '60' }}
             dir={isRTL ? 'rtl' : 'ltr'}
+            autoComplete="name"
           />
           <input
             value={form.phone}
             onChange={e => setForm(prev => ({ ...prev, phone: e.target.value }))}
             placeholder={t.orderForm.phone}
             type="tel"
-            className="w-full px-4 py-3 rounded-xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-sm"
+            inputMode="tel"
+            className="w-full px-4 py-4 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-base touch-manipulation"
             style={{ ['--tw-ring-color' as any]: styleSeed.hex + '60' }}
             dir="ltr"
+            autoComplete="tel"
           />
           <textarea
             value={form.address}
             onChange={e => setForm(prev => ({ ...prev, address: e.target.value }))}
             placeholder={t.orderForm.address}
-            rows={2}
-            className="w-full px-4 py-3 rounded-xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all resize-none text-sm"
+            rows={3}
+            className="w-full px-4 py-4 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all resize-none text-base touch-manipulation"
             style={{ ['--tw-ring-color' as any]: styleSeed.hex + '60' }}
             dir={isRTL ? 'rtl' : 'ltr'}
+            autoComplete="street-address"
           />
         </div>
 
         <button
           onClick={handleSubmit}
           disabled={!canSubmit || submitting}
-          className="w-full mt-4 py-3.5 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.02] disabled:opacity-50 disabled:hover:scale-100 flex items-center justify-center gap-2"
+          className="w-full mt-5 py-4 rounded-2xl text-base font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center gap-2 touch-manipulation"
           style={{ background: styleSeed.hex }}
         >
           {submitting ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="w-5 h-5 animate-spin" />
           ) : (
             t.orderForm.submit
           )}
