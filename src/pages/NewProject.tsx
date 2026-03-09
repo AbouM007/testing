@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Sparkles, Loader2 } from 'lucide-react';
+import { Navbar } from '@/components/Navbar';
+import { IntakeForm } from '@/components/IntakeForm';
+import { LandingPagePreview } from '@/components/LandingPagePreview';
+import { IntakeFormData } from '@/types/project';
+import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
+
+export default function NewProject() {
+  const navigate = useNavigate();
+  const [generating, setGenerating] = useState(false);
+  const [liveData, setLiveData] = useState<IntakeFormData>({
+    productName: '',
+    productDescription: '',
+    targetCountry: 'United States',
+    price: '',
+    currency: 'USD',
+    language: 'English',
+  });
+
+  const styleSeed = generateStyleSeed();
+
+  const handleSubmit = async (data: IntakeFormData) => {
+    setGenerating(true);
+    setLiveData(data);
+    // Simulate AI generation delay
+    await new Promise(r => setTimeout(r, 2500));
+    setGenerating(false);
+    navigate('/project/new-' + Date.now());
+  };
+
+  const previewSections = liveData.productName
+    ? generateMockSections(liveData.productName, liveData.productDescription || 'Your amazing product')
+    : generateMockSections('Your Product', 'Add a product name to see your live preview populate here.');
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Navbar />
+      <main className="pt-16 h-screen flex overflow-hidden">
+        {/* Left: Form */}
+        <div className="w-full lg:w-1/2 overflow-y-auto border-r border-border">
+          <div className="p-8 lg:p-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+            >
+              <div className="flex items-center gap-2 mb-2">
+                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                </div>
+                <span className="text-sm font-medium text-primary">New Project</span>
+              </div>
+              <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
+                Tell us about your product
+              </h1>
+              <p className="text-sm text-muted-foreground mb-10">
+                Fill in the details below. The preview updates live as you type.
+              </p>
+              <IntakeForm onSubmit={handleSubmit} />
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Right: Live Preview */}
+        <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
+          <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">Live Preview</span>
+            <div className="flex items-center gap-1.5">
+              <div className="w-2.5 h-2.5 rounded-full bg-destructive/50" />
+              <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/50" />
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
+            </div>
+          </div>
+          <div className="flex-1 overflow-y-auto">
+            {generating ? (
+              <div className="h-full flex flex-col items-center justify-center gap-4">
+                <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                <p className="text-sm text-muted-foreground">Generating your cinematic story...</p>
+              </div>
+            ) : (
+              <LandingPagePreview
+                sections={previewSections}
+                styleSeed={styleSeed}
+                productName={liveData.productName || 'Your Product'}
+              />
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

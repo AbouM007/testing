@@ -1,0 +1,56 @@
+export interface StyleSeed {
+  hex: string;
+  lightingStyle: 'studio' | 'natural' | 'dramatic' | 'neon' | 'golden-hour';
+  cameraAngle: 'front' | 'hero' | '45-degree' | 'top-down' | 'close-up';
+  mood: 'premium' | 'playful' | 'minimal' | 'bold' | 'organic';
+}
+
+export interface LandingSection {
+  id: string;
+  type: 'hero' | 'comparison' | 'evidence' | 'features' | 'cta';
+  content: Record<string, any>;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  targetCountry: string;
+  price: string;
+  currency: string;
+  language: string;
+  imageUrl?: string;
+  styleSeed: StyleSeed;
+  sections: LandingSection[];
+  status: 'draft' | 'generating' | 'ready' | 'published';
+  slug?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface IntakeFormData {
+  productName: string;
+  productDescription: string;
+  imageFile?: File;
+  targetCountry: string;
+  price: string;
+  currency: string;
+  language: string;
+}
+
+export const LIGHTING_STYLES: StyleSeed['lightingStyle'][] = ['studio', 'natural', 'dramatic', 'neon', 'golden-hour'];
+export const CAMERA_ANGLES: StyleSeed['cameraAngle'][] = ['front', 'hero', '45-degree', 'top-down', 'close-up'];
+export const MOODS: StyleSeed['mood'][] = ['premium', 'playful', 'minimal', 'bold', 'organic'];
+
+export const COUNTRIES = [
+  'United States', 'United Kingdom', 'Canada', 'Germany', 'France',
+  'Japan', 'Australia', 'Brazil', 'India', 'Mexico', 'Spain', 'Italy',
+  'Netherlands', 'South Korea', 'Saudi Arabia', 'UAE', 'Turkey',
+];
+
+export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BRL', 'INR', 'MXN'];
+
+export const LANGUAGES = [
+  'English', 'Spanish', 'French', 'German', 'Japanese', 'Portuguese',
+  'Arabic', 'Korean', 'Italian', 'Dutch', 'Turkish', 'Hindi',
+];
