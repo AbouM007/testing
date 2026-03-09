@@ -195,9 +195,9 @@ export function ProjectCard({ project, onStatusChange }: ProjectCardProps) {
 
             {/* Download */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+              <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                 <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
-                  <Download className="w-3.5 h-3.5" />
+                  {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   <span className="hidden sm:inline">Save</span>
                 </button>
               </DropdownMenuTrigger>
