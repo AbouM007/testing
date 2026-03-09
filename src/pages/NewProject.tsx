@@ -7,10 +7,12 @@ import { IntakeForm } from '@/components/IntakeForm';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { IntakeFormData } from '@/types/project';
 import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function NewProject() {
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
+  const [generationStep, setGenerationStep] = useState('');
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productName: '',
     productDescription: '',
@@ -22,19 +24,61 @@ export default function NewProject() {
 
   const styleSeed = generateStyleSeed();
 
+  const handleFormChange = (data: IntakeFormData) => {
+    setLiveData(data);
+  };
+
   const handleSubmit = async (data: IntakeFormData) => {
     setGenerating(true);
     setLiveData(data);
-    // Simulate AI generation delay
-    await new Promise(r => setTimeout(r, 2500));
+
+    const seed = generateStyleSeed();
+    const sections = generateMockSections(data.productName, data.productDescription);
+
+    let generatedImages: string[] = [];
+
+    try {
+      setGenerationStep('Generating cinematic images with AI…');
+
+      // Convert File to base64 if provided
+      let productImageBase64: string | undefined;
+      if (data.imageFile) {
+        productImageBase64 = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(data.imageFile!);
+        });
+      }
+
+      const { data: fnData, error } = await supabase.functions.invoke('generate-landing-images', {
+        body: {
+          productName: data.productName,
+          productDescription: data.productDescription,
+          targetCountry: data.targetCountry,
+          price: data.price,
+          currency: data.currency,
+          language: data.language,
+          styleSeed: seed,
+          productImageBase64,
+        },
+      });
+
+      if (!error && fnData?.images) {
+        generatedImages = fnData.images;
+      }
+    } catch (err) {
+      console.error('Image generation error:', err);
+    }
+
     setGenerating(false);
     const projectId = 'new-' + Date.now();
-    navigate(`/project/${projectId}`, { 
-      state: { 
+    navigate(`/project/${projectId}`, {
+      state: {
         formData: data,
-        styleSeed,
-        sections: generateMockSections(data.productName, data.productDescription)
-      } 
+        styleSeed: seed,
+        sections,
+        generatedImages,
+      },
     });
   };
 
@@ -66,7 +110,7 @@ export default function NewProject() {
               <p className="text-sm text-muted-foreground mb-10">
                 Fill in the details below. The preview updates live as you type.
               </p>
-              <IntakeForm onSubmit={handleSubmit} />
+              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} />
             </motion.div>
           </div>
         </div>
@@ -83,9 +127,10 @@ export default function NewProject() {
           </div>
           <div className="flex-1 overflow-y-auto">
             {generating ? (
-              <div className="h-full flex flex-col items-center justify-center gap-4">
+              <div className="h-full flex flex-col items-center justify-center gap-4 p-8 text-center">
                 <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">Generating your cinematic story...</p>
+                <p className="text-sm text-muted-foreground">{generationStep}</p>
+                <p className="text-xs text-muted-foreground/60">This may take 15–30 seconds</p>
               </div>
             ) : (
               <LandingPagePreview
