@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, Globe, Code2, Share2, Smartphone, Monitor } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
@@ -7,10 +7,27 @@ import { MOCK_PROJECTS, generateMockSections } from '@/lib/mock-data';
 
 export default function ProjectPreview() {
   const { id } = useParams();
+  const location = useLocation();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
   const [published, setPublished] = useState(false);
 
-  const project = MOCK_PROJECTS.find(p => p.id === id) || {
+  // Use data from navigation state if available, otherwise fall back to mock data
+  const stateData = location.state as any;
+  const project = stateData?.formData ? {
+    id: id || 'new',
+    name: stateData.formData.productName,
+    description: stateData.formData.productDescription,
+    styleSeed: stateData.styleSeed,
+    sections: stateData.sections,
+    status: 'ready' as const,
+    slug: stateData.formData.productName.toLowerCase().replace(/\s+/g, '-'),
+    targetCountry: stateData.formData.targetCountry,
+    price: stateData.formData.price,
+    currency: stateData.formData.currency,
+    language: stateData.formData.language,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  } : (MOCK_PROJECTS.find(p => p.id === id) || {
     id: id || 'new',
     name: 'New Project',
     description: 'Your freshly generated landing page',
@@ -24,7 +41,7 @@ export default function ProjectPreview() {
     language: 'English',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  };
+  });
 
   return (
     <div className="min-h-screen bg-background">
