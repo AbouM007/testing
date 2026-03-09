@@ -247,14 +247,15 @@ Seamless edges.${productRef}`,
       `${vStitch}
 BLOCK 6 — TRUST & GUARANTEE:
 Top edge: dark #0a0a0a continuation.
-Premium trust-building section for "${productName}". Show trust badges, shield icons, delivery truck, and secure lock visuals.
-Clean dark layout with glowing ${hex} icons and white text.
+Premium trust-building section for "${productName}" with refined badges and clean iconography.
+Clean dark layout with glowing ${hex} accents and very clear text.
 Typography:
 - Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
-- Line 1 with truck/shipping icon: "${tc.guarantee?.line1 || '🚚 Free shipping'}"
-- Line 2 with money-back icon: "${tc.guarantee?.line2 || '💰 30-day money back'}"
-- Line 3 with lock/secure icon: "${tc.guarantee?.line3 || '🔒 Secure payment'}"
+- Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
+- Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
+- Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
 Seamless edges.${productRef}`,
+
 
       // 7 — Offer Stack / Price Breakdown
       `${vStitch}
