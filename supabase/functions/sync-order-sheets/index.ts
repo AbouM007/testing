@@ -59,6 +59,7 @@ async function getAccessToken(serviceAccount: any): Promise<string> {
   });
 
   const tokenData = await tokenRes.json();
+  console.log("Token response status:", tokenRes.status, "has access_token:", !!tokenData.access_token);
   if (!tokenData.access_token) {
     throw new Error(`Failed to get access token: ${JSON.stringify(tokenData)}`);
   }
@@ -102,6 +103,7 @@ async function createSpreadsheet(
   });
 
   const data = await res.json();
+  console.log("Sheets API response status:", res.status, "response:", JSON.stringify(data).substring(0, 500));
   if (!data.spreadsheetId) {
     throw new Error(`Failed to create spreadsheet: ${JSON.stringify(data)}`);
   }
