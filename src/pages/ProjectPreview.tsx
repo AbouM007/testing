@@ -364,7 +364,7 @@ export default function ProjectPreview() {
             <span className="text-xs text-emerald-400">
               🌍 Live at{' '}
               <code className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded">
-                pagez.lovable.dev/{project.slug}
+                {window.location.origin}/p/{project.slug}
               </code>
             </span>
           </div>

@@ -42,7 +42,7 @@ interface PixelData {
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `pagez.lovable.dev/${project.slug}` : null
+    project.status === 'published' && project.slug ? `${window.location.origin}/p/${project.slug}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -70,7 +70,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
       if (error) throw error;
 
-      const url = `pagez.lovable.dev/${slug}`;
+      const url = `${window.location.origin}/p/${slug}`;
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');
@@ -84,7 +84,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
   const handleCopyUrl = async () => {
     if (!publishedUrl) return;
-    await navigator.clipboard.writeText(`https://${publishedUrl}`);
+    await navigator.clipboard.writeText(publishedUrl);
     setCopied(true);
     toast.success('Link copied!');
     setTimeout(() => setCopied(false), 2000);
@@ -385,7 +385,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           </DialogHeader>
           <div className="flex items-center gap-2 mt-4">
             <div className="flex-1 px-3 py-2.5 rounded-lg bg-secondary border border-border">
-              <code className="text-sm text-foreground break-all">https://{publishedUrl}</code>
+              <code className="text-sm text-foreground break-all">{publishedUrl}</code>
             </div>
             <button
               onClick={handleCopyUrl}
