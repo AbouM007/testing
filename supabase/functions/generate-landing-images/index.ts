@@ -74,6 +74,8 @@ serve(async (req) => {
     const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
 Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text in ${language}.
 
+CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
+
 Product: ${productName}
 Description: ${productDescription}
 Price: ${price} ${currency}
