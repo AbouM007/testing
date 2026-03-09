@@ -38,7 +38,7 @@ export function LandingPagePreview({
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
       {/* V-Stitch: Zero-gap seamless image blocks — all text is baked into images by AI */}
-      <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0 }}>
+      <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
 
@@ -48,8 +48,8 @@ export function LandingPagePreview({
                 key={i}
                 src={img}
                 alt={`${productName} block ${i + 1}`}
-                className="w-full h-auto block cursor-pointer"
-                style={{ margin: 0, padding: 0, display: 'block' }}
+                className="w-full h-auto cursor-pointer"
+                style={{ margin: 0, padding: 0, display: 'block', lineHeight: 0, verticalAlign: 'top', marginTop: i > 0 ? '-1px' : 0 }}
                 loading={i > 0 ? 'lazy' : 'eager'}
                 onClick={scrollToOrder}
               />
