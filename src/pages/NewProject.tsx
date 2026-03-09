@@ -28,7 +28,14 @@ export default function NewProject() {
     // Simulate AI generation delay
     await new Promise(r => setTimeout(r, 2500));
     setGenerating(false);
-    navigate('/project/new-' + Date.now());
+    const projectId = 'new-' + Date.now();
+    navigate(`/project/${projectId}`, { 
+      state: { 
+        formData: data,
+        styleSeed,
+        sections: generateMockSections(data.productName, data.productDescription)
+      } 
+    });
   };
 
   const previewSections = liveData.productName
