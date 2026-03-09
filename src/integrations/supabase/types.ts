@@ -104,6 +104,72 @@ export type Database = {
         }
         Relationships: []
       }
+      projects: {
+        Row: {
+          brand_color: string | null
+          created_at: string
+          currency: string
+          description: string
+          generated_images: Json | null
+          id: string
+          image_url: string | null
+          is_non_latin: boolean | null
+          language: string
+          name: string
+          price: string
+          sections: Json | null
+          slug: string | null
+          status: string
+          style_seed: Json | null
+          target_country: string
+          text_content: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          brand_color?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          generated_images?: Json | null
+          id?: string
+          image_url?: string | null
+          is_non_latin?: boolean | null
+          language?: string
+          name: string
+          price?: string
+          sections?: Json | null
+          slug?: string | null
+          status?: string
+          style_seed?: Json | null
+          target_country?: string
+          text_content?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          brand_color?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          generated_images?: Json | null
+          id?: string
+          image_url?: string | null
+          is_non_latin?: boolean | null
+          language?: string
+          name?: string
+          price?: string
+          sections?: Json | null
+          slug?: string | null
+          status?: string
+          style_seed?: Json | null
+          target_country?: string
+          text_content?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
