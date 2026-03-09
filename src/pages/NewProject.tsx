@@ -43,7 +43,8 @@ export default function NewProject() {
 
     let generatedImages: string[] = [];
     let aiSections = fallbackSections;
-
+    let textContent: any = {};
+    let isNonLatin = false;
     try {
       setGenerationStep('Generating landing page content & images…');
 
