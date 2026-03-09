@@ -412,15 +412,23 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <span className="hidden sm:inline">Edit</span>
             </Link>
 
-            <button
-              onClick={project.status === 'published' ? () => setShowPublishDialog(true) : handlePublish}
-              disabled={publishing}
-              className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                project.status === 'published'
-                  ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
-                  : 'bg-accent text-accent-foreground hover:bg-accent/80'
-              }`}
-            >
+            {isPro ? (
+              <button
+                onClick={project.status === 'published' ? () => setShowPublishDialog(true) : handlePublish}
+                disabled={publishing}
+                className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
+                  project.status === 'published'
+                    ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                    : 'bg-accent text-accent-foreground hover:bg-accent/80'
+                }`}
+              >
+            ) : (
+              <button
+                disabled
+                className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium bg-muted text-muted-foreground cursor-not-allowed"
+                title="Upgrade to Pro to publish"
+              >
+            )}
               {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{project.status === 'published' ? 'Live' : 'Publish'}</span>
             </button>
