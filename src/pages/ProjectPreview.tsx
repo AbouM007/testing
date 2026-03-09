@@ -308,6 +308,26 @@ export default function ProjectPreview() {
               </button>
             </div>
 
+            {/* History button - show when there are versions */}
+            {editMode && Object.keys(blockHistory).length > 0 && (
+              <div className="flex items-center gap-1">
+                {Object.entries(blockHistory).map(([idx, versions]) => (
+                  versions.length > 1 && (
+                    <button
+                      key={idx}
+                      onClick={() => setVersionPicker({ open: true, blockIndex: Number(idx) })}
+                      className="flex items-center gap-1 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                      title={`${BLOCK_LABELS[Number(idx)]} — ${versions.length} versions`}
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{BLOCK_LABELS[Number(idx)]}</span>
+                      <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{versions.length}</span>
+                    </button>
+                  )
+                ))}
+              </div>
+            )}
+
             <button
               onClick={() => handleDownload('png')}
               disabled={downloading}
