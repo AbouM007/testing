@@ -311,6 +311,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 </select>
               </div>
 
+              <ColorHarmonyPicker
+                value={form.brandColor || '#7C3AED'}
+                onChange={(hex) => update('brandColor', hex)}
+              />
+
                <button
                  onClick={() => onSubmit(form)}
                  disabled={isGenerating || !canGenerate}
