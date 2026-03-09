@@ -43,9 +43,9 @@ export const CAMERA_ANGLES: StyleSeed['cameraAngle'][] = ['front', 'hero', '45-d
 export const MOODS: StyleSeed['mood'][] = ['premium', 'playful', 'minimal', 'bold', 'organic'];
 
 export const COUNTRIES = [
-  'United States', 'United Kingdom', 'Canada', 'Germany', 'France',
+  'Morocco', 'United States', 'United Kingdom', 'Canada', 'Germany', 'France',
   'Japan', 'Australia', 'Brazil', 'India', 'Mexico', 'Spain', 'Italy',
-  'Netherlands', 'South Korea', 'Saudi Arabia', 'UAE', 'Turkey',
+  'Netherlands', 'South Korea', 'Saudi Arabia', 'UAE', 'Turkey', 'Algeria', 'Tunisia',
 ];
 
 export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BRL', 'INR', 'MXN'];
