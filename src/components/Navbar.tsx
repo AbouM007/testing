@@ -1,11 +1,13 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
-import { Sparkles, LayoutGrid, Plus, LogOut, Coins } from 'lucide-react';
+import { Sparkles, LayoutGrid, Plus, LogOut, Coins, Shield } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 
 export function Navbar() {
   const { pathname } = useLocation();
   const { user, profile, signOut } = useAuth();
+  const { isAdmin } = useAdminCheck();
 
   const links = [
     { to: '/', label: 'Home', icon: Sparkles },
