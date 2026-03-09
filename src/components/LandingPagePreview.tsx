@@ -3,14 +3,6 @@ import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag } from 'lucide-react';
 
-interface TextContent {
-  hero?: { headline?: string; subtitle?: string };
-  featureZoom?: { headline?: string; subtitle?: string };
-  beforeAfter?: { beforeLabel?: string; afterLabel?: string; problemLine?: string; solutionLine?: string };
-  socialProof?: { quote1?: string; name1?: string; quote2?: string; name2?: string };
-  cta?: { headline?: string; price?: string; buttonText?: string };
-}
-
 interface LandingPagePreviewProps {
   sections: any[];
   styleSeed: StyleSeed;
@@ -21,8 +13,6 @@ interface LandingPagePreviewProps {
   price?: string;
   currency?: string;
   projectId?: string;
-  textContent?: TextContent;
-  isNonLatin?: boolean;
 }
 
 export function LandingPagePreview({
@@ -35,8 +25,6 @@ export function LandingPagePreview({
   price,
   currency,
   projectId = 'preview',
-  textContent,
-  isNonLatin = false,
 }: LandingPagePreviewProps) {
   const t = getTranslations(language);
   const isRTL = t.isRTL;
@@ -47,103 +35,38 @@ export function LandingPagePreview({
 
   const BLOCK_COUNT = 5;
 
-  // Block-specific text overlays for non-Latin languages
-  const overlays: Array<{ lines: Array<{ text: string; size: string; color: string; weight: string }> }> = isNonLatin && textContent ? [
-    // Block 1: Hero
-    {
-      lines: [
-        { text: textContent.hero?.headline || productName, size: 'text-3xl', color: 'white', weight: 'font-black' },
-        { text: textContent.hero?.subtitle || '', size: 'text-base', color: 'rgba(255,255,255,0.7)', weight: 'font-normal' },
-        { text: price && currency ? `${price} ${currency}` : '', size: 'text-xl', color: styleSeed.hex, weight: 'font-bold' },
-      ].filter(l => l.text),
-    },
-    // Block 2: Feature Zoom
-    {
-      lines: [
-        { text: textContent.featureZoom?.headline || '', size: 'text-2xl', color: styleSeed.hex, weight: 'font-bold' },
-        { text: textContent.featureZoom?.subtitle || '', size: 'text-sm', color: 'white', weight: 'font-normal' },
-      ].filter(l => l.text),
-    },
-    // Block 3: Before/After
-    {
-      lines: [
-        { text: textContent.beforeAfter?.beforeLabel || '', size: 'text-xl', color: '#ef4444', weight: 'font-bold' },
-        { text: textContent.beforeAfter?.problemLine || '', size: 'text-sm', color: 'rgba(255,255,255,0.6)', weight: 'font-normal' },
-        { text: textContent.beforeAfter?.afterLabel || '', size: 'text-xl', color: styleSeed.hex, weight: 'font-bold' },
-        { text: textContent.beforeAfter?.solutionLine || '', size: 'text-sm', color: 'white', weight: 'font-normal' },
-      ].filter(l => l.text),
-    },
-    // Block 4: Social Proof
-    {
-      lines: [
-        { text: `"${textContent.socialProof?.quote1 || ''}"`, size: 'text-base', color: 'white', weight: 'font-medium' },
-        { text: `— ${textContent.socialProof?.name1 || ''}`, size: 'text-sm', color: styleSeed.hex, weight: 'font-bold' },
-        { text: `"${textContent.socialProof?.quote2 || ''}"`, size: 'text-base', color: 'white', weight: 'font-medium' },
-        { text: `— ${textContent.socialProof?.name2 || ''}`, size: 'text-sm', color: styleSeed.hex, weight: 'font-bold' },
-      ].filter(l => l.text && l.text !== '""' && l.text !== '— '),
-    },
-    // Block 5: CTA
-    {
-      lines: [
-        { text: textContent.cta?.headline || '', size: 'text-3xl', color: 'white', weight: 'font-black' },
-        { text: price && currency ? `${price} ${currency}` : '', size: 'text-2xl', color: styleSeed.hex, weight: 'font-bold' },
-        { text: textContent.cta?.buttonText || '', size: 'text-lg', color: 'white', weight: 'font-bold' },
-      ].filter(l => l.text),
-    },
-  ] : [];
-
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
-      {/* V-Stitch: Zero-gap seamless image blocks */}
+      {/* V-Stitch: Zero-gap seamless image blocks — all text is baked into images by AI */}
       <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
-          const overlay = overlays[i];
 
+          if (img) {
+            return (
+              <img
+                key={i}
+                src={img}
+                alt={`${productName} block ${i + 1}`}
+                className="w-full h-auto block"
+                style={{ margin: 0, padding: 0, display: 'block' }}
+                loading={i > 0 ? 'lazy' : 'eager'}
+              />
+            );
+          }
+
+          // Skeleton placeholder — 9:16 aspect ratio
           return (
-            <div key={i} className="relative w-full" style={{ margin: 0, padding: 0 }}>
-              {img ? (
-                <img
-                  src={img}
-                  alt={`${productName} block ${i + 1}`}
-                  className="w-full h-auto block"
-                  style={{ margin: 0, padding: 0, display: 'block' }}
-                  loading={i > 0 ? 'lazy' : 'eager'}
-                />
-              ) : (
-                <div
-                  className="w-full animate-pulse"
-                  style={{
-                    aspectRatio: '9/16',
-                    background: `linear-gradient(180deg, #0a0a0a 0%, ${styleSeed.hex}15 50%, #0a0a0a 100%)`,
-                    margin: 0,
-                    padding: 0,
-                  }}
-                />
-              )}
-
-              {/* Text overlay for non-Latin scripts */}
-              {isNonLatin && overlay && overlay.lines.length > 0 && img && (
-                <div
-                  className="absolute inset-0 flex flex-col justify-end p-6 gap-2"
-                  style={{
-                    background: 'linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.3) 40%, transparent 70%)',
-                    lineHeight: 'normal',
-                  }}
-                  dir={isRTL ? 'rtl' : 'ltr'}
-                >
-                  {overlay.lines.map((line, li) => (
-                    <span
-                      key={li}
-                      className={`${line.size} ${line.weight} leading-tight`}
-                      style={{ color: line.color, textShadow: '0 2px 8px rgba(0,0,0,0.6)' }}
-                    >
-                      {line.text}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+            <div
+              key={i}
+              className="w-full animate-pulse"
+              style={{
+                aspectRatio: '9/16',
+                background: `linear-gradient(180deg, #0a0a0a 0%, ${styleSeed.hex}15 50%, #0a0a0a 100%)`,
+                margin: 0,
+                padding: 0,
+              }}
+            />
           );
         })}
       </div>
