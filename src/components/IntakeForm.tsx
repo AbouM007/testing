@@ -7,9 +7,11 @@ import { supabase } from '@/integrations/supabase/client';
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
   onChange?: (data: IntakeFormData) => void;
+  isGenerating?: boolean;
+  generationStep?: string;
 }
 
-export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep }: IntakeFormProps) {
   const [step, setStep] = useState(0); // 0 = URL, 1 = Market
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
@@ -112,6 +114,15 @@ export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
 
   return (
     <div className="w-full max-w-lg mx-auto">
+      {isGenerating && (
+        <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+          <p className="text-xs text-muted-foreground">
+            {generationStep || 'Generating landing page…'}
+          </p>
+        </div>
+      )}
+
       {/* Step indicators */}
       <div className="flex items-center gap-2 mb-8">
         {['Product Link', 'Market & Price'].map((label, i) => (
@@ -224,13 +235,13 @@ export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
                 )}
               </div>
 
-              <button
-                onClick={() => setStep(1)}
-                disabled={!form.productName && !form.productDescription}
-                className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
-              >
-                Skip to market settings <ArrowRight className="w-4 h-4" />
-              </button>
+               <button
+                 onClick={() => setStep(1)}
+                 disabled={isGenerating || (!form.productName && !form.productDescription)}
+                 className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
+               >
+                 Skip to market settings <ArrowRight className="w-4 h-4" />
+               </button>
             </div>
           )}
 
@@ -298,13 +309,18 @@ export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
                 </select>
               </div>
 
-              <button
-                onClick={() => onSubmit(form)}
-                disabled={!canGenerate}
-                className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
-              >
-                <Sparkles className="w-4 h-4" /> Generate Landing Page
-              </button>
+               <button
+                 onClick={() => onSubmit(form)}
+                 disabled={isGenerating || !canGenerate}
+                 className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
+                 aria-busy={isGenerating}
+               >
+                 {isGenerating ? (
+                   <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+                 ) : (
+                   <><Sparkles className="w-4 h-4" /> Generate Landing Page</>
+                 )}
+               </button>
             </div>
           )}
         </motion.div>

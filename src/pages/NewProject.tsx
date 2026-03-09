@@ -112,7 +112,12 @@ export default function NewProject() {
               <p className="text-sm text-muted-foreground mb-10">
                 Fill in the details below. The preview updates live as you type.
               </p>
-              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} />
+              <IntakeForm
+                onSubmit={handleSubmit}
+                onChange={handleFormChange}
+                isGenerating={generating}
+                generationStep={generationStep}
+              />
             </motion.div>
           </div>
         </div>
