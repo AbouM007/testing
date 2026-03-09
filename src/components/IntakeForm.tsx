@@ -26,6 +26,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
+    brandColor: '#7C3AED',
   });
 
   const dropRef = useRef<HTMLDivElement>(null);
