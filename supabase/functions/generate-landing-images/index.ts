@@ -209,15 +209,16 @@ Seamless edges.${productRef}`,
       `${vStitch}
 BLOCK 3 — FEATURES & BENEFITS GRID:
 Top edge: dark #0a0a0a continuation.
-Show the product "${productName}" in the center with 4 key features arranged around it in an elegant grid/infographic layout.
-Each feature has an icon, title, and short benefit. Use glowing ${hex} icon accents on dark card backgrounds.
+Show the product "${productName}" in the center with 4 key features around it in a premium radial layout.
+Use elegant icons and short readable lines only (no emoji text, no long sentences).
 Typography:
 - Section title (bold, white): "${tc.features?.title || 'Key Features'}"
-- Feature 1: "${tc.features?.f1 || '⚡ Fast & efficient'}"
-- Feature 2: "${tc.features?.f2 || '🎯 Precise results'}"
-- Feature 3: "${tc.features?.f3 || '🔒 Safe & secure'}"
-- Feature 4: "${tc.features?.f4 || '✨ Premium build'}"
+- Feature 1 (short): "${tc.features?.f1 || 'Fast and efficient'}"
+- Feature 2 (short): "${tc.features?.f2 || 'Precise performance'}"
+- Feature 3 (short): "${tc.features?.f3 || 'Safe use'}"
+- Feature 4 (short): "${tc.features?.f4 || 'Premium build'}"
 Seamless edges.${productRef}`,
+
 
       // 4 — Before/After
       `${vStitch}
