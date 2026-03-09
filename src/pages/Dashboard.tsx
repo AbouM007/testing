@@ -115,6 +115,9 @@ export default function Dashboard() {
                 onStatusChange={(id, status) => {
                   setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
                 }}
+                onDelete={(id) => {
+                  setProjects(prev => prev.filter(p => p.id !== id));
+                }}
               />
             ))}
           </div>
