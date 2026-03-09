@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Project } from '@/types/project';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2 } from 'lucide-react';
+import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
@@ -58,6 +58,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   });
   const [pixelLoading, setPixelLoading] = useState(false);
   const [pixelSaving, setPixelSaving] = useState(false);
+  const [showOrdersDialog, setShowOrdersDialog] = useState(false);
+  const [ordersData, setOrdersData] = useState<{ product_name: string; full_name: string; phone: string; address: string; created_at: string }[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
 
   const handlePublish = async () => {
     setPublishing(true);
@@ -240,6 +243,23 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     }
   };
 
+  const handleCheckOrders = async () => {
+    setShowOrdersDialog(true);
+    setOrdersLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('full_name, phone, address, product_name, created_at')
+        .eq('project_id', project.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setOrdersData(data || []);
+    } catch {
+      toast.error('Failed to load orders');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!confirm('Are you sure you want to delete this project?')) return;
@@ -288,6 +308,10 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
                     <Crosshair className="w-4 h-4" />
                     Tracking Pixels
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
+                    <ClipboardList className="w-4 h-4" />
+                    Check Orders
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
                     <Sheet className="w-4 h-4" />
@@ -453,6 +477,73 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               </div>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Orders dialog */}
+      <Dialog open={showOrdersDialog} onOpenChange={setShowOrdersDialog}>
+        <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-primary" />
+              Orders ({ordersData.length})
+            </DialogTitle>
+            <DialogDescription>
+              All orders for {project.name}
+            </DialogDescription>
+          </DialogHeader>
+
+          {ordersLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            </div>
+          ) : ordersData.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">No orders yet</div>
+          ) : (
+            <div className="overflow-auto flex-1 -mx-6 px-6">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th className="pb-2 pr-3 font-medium">#</th>
+                    <th className="pb-2 pr-3 font-medium">Date</th>
+                    <th className="pb-2 pr-3 font-medium">Name</th>
+                    <th className="pb-2 pr-3 font-medium">Phone</th>
+                    <th className="pb-2 pr-3 font-medium">Address</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ordersData.map((order, i) => {
+                    const d = new Date(order.created_at);
+                    return (
+                      <tr key={i} className="border-b border-border/50 hover:bg-secondary/50">
+                        <td className="py-2.5 pr-3 text-muted-foreground">{i + 1}</td>
+                        <td className="py-2.5 pr-3 whitespace-nowrap">{d.toLocaleDateString('en-GB')} {d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td className="py-2.5 pr-3 font-medium">{order.full_name}</td>
+                        <td className="py-2.5 pr-3">{order.phone}</td>
+                        <td className="py-2.5 pr-3 max-w-[200px] truncate">{order.address}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="flex justify-between items-center pt-3 border-t border-border">
+            <button
+              onClick={handleViewOrders}
+              className="px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </button>
+            <button
+              onClick={() => setShowOrdersDialog(false)}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+            >
+              Close
+            </button>
+          </div>
         </DialogContent>
       </Dialog>
     </>
