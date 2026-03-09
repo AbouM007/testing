@@ -230,7 +230,7 @@ Top edge: dark background. Bottom: dramatic ${hex} gradient crescendo.${productR
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
           const controller = new AbortController();
-          const t = setTimeout(() => controller.abort(), 55_000);
+          const t = setTimeout(() => controller.abort(), 90_000);
 
           const messages: any[] = [{
             role: 'user',
