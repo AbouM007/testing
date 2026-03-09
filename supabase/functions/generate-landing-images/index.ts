@@ -106,6 +106,17 @@ Return ONLY valid JSON (no markdown fences):
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
     "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
   },
+  "howToUse": {
+    "title": "<how to use title in ${language}, max 4 words>",
+    "step1": "<step 1 short instruction in ${language}, max 6 words>",
+    "step2": "<step 2 short instruction in ${language}, max 6 words>",
+    "step3": "<step 3 short instruction in ${language}, max 6 words>"
+  },
+  "shipping": {
+    "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
+    "line1": "<delivery time estimate in ${language}, max 8 words>",
+    "line2": "<cash on delivery or payment info in ${language}, max 8 words>"
+  },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
     "bonus1": "<bonus item or perk in ${language}, max 8 words>",
