@@ -449,6 +449,17 @@ export default function ProjectPreview() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Version picker */}
+      {versionPicker.blockIndex >= 0 && (
+        <BlockVersionPicker
+          open={versionPicker.open}
+          onClose={() => setVersionPicker({ open: false, blockIndex: -1 })}
+          versions={blockHistory[versionPicker.blockIndex] || []}
+          blockLabel={BLOCK_LABELS[versionPicker.blockIndex] || `Block ${versionPicker.blockIndex + 1}`}
+          onSelect={handleVersionSelect}
+        />
+      )}
     </div>
   );
 }
