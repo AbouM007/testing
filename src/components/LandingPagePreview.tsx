@@ -48,9 +48,10 @@ export function LandingPagePreview({
                 key={i}
                 src={img}
                 alt={`${productName} block ${i + 1}`}
-                className="w-full h-auto block"
+                className="w-full h-auto block cursor-pointer"
                 style={{ margin: 0, padding: 0, display: 'block' }}
                 loading={i > 0 ? 'lazy' : 'eager'}
+                onClick={scrollToOrder}
               />
             );
           }
