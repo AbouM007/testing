@@ -43,11 +43,6 @@ serve(async (req) => {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     };
-
-
-
-    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
     const prompt = `Edit this landing page image block. Apply the following change ONLY, keeping everything else exactly the same (layout, colors, style, background):
 
 EDIT INSTRUCTION: "${editInstruction}"
