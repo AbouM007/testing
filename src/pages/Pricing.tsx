@@ -1,50 +1,10 @@
+import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
 import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    icon: Zap,
-    pricePerLP: 5,
-    totalPrice: 50,
-    credits: 10,
-    color: 'hsl(var(--primary))',
-    popular: false,
-    features: ['10 landing pages', 'AI image generation', 'Download as image', 'Basic editing'],
-  },
-  {
-    name: 'Pro',
-    icon: Crown,
-    pricePerLP: 3,
-    totalPrice: 120,
-    credits: 40,
-    color: 'hsl(var(--primary))',
-    popular: true,
-    features: ['40 landing pages', 'AI image generation', 'Download as image', 'AI editing (5 edits/credit)', 'Priority support'],
-  },
-  {
-    name: 'Team',
-    icon: Users,
-    pricePerLP: 2,
-    totalPrice: 200,
-    credits: 100,
-    color: 'hsl(var(--primary))',
-    popular: false,
-    features: ['100 landing pages', 'AI image generation', 'Download as image', 'AI editing (5 edits/credit)', 'Priority support'],
-  },
-  {
-    name: 'Studio',
-    icon: Building2,
-    pricePerLP: 1,
-    totalPrice: 500,
-    credits: 500,
-    color: 'hsl(var(--primary))',
-    popular: false,
-    features: ['500 landing pages', 'AI image generation', 'Download as image', 'AI editing (5 edits/credit)', 'Dedicated support', 'Best value'],
-  },
-];
-
+const ICON_MAP: Record<string, any> = { Starter: Zap, Pro: Crown, Team: Users, Studio: Building2 };
 const WHATSAPP_NUMBER = '212651652855';
 
 function buildWhatsAppUrl(planName: string, totalPrice: number, credits: number) {
@@ -54,8 +14,30 @@ function buildWhatsAppUrl(planName: string, totalPrice: number, credits: number)
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
 }
 
+interface Plan {
+  id: string;
+  name: string;
+  credits: number;
+  price_mad: number;
+  price_per_lp: number;
+  features: string[];
+  is_popular: boolean;
+}
+
 export default function Pricing() {
   const { profile } = useAuth();
+  const [plans, setPlans] = useState<Plan[]>([]);
+
+  useEffect(() => {
+    supabase
+      .from('pricing_plans')
+      .select('*')
+      .eq('is_active', true)
+      .order('sort_order')
+      .then(({ data }) => {
+        if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+      });
+  }, []);
 
   return (
     <div className="min-h-screen bg-background">
@@ -76,16 +58,16 @@ export default function Pricing() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {PLANS.map((plan) => {
-            const Icon = plan.icon;
+          {plans.map((plan) => {
+            const Icon = ICON_MAP[plan.name] || Zap;
             return (
               <div
-                key={plan.name}
+                key={plan.id}
                 className={`relative glass rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] ${
-                  plan.popular ? 'ring-2 ring-primary' : ''
+                  plan.is_popular ? 'ring-2 ring-primary' : ''
                 }`}
               >
-                {plan.popular && (
+                {plan.is_popular && (
                   <div className="bg-primary text-primary-foreground text-xs font-bold text-center py-1.5">
                     MOST POPULAR
                   </div>
@@ -100,7 +82,7 @@ export default function Pricing() {
                   </div>
 
                   <div className="mb-1">
-                    <span className="text-3xl font-black text-foreground">{plan.totalPrice}</span>
+                    <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
                     <span className="text-muted-foreground ml-1">MAD</span>
                   </div>
 
@@ -108,7 +90,7 @@ export default function Pricing() {
                     {plan.credits} credits
                   </p>
                   <p className="text-xs text-muted-foreground mb-6">
-                    {plan.pricePerLP} MAD per landing page
+                    {plan.price_per_lp} MAD per landing page
                   </p>
 
                   <ul className="space-y-2.5 mb-6">
@@ -121,11 +103,11 @@ export default function Pricing() {
                   </ul>
 
                   <a
-                    href={buildWhatsAppUrl(plan.name, plan.totalPrice, plan.credits)}
+                    href={buildWhatsAppUrl(plan.name, plan.price_mad, plan.credits)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                      plan.popular
+                      plan.is_popular
                         ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                         : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                     }`}
