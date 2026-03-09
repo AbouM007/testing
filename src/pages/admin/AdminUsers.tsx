@@ -133,7 +133,6 @@ export default function AdminUsers() {
               <TableHead>Credits</TableHead>
               <TableHead>Joined</TableHead>
               <TableHead>Actions</TableHead>
-              <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -147,40 +146,31 @@ export default function AdminUsers() {
                   <TableCell className="font-medium">{u.email || '—'}</TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
                   <TableCell>
-                    <select
-                      value={u.plan || 'starter'}
-                      onChange={async (e) => {
-                        const newPlan = e.target.value;
-                        const { error } = await supabase
-                          .from('profiles')
-                          .update({ plan: newPlan } as any)
-                          .eq('id', u.id);
-                        if (error) {
-                          toast.error('Failed to update plan');
-                        } else {
-                          toast.success(`Plan updated to ${newPlan}`);
-                          setUsers(prev => prev.map(p => p.id === u.id ? { ...p, plan: newPlan } : p));
-                        }
-                      }}
-                      className={`text-xs font-medium px-2 py-1 rounded-full border-0 cursor-pointer ${PLAN_COLORS[u.plan || 'starter']} focus:outline-none focus:ring-2 focus:ring-primary/50`}
-                    >
-                      {PLAN_OPTIONS.map(p => (
-                        <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
-                      ))}
-                    </select>
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'starter']}`}>
+                      {(u.plan || 'starter').charAt(0).toUpperCase() + (u.plan || 'starter').slice(1)}
+                    </span>
                   </TableCell>
                   <TableCell>{u.credits}</TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {new Date(u.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
-                    <button
-                      onClick={() => setCreditDialog({ open: true, user: u })}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"
-                    >
-                      <Coins className="w-3 h-3" />
-                      Credits
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => setGrantPlanDialog({ open: true, user: u })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent/10 text-accent-foreground text-xs font-medium hover:bg-accent/20 transition-colors"
+                      >
+                        <Crown className="w-3 h-3" />
+                        Grant Plan
+                      </button>
+                      <button
+                        onClick={() => setCreditDialog({ open: true, user: u })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"
+                      >
+                        <Coins className="w-3 h-3" />
+                        Credits
+                      </button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -189,6 +179,42 @@ export default function AdminUsers() {
         </Table>
       </div>
 
+      {/* Grant Plan dialog */}
+      <Dialog open={grantPlanDialog.open} onOpenChange={(open) => setGrantPlanDialog({ open, user: open ? grantPlanDialog.user : null })}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Grant Plan — {grantPlanDialog.user?.email}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Current plan: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'starter']}`}>
+                {(grantPlanDialog.user?.plan || 'starter').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'starter').slice(1)}
+              </span>
+              {' · '}{grantPlanDialog.user?.credits} credits
+            </p>
+            <p className="text-xs text-muted-foreground">Select a plan to grant. This will add the plan's credits and set the user's tier.</p>
+            <div className="grid grid-cols-2 gap-2">
+              {pricingPlans.map((plan) => (
+                <button
+                  key={plan.id}
+                  onClick={() => handleGrantPlan(plan)}
+                  className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] ${
+                    plan.name.toLowerCase() === (grantPlanDialog.user?.plan || 'starter')
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <div className="text-sm font-bold text-foreground">{plan.name}</div>
+                  <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
+                  <div className="text-xs text-primary font-medium">{plan.price_mad} MAD</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Manual credits dialog */}
       <Dialog open={creditDialog.open} onOpenChange={(open) => setCreditDialog({ open, user: open ? creditDialog.user : null })}>
         <DialogContent>
           <DialogHeader>
