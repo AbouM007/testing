@@ -132,8 +132,6 @@ export default function ProjectPreview() {
               price={(project as any).price}
               currency={(project as any).currency}
               projectId={project.id}
-              textContent={stateData?.textContent}
-              isNonLatin={stateData?.isNonLatin || false}
             />
           </div>
         </div>
