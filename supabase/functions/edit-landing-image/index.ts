@@ -54,35 +54,22 @@ serve(async (req) => {
 
     const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_edit_credit', { p_user_id: userId });
-    if (creditErr) {
-      console.error('Credit deduction error:', creditErr);
-      return new Response(JSON.stringify({ error: 'Unable to verify credits. Please try again.' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    if (!creditOk) {
-      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 0.2 credits.' }), {
-        status: 402,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
 
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     };
-    const prompt = `Edit this landing page image block. Apply the following change ONLY, keeping everything else exactly the same (layout, colors, style, background):
+    const prompt = `You are editing ONE existing landing-page image block.
+Apply a CLEARLY VISIBLE change based on the instruction below while preserving the same brand style.
 
 EDIT INSTRUCTION: "${editInstruction}"
 
-Rules:
-- Keep the exact same visual style, colors, lighting, and composition
-- Only change what the instruction asks for
-- Maintain the same aspect ratio (9:16 portrait)
-- Keep edges seamless (dark #0a0a0a top and bottom)
-- Output high quality, same resolution`;
+Hard requirements:
+- Make the requested change visually obvious at first glance
+- Keep same 9:16 aspect ratio and same overall style
+- Preserve language/text unless instruction asks to change text
+- Keep seamless dark edges (#0a0a0a) at top and bottom
+- Return one high-quality edited image only`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
@@ -92,7 +79,7 @@ Rules:
       headers: aiHeaders,
       signal: controller.signal,
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image',
+        model: 'google/gemini-3-pro-image-preview',
         messages: [{
           role: 'user',
           content: [
@@ -167,6 +154,21 @@ Rules:
         const { data: urlData } = storageClient.storage.from('landing-images').getPublicUrl(path);
         newImageUrl = urlData.publicUrl;
       }
+    }
+
+    const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_edit_credit', { p_user_id: userId });
+    if (creditErr) {
+      console.error('Credit deduction error:', creditErr);
+      return new Response(JSON.stringify({ error: 'Unable to verify credits. Please try again.' }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (!creditOk) {
+      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 0.2 credits.' }), {
+        status: 402,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     return new Response(JSON.stringify({ imageUrl: newImageUrl }), {
