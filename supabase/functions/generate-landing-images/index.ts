@@ -37,14 +37,23 @@ serve(async (req) => {
       if (!maybeDataUrl?.startsWith('data:image/')) return maybeDataUrl;
       const comma = maybeDataUrl.indexOf(',');
       const header = maybeDataUrl.slice(0, comma);
-      const b64 = maybeDataUrl.slice(comma + 1);
+      const b64 = maybeDataUrl.slice(comma + 1).replace(/[\s\r\n]/g, '');
       const mimeMatch = header.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64$/);
       const contentType = mimeMatch?.[1] || 'image/png';
       const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
-      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-      const path = `runs/${runId}/section-${idx + 1}.${ext}`;
 
-      const { error: uploadError } = await storageClient.storage.from('landing-images').upload(path, bytes, {
+      // Robust base64 decode: use atob in chunks to avoid stack overflow on large strings
+      const binaryStr = atob(b64);
+      const len = binaryStr.length;
+      const bytes = new Uint8Array(len);
+      for (let j = 0; j < len; j++) {
+        bytes[j] = binaryStr.charCodeAt(j);
+      }
+
+      const path = `runs/${runId}/section-${idx + 1}.${ext}`;
+      console.log(`Upload block ${idx + 1}: ${bytes.length} bytes, path=${path}, contentType=${contentType}`);
+
+      const { error: uploadError } = await storageClient.storage.from('landing-images').upload(path, bytes.buffer, {
         contentType, upsert: true, cacheControl: '3600',
       });
 
@@ -53,6 +62,7 @@ serve(async (req) => {
         return maybeDataUrl;
       }
       const { data } = storageClient.storage.from('landing-images').getPublicUrl(path);
+      console.log(`Upload block ${idx + 1} success: ${data.publicUrl.slice(0, 80)}`);
       return data.publicUrl;
     };
 
