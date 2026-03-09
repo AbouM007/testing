@@ -103,11 +103,15 @@ export default function ProjectPreview() {
           editInstruction: editInstruction.trim(),
           blockIndex,
           projectId: id,
+          userId: user?.id,
         },
       });
 
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error('No image returned');
+
+      await refreshProfile();
 
       // Update local images
       const newImages = [...localImages];
