@@ -42,7 +42,7 @@ interface PixelData {
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `pagez.lovable.dev/${project.slug}` : null
+    project.status === 'published' && project.slug ? `${window.location.origin}/p/${project.slug}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
