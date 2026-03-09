@@ -100,8 +100,7 @@ export default function ProjectPreview() {
     setEditingBlock(blockIndex);
 
     try {
-      // Get the section content for this block to preserve exact text
-      const sectionContent = project.sections?.[editDialog.blockIndex]?.content || null;
+      const sectionContent = project.sections?.[blockIndex]?.content || null;
 
       const { data, error } = await supabase.functions.invoke('edit-landing-image', {
         body: {
@@ -127,13 +126,20 @@ export default function ProjectPreview() {
 
       await refreshProfile();
 
-      // Update local images (force-refresh so browser doesn't keep stale cached image)
       const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+
+      // Store version history: initialize with original if first edit
+      setBlockHistory(prev => {
+        const existing = prev[blockIndex] || [imageUrl];
+        return { ...prev, [blockIndex]: [...existing, freshUrl] };
+      });
+
+      // Apply immediately but user can switch back via version picker
       const newImages = [...localImages];
       newImages[blockIndex] = freshUrl;
       setLocalImages(newImages);
 
-      // Persist clean URL to DB (without cache-busting query param)
+      // Persist to DB
       if (id) {
         await supabase
           .from('projects')
@@ -141,13 +147,31 @@ export default function ProjectPreview() {
           .eq('id', id);
       }
 
-      toast.success(`Block ${blockIndex + 1} updated!`);
+      toast.success(`Block ${blockIndex + 1} updated! Tap the history icon to compare versions.`);
     } catch (err: any) {
       console.error('Edit failed:', err);
       toast.error(err?.message || 'Failed to edit image');
     } finally {
       setEditingBlock(null);
     }
+  };
+
+  const handleVersionSelect = async (imageUrl: string) => {
+    const { blockIndex } = versionPicker;
+    setVersionPicker({ open: false, blockIndex: -1 });
+
+    const newImages = [...localImages];
+    newImages[blockIndex] = imageUrl;
+    setLocalImages(newImages);
+
+    if (id) {
+      await supabase
+        .from('projects')
+        .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
+        .eq('id', id);
+    }
+
+    toast.success(`Block ${blockIndex + 1} version applied!`);
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
