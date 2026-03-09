@@ -140,12 +140,35 @@ export default function ProjectPreview() {
     setDownloading(true);
     try {
       const node = previewRef.current;
+
+      // Wait for all images inside the preview to fully load
+      const images = Array.from(node.querySelectorAll('img'));
+      await Promise.all(
+        images.map(img =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise<void>((resolve) => {
+                img.onload = () => resolve();
+                img.onerror = () => resolve();
+              })
+        )
+      );
+
+      // Small delay for rendering to settle
+      await new Promise(r => setTimeout(r, 500));
+
       let dataUrl: string;
+      const captureOpts = {
+        cacheBust: true,
+        pixelRatio: 2,
+        skipAutoScale: true,
+        backgroundColor: '#000',
+      };
 
       if (format === 'jpeg') {
-        dataUrl = await toJpeg(node, { quality: 0.95, backgroundColor: '#000' });
+        dataUrl = await toJpeg(node, { ...captureOpts, quality: 0.95 });
       } else {
-        dataUrl = await toPng(node);
+        dataUrl = await toPng(node, captureOpts);
       }
 
       if (format === 'webp') {
