@@ -202,6 +202,7 @@ export type Database = {
           pixel_tiktok: string | null
           price: string
           sections: Json | null
+          sheet_id: string | null
           slug: string | null
           status: string
           style_seed: Json | null
@@ -227,6 +228,7 @@ export type Database = {
           pixel_tiktok?: string | null
           price?: string
           sections?: Json | null
+          sheet_id?: string | null
           slug?: string | null
           status?: string
           style_seed?: Json | null
@@ -252,6 +254,7 @@ export type Database = {
           pixel_tiktok?: string | null
           price?: string
           sections?: Json | null
+          sheet_id?: string | null
           slug?: string | null
           status?: string
           style_seed?: Json | null
