@@ -33,32 +33,39 @@ export function LandingPagePreview({
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const hasImages = generatedImages.some(img => img && img.length > 0);
+  const BLOCK_COUNT = 5;
 
   return (
-    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'}>
-      {/* Images only (no text sections) */}
-      <div className="w-full">
-        {Array.from({ length: Math.max(6, generatedImages.length) }).map((_, i) => {
+    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
+      {/* V-Stitch: Zero-gap seamless image blocks */}
+      <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0 }}>
+        {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
           if (img) {
             return (
-              <div key={i} className="w-full">
-                <img
-                  src={img}
-                  alt={`${productName} section ${i + 1}`}
-                  className="w-full h-auto block"
-                  loading={i > 0 ? 'lazy' : 'eager'}
-                />
-              </div>
+              <img
+                key={i}
+                src={img}
+                alt={`${productName} block ${i + 1}`}
+                className="w-full h-auto block"
+                style={{ margin: 0, padding: 0, display: 'block' }}
+                loading={i > 0 ? 'lazy' : 'eager'}
+              />
             );
           }
 
-          // Skeleton placeholder (image failed or still generating)
+          // Skeleton placeholder — 9:16 aspect ratio
           return (
-            <div key={i} className="w-full">
-              <div className="w-full aspect-[16/9] bg-secondary/60 animate-pulse" />
-            </div>
+            <div
+              key={i}
+              className="w-full animate-pulse"
+              style={{
+                aspectRatio: '9/16',
+                background: `linear-gradient(180deg, #0a0a0a 0%, ${styleSeed.hex}15 50%, #0a0a0a 100%)`,
+                margin: 0,
+                padding: 0,
+              }}
+            />
           );
         })}
       </div>
@@ -74,14 +81,20 @@ export function LandingPagePreview({
       />
 
       {isGenerating && (
-        <div className="py-8 flex items-center justify-center gap-2 text-muted-foreground text-sm">
+        <div className="py-8 flex items-center justify-center gap-2 text-sm" style={{ color: '#999' }}>
           <Loader2 className="w-4 h-4 animate-spin" />
-          Generating visuals with AI…
+          Generating V-Stitch visuals…
         </div>
       )}
 
-      {/* Sticky Buy Now button — safe area for notched phones */}
-      <div className="sticky bottom-0 z-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-background via-background/95 to-transparent">
+      {/* Sticky Buy Now — safe area for notched phones */}
+      <div
+        className="sticky bottom-0 z-50 p-3"
+        style={{
+          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+          background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)',
+        }}
+      >
         <button
           onClick={scrollToOrder}
           className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
