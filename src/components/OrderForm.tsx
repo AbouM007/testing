@@ -90,8 +90,11 @@ export function OrderForm({ language, productName, projectId, price, currency, s
             type="tel"
             inputMode="tel"
             className="w-full px-4 py-4 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-base touch-manipulation"
-            style={{ ['--tw-ring-color' as any]: styleSeed.hex + '60' }}
-            dir="ltr"
+            style={{
+              ['--tw-ring-color' as any]: styleSeed.hex + '60',
+              textAlign: isRTL && !form.phone ? 'right' : 'left',
+              direction: form.phone ? 'ltr' : (isRTL ? 'rtl' : 'ltr'),
+            }}
             autoComplete="tel"
           />
           <textarea
