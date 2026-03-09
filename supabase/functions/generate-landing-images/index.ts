@@ -56,9 +56,7 @@ serve(async (req) => {
       return data.publicUrl;
     };
 
-    // Detect non-Latin scripts (AI image gen can't render these correctly)
-    const nonLatinScripts = ['arabic', 'darija', 'japanese', 'korean', 'hindi', 'chinese', 'thai', 'hebrew'];
-    const isNonLatin = nonLatinScripts.some(s => language.toLowerCase().includes(s));
+    const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
 
