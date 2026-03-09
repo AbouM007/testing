@@ -383,15 +383,18 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
           }
 
           const raw = await res.text();
-          const data = JSON.parse(raw);
+          let data;
+          try { data = JSON.parse(raw); } catch { console.error(`Block ${idx+1} JSON parse failed, raw:`, raw.slice(0, 500)); continue; }
           let imageUrl = extractImageUrl(data);
-          if (imageUrl) {
-            imageUrl = await uploadIfDataUrl(imageUrl, idx);
-            console.log(`Block ${idx + 1} generated (attempt=${attempt})`);
-            return imageUrl;
+          if (!imageUrl) {
+            console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}). Keys:`, JSON.stringify(Object.keys(data?.choices?.[0]?.message || {})));
+            console.error(`Block ${idx + 1} message snippet:`, JSON.stringify(data?.choices?.[0]?.message).slice(0, 500));
+            await sleep(1000 * attempt);
+            continue;
           }
-
-          console.error(`Block ${idx + 1} no image (attempt=${attempt})`);
+          console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
+          imageUrl = await uploadIfDataUrl(imageUrl, idx);
+          console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
           await sleep(1000 * attempt);
         } catch (e) {
           console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
