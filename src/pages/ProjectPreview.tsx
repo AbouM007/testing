@@ -1,19 +1,54 @@
-import { useState } from 'react';
-import { useParams, useLocation, Link } from 'react-router-dom';
-import { ArrowLeft, Globe, Code2, Share2, Smartphone, Monitor } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, X, Loader2 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { toPng, toJpeg } from 'html-to-image';
 
 import { MOCK_PROJECTS, generateMockSections } from '@/lib/mock-data';
 
 export default function ProjectPreview() {
   const { id } = useParams();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
   const [published, setPublished] = useState(false);
+  const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
+  const [downloading, setDownloading] = useState(false);
+  const [dbProject, setDbProject] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const previewRef = useRef<HTMLDivElement>(null);
 
-  // Use data from navigation state if available, otherwise fall back to mock data
+  // Load project from DB
+  useEffect(() => {
+    if (!id) return;
+    const load = async () => {
+      const { data } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('id', id)
+        .single();
+      if (data) {
+        setDbProject(data);
+        setPublished(data.status === 'published');
+      }
+      setLoading(false);
+    };
+    load();
+  }, [id]);
+
+  // Auto-download if URL param present
+  const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
+  useEffect(() => {
+    if (downloadFormat && !loading && previewRef.current) {
+      setTimeout(() => handleDownload(downloadFormat), 1000);
+    }
+  }, [downloadFormat, loading]);
+
   const stateData = location.state as any;
+
   const project = stateData?.formData ? {
     id: id || 'new',
     name: stateData.formData.productName,
@@ -26,23 +61,75 @@ export default function ProjectPreview() {
     price: stateData.formData.price,
     currency: stateData.formData.currency,
     language: stateData.formData.language,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  } : (MOCK_PROJECTS.find(p => p.id === id) || {
-    id: id || 'new',
-    name: 'New Project',
-    description: 'Your freshly generated landing page',
-    styleSeed: { hex: '#7C3AED', lightingStyle: 'studio' as const, cameraAngle: 'hero' as const, mood: 'premium' as const },
-    sections: generateMockSections('New Project', 'Your freshly generated landing page'),
-    status: 'ready' as const,
-    slug: 'new-project',
-    targetCountry: 'United States',
-    price: '99',
-    currency: 'USD',
-    language: 'English',
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  });
+    generatedImages: stateData.generatedImages || [],
+  } : dbProject ? {
+    id: dbProject.id,
+    name: dbProject.name,
+    description: dbProject.description,
+    styleSeed: dbProject.style_seed || { hex: dbProject.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'hero', mood: 'premium' },
+    sections: dbProject.sections || [],
+    status: dbProject.status,
+    slug: dbProject.slug,
+    targetCountry: dbProject.target_country,
+    price: dbProject.price,
+    currency: dbProject.currency,
+    language: dbProject.language,
+    generatedImages: dbProject.generated_images || [],
+  } : null;
+
+  const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
+    if (!previewRef.current) return;
+    setDownloading(true);
+    try {
+      const node = previewRef.current;
+      let dataUrl: string;
+      
+      if (format === 'jpeg') {
+        dataUrl = await toJpeg(node, { quality: 0.95, backgroundColor: '#000' });
+      } else {
+        dataUrl = await toPng(node);
+      }
+
+      // For webp, convert via canvas
+      if (format === 'webp') {
+        const img = new Image();
+        img.src = dataUrl;
+        await new Promise(resolve => { img.onload = resolve; });
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        canvas.getContext('2d')!.drawImage(img, 0, 0);
+        dataUrl = canvas.toDataURL('image/webp', 0.95);
+      }
+
+      const link = document.createElement('a');
+      link.download = `${project?.name || 'landing-page'}.${format}`;
+      link.href = dataUrl;
+      link.click();
+      toast.success(`Downloaded as ${format.toUpperCase()}`);
+    } catch (err) {
+      console.error(err);
+      toast.error('Download failed');
+    } finally {
+      setDownloading(false);
+    }
+  }, [project?.name]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <p className="text-muted-foreground">Project not found</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -57,16 +144,23 @@ export default function ProjectPreview() {
             </Link>
             <span className="text-muted-foreground/30">|</span>
             <h1 className="text-sm font-semibold text-foreground truncate max-w-[200px]">{project.name}</h1>
-            {/* Style seed indicator */}
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
               <div className="w-3 h-3 rounded-full" style={{ background: project.styleSeed.hex }} />
               <span>{project.styleSeed.hex}</span>
-              <span>•</span>
-              <span className="capitalize">{project.styleSeed.mood}</span>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Edit toggle */}
+            <button
+              onClick={() => setEditMode(!editMode)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                editMode ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+              }`}
+            >
+              {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
+            </button>
+
             {/* View toggle */}
             <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
               <button
@@ -82,9 +176,18 @@ export default function ProjectPreview() {
                 <Monitor className="w-4 h-4 text-foreground" />
               </button>
             </div>
-            <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
-              <Code2 className="w-3.5 h-3.5" /> Export
+
+            {/* Download */}
+            <button
+              onClick={() => handleDownload('png')}
+              disabled={downloading}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+            >
+              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">Download</span>
             </button>
+
+            {/* Publish */}
             <button
               onClick={() => setPublished(!published)}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
@@ -108,15 +211,23 @@ export default function ProjectPreview() {
             <span className="text-xs text-emerald-400">
               🌍 Live at{' '}
               <code className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded">
-                pagez.ai/{project.slug}
+                pagez.lovable.dev/{project.slug}
               </code>
             </span>
+          </div>
+        )}
+
+        {/* Edit mode banner */}
+        {editMode && (
+          <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
+            <span className="text-xs text-primary">✏️ Edit mode — click on any text to edit it</span>
           </div>
         )}
 
         {/* Preview frame */}
         <div className="flex justify-center py-10 px-4">
           <div
+            ref={previewRef}
             className={`bg-card shadow-2xl overflow-hidden transition-all duration-500 ${
               viewMode === 'mobile'
                 ? 'w-full max-w-sm rounded-[2rem] border-4 border-border'
@@ -127,10 +238,10 @@ export default function ProjectPreview() {
               sections={project.sections}
               styleSeed={project.styleSeed}
               productName={project.name}
-              generatedImages={stateData?.generatedImages || []}
-              language={(project as any).language || 'English'}
-              price={(project as any).price}
-              currency={(project as any).currency}
+              generatedImages={project.generatedImages}
+              language={project.language || 'English'}
+              price={project.price}
+              currency={project.currency}
               projectId={project.id}
             />
           </div>
