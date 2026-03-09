@@ -84,7 +84,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
   const handleCopyUrl = async () => {
     if (!publishedUrl) return;
-    await navigator.clipboard.writeText(`https://${publishedUrl}`);
+    await navigator.clipboard.writeText(publishedUrl);
     setCopied(true);
     toast.success('Link copied!');
     setTimeout(() => setCopied(false), 2000);
