@@ -385,7 +385,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           </DialogHeader>
           <div className="flex items-center gap-2 mt-4">
             <div className="flex-1 px-3 py-2.5 rounded-lg bg-secondary border border-border">
-              <code className="text-sm text-foreground break-all">https://{publishedUrl}</code>
+              <code className="text-sm text-foreground break-all">{publishedUrl}</code>
             </div>
             <button
               onClick={handleCopyUrl}
