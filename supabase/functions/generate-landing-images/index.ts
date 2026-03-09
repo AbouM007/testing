@@ -306,11 +306,13 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
       return '';
     };
 
+    const IMAGE_MODEL = 'google/gemini-2.5-flash-image';
+
     const generateOne = async (prompt: string, idx: number, previousImageUrl?: string) => {
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      for (let attempt = 1; attempt <= 1; attempt++) {
         try {
           const controller = new AbortController();
-          const t = setTimeout(() => controller.abort(), 90_000);
+          const t = setTimeout(() => controller.abort(), 45_000);
 
           const continuityInstruction = previousImageUrl
             ? `\nCONTINUITY REFERENCE: The attached reference image is BLOCK ${idx} (previous section). Generate BLOCK ${idx + 1} so its TOP visually continues from the BOTTOM of that reference with no hard separator, no black band, and same font/color/lighting DNA.`
@@ -336,7 +338,7 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
             headers: aiHeaders,
             signal: controller.signal,
             body: JSON.stringify({
-              model: 'google/gemini-3-pro-image-preview',
+              model: IMAGE_MODEL,
               messages,
               modalities: ['image', 'text'],
             }),
@@ -346,8 +348,7 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
 
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
-            console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
-            await sleep(1000 * attempt);
+            console.error(`Block ${idx + 1} failed:`, res.status, errText.slice(0, 300));
             continue;
           }
 
@@ -356,15 +357,13 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
           let imageUrl = extractImageUrl(data);
           if (imageUrl) {
             imageUrl = await uploadIfDataUrl(imageUrl, idx);
-            console.log(`Block ${idx + 1} generated (attempt=${attempt})`);
+            console.log(`Block ${idx + 1} generated`);
             return imageUrl;
           }
 
-          console.error(`Block ${idx + 1} no image (attempt=${attempt})`);
-          await sleep(1000 * attempt);
+          console.error(`Block ${idx + 1} no image`);
         } catch (e) {
-          console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
-          await sleep(1000 * attempt);
+          console.error(`Block ${idx + 1} error:`, e);
         }
       }
       return '';
@@ -377,7 +376,7 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
     for (let i = 0; i < imagePrompts.length; i++) {
       const prev = i > 0 ? generatedImages[i - 1] : undefined;
       generatedImages[i] = await generateOne(imagePrompts[i], i, prev);
-      await sleep(400);
+      await sleep(120);
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
