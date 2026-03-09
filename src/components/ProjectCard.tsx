@@ -195,52 +195,87 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     }
   };
 
-  const handleViewOrders = () => {
-    // Export orders for this project as Google Sheets CSV download
-    const exportOrders = async () => {
-      try {
-        const { data, error } = await supabase
-          .from('orders')
-          .select('full_name, phone, address, product_name, created_at')
-          .eq('project_id', project.id)
-          .order('created_at', { ascending: false });
+  const buildOrderRows = async () => {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('full_name, phone, address, product_name, created_at')
+      .eq('project_id', project.id)
+      .order('created_at', { ascending: false });
 
-        if (error) throw error;
-        if (!data || data.length === 0) {
-          toast.info('No orders yet for this landing page');
-          return;
-        }
+    if (error) throw error;
+    if (!data || data.length === 0) return null;
 
-        // Build CSV with proper separate columns
-        const headers = ['Product Name', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Price', 'Currency'];
-        const rows = data.map(o => {
-          const d = new Date(o.created_at);
-          return [
-            o.product_name,
-            d.toLocaleDateString('en-GB'),
-            d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-            o.full_name,
-            o.phone,
-            o.address,
-            project.price || '',
-            project.currency || '',
-          ];
-        });
-        // Use sep hint + tab-separated for universal compatibility
-        const tsv = [headers, ...rows].map(r => r.map(c => `${(c || '').replace(/\t/g, ' ')}`).join('\t')).join('\r\n');
+    const headers = ['Product Name', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Price', 'Currency'];
+    const rows = data.map(o => {
+      const d = new Date(o.created_at);
+      return [
+        o.product_name,
+        d.toLocaleDateString('en-GB'),
+        d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+        o.full_name,
+        o.phone,
+        o.address,
+        project.price || '',
+        project.currency || '',
+      ];
+    });
+    return { headers, rows, count: data.length };
+  };
 
-        const blob = new Blob(['\uFEFF' + 'sep=\t\r\n' + tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
-        const link = document.createElement('a');
-        link.download = `orders-${project.name.replace(/\s+/g, '-')}.xls`;
-        link.href = URL.createObjectURL(blob);
-        link.click();
-        URL.revokeObjectURL(link.href);
-        toast.success(`${data.length} orders exported as CSV — open in Google Sheets!`);
-      } catch {
-        toast.error('Failed to export orders');
-      }
-    };
-    exportOrders();
+  const handleViewOrders = async () => {
+    try {
+      const result = await buildOrderRows();
+      if (!result) { toast.info('No orders yet for this landing page'); return; }
+      const { headers, rows, count } = result;
+      const tsv = [headers, ...rows].map(r => r.map(c => `${(c || '').replace(/\t/g, ' ')}`).join('\t')).join('\r\n');
+      const blob = new Blob(['\uFEFF' + 'sep=\t\r\n' + tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.download = `orders-${project.name.replace(/\s+/g, '-')}.xls`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      toast.success(`${count} orders exported!`);
+    } catch {
+      toast.error('Failed to export orders');
+    }
+  };
+
+  const handleOpenInGoogleSheets = async () => {
+    try {
+      const result = await buildOrderRows();
+      if (!result) { toast.info('No orders yet for this landing page'); return; }
+      const { headers, rows, count } = result;
+
+      // Build proper CSV (comma-separated, quoted)
+      const csvRows = [headers, ...rows].map(r =>
+        r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')
+      );
+      const csv = '\uFEFF' + csvRows.join('\r\n');
+      const csvBlob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const fileName = `orders-${project.id}-${Date.now()}.csv`;
+
+      // Upload CSV to Supabase storage (public bucket)
+      const { error: uploadError } = await supabase.storage
+        .from('landing-images')
+        .upload(`exports/${fileName}`, csvBlob, { contentType: 'text/csv', upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(`exports/${fileName}`);
+      const publicUrl = urlData.publicUrl;
+
+      // Copy IMPORTDATA formula to clipboard
+      const formula = `=IMPORTDATA("${publicUrl}")`;
+      await navigator.clipboard.writeText(formula);
+
+      // Open new Google Sheet
+      window.open('https://sheets.new', '_blank');
+
+      toast.success(`${count} orders ready! Paste the formula (already copied) into cell A1 of the new Google Sheet.`, { duration: 8000 });
+    } catch (err) {
+      console.error('Google Sheets export failed:', err);
+      toast.error('Failed to export to Google Sheets');
+    }
   };
 
   const handleDelete = async () => {
@@ -294,6 +329,10 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
                     <Sheet className="w-4 h-4" />
                     Export Orders (CSV)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={handleOpenInGoogleSheets} className="gap-2">
+                    <ExternalLink className="w-4 h-4" />
+                    Open in Google Sheets
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
