@@ -132,7 +132,9 @@ Return ONLY valid JSON (no markdown fences):
       : '';
 
     // ── V-Stitch Design System ──
-    const noTextRule = 'DO NOT include ANY text, typography, letters, words, numbers, or characters in the image. PURELY VISUAL — zero text whatsoever.';
+    const rtlTypography = isRTL
+      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be rendered in perfect, fully legible ${language} script using a professional Arabic font (Dubai, Noto Sans Arabic, Tajawal style). Text flows RIGHT-TO-LEFT. Every Arabic character must be correctly shaped, connected, and readable. No broken, reversed, or garbled characters.`
+      : '';
 
     const vStitch = `
 MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
@@ -143,23 +145,23 @@ MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
 - Lighting: Cinematic ${lightingStyle} with dramatic rim lights, ${hex}-tinted accent lights, and volumetric haze.
 - Mood: ${mood} — ultra-premium, high-end e-commerce aesthetic.
 - Aspect ratio: 9:16 (portrait/vertical for mobile).
-${isNonLatin ? `- ${noTextRule}` : '- Integrate text as part of the composition — gorgeous modern typography, white + ' + hex + ' accents, with subtle glow and shadow effects.'}
+- TYPOGRAPHY: Bake ALL text directly into the image using professional, premium fonts. The text must look like it was crafted by a world-class graphic designer. Use gorgeous modern sans-serif fonts. White text with ${hex} accents. Subtle text glow/shadow for depth and readability.${rtlTypography}
 - NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
 - Quality: 8K render quality, ray-traced reflections, realistic materials and textures.
 `;
 
-    // ── 5 V-Stitch Blocks with cinematic prompts ──
+    // ── 5 V-Stitch Blocks ──
     const imagePrompts = [
       `${vStitch}
 BLOCK 1 — CINEMATIC HERO:
-Create a breathtaking hero shot for "${productName}". 
+Create a breathtaking hero shot for "${productName}".
 The product must be the absolute center of attention — rendered in hyper-realistic detail with ${lightingStyle} lighting.
 Show the product floating or on a sleek surface with dramatic ${hex}-tinted rim lighting, volumetric fog, and depth-of-field bokeh.
 The composition should feel like a Super Bowl ad or an Apple product launch.
-${isNonLatin ? noTextRule : `Integrate this text organically into the composition:
-- Main headline (massive, cinematic font, white with subtle ${hex} glow): "${tc.hero?.headline || productName}"
-- Subtitle (clean, light gray, below headline): "${tc.hero?.subtitle || ''}"
-- Price badge (floating ${hex} glass-morphism pill): "${price} ${currency}"`}
+Bake this text into the image with STUNNING professional typography:
+- Main headline (massive, premium font, white with subtle ${hex} glow): "${tc.hero?.headline || productName}"
+- Subtitle (clean, light gray, elegant font): "${tc.hero?.subtitle || ''}"
+- Price badge (floating ${hex} glass-morphism pill): "${price} ${currency}"
 Bottom edge: smoothly fades to dark #0a0a0a.${productRef}`,
 
       `${vStitch}
@@ -167,46 +169,41 @@ BLOCK 2 — DRAMATIC DETAIL / TEXTURE ZOOM:
 Seamless continuation from above — top edge is dark #0a0a0a.
 Create an extreme macro/close-up shot of "${productName}" showing stunning material detail.
 Think product photography for a luxury magazine: extreme depth-of-field, every texture visible, ${hex} accent lighting catching edges and surfaces.
-Show the craftsmanship, premium materials, or the most compelling physical detail of the product.
-${isNonLatin ? noTextRule : `Overlay text:
-- Feature headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
-- Detail line (white, smaller): "${tc.featureZoom?.subtitle || ''}"`}
+Bake this text with premium typography:
+- Feature headline (bold, premium font, ${hex} color): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Detail line (white, elegant, smaller): "${tc.featureZoom?.subtitle || ''}"
 Background matches Block 1. Seamless top/bottom edges.${productRef}`,
 
       `${vStitch}
 BLOCK 3 — CINEMATIC BEFORE/AFTER:
 Create a visually stunning vertical split-screen comparison for "${productName}".
-TOP HALF — "THE PROBLEM": Dark, desaturated, cold-toned. Show a frustrated or struggling scenario. Moody blue/gray lighting, grain, uncomfortable atmosphere.
-BOTTOM HALF — "THE SOLUTION": Warm, vibrant, ${hex}-lit. Show the same scenario but transformed — beautiful, successful, glowing with ${hex} accent light. The product prominently featured.
-The transition between halves should be a dramatic ${hex} glowing line or smooth gradient — visually stunning, not just a simple split.
-${isNonLatin ? noTextRule : `Labels:
-- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
-- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})`}
-Seamless top/bottom edges to dark background.${productRef}`,
+TOP HALF — "THE PROBLEM": Dark, desaturated, cold-toned. Frustrated scenario. Moody blue/gray lighting.
+BOTTOM HALF — "THE SOLUTION": Warm, vibrant, ${hex}-lit. Transformed, successful, product prominently featured.
+Transition: dramatic ${hex} glowing line or smooth gradient.
+Bake these labels with professional typography:
+- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray, bold)
+- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex}, bold)
+Seamless top/bottom edges.${productRef}`,
 
       `${vStitch}
 BLOCK 4 — LIFESTYLE / SOCIAL PROOF:
-Create a cinematic lifestyle shot showing real people genuinely enjoying "${productName}" in a ${targetCountry} context.
-Show 2 different scenes stacked vertically:
-- Scene 1: A person using/holding the product in a beautiful, well-lit environment. Genuine happiness, natural pose. Warm ${hex} accent lighting.
-- Scene 2: Another person in a different context, also delighted with the product. Different angle, different setting.
-Both scenes should feel like candid editorial photography — NOT stock photos. Shallow depth of field, natural skin tones, cinematic color grading with ${hex} tint.
-${isNonLatin ? noTextRule : `Quote overlays with glass-morphism backgrounds:
+Cinematic lifestyle shots of real people enjoying "${productName}" in ${targetCountry} context.
+2 scenes stacked vertically: each person genuinely happy using the product. Editorial photography style, shallow depth of field, cinematic ${hex} color grading.
+Bake quote overlays with glass-morphism backgrounds and professional typography:
 - "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}`}
+- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
 Seamless edges.${productRef}`,
 
       `${vStitch}
 BLOCK 5 — THE SHOWSTOPPER CLOSE:
-Final image — make this the MOST visually spectacular of all 5 blocks.
-"${productName}" in a dramatic hero pose: floating in space with explosive ${hex} light rays, particles, lens flares, and volumetric ${hex} glow emanating from behind.
-Think movie poster meets luxury product ad. Maximum drama, maximum desire.
-The product should look absolutely irresistible — this is the image that makes people BUY.
-${isNonLatin ? noTextRule : `Text with maximum impact:
-- Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
+Final image — the MOST visually spectacular of all 5 blocks.
+"${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
+Movie poster meets luxury product ad. Maximum drama and desire.
+Bake this text with MAXIMUM IMPACT professional typography:
+- Headline (MASSIVE, premium font, white + ${hex} gradient glow): "${tc.cta?.headline || 'Order Now'}"
 - Price (large, glowing ${hex}): "${price} ${currency}"
-- CTA button visual (large rounded ${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"`}
-Top edge: dark background. Bottom: dramatic ${hex} gradient crescendo.${productRef}`,
+- CTA button visual (large rounded ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+Top: dark background. Bottom: dramatic ${hex} gradient.${productRef}`,
     ];
 
     // ── Image generation with retry ──
