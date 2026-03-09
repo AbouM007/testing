@@ -114,6 +114,15 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   return (
     <div className="w-full max-w-lg mx-auto">
+      {isGenerating && (
+        <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+          <p className="text-xs text-muted-foreground">
+            {generationStep || 'Generating landing page…'}
+          </p>
+        </div>
+      )}
+
       {/* Step indicators */}
       <div className="flex items-center gap-2 mb-8">
         {['Product Link', 'Market & Price'].map((label, i) => (
