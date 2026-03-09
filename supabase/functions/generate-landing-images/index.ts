@@ -364,7 +364,7 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     const generatedImages: string[] = new Array(imagePrompts.length).fill('');
 
     // Limited concurrency so it finishes within runtime limits
-    const concurrency = 3;
+    const concurrency = 6;
     let nextIndex = 0;
 
     await Promise.all(
