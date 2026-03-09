@@ -157,6 +157,8 @@ Return ONLY valid JSON (no markdown fences):
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
         socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
         guarantee: { title: 'Our Promise', line1: 'Free shipping', line2: '30-day money back', line3: 'Secure payment' },
+        howToUse: { title: 'How to Use', step1: 'Charge the device', step2: 'Turn on and glide', step3: 'Enjoy smooth skin' },
+        shipping: { title: `Ships to ${targetCountry}`, line1: 'Fast delivery 3-5 days', line2: 'Cash on delivery available' },
         offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
         cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
       };
