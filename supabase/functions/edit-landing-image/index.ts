@@ -93,7 +93,7 @@ Hard requirements:
       headers: aiHeaders,
       signal: controller.signal,
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image',
+        model: 'google/gemini-3-pro-image-preview',
         messages: [{
           role: 'user',
           content: [
