@@ -42,6 +42,7 @@ const App = () => (
               <Route path="projects" element={<AdminProjects />} />
               <Route path="plans" element={<AdminPlans />} />
             </Route>
+            <Route path="/p/:slug" element={<PublicLanding />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
