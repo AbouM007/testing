@@ -16,7 +16,7 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64 } = await req.json();
+    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl } = await req.json();
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
