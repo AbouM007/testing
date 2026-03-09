@@ -9,6 +9,7 @@ interface Profile {
   avatar_url: string | null;
   credits: number;
   is_admin: boolean;
+  plan: string;
 }
 
 interface AuthContextType {

@@ -13,7 +13,16 @@ interface Profile {
   credits: number;
   created_at: string;
   is_admin: boolean;
+  plan: string;
 }
+
+const PLAN_OPTIONS = ['starter', 'pro', 'team', 'studio'];
+const PLAN_COLORS: Record<string, string> = {
+  starter: 'bg-muted text-muted-foreground',
+  pro: 'bg-primary/15 text-primary',
+  team: 'bg-accent/15 text-accent-foreground',
+  studio: 'bg-emerald-500/15 text-emerald-400',
+};
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([]);
@@ -80,21 +89,46 @@ export default function AdminUsers() {
             <TableRow>
               <TableHead>Email</TableHead>
               <TableHead>Name</TableHead>
+              <TableHead>Plan</TableHead>
               <TableHead>Credits</TableHead>
               <TableHead>Joined</TableHead>
+              <TableHead>Actions</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground">No users found</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No users found</TableCell></TableRow>
             ) : (
               filtered.map((u) => (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.email || '—'}</TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
+                  <TableCell>
+                    <select
+                      value={u.plan || 'starter'}
+                      onChange={async (e) => {
+                        const newPlan = e.target.value;
+                        const { error } = await supabase
+                          .from('profiles')
+                          .update({ plan: newPlan } as any)
+                          .eq('id', u.id);
+                        if (error) {
+                          toast.error('Failed to update plan');
+                        } else {
+                          toast.success(`Plan updated to ${newPlan}`);
+                          setUsers(prev => prev.map(p => p.id === u.id ? { ...p, plan: newPlan } : p));
+                        }
+                      }}
+                      className={`text-xs font-medium px-2 py-1 rounded-full border-0 cursor-pointer ${PLAN_COLORS[u.plan || 'starter']} focus:outline-none focus:ring-2 focus:ring-primary/50`}
+                    >
+                      {PLAN_OPTIONS.map(p => (
+                        <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                      ))}
+                    </select>
+                  </TableCell>
                   <TableCell>{u.credits}</TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {new Date(u.created_at).toLocaleDateString()}
