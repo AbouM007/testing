@@ -29,9 +29,11 @@ export interface Project {
 }
 
 export interface IntakeFormData {
+  productUrl: string;
   productName: string;
   productDescription: string;
   imageFile?: File;
+  imageUrl?: string;
   targetCountry: string;
   price: string;
   currency: string;
