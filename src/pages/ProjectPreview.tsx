@@ -1,13 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, X, Loader2 } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, Save, X } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { toPng, toJpeg } from 'html-to-image';
-
-import { MOCK_PROJECTS, generateMockSections } from '@/lib/mock-data';
 
 export default function ProjectPreview() {
   const { id } = useParams();
@@ -19,7 +17,14 @@ export default function ProjectPreview() {
   const [downloading, setDownloading] = useState(false);
   const [dbProject, setDbProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
+
+  // Editable fields
+  const [editName, setEditName] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editPrice, setEditPrice] = useState('');
+  const [editCurrency, setEditCurrency] = useState('');
 
   // Load project from DB
   useEffect(() => {
@@ -33,19 +38,15 @@ export default function ProjectPreview() {
       if (data) {
         setDbProject(data);
         setPublished(data.status === 'published');
+        setEditName(data.name);
+        setEditDescription(data.description);
+        setEditPrice(data.price);
+        setEditCurrency(data.currency);
       }
       setLoading(false);
     };
     load();
   }, [id]);
-
-  // Auto-download if URL param present
-  const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
-  useEffect(() => {
-    if (downloadFormat && !loading && previewRef.current) {
-      setTimeout(() => handleDownload(downloadFormat), 1000);
-    }
-  }, [downloadFormat, loading]);
 
   const stateData = location.state as any;
 
@@ -64,18 +65,43 @@ export default function ProjectPreview() {
     generatedImages: stateData.generatedImages || [],
   } : dbProject ? {
     id: dbProject.id,
-    name: dbProject.name,
-    description: dbProject.description,
+    name: editMode ? editName : dbProject.name,
+    description: editMode ? editDescription : dbProject.description,
     styleSeed: dbProject.style_seed || { hex: dbProject.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'hero', mood: 'premium' },
     sections: dbProject.sections || [],
     status: dbProject.status,
     slug: dbProject.slug,
     targetCountry: dbProject.target_country,
-    price: dbProject.price,
-    currency: dbProject.currency,
+    price: editMode ? editPrice : dbProject.price,
+    currency: editMode ? editCurrency : dbProject.currency,
     language: dbProject.language,
     generatedImages: dbProject.generated_images || [],
   } : null;
+
+  const handleSaveEdits = async () => {
+    if (!id) return;
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({
+          name: editName,
+          description: editDescription,
+          price: editPrice,
+          currency: editCurrency,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id);
+      if (error) throw error;
+      setDbProject((prev: any) => ({ ...prev, name: editName, description: editDescription, price: editPrice, currency: editCurrency }));
+      setEditMode(false);
+      toast.success('Changes saved!');
+    } catch {
+      toast.error('Failed to save');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
     if (!previewRef.current) return;
@@ -83,14 +109,13 @@ export default function ProjectPreview() {
     try {
       const node = previewRef.current;
       let dataUrl: string;
-      
+
       if (format === 'jpeg') {
         dataUrl = await toJpeg(node, { quality: 0.95, backgroundColor: '#000' });
       } else {
         dataUrl = await toPng(node);
       }
 
-      // For webp, convert via canvas
       if (format === 'webp') {
         const img = new Image();
         img.src = dataUrl;
@@ -114,6 +139,14 @@ export default function ProjectPreview() {
       setDownloading(false);
     }
   }, [project?.name]);
+
+  // Auto-download if URL param present
+  const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
+  useEffect(() => {
+    if (downloadFormat && !loading && previewRef.current) {
+      setTimeout(() => handleDownload(downloadFormat), 1500);
+    }
+  }, [downloadFormat, loading, handleDownload]);
 
   if (loading) {
     return (
@@ -152,14 +185,39 @@ export default function ProjectPreview() {
 
           <div className="flex items-center gap-2">
             {/* Edit toggle */}
-            <button
-              onClick={() => setEditMode(!editMode)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                editMode ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-              }`}
-            >
-              {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
-            </button>
+            {editMode ? (
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={handleSaveEdits}
+                  disabled={saving}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+                >
+                  {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+                  Save
+                </button>
+                <button
+                  onClick={() => {
+                    setEditMode(false);
+                    if (dbProject) {
+                      setEditName(dbProject.name);
+                      setEditDescription(dbProject.description);
+                      setEditPrice(dbProject.price);
+                      setEditCurrency(dbProject.currency);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                >
+                  <X className="w-3.5 h-3.5" /> Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setEditMode(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Edit
+              </button>
+            )}
 
             {/* View toggle */}
             <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
@@ -217,33 +275,83 @@ export default function ProjectPreview() {
           </div>
         )}
 
-        {/* Edit mode banner */}
-        {editMode && (
-          <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
-            <span className="text-xs text-primary">✏️ Edit mode — click on any text to edit it</span>
-          </div>
-        )}
+        <div className={`flex ${editMode ? 'gap-0' : 'justify-center'} py-10 px-4`}>
+          {/* Edit panel */}
+          {editMode && (
+            <div className="w-80 shrink-0 mr-6">
+              <div className="sticky top-36 glass rounded-xl border border-border p-5 space-y-5">
+                <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <Pencil className="w-4 h-4 text-primary" /> Edit Project Details
+                </h2>
 
-        {/* Preview frame */}
-        <div className="flex justify-center py-10 px-4">
-          <div
-            ref={previewRef}
-            className={`bg-card shadow-2xl overflow-hidden transition-all duration-500 ${
-              viewMode === 'mobile'
-                ? 'w-full max-w-sm rounded-[2rem] border-4 border-border'
-                : 'w-full max-w-4xl rounded-xl border border-border'
-            }`}
-          >
-            <LandingPagePreview
-              sections={project.sections}
-              styleSeed={project.styleSeed}
-              productName={project.name}
-              generatedImages={project.generatedImages}
-              language={project.language || 'English'}
-              price={project.price}
-              currency={project.currency}
-              projectId={project.id}
-            />
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Product Name</label>
+                    <input
+                      value={editName}
+                      onChange={e => setEditName(e.target.value)}
+                      className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Description</label>
+                    <textarea
+                      value={editDescription}
+                      onChange={e => setEditDescription(e.target.value)}
+                      rows={3}
+                      className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Price</label>
+                      <input
+                        value={editPrice}
+                        onChange={e => setEditPrice(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-medium text-muted-foreground mb-1.5 block">Currency</label>
+                      <input
+                        value={editCurrency}
+                        onChange={e => setEditCurrency(e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted-foreground">
+                  💡 These changes update the order form & button text. Image content is AI-generated and stays as-is.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Preview frame */}
+          <div className={`${editMode ? 'flex-1' : ''} flex justify-center`}>
+            <div
+              ref={previewRef}
+              className={`bg-card shadow-2xl overflow-hidden transition-all duration-500 ${
+                viewMode === 'mobile'
+                  ? 'w-full max-w-sm rounded-[2rem] border-4 border-border'
+                  : 'w-full max-w-4xl rounded-xl border border-border'
+              }`}
+            >
+              <LandingPagePreview
+                sections={project.sections}
+                styleSeed={project.styleSeed}
+                productName={project.name}
+                generatedImages={project.generatedImages}
+                language={project.language || 'English'}
+                price={project.price}
+                currency={project.currency}
+                projectId={project.id}
+              />
+            </div>
           </div>
         </div>
       </main>
