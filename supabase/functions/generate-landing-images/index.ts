@@ -284,11 +284,13 @@ Top edge: dark background. Bottom: dramatic ${hex} gradient crescendo.${productR
     const generatedImages: string[] = new Array(5).fill('');
     let nextIndex = 0;
 
+    // Use concurrency of 3 for the pro model to avoid rate limits
     await Promise.all(
-      Array.from({ length: 5 }).map(async () => {
+      Array.from({ length: 3 }).map(async () => {
         while (nextIndex < imagePrompts.length) {
           const i = nextIndex++;
           generatedImages[i] = await generateOne(imagePrompts[i], i);
+          await sleep(500); // Small delay between requests
         }
       })
     );
