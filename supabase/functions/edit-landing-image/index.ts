@@ -1,0 +1,134 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  try {
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
+
+    const { imageUrl, editInstruction, blockIndex, projectId } = await req.json();
+
+    if (!imageUrl || !editInstruction) {
+      throw new Error('imageUrl and editInstruction are required');
+    }
+
+    const aiHeaders = {
+      Authorization: `Bearer ${LOVABLE_API_KEY}`,
+      'Content-Type': 'application/json',
+    };
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Storage not configured');
+
+    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+    const prompt = `Edit this landing page image block. Apply the following change ONLY, keeping everything else exactly the same (layout, colors, style, background):
+
+EDIT INSTRUCTION: "${editInstruction}"
+
+Rules:
+- Keep the exact same visual style, colors, lighting, and composition
+- Only change what the instruction asks for
+- Maintain the same aspect ratio (9:16 portrait)
+- Keep edges seamless (dark #0a0a0a top and bottom)
+- Output high quality, same resolution`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120_000);
+
+    const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: aiHeaders,
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash-image',
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'text', text: prompt },
+            { type: 'image_url', image_url: { url: imageUrl } },
+          ],
+        }],
+        modalities: ['image', 'text'],
+      }),
+    });
+
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      console.error('AI edit error:', res.status, errText.slice(0, 300));
+      
+      if (res.status === 429) {
+        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again in a moment.' }), {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (res.status === 402) {
+        return new Response(JSON.stringify({ error: 'Credits required. Please add funds.' }), {
+          status: 402,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      throw new Error(`AI gateway error: ${res.status}`);
+    }
+
+    const data = JSON.parse(await res.text());
+
+    // Extract image URL from response
+    const msg = data?.choices?.[0]?.message;
+    let newImageUrl = '';
+    if (msg?.images?.[0]?.image_url?.url) {
+      newImageUrl = msg.images[0].image_url.url;
+    } else if (Array.isArray(msg?.content)) {
+      const imgPart = msg.content.find((p: any) => p?.type === 'image_url' || p?.image_url);
+      if (imgPart?.image_url?.url) newImageUrl = imgPart.image_url.url;
+    }
+
+    if (!newImageUrl) {
+      throw new Error('No image returned from AI');
+    }
+
+    // Upload to storage if it's a data URL
+    if (newImageUrl.startsWith('data:image/')) {
+      const comma = newImageUrl.indexOf(',');
+      const header = newImageUrl.slice(0, comma);
+      const b64 = newImageUrl.slice(comma + 1);
+      const mimeMatch = header.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64$/);
+      const contentType = mimeMatch?.[1] || 'image/png';
+      const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const path = `edits/${projectId || 'unknown'}/${Date.now()}-block-${blockIndex}.${ext}`;
+
+      const { error: uploadError } = await storageClient.storage.from('landing-images').upload(path, bytes, {
+        contentType, upsert: true, cacheControl: '3600',
+      });
+
+      if (!uploadError) {
+        const { data: urlData } = storageClient.storage.from('landing-images').getPublicUrl(path);
+        newImageUrl = urlData.publicUrl;
+      }
+    }
+
+    return new Response(JSON.stringify({ imageUrl: newImageUrl }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    console.error('Edit image error:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});
