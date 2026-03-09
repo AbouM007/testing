@@ -166,7 +166,7 @@ Return ONLY valid JSON (no markdown fences):
 
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productRef = referenceImageUrl
-      ? '\nUse the provided product photo as the EXACT visual reference for the product appearance.'
+      ? `\nCRITICAL PRODUCT IDENTITY RULE: The provided product photo is the ONLY source of truth for the product's appearance. You MUST reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Do NOT invent, redesign, or stylize the product. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. If the product is a folding stool, show THAT exact folding stool. If it's a blue device, show THAT exact blue device. Never substitute with a generic or similar-looking product.`
       : '';
 
     // ── V-Stitch Design System ──
