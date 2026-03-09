@@ -17,6 +17,7 @@ import {
 
 export default function ProjectPreview() {
   const { id } = useParams();
+  const { user, refreshProfile } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
