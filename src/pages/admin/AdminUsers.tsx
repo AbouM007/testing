@@ -83,6 +83,32 @@ export default function AdminUsers() {
     }
   };
 
+  const handleGrantPlan = async (plan: PricingPlan) => {
+    if (!grantPlanDialog.user) return;
+    const userId = grantPlanDialog.user.id;
+    const planKey = plan.name.toLowerCase();
+
+    // Add credits
+    const { error: creditsError } = await supabase.rpc('add_credits', {
+      p_user_id: userId,
+      p_amount: plan.credits,
+      p_type: 'plan_purchase',
+      p_description: `${plan.name} plan — ${plan.credits} credits`,
+    });
+
+    if (creditsError) {
+      toast.error('Failed to add credits');
+      return;
+    }
+
+    // Set plan tier
+    await supabase.from('profiles').update({ plan: planKey } as any).eq('id', userId);
+
+    toast.success(`${plan.name} plan granted — ${plan.credits} credits added, tier set to ${plan.name}`);
+    setGrantPlanDialog({ open: false, user: null });
+    fetchUsers();
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-foreground mb-6">Users</h1>
