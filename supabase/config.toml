@@ -1,1 +1,4 @@
 project_id = "yhcyzmdyevqcjmgvnvxz"
+
+[functions.generate-landing-images]
+verify_jwt = false
