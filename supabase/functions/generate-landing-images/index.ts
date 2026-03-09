@@ -259,20 +259,28 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     const imageResults = await Promise.all(imagePromises);
 
     const generatedImages: string[] = [];
-    for (const res of imageResults) {
+    for (let i = 0; i < imageResults.length; i++) {
+      const res = imageResults[i];
       try {
         if (!res.ok) {
-          console.error('Image gen failed:', res.status, await res.text());
+          const errText = await res.text();
+          console.error(`Image ${i + 1} gen failed:`, res.status, errText);
           generatedImages.push('');
           continue;
         }
         const data = await res.json();
+        console.log(`Image ${i + 1} response keys:`, Object.keys(data));
         const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
+        if (!imageUrl) {
+          console.error(`Image ${i + 1} no URL in response:`, JSON.stringify(data).slice(0, 500));
+        }
         generatedImages.push(imageUrl);
-      } catch {
+      } catch (e) {
+        console.error(`Image ${i + 1} parse error:`, e);
         generatedImages.push('');
       }
     }
+    console.log(`Generated ${generatedImages.filter(x => x).length}/${generatedImages.length} images successfully`);
 
     const sections = [
       { id: '1', type: 'hero', content: tc.hero || {} },
