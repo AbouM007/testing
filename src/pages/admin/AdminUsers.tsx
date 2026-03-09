@@ -106,6 +106,29 @@ export default function AdminUsers() {
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.email || '—'}</TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
+                  <TableCell>
+                    <select
+                      value={u.plan || 'starter'}
+                      onChange={async (e) => {
+                        const newPlan = e.target.value;
+                        const { error } = await supabase
+                          .from('profiles')
+                          .update({ plan: newPlan } as any)
+                          .eq('id', u.id);
+                        if (error) {
+                          toast.error('Failed to update plan');
+                        } else {
+                          toast.success(`Plan updated to ${newPlan}`);
+                          setUsers(prev => prev.map(p => p.id === u.id ? { ...p, plan: newPlan } : p));
+                        }
+                      }}
+                      className={`text-xs font-medium px-2 py-1 rounded-full border-0 cursor-pointer ${PLAN_COLORS[u.plan || 'starter']} focus:outline-none focus:ring-2 focus:ring-primary/50`}
+                    >
+                      {PLAN_OPTIONS.map(p => (
+                        <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                      ))}
+                    </select>
+                  </TableCell>
                   <TableCell>{u.credits}</TableCell>
                   <TableCell className="text-muted-foreground text-sm">
                     {new Date(u.created_at).toLocaleDateString()}
