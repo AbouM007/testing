@@ -243,6 +243,23 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     }
   };
 
+  const handleCheckOrders = async () => {
+    setShowOrdersDialog(true);
+    setOrdersLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('full_name, phone, address, product_name, created_at')
+        .eq('project_id', project.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setOrdersData(data || []);
+    } catch {
+      toast.error('Failed to load orders');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
 
   const handleDelete = async () => {
     if (!confirm('Are you sure you want to delete this project?')) return;
