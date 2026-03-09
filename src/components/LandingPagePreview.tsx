@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { StyleSeed } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
-import { Loader2, ShoppingBag } from 'lucide-react';
+import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
 
 interface LandingPagePreviewProps {
   sections: any[];
@@ -13,6 +14,9 @@ interface LandingPagePreviewProps {
   price?: string;
   currency?: string;
   projectId?: string;
+  editMode?: boolean;
+  onEditBlock?: (blockIndex: number, currentImageUrl: string) => void;
+  editingBlock?: number | null;
 }
 
 export function LandingPagePreview({
@@ -25,6 +29,9 @@ export function LandingPagePreview({
   price,
   currency,
   projectId = 'preview',
+  editMode = false,
+  onEditBlock,
+  editingBlock,
 }: LandingPagePreviewProps) {
   const t = getTranslations(language);
   const isRTL = t.isRTL;
@@ -35,33 +42,61 @@ export function LandingPagePreview({
 
   const BLOCK_COUNT = 10;
 
+  const BLOCK_LABELS = [
+    'Hero', 'Feature Zoom', 'Features Grid', 'Before/After', 'Social Proof',
+    'Guarantee', 'How to Use', 'Shipping', 'Offer Stack', 'Final CTA',
+  ];
+
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
-      {/* V-Stitch: Zero-gap seamless image blocks — all text is baked into images by AI */}
       <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
+          const isEditing = editingBlock === i;
 
           if (img) {
             return (
               <div
                 key={i}
-                className="w-full relative cursor-pointer"
+                className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
                 style={{ marginTop: i > 0 ? '-4px' : 0, lineHeight: 0, fontSize: 0 }}
-                onClick={scrollToOrder}
+                onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
               >
                 <img
                   src={img}
                   alt={`${productName} block ${i + 1}`}
-                  className="w-full h-auto"
+                  className={`w-full h-auto ${isEditing ? 'opacity-50' : ''}`}
                   style={{ display: 'block', verticalAlign: 'top' }}
                   loading={i > 0 ? 'lazy' : 'eager'}
                 />
+                {/* Edit overlay */}
+                {editMode && (
+                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/block:opacity-100 transition-opacity"
+                    style={{ background: 'rgba(0,0,0,0.5)', lineHeight: 'normal', fontSize: '14px' }}
+                  >
+                    <div className="flex flex-col items-center gap-2 text-white">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: styleSeed.hex }}>
+                        <Pencil className="w-5 h-5" />
+                      </div>
+                      <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
+                    </div>
+                  </div>
+                )}
+                {/* Loading overlay when editing */}
+                {isEditing && (
+                  <div className="absolute inset-0 flex items-center justify-center"
+                    style={{ background: 'rgba(0,0,0,0.7)', lineHeight: 'normal', fontSize: '14px' }}
+                  >
+                    <div className="flex flex-col items-center gap-3 text-white">
+                      <Loader2 className="w-8 h-8 animate-spin" style={{ color: styleSeed.hex }} />
+                      <span className="font-medium text-sm">Applying edits…</span>
+                    </div>
+                  </div>
+                )}
               </div>
             );
           }
 
-          // Skeleton placeholder — 9:16 aspect ratio
           return (
             <div
               key={i}
@@ -77,7 +112,6 @@ export function LandingPagePreview({
         })}
       </div>
 
-      {/* Order Form */}
       <OrderForm
         language={language}
         productName={productName}
@@ -94,7 +128,6 @@ export function LandingPagePreview({
         </div>
       )}
 
-      {/* Sticky Buy Now */}
       <div
         className="sticky bottom-0 z-50 p-3"
         style={{
