@@ -219,7 +219,7 @@ export function IntakeForm({ onSubmit, onChange }: IntakeFormProps) {
                     className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors cursor-pointer select-none"
                   >
                     <ImagePlus className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-muted text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
+                    <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-secondary text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
                   </div>
                 )}
               </div>

@@ -14,6 +14,7 @@ export default function NewProject() {
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
   const [liveData, setLiveData] = useState<IntakeFormData>({
+    productUrl: '',
     productName: '',
     productDescription: '',
     targetCountry: 'Morocco',
