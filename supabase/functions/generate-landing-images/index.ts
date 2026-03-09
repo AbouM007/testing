@@ -272,8 +272,33 @@ Typography:
 - Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
 Seamless edges.${productRef}`,
 
+      // 7 — How to Use
+      `${vStitch}
+BLOCK 7 — HOW TO USE:
+Top edge: dark #0a0a0a continuation.
+Step-by-step visual guide showing how to use "${productName}". 3 numbered steps with clear product-in-action imagery.
+Each step has a circled number and a short instruction line. Clean layout, cinematic product shots.
+Typography:
+- Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"
+- Step 1 (circled "1"): "${tc.howToUse?.step1 || 'Charge the device'}"
+- Step 2 (circled "2"): "${tc.howToUse?.step2 || 'Turn on and glide'}"
+- Step 3 (circled "3"): "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
+Seamless edges.${productRef}`,
 
-      // 7 — Offer Stack / Price Breakdown
+      // 8 — Country Shipping with Flag
+      `${vStitch}
+BLOCK 8 — SHIPPING TO ${targetCountry.toUpperCase()}:
+Top edge: dark #0a0a0a continuation.
+Show the flag of ${targetCountry} prominently as a beautiful waving flag or elegant badge. 
+Include a delivery/logistics visual (package, delivery truck, or map outline of ${targetCountry}).
+Premium dark layout with ${hex} accents. Convey fast, reliable delivery to ${targetCountry}.
+Typography:
+- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
+- Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
+- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
+Seamless edges.${productRef}`,
+
+      // 9 — Offer Stack / Price Breakdown
       `${vStitch}
 BLOCK 7 — IRRESISTIBLE OFFER STACK:
 Top edge: dark #0a0a0a continuation.
