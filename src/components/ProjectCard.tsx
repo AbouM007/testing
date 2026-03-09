@@ -242,39 +242,41 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
   const handleOpenInGoogleSheets = async () => {
     try {
-      const result = await buildOrderRows();
-      if (!result) { toast.info('No orders yet for this landing page'); return; }
-      const { headers, rows, count } = result;
+      // Check if this project already has a linked Google Sheet
+      const { data: proj } = await supabase
+        .from('projects')
+        .select('sheet_id')
+        .eq('id', project.id)
+        .single();
 
-      // Build proper CSV (comma-separated, quoted)
-      const csvRows = [headers, ...rows].map(r =>
-        r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')
-      );
-      const csv = '\uFEFF' + csvRows.join('\r\n');
-      const csvBlob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const fileName = `orders-${project.id}-${Date.now()}.csv`;
+      if (proj?.sheet_id) {
+        // Open existing sheet directly
+        window.open(`https://docs.google.com/spreadsheets/d/${proj.sheet_id}`, '_blank');
+        return;
+      }
 
-      // Upload CSV to Supabase storage (public bucket)
-      const { error: uploadError } = await supabase.storage
-        .from('landing-images')
-        .upload(`exports/${fileName}`, csvBlob, { contentType: 'text/csv', upsert: true });
+      // No sheet yet — trigger creation via edge function with a dummy sync
+      toast.info('Creating Google Sheet for this project...');
+      const { data, error } = await supabase.functions.invoke('sync-order-sheets', {
+        body: {
+          project_id: project.id,
+          product_name: project.name,
+          full_name: '__init__',
+          phone: '__init__',
+          address: '__init__',
+          project_name: project.name,
+        },
+      });
 
-      if (uploadError) throw uploadError;
+      if (error || !data?.sheet_id) {
+        throw new Error(error?.message || 'Failed to create sheet');
+      }
 
-      const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(`exports/${fileName}`);
-      const publicUrl = urlData.publicUrl;
-
-      // Copy IMPORTDATA formula to clipboard
-      const formula = `=IMPORTDATA("${publicUrl}")`;
-      await navigator.clipboard.writeText(formula);
-
-      // Open new Google Sheet
-      window.open('https://sheets.new', '_blank');
-
-      toast.success(`${count} orders ready! Paste the formula (already copied) into cell A1 of the new Google Sheet.`, { duration: 8000 });
+      window.open(`https://docs.google.com/spreadsheets/d/${data.sheet_id}`, '_blank');
+      toast.success('Google Sheet created! Future orders will sync automatically.');
     } catch (err) {
       console.error('Google Sheets export failed:', err);
-      toast.error('Failed to export to Google Sheets');
+      toast.error('Failed to open Google Sheets');
     }
   };
 
