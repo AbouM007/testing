@@ -158,21 +158,26 @@ Return ONLY valid JSON (no markdown fences):
 
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
-      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in perfect, legible ${language} script using a professional Arabic font. Text flows RIGHT-TO-LEFT. Every character correctly shaped and connected.`
+      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in correct, readable ${language} script.
+- Use EXACT provided Arabic strings verbatim (no invented glyphs, no fake Arabic).
+- Text direction is RIGHT-TO-LEFT with correct shaping/ligatures.
+- Use a clean professional Arabic UI font style (similar to Tajawal / Cairo / Noto Naskh Arabic), bold for headlines, medium for body.`
       : '';
 
     const vStitch = `
-MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
-- PREMIUM e-commerce page. Think Apple, Dyson, Nike level quality.
-- Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations.
-- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, depth-of-field.
+MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
+- Create a HIGH-END direct-response e-commerce visual system, not a simple poster.
+- Cinematic product photography aesthetic with layered depth, reflections, textures, particles, and controlled light beams.
+- Composition must feel art-directed: asymmetry, strong hierarchy, premium magazine-ad quality.
+- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow and volumetric depth.
 - Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
-- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted accents, volumetric haze.
-- Mood: ${mood} — ultra-premium, high-end.
-- Aspect ratio: 9:16 (portrait/vertical for mobile).
-- TYPOGRAPHY: Bake ALL text into the image with professional premium fonts. World-class graphic design quality. Modern sans-serif. White + ${hex} accents. Text glow/shadow for depth.${rtlTypo}
+- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
+- Mood: ${mood} — ultra-premium, conversion-focused.
+- Aspect ratio: 9:16 (portrait/mobile).
+- TYPOGRAPHY IN IMAGE: All text is baked directly into image with high contrast, big readable sizes, clean spacing, and strict alignment.
+- Keep text minimal and legible; avoid dense paragraphs.
 - NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
-- 8K render quality.
+- Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
     // ── 8 V-Stitch Blocks ──
