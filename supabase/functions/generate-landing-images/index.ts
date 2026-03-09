@@ -57,7 +57,6 @@ serve(async (req) => {
     };
 
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
-    const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
 
     // ── Step 1: Generate copy in target language ──
