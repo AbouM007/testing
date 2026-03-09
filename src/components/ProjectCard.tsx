@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Project } from '@/types/project';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2 } from 'lucide-react';
+import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import {
