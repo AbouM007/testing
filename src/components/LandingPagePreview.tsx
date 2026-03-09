@@ -40,19 +40,40 @@ export function LandingPagePreview({
       {/* If AI images are available, show them as full-bleed sections */}
       {hasImages ? (
         <div className="w-full">
-          {generatedImages.map((img, i) => {
-            if (!img) return null;
-            return (
-              <div key={i} className="w-full">
-                <img
-                  src={img}
-                  alt={`${productName} section ${i + 1}`}
-                  className="w-full h-auto block"
-                  loading={i > 0 ? 'lazy' : 'eager'}
-                />
-              </div>
-            );
-          })}
+           {Array.from({ length: Math.max(generatedImages.length, sections.length) }).map((_, i) => {
+             const img = generatedImages[i];
+             if (img) {
+               return (
+                 <div key={i} className="w-full">
+                   <img
+                     src={img}
+                     alt={`${productName} section ${i + 1}`}
+                     className="w-full h-auto block"
+                     loading={i > 0 ? 'lazy' : 'eager'}
+                   />
+                 </div>
+               );
+             }
+
+             // Fallback placeholder if an image failed to generate
+             const title = sections[i]?.content?.title || sections[i]?.content?.headline || '';
+             const subtitle = sections[i]?.content?.subheadline || sections[i]?.content?.subtext || '';
+
+             return (
+               <div
+                 key={i}
+                 className="min-h-[40vh] flex flex-col items-center justify-center text-center px-6"
+                 style={{ background: `linear-gradient(135deg, ${styleSeed.hex}22, ${styleSeed.hex}08)` }}
+               >
+                 <h2 className="text-2xl sm:text-3xl font-black text-foreground mb-3 tracking-tight">
+                   {title || productName}
+                 </h2>
+                 {subtitle ? (
+                   <p className="text-sm text-muted-foreground max-w-md">{subtitle}</p>
+                 ) : null}
+               </div>
+             );
+           })}
         </div>
       ) : (
         /* Fallback: simple placeholder sections when no images */
