@@ -43,10 +43,13 @@ export function Navbar() {
 
           {user && profile && (
             <div className="flex items-center gap-1 ml-2">
-              <div className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+              <Link
+                to="/pricing"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
+              >
                 <Coins className="w-3.5 h-3.5" />
                 {profile.credits}
-              </div>
+              </Link>
               <button
                 onClick={signOut}
                 className="px-2 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
