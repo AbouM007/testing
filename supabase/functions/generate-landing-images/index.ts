@@ -322,7 +322,7 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
             headers: aiHeaders,
             signal: controller.signal,
             body: JSON.stringify({
-              model: 'google/gemini-3-pro-image-preview',
+              model: 'google/gemini-2.5-flash-image',
               messages,
               modalities: ['image', 'text'],
             }),
