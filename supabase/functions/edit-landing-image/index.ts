@@ -141,6 +141,13 @@ Rules:
       throw new Error('No image returned from AI');
     }
 
+    if (newImageUrl === imageUrl) {
+      return new Response(JSON.stringify({ error: 'Edit did not produce a visible change. Try a more specific instruction.' }), {
+        status: 422,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // Upload to storage if it's a data URL
     if (newImageUrl.startsWith('data:image/')) {
       const comma = newImageUrl.indexOf(',');

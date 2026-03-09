@@ -113,16 +113,17 @@ export default function ProjectPreview() {
 
       await refreshProfile();
 
-      // Update local images
+      // Update local images (force-refresh so browser doesn't keep stale cached image)
+      const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
       const newImages = [...localImages];
-      newImages[blockIndex] = data.imageUrl;
+      newImages[blockIndex] = freshUrl;
       setLocalImages(newImages);
 
-      // Persist to DB
+      // Persist clean URL to DB (without cache-busting query param)
       if (id) {
         await supabase
           .from('projects')
-          .update({ generated_images: newImages, updated_at: new Date().toISOString() })
+          .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
           .eq('id', id);
       }
 
