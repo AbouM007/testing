@@ -300,7 +300,7 @@ Top: dark background. Bottom: dramatic ${hex} gradient.${productRef}`,
       { id: '5', type: 'cta', content: tc.cta || {} },
     ];
 
-    return new Response(JSON.stringify({ images: generatedImages, sections, isNonLatin, textContent: tc }), {
+    return new Response(JSON.stringify({ images: generatedImages, sections }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
