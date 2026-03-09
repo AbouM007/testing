@@ -35,10 +35,12 @@ export function OrderForm({ language, productName, projectId, price, currency, s
       });
 
       // Track order event for analytics
-      supabase.from('analytics_events').insert({
-        project_id: projectId,
-        event_type: 'order',
-      }).then(() => {}).catch(() => {});
+      try {
+        await supabase.from('analytics_events').insert({
+          project_id: projectId,
+          event_type: 'order',
+        });
+      } catch {}
 
       setSubmitted(true);
     } catch (err) {
