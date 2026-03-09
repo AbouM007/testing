@@ -158,10 +158,12 @@ Return ONLY valid JSON (no markdown fences):
 
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
-      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in correct, readable ${language} script.
-- Use EXACT provided Arabic strings verbatim (no invented glyphs, no fake Arabic).
-- Text direction is RIGHT-TO-LEFT with correct shaping/ligatures.
-- Use a clean professional Arabic UI font style (similar to Tajawal / Cairo / Noto Naskh Arabic), bold for headlines, medium for body.`
+      ? `\n- ARABIC TEXT ACCURACY MODE (MANDATORY):
+- Use EXACT provided Arabic copy verbatim. Never invent characters. Never output pseudo-Arabic glyphs.
+- Render clearly readable Modern Arabic with proper connected letters and RTL shaping.
+- High legibility only: bold headline, medium body, strong contrast, generous spacing.
+- Avoid decorative/calligraphic distortion, avoid tiny text, avoid warped text on curved surfaces.
+- If a line is too long, wrap it cleanly into 2 lines without changing words.`
       : '';
 
     const vStitch = `
