@@ -103,6 +103,7 @@ async function createSpreadsheet(
   });
 
   const data = await res.json();
+  console.log("Sheets API response status:", res.status, "response:", JSON.stringify(data).substring(0, 500));
   if (!data.spreadsheetId) {
     throw new Error(`Failed to create spreadsheet: ${JSON.stringify(data)}`);
   }
