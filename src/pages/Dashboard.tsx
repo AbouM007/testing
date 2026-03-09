@@ -1,14 +1,46 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Sparkles, Search } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { ProjectCard } from '@/components/ProjectCard';
-import { MOCK_PROJECTS } from '@/lib/mock-data';
-import { Project } from '@/types/project';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+
+interface ProjectRow {
+  id: string;
+  name: string;
+  description: string;
+  target_country: string;
+  price: string;
+  currency: string;
+  language: string;
+  image_url: string | null;
+  brand_color: string | null;
+  status: string;
+  slug: string | null;
+  created_at: string;
+  updated_at: string;
+}
 
 export default function Dashboard() {
-  const [projects] = useState<Project[]>(MOCK_PROJECTS);
+  const { user } = useAuth();
+  const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchProjects = async () => {
+      setLoading(true);
+      const { data } = await supabase
+        .from('projects')
+        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
+        .order('created_at', { ascending: false });
+      setProjects((data as ProjectRow[]) || []);
+      setLoading(false);
+    };
+    fetchProjects();
+  }, [user]);
 
   const filtered = projects.filter(
     p =>
@@ -20,7 +52,6 @@ export default function Dashboard() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-24 pb-16 px-6 max-w-7xl mx-auto">
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
           <div>
             <h1 className="text-3xl font-black text-foreground tracking-tight">Projects</h1>
@@ -34,7 +65,6 @@ export default function Dashboard() {
           </Link>
         </div>
 
-        {/* Search */}
         <div className="relative max-w-md mb-8">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -45,11 +75,14 @@ export default function Dashboard() {
           />
         </div>
 
-        {/* Grid */}
-        {filtered.length === 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-32">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
             <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-4" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">No projects found</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-2">No projects yet</h3>
             <p className="text-muted-foreground mb-6 text-sm">Get started by creating your first landing page.</p>
             <Link
               to="/new"
@@ -61,7 +94,25 @@ export default function Dashboard() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(project => (
-              <ProjectCard key={project.id} project={project} />
+              <ProjectCard
+                key={project.id}
+                project={{
+                  id: project.id,
+                  name: project.name,
+                  description: project.description,
+                  targetCountry: project.target_country,
+                  price: project.price,
+                  currency: project.currency,
+                  language: project.language,
+                  imageUrl: project.image_url || undefined,
+                  styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
+                  sections: [],
+                  status: project.status as any,
+                  slug: project.slug || undefined,
+                  createdAt: project.created_at,
+                  updatedAt: project.updated_at,
+                }}
+              />
             ))}
           </div>
         )}
