@@ -44,15 +44,20 @@ export function LandingPagePreview({
 
           if (img) {
             return (
-              <img
+              <div
                 key={i}
-                src={img}
-                alt={`${productName} block ${i + 1}`}
-                className="w-full h-auto cursor-pointer"
-                style={{ margin: 0, padding: 0, display: 'block', lineHeight: 0, verticalAlign: 'top', marginTop: i > 0 ? '-1px' : 0 }}
-                loading={i > 0 ? 'lazy' : 'eager'}
+                className="w-full relative cursor-pointer"
+                style={{ marginTop: i > 0 ? '-4px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={scrollToOrder}
-              />
+              >
+                <img
+                  src={img}
+                  alt={`${productName} block ${i + 1}`}
+                  className="w-full h-auto"
+                  style={{ display: 'block', verticalAlign: 'top' }}
+                  loading={i > 0 ? 'lazy' : 'eager'}
+                />
+              </div>
             );
           }
 
