@@ -195,7 +195,7 @@ MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
-    // ── 8 V-Stitch Blocks ──
+    // ── 10 V-Stitch Blocks ──
     const imagePrompts = [
       // 1 — Hero
       `${vStitch}
