@@ -321,12 +321,14 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
               : prompt,
           }];
 
+          const selectedModel = isRTL ? 'google/gemini-3-pro-image-preview' : 'google/gemini-2.5-flash-image';
+
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
             headers: aiHeaders,
             signal: controller.signal,
             body: JSON.stringify({
-              model: 'google/gemini-2.5-flash-image',
+              model: selectedModel,
               messages,
               modalities: ['image', 'text'],
             }),
