@@ -479,6 +479,73 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Orders dialog */}
+      <Dialog open={showOrdersDialog} onOpenChange={setShowOrdersDialog}>
+        <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5 text-primary" />
+              Orders ({ordersData.length})
+            </DialogTitle>
+            <DialogDescription>
+              All orders for {project.name}
+            </DialogDescription>
+          </DialogHeader>
+
+          {ordersLoading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 text-primary animate-spin" />
+            </div>
+          ) : ordersData.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">No orders yet</div>
+          ) : (
+            <div className="overflow-auto flex-1 -mx-6 px-6">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-background">
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th className="pb-2 pr-3 font-medium">#</th>
+                    <th className="pb-2 pr-3 font-medium">Date</th>
+                    <th className="pb-2 pr-3 font-medium">Name</th>
+                    <th className="pb-2 pr-3 font-medium">Phone</th>
+                    <th className="pb-2 pr-3 font-medium">Address</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ordersData.map((order, i) => {
+                    const d = new Date(order.created_at);
+                    return (
+                      <tr key={i} className="border-b border-border/50 hover:bg-secondary/50">
+                        <td className="py-2.5 pr-3 text-muted-foreground">{i + 1}</td>
+                        <td className="py-2.5 pr-3 whitespace-nowrap">{d.toLocaleDateString('en-GB')} {d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td className="py-2.5 pr-3 font-medium">{order.full_name}</td>
+                        <td className="py-2.5 pr-3">{order.phone}</td>
+                        <td className="py-2.5 pr-3 max-w-[200px] truncate">{order.address}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <div className="flex justify-between items-center pt-3 border-t border-border">
+            <button
+              onClick={handleViewOrders}
+              className="px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors flex items-center gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CSV
+            </button>
+            <button
+              onClick={() => setShowOrdersDialog(false)}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+            >
+              Close
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
