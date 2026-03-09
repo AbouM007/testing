@@ -102,9 +102,9 @@ Return ONLY valid JSON (no markdown fences):
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
-    "line1": "<free shipping promise in ${language}, max 8 words>",
-    "line2": "<money-back guarantee in ${language}, max 8 words>",
-    "line3": "<secure payment promise in ${language}, max 8 words>"
+    "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
+    "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
+    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
