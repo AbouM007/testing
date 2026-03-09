@@ -99,8 +99,37 @@ export default function NewProject() {
       console.error('Generation error:', err);
     }
 
+    // Save project to database
+    const { data: insertedProject, error: insertError } = await supabase
+      .from('projects')
+      .insert({
+        user_id: user!.id,
+        name: data.productName,
+        description: data.productDescription || '',
+        target_country: data.targetCountry,
+        price: data.price,
+        currency: data.currency,
+        language: data.language,
+        image_url: data.imageUrl || null,
+        brand_color: data.brandColor || '#7C3AED',
+        style_seed: seed as any,
+        sections: aiSections as any,
+        generated_images: generatedImages as any,
+        text_content: textContent as any,
+        is_non_latin: isNonLatin,
+        status: 'ready',
+      })
+      .select('id')
+      .single();
+
     setGenerating(false);
-    const projectId = 'new-' + Date.now();
+
+    const projectId = insertedProject?.id || 'new-' + Date.now();
+    if (insertError) {
+      console.error('Failed to save project:', insertError);
+      toast.error('Project generated but failed to save. You can still preview it.');
+    }
+
     navigate(`/project/${projectId}`, {
       state: {
         formData: data,
