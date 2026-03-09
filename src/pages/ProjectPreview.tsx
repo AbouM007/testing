@@ -198,7 +198,7 @@ export default function ProjectPreview() {
   const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
   useEffect(() => {
     if (downloadFormat && !loading && previewRef.current) {
-      setTimeout(() => handleDownload(downloadFormat), 1500);
+      setTimeout(() => handleDownload(downloadFormat), 3000);
     }
   }, [downloadFormat, loading, handleDownload]);
 
