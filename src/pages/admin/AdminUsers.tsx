@@ -13,7 +13,16 @@ interface Profile {
   credits: number;
   created_at: string;
   is_admin: boolean;
+  plan: string;
 }
+
+const PLAN_OPTIONS = ['starter', 'pro', 'team', 'studio'];
+const PLAN_COLORS: Record<string, string> = {
+  starter: 'bg-muted text-muted-foreground',
+  pro: 'bg-primary/15 text-primary',
+  team: 'bg-accent/15 text-accent-foreground',
+  studio: 'bg-emerald-500/15 text-emerald-400',
+};
 
 export default function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([]);
