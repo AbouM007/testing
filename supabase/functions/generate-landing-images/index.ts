@@ -167,18 +167,19 @@ Return ONLY valid JSON (no markdown fences):
 
     const vStitch = `
 MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
-- THIS IS BLOCK {BLOCK_NUM} OF 8 IN A CONTINUOUS VERTICAL SCROLL PAGE. All 8 blocks form ONE seamless page.
+- THIS IS BLOCK {BLOCK_NUM} OF 8 IN A CONTINUOUS VERTICAL LANDING PAGE. All 8 blocks must feel like ONE unified canvas.
 - PREMIUM e-commerce page. Think Apple, Dyson, Nike level quality.
 - Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations.
 - Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, depth-of-field.
 
 CRITICAL CONTINUITY RULES:
 - ALL 8 blocks must look like they belong to the SAME page designed by the SAME designer.
-- CONSISTENT color palette across all blocks: primary accent ${hex}, white text, #0a0a0a dark background.
+- CONSISTENT color palette across all blocks: primary accent ${hex}, white text, dark premium background.
 - CONSISTENT typography: ${fontRule} SAME font family in EVERY block. ALL text in ${language}.${rtlTypo}
-- CONSISTENT lighting direction: ${lightingStyle} lighting always from the same angle across all blocks.
+- CONSISTENT lighting direction: ${lightingStyle} lighting from the same direction across all blocks.
 - CONSISTENT product appearance: "${productName}" must look IDENTICAL in every block it appears.
-- SEAMLESS EDGES: The BOTTOM 50px of this block must be solid #0a0a0a. The TOP 50px must also be solid #0a0a0a. This creates invisible seams when blocks stack.
+- TRANSITION QUALITY: Never use hard separators, bands, or "black tape" between sections.
+- Each block top must naturally continue from previous block bottom using matching gradient, texture, and lighting energy.
 - NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
 - Mood: ${mood} — ultra-premium, high-end.
 - Aspect ratio: 9:16 (portrait/vertical for mobile).
