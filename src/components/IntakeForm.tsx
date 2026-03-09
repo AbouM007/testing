@@ -14,10 +14,10 @@ export function IntakeForm({ onSubmit }: IntakeFormProps) {
   const [form, setForm] = useState<IntakeFormData>({
     productName: '',
     productDescription: '',
-    targetCountry: 'United States',
+    targetCountry: 'Morocco',
     price: '',
-    currency: 'USD',
-    language: 'English',
+    currency: 'MAD',
+    language: 'Arabic (Darija)',
   });
 
   const update = (key: keyof IntakeFormData, value: any) => setForm(f => ({ ...f, [key]: value }));

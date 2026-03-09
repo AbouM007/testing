@@ -14,10 +14,10 @@ export default function NewProject() {
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productName: '',
     productDescription: '',
-    targetCountry: 'United States',
+    targetCountry: 'Morocco',
     price: '',
-    currency: 'USD',
-    language: 'English',
+    currency: 'MAD',
+    language: 'Arabic (Darija)',
   });
 
   const styleSeed = generateStyleSeed();
