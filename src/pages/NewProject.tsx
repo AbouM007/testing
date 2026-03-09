@@ -21,9 +21,14 @@ export default function NewProject() {
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
+    brandColor: '#7C3AED',
   });
 
-  const styleSeed = generateStyleSeed();
+  // Style seed derived from brandColor
+  const styleSeed = {
+    ...generateStyleSeed(),
+    hex: liveData.brandColor || '#7C3AED',
+  };
 
   const handleFormChange = (data: IntakeFormData) => {
     setLiveData(data);
@@ -33,7 +38,7 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    const seed = generateStyleSeed();
+    const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
     const fallbackSections = generateMockSections(data.productName, data.productDescription);
 
     let generatedImages: string[] = [];

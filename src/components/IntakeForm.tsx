@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES } from '@/types/project';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -25,6 +26,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
+    brandColor: '#7C3AED',
   });
 
   const dropRef = useRef<HTMLDivElement>(null);
@@ -308,6 +310,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   {LANGUAGES.map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
+
+              <ColorHarmonyPicker
+                value={form.brandColor || '#7C3AED'}
+                onChange={(hex) => update('brandColor', hex)}
+              />
 
                <button
                  onClick={() => onSubmit(form)}
