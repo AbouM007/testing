@@ -4,6 +4,7 @@ import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check,
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { toPng, toJpeg } from 'html-to-image';
 import {
