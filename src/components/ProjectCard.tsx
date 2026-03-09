@@ -226,11 +226,12 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             project.currency || '',
           ];
         });
-        const csv = [headers, ...rows].map(r => r.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        // Use sep hint + tab-separated for universal compatibility
+        const tsv = [headers, ...rows].map(r => r.map(c => `${(c || '').replace(/\t/g, ' ')}`).join('\t')).join('\r\n');
 
-        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const blob = new Blob(['\uFEFF' + 'sep=\t\r\n' + tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
         const link = document.createElement('a');
-        link.download = `orders-${project.name.replace(/\s+/g, '-')}.csv`;
+        link.download = `orders-${project.name.replace(/\s+/g, '-')}.xls`;
         link.href = URL.createObjectURL(blob);
         link.click();
         URL.revokeObjectURL(link.href);
