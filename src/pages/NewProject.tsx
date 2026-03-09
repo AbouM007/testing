@@ -21,9 +21,14 @@ export default function NewProject() {
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
+    brandColor: '#7C3AED',
   });
 
-  const styleSeed = generateStyleSeed();
+  // Style seed derived from brandColor
+  const styleSeed = {
+    ...generateStyleSeed(),
+    hex: liveData.brandColor || '#7C3AED',
+  };
 
   const handleFormChange = (data: IntakeFormData) => {
     setLiveData(data);
