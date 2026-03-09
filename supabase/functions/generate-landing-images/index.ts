@@ -425,8 +425,10 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
       { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
       { id: '5', type: 'socialProof', content: tc.socialProof || {} },
       { id: '6', type: 'guarantee', content: tc.guarantee || {} },
-      { id: '7', type: 'offerStack', content: tc.offerStack || {} },
-      { id: '8', type: 'cta', content: tc.cta || {} },
+      { id: '7', type: 'howToUse', content: tc.howToUse || {} },
+      { id: '8', type: 'shipping', content: tc.shipping || {} },
+      { id: '9', type: 'offerStack', content: tc.offerStack || {} },
+      { id: '10', type: 'cta', content: tc.cta || {} },
     ];
 
     return new Response(JSON.stringify({ images: generatedImages, sections }), {
