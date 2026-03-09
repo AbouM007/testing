@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins } from 'lucide-react';
+import { Search, Coins, Crown } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -14,6 +14,13 @@ interface Profile {
   created_at: string;
   is_admin: boolean;
   plan: string;
+}
+
+interface PricingPlan {
+  id: string;
+  name: string;
+  credits: number;
+  price_mad: number;
 }
 
 const PLAN_OPTIONS = ['starter', 'pro', 'team', 'studio'];
@@ -30,6 +37,8 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [creditDialog, setCreditDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [creditAmount, setCreditAmount] = useState('');
+  const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
+  const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
 
   const fetchUsers = async () => {
     const { data } = await supabase
@@ -40,7 +49,12 @@ export default function AdminUsers() {
     setLoading(false);
   };
 
-  useEffect(() => { fetchUsers(); }, []);
+  useEffect(() => {
+    fetchUsers();
+    supabase.from('pricing_plans').select('id, name, credits, price_mad').eq('is_active', true).order('sort_order').then(({ data }) => {
+      if (data) setPricingPlans(data);
+    });
+  }, []);
 
   const filtered = users.filter((u) =>
     (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
