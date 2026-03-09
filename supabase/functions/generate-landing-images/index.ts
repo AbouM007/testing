@@ -300,13 +300,13 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     };
 
     const generateOne = async (prompt: string, idx: number) => {
-      const models = ['google/gemini-2.5-flash-image', 'google/gemini-3-pro-image-preview'];
+      const models = ['google/gemini-2.5-flash-image'];
 
       for (const model of models) {
-        for (let attempt = 1; attempt <= 2; attempt++) {
+        for (let attempt = 1; attempt <= 1; attempt++) {
           try {
             const controller = new AbortController();
-            const t = setTimeout(() => controller.abort(), 70_000);
+            const t = setTimeout(() => controller.abort(), 45_000);
 
             const messages: any[] = [{
               role: 'user',
