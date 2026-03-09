@@ -20,7 +20,23 @@ serve(async (req) => {
     if (!url) throw new Error('URL is required');
 
     // Fetch the product page HTML
+    let rawHtml = '';
     let pageContent = '';
+    let extractedImageUrl = '';
+
+    const resolveUrl = (candidate: string) => {
+      try {
+        if (!candidate) return '';
+        if (candidate.startsWith('data:')) return candidate;
+        if (candidate.startsWith('//')) return `https:${candidate}`;
+        if (candidate.startsWith('http://') || candidate.startsWith('https://')) return candidate;
+        // relative
+        return new URL(candidate, url).toString();
+      } catch {
+        return '';
+      }
+    };
+
     try {
       const pageRes = await fetch(url, {
         headers: {
@@ -29,9 +45,49 @@ serve(async (req) => {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       });
-      const html = await pageRes.text();
+
+      rawHtml = await pageRes.text();
+
+      // Try to extract main image without AI (much more reliable)
+      const metaMatches = [
+        rawHtml.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+property=["']twitter:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+      ].filter(Boolean) as RegExpMatchArray[];
+
+      if (metaMatches.length > 0) {
+        extractedImageUrl = resolveUrl(metaMatches[0][1]);
+      }
+
+      if (!extractedImageUrl) {
+        // JSON-LD fallback
+        const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+        for (const s of scripts) {
+          const jsonText = s
+            .replace(/^[\s\S]*?>/i, '')
+            .replace(/<\/script>\s*$/i, '')
+            .trim();
+          try {
+            const parsed = JSON.parse(jsonText);
+            const candidates = Array.isArray(parsed) ? parsed : [parsed];
+            for (const c of candidates) {
+              const img = (c?.image && (Array.isArray(c.image) ? c.image[0] : c.image)) || c?.thumbnailUrl;
+              const resolved = resolveUrl(img || '');
+              if (resolved) {
+                extractedImageUrl = resolved;
+                break;
+              }
+            }
+          } catch {
+            // ignore invalid JSON-LD blocks
+          }
+          if (extractedImageUrl) break;
+        }
+      }
+
       // Strip scripts/styles to reduce token count, keep only text-heavy tags
-      pageContent = html
+      pageContent = rawHtml
         .replace(/<script[\s\S]*?<\/script>/gi, '')
         .replace(/<style[\s\S]*?<\/style>/gi, '')
         .replace(/<[^>]+>/g, ' ')
