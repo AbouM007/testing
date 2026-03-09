@@ -145,7 +145,7 @@ Deno.serve(async (req) => {
     }
 
     const serviceAccount = JSON.parse(saJson);
-
+    console.log("Service account email:", serviceAccount.client_email, "project_id:", serviceAccount.project_id);
     const {
       project_id,
       product_name,
