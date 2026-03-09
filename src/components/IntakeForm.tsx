@@ -309,13 +309,18 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 </select>
               </div>
 
-              <button
-                onClick={() => onSubmit(form)}
-                disabled={!canGenerate}
-                className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
-              >
-                <Sparkles className="w-4 h-4" /> Generate Landing Page
-              </button>
+               <button
+                 onClick={() => onSubmit(form)}
+                 disabled={isGenerating || !canGenerate}
+                 className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
+                 aria-busy={isGenerating}
+               >
+                 {isGenerating ? (
+                   <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+                 ) : (
+                   <><Sparkles className="w-4 h-4" /> Generate Landing Page</>
+                 )}
+               </button>
             </div>
           )}
         </motion.div>
