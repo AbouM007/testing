@@ -168,14 +168,14 @@ export function LandingPagePreview({
         </div>
       )}
 
-      {/* Sticky Buy Now button */}
-      <div className="sticky bottom-0 z-50 p-3 bg-gradient-to-t from-background via-background/95 to-transparent">
+      {/* Sticky Buy Now button — safe area for notched phones */}
+      <div className="sticky bottom-0 z-50 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-gradient-to-t from-background via-background/95 to-transparent">
         <button
           onClick={scrollToOrder}
-          className="w-full py-3.5 rounded-xl text-sm font-bold text-white flex items-center justify-center gap-2 shadow-2xl hover:scale-[1.02] transition-transform"
+          className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
           style={{ background: styleSeed.hex }}
         >
-          <ShoppingBag className="w-4 h-4" />
+          <ShoppingBag className="w-5 h-5" />
           {t.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
         </button>
       </div>
