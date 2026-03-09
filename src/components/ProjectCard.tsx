@@ -231,7 +231,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
         const blob = new Blob(['\uFEFF' + 'sep=\t\r\n' + tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
         const link = document.createElement('a');
-        link.download = `orders-${project.name.replace(/\s+/g, '-')}.csv`;
+        link.download = `orders-${project.name.replace(/\s+/g, '-')}.xls`;
         link.href = URL.createObjectURL(blob);
         link.click();
         URL.revokeObjectURL(link.href);
