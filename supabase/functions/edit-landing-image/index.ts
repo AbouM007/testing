@@ -23,7 +23,7 @@ serve(async (req) => {
       });
     }
 
-    const { imageUrl, editInstruction, blockIndex, projectId } = await req.json();
+    const { imageUrl, editInstruction, blockIndex, projectId, sectionContent, language } = await req.json();
 
     if (!imageUrl || !editInstruction) {
       throw new Error('imageUrl and editInstruction are required');
@@ -59,15 +59,31 @@ serve(async (req) => {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     };
+    // Build text preservation instructions from section content
+    let textPreservation = '';
+    if (sectionContent && typeof sectionContent === 'object') {
+      const textEntries = Object.entries(sectionContent)
+        .filter(([_, v]) => typeof v === 'string' && (v as string).trim())
+        .map(([k, v]) => `  ${k}: "${v}"`)
+        .join('\n');
+      if (textEntries) {
+        textPreservation = `\n\nCRITICAL — EXACT TEXT TO PRESERVE (copy character-by-character, do NOT transliterate or invent new text):\n${textEntries}`;
+      }
+    }
+
+    const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
+
     const prompt = `You are editing ONE existing landing-page image block.
 Apply a CLEARLY VISIBLE change based on the instruction below while preserving the same brand style.
 
 EDIT INSTRUCTION: "${editInstruction}"
+${langNote}${textPreservation}
 
 Hard requirements:
 - Make the requested change visually obvious at first glance
 - Keep same 9:16 aspect ratio and same overall style
-- Preserve language/text unless instruction asks to change text
+- ALL text in the image must be copied EXACTLY as provided above — do NOT generate fake/random text
+- If the image contains Arabic text, reproduce it character-by-character from the provided text above
 - Keep seamless dark edges (#0a0a0a) at top and bottom
 - Return one high-quality edited image only`;
 
