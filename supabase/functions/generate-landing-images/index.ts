@@ -306,21 +306,30 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
       return '';
     };
 
-    const generateOne = async (prompt: string, idx: number) => {
+    const generateOne = async (prompt: string, idx: number, previousImageUrl?: string) => {
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
 
-          const messages: any[] = [{
-            role: 'user',
-            content: referenceImageUrl
-              ? [
-                  { type: 'text', text: prompt },
-                  { type: 'image_url', image_url: { url: referenceImageUrl } },
-                ]
-              : prompt,
+          const continuityInstruction = previousImageUrl
+            ? `\nCONTINUITY REFERENCE: The attached reference image is BLOCK ${idx} (previous section). Generate BLOCK ${idx + 1} so its TOP visually continues from the BOTTOM of that reference with no hard separator, no black band, and same font/color/lighting DNA.`
+            : '';
+
+          const content: any[] = [{
+            type: 'text',
+            text: `${prompt}${continuityInstruction}`,
           }];
+
+          if (referenceImageUrl) {
+            content.push({ type: 'image_url', image_url: { url: referenceImageUrl } });
+          }
+
+          if (previousImageUrl) {
+            content.push({ type: 'image_url', image_url: { url: previousImageUrl } });
+          }
+
+          const messages: any[] = [{ role: 'user', content }];
 
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
@@ -363,18 +372,13 @@ No hard ending band — end with an elegant premium gradient tail.${productRef}`
 
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
-    let nextIndex = 0;
 
-    // Concurrency of 4 for speed
-    await Promise.all(
-      Array.from({ length: 4 }).map(async () => {
-        while (nextIndex < imagePrompts.length) {
-          const i = nextIndex++;
-          generatedImages[i] = await generateOne(imagePrompts[i], i);
-          await sleep(300);
-        }
-      })
-    );
+    // Sequential generation for stronger visual continuity between blocks
+    for (let i = 0; i < imagePrompts.length; i++) {
+      const prev = i > 0 ? generatedImages[i - 1] : undefined;
+      generatedImages[i] = await generateOne(imagePrompts[i], i, prev);
+      await sleep(400);
+    }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
