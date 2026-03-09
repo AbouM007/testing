@@ -269,10 +269,28 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
           continue;
         }
         const data = await res.json();
-        console.log(`Image ${i + 1} response keys:`, Object.keys(data));
-        const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url || '';
+        const msg = data.choices?.[0]?.message;
+        console.log(`Image ${i + 1} message keys:`, msg ? Object.keys(msg) : 'no message');
+        // Try multiple paths for the image data
+        let imageUrl = '';
+        // Path 1: images array
+        if (msg?.images?.[0]?.image_url?.url) {
+          imageUrl = msg.images[0].image_url.url;
+        }
+        // Path 2: content parts
+        else if (Array.isArray(msg?.content)) {
+          const imgPart = msg.content.find((p: any) => p.type === 'image_url' || p.image_url);
+          if (imgPart?.image_url?.url) imageUrl = imgPart.image_url.url;
+        }
+        // Path 3: inline_data
+        else if (msg?.content?.[0]?.inline_data) {
+          const d = msg.content[0].inline_data;
+          imageUrl = `data:${d.mime_type};base64,${d.data}`;
+        }
         if (!imageUrl) {
-          console.error(`Image ${i + 1} no URL in response:`, JSON.stringify(data).slice(0, 500));
+          console.error(`Image ${i + 1} no URL. Full msg:`, JSON.stringify(msg).slice(0, 1000));
+        } else {
+          console.log(`Image ${i + 1} extracted successfully, length: ${imageUrl.length}`);
         }
         generatedImages.push(imageUrl);
       } catch (e) {
