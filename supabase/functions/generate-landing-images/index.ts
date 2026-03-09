@@ -81,10 +81,10 @@ Return ONLY valid JSON (no markdown fences):
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
-    "f1": "<feature 1: icon + name + short benefit, in ${language}, max 8 words>",
-    "f2": "<feature 2: icon + name + short benefit, in ${language}, max 8 words>",
-    "f3": "<feature 3: icon + name + short benefit, in ${language}, max 8 words>",
-    "f4": "<feature 4: icon + name + short benefit, in ${language}, max 8 words>"
+    "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
+    "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
+    "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
+    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
@@ -102,9 +102,9 @@ Return ONLY valid JSON (no markdown fences):
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
-    "line1": "<free shipping promise in ${language}, max 8 words>",
-    "line2": "<money-back guarantee in ${language}, max 8 words>",
-    "line3": "<secure payment promise in ${language}, max 8 words>"
+    "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
+    "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
+    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
@@ -142,10 +142,10 @@ Return ONLY valid JSON (no markdown fences):
       tc = {
         hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
         featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
-        features: { title: 'Key Features', f1: '⚡ Fast & efficient', f2: '🎯 Precise results', f3: '🔒 Safe & secure', f4: '✨ Premium build' },
+        features: { title: 'Key Features', f1: 'Fast and efficient', f2: 'Precise performance', f3: 'Safe use', f4: 'Premium build' },
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
         socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
-        guarantee: { title: 'Our Promise', line1: '🚚 Free shipping', line2: '💰 30-day money back', line3: '🔒 Secure payment' },
+        guarantee: { title: 'Our Promise', line1: 'Free shipping', line2: '30-day money back', line3: 'Secure payment' },
         offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
         cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
       };
@@ -158,21 +158,26 @@ Return ONLY valid JSON (no markdown fences):
 
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
-      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in perfect, legible ${language} script using a professional Arabic font. Text flows RIGHT-TO-LEFT. Every character correctly shaped and connected.`
+      ? `\n- CRITICAL ARABIC TYPOGRAPHY: All text MUST be in correct, readable ${language} script.
+- Use EXACT provided Arabic strings verbatim (no invented glyphs, no fake Arabic).
+- Text direction is RIGHT-TO-LEFT with correct shaping/ligatures.
+- Use a clean professional Arabic UI font style (similar to Tajawal / Cairo / Noto Naskh Arabic), bold for headlines, medium for body.`
       : '';
 
     const vStitch = `
-MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
-- PREMIUM e-commerce page. Think Apple, Dyson, Nike level quality.
-- Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations.
-- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, depth-of-field.
+MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
+- Create a HIGH-END direct-response e-commerce visual system, not a simple poster.
+- Cinematic product photography aesthetic with layered depth, reflections, textures, particles, and controlled light beams.
+- Composition must feel art-directed: asymmetry, strong hierarchy, premium magazine-ad quality.
+- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow and volumetric depth.
 - Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
-- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted accents, volumetric haze.
-- Mood: ${mood} — ultra-premium, high-end.
-- Aspect ratio: 9:16 (portrait/vertical for mobile).
-- TYPOGRAPHY: Bake ALL text into the image with professional premium fonts. World-class graphic design quality. Modern sans-serif. White + ${hex} accents. Text glow/shadow for depth.${rtlTypo}
+- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
+- Mood: ${mood} — ultra-premium, conversion-focused.
+- Aspect ratio: 9:16 (portrait/mobile).
+- TYPOGRAPHY IN IMAGE: All text is baked directly into image with high contrast, big readable sizes, clean spacing, and strict alignment.
+- Keep text minimal and legible; avoid dense paragraphs.
 - NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
-- 8K render quality.
+- Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
     // ── 8 V-Stitch Blocks ──
@@ -204,15 +209,16 @@ Seamless edges.${productRef}`,
       `${vStitch}
 BLOCK 3 — FEATURES & BENEFITS GRID:
 Top edge: dark #0a0a0a continuation.
-Show the product "${productName}" in the center with 4 key features arranged around it in an elegant grid/infographic layout.
-Each feature has an icon, title, and short benefit. Use glowing ${hex} icon accents on dark card backgrounds.
+Show the product "${productName}" in the center with 4 key features around it in a premium radial layout.
+Use elegant icons and short readable lines only (no emoji text, no long sentences).
 Typography:
 - Section title (bold, white): "${tc.features?.title || 'Key Features'}"
-- Feature 1: "${tc.features?.f1 || '⚡ Fast & efficient'}"
-- Feature 2: "${tc.features?.f2 || '🎯 Precise results'}"
-- Feature 3: "${tc.features?.f3 || '🔒 Safe & secure'}"
-- Feature 4: "${tc.features?.f4 || '✨ Premium build'}"
+- Feature 1 (short): "${tc.features?.f1 || 'Fast and efficient'}"
+- Feature 2 (short): "${tc.features?.f2 || 'Precise performance'}"
+- Feature 3 (short): "${tc.features?.f3 || 'Safe use'}"
+- Feature 4 (short): "${tc.features?.f4 || 'Premium build'}"
 Seamless edges.${productRef}`,
+
 
       // 4 — Before/After
       `${vStitch}
@@ -241,14 +247,15 @@ Seamless edges.${productRef}`,
       `${vStitch}
 BLOCK 6 — TRUST & GUARANTEE:
 Top edge: dark #0a0a0a continuation.
-Premium trust-building section for "${productName}". Show trust badges, shield icons, delivery truck, and secure lock visuals.
-Clean dark layout with glowing ${hex} icons and white text.
+Premium trust-building section for "${productName}" with refined badges and clean iconography.
+Clean dark layout with glowing ${hex} accents and very clear text.
 Typography:
 - Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
-- Line 1 with truck/shipping icon: "${tc.guarantee?.line1 || '🚚 Free shipping'}"
-- Line 2 with money-back icon: "${tc.guarantee?.line2 || '💰 30-day money back'}"
-- Line 3 with lock/secure icon: "${tc.guarantee?.line3 || '🔒 Secure payment'}"
+- Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
+- Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
+- Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
 Seamless edges.${productRef}`,
+
 
       // 7 — Offer Stack / Price Breakdown
       `${vStitch}
@@ -317,7 +324,7 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
             headers: aiHeaders,
             signal: controller.signal,
             body: JSON.stringify({
-              model: 'google/gemini-3-pro-image-preview',
+              model: 'google/gemini-2.5-flash-image',
               messages,
               modalities: ['image', 'text'],
             }),
