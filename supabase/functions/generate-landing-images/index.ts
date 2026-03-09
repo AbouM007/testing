@@ -28,6 +28,48 @@ serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error('Storage client is not configured');
+    }
+
+    // Use service role on the backend to upload generated images to storage
+    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const runId = crypto.randomUUID();
+
+    const uploadIfDataUrl = async (maybeDataUrl: string, idx: number) => {
+      if (!maybeDataUrl?.startsWith('data:image/')) return maybeDataUrl;
+
+      const comma = maybeDataUrl.indexOf(',');
+      const header = maybeDataUrl.slice(0, comma);
+      const b64 = maybeDataUrl.slice(comma + 1);
+      const mimeMatch = header.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64$/);
+      const contentType = mimeMatch?.[1] || 'image/png';
+      const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
+
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const path = `runs/${runId}/section-${idx + 1}.${ext}`;
+
+      const { error: uploadError } = await storageClient
+        .storage
+        .from('landing-images')
+        .upload(path, bytes, {
+          contentType,
+          upsert: true,
+          cacheControl: '3600',
+        });
+
+      if (uploadError) {
+        console.error('Storage upload error:', uploadError);
+        // Fallback to returning the data URL
+        return maybeDataUrl;
+      }
+
+      const { data } = storageClient.storage.from('landing-images').getPublicUrl(path);
+      return data.publicUrl;
+    };
+
     // ── Step 1: Generate rich text content in the target language ──
     const textPrompt = `You are a world-class direct-response copywriter specializing in e-commerce landing pages.
 Create compelling landing page content for the product below.
