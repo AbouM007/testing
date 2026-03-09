@@ -48,9 +48,9 @@ export const COUNTRIES = [
   'Netherlands', 'South Korea', 'Saudi Arabia', 'UAE', 'Turkey', 'Algeria', 'Tunisia',
 ];
 
-export const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BRL', 'INR', 'MXN'];
+export const CURRENCIES = ['MAD', 'USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'BRL', 'INR', 'MXN'];
 
 export const LANGUAGES = [
-  'English', 'Spanish', 'French', 'German', 'Japanese', 'Portuguese',
-  'Arabic', 'Korean', 'Italian', 'Dutch', 'Turkish', 'Hindi',
+  'Arabic (Darija)', 'Arabic', 'French', 'English', 'Spanish', 'German', 'Japanese', 'Portuguese',
+  'Korean', 'Italian', 'Dutch', 'Turkish', 'Hindi',
 ];
