@@ -33,6 +33,18 @@ export function OrderForm({ language, productName, projectId, price, currency, s
         phone: form.phone.trim(),
         address: form.address.trim(),
       });
+
+      // Sync order to Google Sheets (fire and forget)
+      supabase.functions.invoke('sync-order-sheets', {
+        body: {
+          project_id: projectId,
+          product_name: productName,
+          full_name: form.fullName.trim(),
+          phone: form.phone.trim(),
+          address: form.address.trim(),
+        },
+      }).catch((err: any) => console.error('Sheets sync error:', err));
+
       setSubmitted(true);
     } catch (err) {
       console.error('Order submission error:', err);

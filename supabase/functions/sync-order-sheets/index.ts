@@ -1,0 +1,229 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+// Google Sheets API helpers
+async function getAccessToken(serviceAccount: any): Promise<string> {
+  const header = btoa(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const now = Math.floor(Date.now() / 1000);
+  const claimSet = btoa(
+    JSON.stringify({
+      iss: serviceAccount.client_email,
+      scope: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive",
+      aud: "https://oauth2.googleapis.com/token",
+      exp: now + 3600,
+      iat: now,
+    })
+  );
+
+  const textEncoder = new TextEncoder();
+  const inputStr = `${header}.${claimSet}`;
+
+  // Import the private key
+  const pemContent = serviceAccount.private_key
+    .replace(/-----BEGIN PRIVATE KEY-----/g, "")
+    .replace(/-----END PRIVATE KEY-----/g, "")
+    .replace(/\s/g, "");
+
+  const binaryKey = Uint8Array.from(atob(pemContent), (c) => c.charCodeAt(0));
+
+  const cryptoKey = await crypto.subtle.importKey(
+    "pkcs8",
+    binaryKey,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    cryptoKey,
+    textEncoder.encode(inputStr)
+  );
+
+  const signatureB64 = btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+  const jwt = `${header.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.${claimSet.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")}.${signatureB64}`;
+
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${jwt}`,
+  });
+
+  const tokenData = await tokenRes.json();
+  if (!tokenData.access_token) {
+    throw new Error(`Failed to get access token: ${JSON.stringify(tokenData)}`);
+  }
+  return tokenData.access_token;
+}
+
+async function createSpreadsheet(
+  accessToken: string,
+  title: string
+): Promise<string> {
+  const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      properties: { title },
+      sheets: [
+        {
+          properties: { title: "Orders" },
+          data: [
+            {
+              rowData: [
+                {
+                  values: [
+                    { userEnteredValue: { stringValue: "Date" } },
+                    { userEnteredValue: { stringValue: "Time" } },
+                    { userEnteredValue: { stringValue: "Product" } },
+                    { userEnteredValue: { stringValue: "Full Name" } },
+                    { userEnteredValue: { stringValue: "Phone" } },
+                    { userEnteredValue: { stringValue: "Address" } },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  });
+
+  const data = await res.json();
+  if (!data.spreadsheetId) {
+    throw new Error(`Failed to create spreadsheet: ${JSON.stringify(data)}`);
+  }
+  return data.spreadsheetId;
+}
+
+async function appendRow(
+  accessToken: string,
+  spreadsheetId: string,
+  values: string[]
+): Promise<void> {
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Orders!A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ values: [values] }),
+    }
+  );
+
+  if (!res.ok) {
+    const errData = await res.json();
+    throw new Error(`Failed to append row: ${JSON.stringify(errData)}`);
+  }
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const saJson = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
+    if (!saJson) {
+      throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON secret not configured");
+    }
+
+    const serviceAccount = JSON.parse(saJson);
+
+    const {
+      project_id,
+      product_name,
+      full_name,
+      phone,
+      address,
+      project_name,
+    } = await req.json();
+
+    if (!project_id || !full_name || !phone || !address) {
+      throw new Error("Missing required fields");
+    }
+
+    // Get access token
+    const accessToken = await getAccessToken(serviceAccount);
+
+    // Get Supabase client to check/update sheet_id
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Check if project already has a sheet
+    const { data: project, error: projectError } = await supabase
+      .from("projects")
+      .select("sheet_id, name")
+      .eq("id", project_id)
+      .single();
+
+    if (projectError) {
+      throw new Error(`Project not found: ${projectError.message}`);
+    }
+
+    let sheetId = project.sheet_id;
+
+    // Create a new spreadsheet if none exists
+    if (!sheetId) {
+      const sheetTitle = `Orders - ${project.name || project_name || "Project"}`;
+      sheetId = await createSpreadsheet(accessToken, sheetTitle);
+
+      // Save sheet_id to project
+      await supabase
+        .from("projects")
+        .update({ sheet_id: sheetId })
+        .eq("id", project_id);
+    }
+
+    // Append the order row
+    const now = new Date();
+    const date = now.toLocaleDateString("en-GB");
+    const time = now.toLocaleTimeString("en-GB", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+    await appendRow(accessToken, sheetId, [
+      date,
+      time,
+      product_name || "",
+      full_name,
+      phone,
+      address,
+    ]);
+
+    return new Response(
+      JSON.stringify({ success: true, sheet_id: sheetId }),
+      {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Sync order to sheets error:", error);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: error instanceof Error ? error.message : "Unknown error",
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

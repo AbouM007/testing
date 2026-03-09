@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.fetch-product-url]
 verify_jwt = false
+
+[functions.sync-order-sheets]
+verify_jwt = false
