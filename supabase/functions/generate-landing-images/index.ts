@@ -56,10 +56,13 @@ serve(async (req) => {
       return data.publicUrl;
     };
 
-    // ── Step 1: Generate copy in target language ──
+    // Detect non-Latin scripts (AI image gen can't render these correctly)
+    const nonLatinScripts = ['arabic', 'darija', 'japanese', 'korean', 'hindi', 'chinese', 'thai', 'hebrew'];
+    const isNonLatin = nonLatinScripts.some(s => language.toLowerCase().includes(s));
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
 
+    // ── Step 1: Generate copy in target language ──
     const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
 Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text in ${language}.
 
@@ -128,78 +131,70 @@ Return ONLY valid JSON (no markdown fences):
       ? '\nUse the provided product photo as the EXACT visual reference for the product appearance.'
       : '';
 
-    // ── V-Stitch Design System — appended to EVERY prompt ──
+    // ── V-Stitch Design System ──
+    const noTextRule = 'DO NOT include ANY text, typography, letters, words, numbers, or characters in the image. PURELY VISUAL. No text whatsoever.';
+
     const vStitch = `
 MANDATORY V-STITCH RULES (apply to ALL images):
 - Background color: EXACTLY ${hex} tinted dark (#0a0a0a base with ${hex} tint/glow). Every image MUST use this IDENTICAL background.
-- Seamless vertical transition: The BOTTOM EDGE pixels of this image must be the EXACT SAME COLOR as the TOP EDGE pixels so images tile with ZERO visible seam.
+- Seamless vertical transition: The BOTTOM EDGE pixels must be the EXACT SAME COLOR as TOP EDGE pixels so images tile with ZERO visible seam.
 - Cinematic ${lightingStyle} lighting, studio quality, ${mood} mood
 - Aspect ratio: 9:16 (portrait/vertical, ultra-tall mobile format)
-- Text direction: ${textDir}
-- All text baked INTO the image as gorgeous typography — bold modern sans-serif, white + ${hex} accents
+${isNonLatin ? `- ${noTextRule}` : '- All text baked INTO the image as gorgeous typography — bold modern sans-serif, white + ' + hex + ' accents'}
 - NO borders, NO frames, NO rounded corners, NO white space margins
 - The image should look like a section of one continuous, infinitely scrolling mobile page
 `;
 
     // ── 5 V-Stitch Blocks ──
     const imagePrompts = [
-      // Block 1: The Hero
       `${vStitch}
 BLOCK 1 — THE HERO:
 Create a hyper-realistic, full-bleed vertical hero image for "${productName}".
 Show the product LARGE and prominent with dramatic ${lightingStyle} lighting.
-Bake this text beautifully into the image:
+${isNonLatin ? noTextRule : `Bake this text beautifully into the image:
 - Headline (very large, bold, white): "${tc.hero?.headline || productName}"
 - Subtitle (smaller, light gray): "${tc.hero?.subtitle || ''}"
-- Price badge (${hex} pill): "${price} ${currency}"
-Keep text minimal. Product is the STAR. Bottom edge fades to dark ${hex}-tinted background.${productRef}`,
+- Price badge (${hex} pill): "${price} ${currency}"`}
+Product is the STAR. Bottom edge fades to dark ${hex}-tinted background.${productRef}`,
 
-      // Block 2: Feature Zoom (seamless transition from hero)
       `${vStitch}
 BLOCK 2 — FEATURE ZOOM (seamless continuation from hero):
-The TOP of this image must look like a smooth continuation from a dark ${hex}-tinted background.
-Show an extreme close-up / texture detail / macro shot of the product "${productName}".
+TOP must look like a smooth continuation from a dark ${hex}-tinted background.
+Show an extreme close-up / texture detail / macro shot of "${productName}".
 Highlight the product's best physical feature, texture, or material quality.
-Bake this text into the image:
+${isNonLatin ? noTextRule : `Bake text:
 - Headline (bold, ${hex} color): "${tc.featureZoom?.headline || 'Premium Quality'}"
-- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
-The transition from Block 1 to this must feel like ONE continuous image. Same background color.${productRef}`,
+- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"`}
+Same background color as Block 1.${productRef}`,
 
-      // Block 3: Before/After Split
       `${vStitch}
 BLOCK 3 — BEFORE/AFTER VERTICAL SPLIT:
 Create a tall vertical comparison image for "${productName}".
-TOP HALF: The problem (dark, gray, frustrated mood):
-- Label "${tc.beforeAfter?.beforeLabel || 'Before'}" in red/gray
-- Visual of "${tc.beforeAfter?.problemLine || 'The problem'}" — show struggle/frustration
-BOTTOM HALF: The solution (bright, ${hex} glow, happy):
-- Label "${tc.beforeAfter?.afterLabel || 'After'}" in ${hex}
-- Visual of "${tc.beforeAfter?.solutionLine || 'The solution'}" — show the product solving it
-Transition between halves: smooth gradient OR sharp purposeful ${hex} line.
-Top and bottom edges: same dark ${hex}-tinted background for seamless tiling.${productRef}`,
+TOP HALF: The problem (dark, gray, frustrated mood) — show struggle visually.
+BOTTOM HALF: The solution (bright, ${hex} glow, happy) — show the product solving it.
+${isNonLatin ? noTextRule : `Labels:
+- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" in red/gray
+- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" in ${hex}`}
+Transition between halves: smooth gradient OR sharp ${hex} line.${productRef}`,
 
-      // Block 4: Visual Social Proof
       `${vStitch}
 BLOCK 4 — VISUAL TESTIMONIALS:
-Generate "Visual Testimonials" — show 2 happy, realistic people (diverse, matching ${targetCountry} context).
-Each person in a lifestyle setting, genuinely happy using or holding "${productName}".
-Bake quote overlays INTO the image:
-- Person 1: Quote "${tc.socialProof?.quote1 || 'Amazing!'}" — Name "${tc.socialProof?.name1 || 'Customer'}" (white text, semi-transparent dark overlay behind text)
-- Person 2: Quote "${tc.socialProof?.quote2 || 'Love it!'}" — Name "${tc.socialProof?.name2 || 'Customer'}" (same style)
-Layout: stack vertically or side-by-side. ${hex} accent borders/stars.
-Top and bottom edges: same dark ${hex}-tinted background.${productRef}`,
+Show 2 happy, realistic people (diverse, matching ${targetCountry} context).
+Each person genuinely happy using or holding "${productName}".
+${isNonLatin ? noTextRule : `Quote overlays:
+- Person 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — "${tc.socialProof?.name1 || 'Customer'}"
+- Person 2: "${tc.socialProof?.quote2 || 'Love it!'}" — "${tc.socialProof?.name2 || 'Customer'}"`}
+Layout: stack vertically or side-by-side. ${hex} accent borders/stars.${productRef}`,
 
-      // Block 5: Dynamic Close / Final CTA
       `${vStitch}
 BLOCK 5 — THE DYNAMIC CLOSE:
 Final high-contrast, dramatic shot of "${productName}" with maximum visual impact.
 The product should GLOW with ${hex} accent lighting, floating or dramatically lit.
-Bake this text into the image:
+${isNonLatin ? noTextRule : `Text:
 - Headline (VERY large, bold, white + ${hex}): "${tc.cta?.headline || 'Order Now'}"
-- Price (huge, prominent, ${hex}): "${price} ${currency}"
-- CTA button (large ${hex} pill, white text): "${tc.cta?.buttonText || 'Buy Now'}"
-This is the FINAL image — make it the most visually striking of all 5. Dramatic shadows, ${hex} glow effects.
-Top edge: same dark background. Bottom can have a stronger ${hex} gradient.${productRef}`,
+- Price (huge, ${hex}): "${price} ${currency}"
+- CTA button (large ${hex} pill, white text): "${tc.cta?.buttonText || 'Buy Now'}"`}
+Most visually striking of all 5. Dramatic shadows, ${hex} glow effects.${productRef}`,
     ];
 
     // ── Image generation with retry ──
@@ -260,7 +255,7 @@ Top edge: same dark background. Bottom can have a stronger ${hex} gradient.${pro
           let imageUrl = extractImageUrl(data);
           if (imageUrl) {
             imageUrl = await uploadIfDataUrl(imageUrl, idx);
-            console.log(`Block ${idx + 1} generated (attempt=${attempt}), url length: ${imageUrl.length}`);
+            console.log(`Block ${idx + 1} generated (attempt=${attempt})`);
             return imageUrl;
           }
 
@@ -274,7 +269,6 @@ Top edge: same dark background. Bottom can have a stronger ${hex} gradient.${pro
       return '';
     };
 
-    // Generate all 5 blocks with concurrency of 5
     const generatedImages: string[] = new Array(5).fill('');
     let nextIndex = 0;
 
@@ -297,7 +291,7 @@ Top edge: same dark background. Bottom can have a stronger ${hex} gradient.${pro
       { id: '5', type: 'cta', content: tc.cta || {} },
     ];
 
-    return new Response(JSON.stringify({ images: generatedImages, sections }), {
+    return new Response(JSON.stringify({ images: generatedImages, sections, isNonLatin, textContent: tc }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {

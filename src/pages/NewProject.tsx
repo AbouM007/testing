@@ -43,7 +43,8 @@ export default function NewProject() {
 
     let generatedImages: string[] = [];
     let aiSections = fallbackSections;
-
+    let textContent: any = {};
+    let isNonLatin = false;
     try {
       setGenerationStep('Generating landing page content & images…');
 
@@ -73,6 +74,8 @@ export default function NewProject() {
       if (!error && fnData) {
         if (fnData.images) generatedImages = fnData.images;
         if (fnData.sections?.length > 0) aiSections = fnData.sections;
+        if (fnData.textContent) textContent = fnData.textContent;
+        if (fnData.isNonLatin) isNonLatin = fnData.isNonLatin;
       }
     } catch (err) {
       console.error('Generation error:', err);
@@ -86,6 +89,8 @@ export default function NewProject() {
         styleSeed: seed,
         sections: aiSections,
         generatedImages,
+        textContent,
+        isNonLatin,
       },
     });
   };
