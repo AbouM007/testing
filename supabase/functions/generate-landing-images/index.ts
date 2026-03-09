@@ -132,69 +132,81 @@ Return ONLY valid JSON (no markdown fences):
       : '';
 
     // ── V-Stitch Design System ──
-    const noTextRule = 'DO NOT include ANY text, typography, letters, words, numbers, or characters in the image. PURELY VISUAL. No text whatsoever.';
+    const noTextRule = 'DO NOT include ANY text, typography, letters, words, numbers, or characters in the image. PURELY VISUAL — zero text whatsoever.';
 
     const vStitch = `
-MANDATORY V-STITCH RULES (apply to ALL images):
-- Background color: EXACTLY ${hex} tinted dark (#0a0a0a base with ${hex} tint/glow). Every image MUST use this IDENTICAL background.
-- Seamless vertical transition: The BOTTOM EDGE pixels must be the EXACT SAME COLOR as TOP EDGE pixels so images tile with ZERO visible seam.
-- Cinematic ${lightingStyle} lighting, studio quality, ${mood} mood
-- Aspect ratio: 9:16 (portrait/vertical, ultra-tall mobile format)
-${isNonLatin ? `- ${noTextRule}` : '- All text baked INTO the image as gorgeous typography — bold modern sans-serif, white + ' + hex + ' accents'}
-- NO borders, NO frames, NO rounded corners, NO white space margins
-- The image should look like a section of one continuous, infinitely scrolling mobile page
+MANDATORY DESIGN RULES — PHOTOREALISTIC QUALITY:
+- This is a PREMIUM e-commerce product page. Think Apple, Dyson, or Nike level of visual quality.
+- Render style: Hyper-realistic 3D product rendering OR cinematic product photography. NOT flat graphics, NOT illustrations, NOT clipart.
+- Background: Rich dark environment (#0a0a0a base) with subtle ${hex} ambient glow, volumetric lighting, and depth-of-field blur.
+- Seamless vertical tiling: The BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color so images stack with ZERO visible seam.
+- Lighting: Cinematic ${lightingStyle} with dramatic rim lights, ${hex}-tinted accent lights, and volumetric haze.
+- Mood: ${mood} — ultra-premium, high-end e-commerce aesthetic.
+- Aspect ratio: 9:16 (portrait/vertical for mobile).
+${isNonLatin ? `- ${noTextRule}` : '- Integrate text as part of the composition — gorgeous modern typography, white + ' + hex + ' accents, with subtle glow and shadow effects.'}
+- NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
+- Quality: 8K render quality, ray-traced reflections, realistic materials and textures.
 `;
 
-    // ── 5 V-Stitch Blocks ──
+    // ── 5 V-Stitch Blocks with cinematic prompts ──
     const imagePrompts = [
       `${vStitch}
-BLOCK 1 — THE HERO:
-Create a hyper-realistic, full-bleed vertical hero image for "${productName}".
-Show the product LARGE and prominent with dramatic ${lightingStyle} lighting.
-${isNonLatin ? noTextRule : `Bake this text beautifully into the image:
-- Headline (very large, bold, white): "${tc.hero?.headline || productName}"
-- Subtitle (smaller, light gray): "${tc.hero?.subtitle || ''}"
-- Price badge (${hex} pill): "${price} ${currency}"`}
-Product is the STAR. Bottom edge fades to dark ${hex}-tinted background.${productRef}`,
+BLOCK 1 — CINEMATIC HERO:
+Create a breathtaking hero shot for "${productName}". 
+The product must be the absolute center of attention — rendered in hyper-realistic detail with ${lightingStyle} lighting.
+Show the product floating or on a sleek surface with dramatic ${hex}-tinted rim lighting, volumetric fog, and depth-of-field bokeh.
+The composition should feel like a Super Bowl ad or an Apple product launch.
+${isNonLatin ? noTextRule : `Integrate this text organically into the composition:
+- Main headline (massive, cinematic font, white with subtle ${hex} glow): "${tc.hero?.headline || productName}"
+- Subtitle (clean, light gray, below headline): "${tc.hero?.subtitle || ''}"
+- Price badge (floating ${hex} glass-morphism pill): "${price} ${currency}"`}
+Bottom edge: smoothly fades to dark #0a0a0a.${productRef}`,
 
       `${vStitch}
-BLOCK 2 — FEATURE ZOOM (seamless continuation from hero):
-TOP must look like a smooth continuation from a dark ${hex}-tinted background.
-Show an extreme close-up / texture detail / macro shot of "${productName}".
-Highlight the product's best physical feature, texture, or material quality.
-${isNonLatin ? noTextRule : `Bake text:
-- Headline (bold, ${hex} color): "${tc.featureZoom?.headline || 'Premium Quality'}"
-- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"`}
-Same background color as Block 1.${productRef}`,
+BLOCK 2 — DRAMATIC DETAIL / TEXTURE ZOOM:
+Seamless continuation from above — top edge is dark #0a0a0a.
+Create an extreme macro/close-up shot of "${productName}" showing stunning material detail.
+Think product photography for a luxury magazine: extreme depth-of-field, every texture visible, ${hex} accent lighting catching edges and surfaces.
+Show the craftsmanship, premium materials, or the most compelling physical detail of the product.
+${isNonLatin ? noTextRule : `Overlay text:
+- Feature headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Detail line (white, smaller): "${tc.featureZoom?.subtitle || ''}"`}
+Background matches Block 1. Seamless top/bottom edges.${productRef}`,
 
       `${vStitch}
-BLOCK 3 — BEFORE/AFTER VERTICAL SPLIT:
-Create a tall vertical comparison image for "${productName}".
-TOP HALF: The problem (dark, gray, frustrated mood) — show struggle visually.
-BOTTOM HALF: The solution (bright, ${hex} glow, happy) — show the product solving it.
+BLOCK 3 — CINEMATIC BEFORE/AFTER:
+Create a visually stunning vertical split-screen comparison for "${productName}".
+TOP HALF — "THE PROBLEM": Dark, desaturated, cold-toned. Show a frustrated or struggling scenario. Moody blue/gray lighting, grain, uncomfortable atmosphere.
+BOTTOM HALF — "THE SOLUTION": Warm, vibrant, ${hex}-lit. Show the same scenario but transformed — beautiful, successful, glowing with ${hex} accent light. The product prominently featured.
+The transition between halves should be a dramatic ${hex} glowing line or smooth gradient — visually stunning, not just a simple split.
 ${isNonLatin ? noTextRule : `Labels:
-- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" in red/gray
-- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" in ${hex}`}
-Transition between halves: smooth gradient OR sharp ${hex} line.${productRef}`,
+- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
+- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})`}
+Seamless top/bottom edges to dark background.${productRef}`,
 
       `${vStitch}
-BLOCK 4 — VISUAL TESTIMONIALS:
-Show 2 happy, realistic people (diverse, matching ${targetCountry} context).
-Each person genuinely happy using or holding "${productName}".
-${isNonLatin ? noTextRule : `Quote overlays:
-- Person 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — "${tc.socialProof?.name1 || 'Customer'}"
-- Person 2: "${tc.socialProof?.quote2 || 'Love it!'}" — "${tc.socialProof?.name2 || 'Customer'}"`}
-Layout: stack vertically or side-by-side. ${hex} accent borders/stars.${productRef}`,
+BLOCK 4 — LIFESTYLE / SOCIAL PROOF:
+Create a cinematic lifestyle shot showing real people genuinely enjoying "${productName}" in a ${targetCountry} context.
+Show 2 different scenes stacked vertically:
+- Scene 1: A person using/holding the product in a beautiful, well-lit environment. Genuine happiness, natural pose. Warm ${hex} accent lighting.
+- Scene 2: Another person in a different context, also delighted with the product. Different angle, different setting.
+Both scenes should feel like candid editorial photography — NOT stock photos. Shallow depth of field, natural skin tones, cinematic color grading with ${hex} tint.
+${isNonLatin ? noTextRule : `Quote overlays with glass-morphism backgrounds:
+- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
+- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}`}
+Seamless edges.${productRef}`,
 
       `${vStitch}
-BLOCK 5 — THE DYNAMIC CLOSE:
-Final high-contrast, dramatic shot of "${productName}" with maximum visual impact.
-The product should GLOW with ${hex} accent lighting, floating or dramatically lit.
-${isNonLatin ? noTextRule : `Text:
-- Headline (VERY large, bold, white + ${hex}): "${tc.cta?.headline || 'Order Now'}"
-- Price (huge, ${hex}): "${price} ${currency}"
-- CTA button (large ${hex} pill, white text): "${tc.cta?.buttonText || 'Buy Now'}"`}
-Most visually striking of all 5. Dramatic shadows, ${hex} glow effects.${productRef}`,
+BLOCK 5 — THE SHOWSTOPPER CLOSE:
+Final image — make this the MOST visually spectacular of all 5 blocks.
+"${productName}" in a dramatic hero pose: floating in space with explosive ${hex} light rays, particles, lens flares, and volumetric ${hex} glow emanating from behind.
+Think movie poster meets luxury product ad. Maximum drama, maximum desire.
+The product should look absolutely irresistible — this is the image that makes people BUY.
+${isNonLatin ? noTextRule : `Text with maximum impact:
+- Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
+- Price (large, glowing ${hex}): "${price} ${currency}"
+- CTA button visual (large rounded ${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"`}
+Top edge: dark background. Bottom: dramatic ${hex} gradient crescendo.${productRef}`,
     ];
 
     // ── Image generation with retry ──
@@ -218,7 +230,7 @@ Most visually striking of all 5. Dramatic shadows, ${hex} glow effects.${product
       for (let attempt = 1; attempt <= 2; attempt++) {
         try {
           const controller = new AbortController();
-          const t = setTimeout(() => controller.abort(), 55_000);
+          const t = setTimeout(() => controller.abort(), 90_000);
 
           const messages: any[] = [{
             role: 'user',
@@ -235,7 +247,7 @@ Most visually striking of all 5. Dramatic shadows, ${hex} glow effects.${product
             headers: aiHeaders,
             signal: controller.signal,
             body: JSON.stringify({
-              model: 'google/gemini-2.5-flash-image',
+              model: 'google/gemini-3-pro-image-preview',
               messages,
               modalities: ['image', 'text'],
             }),
@@ -272,11 +284,13 @@ Most visually striking of all 5. Dramatic shadows, ${hex} glow effects.${product
     const generatedImages: string[] = new Array(5).fill('');
     let nextIndex = 0;
 
+    // Use concurrency of 3 for the pro model to avoid rate limits
     await Promise.all(
-      Array.from({ length: 5 }).map(async () => {
+      Array.from({ length: 3 }).map(async () => {
         while (nextIndex < imagePrompts.length) {
           const i = nextIndex++;
           generatedImages[i] = await generateOne(imagePrompts[i], i);
+          await sleep(500); // Small delay between requests
         }
       })
     );
