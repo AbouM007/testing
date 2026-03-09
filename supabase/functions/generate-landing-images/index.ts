@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -25,6 +26,48 @@ serve(async (req) => {
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
+    };
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error('Storage client is not configured');
+    }
+
+    // Use service role on the backend to upload generated images to storage
+    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    const runId = crypto.randomUUID();
+
+    const uploadIfDataUrl = async (maybeDataUrl: string, idx: number) => {
+      if (!maybeDataUrl?.startsWith('data:image/')) return maybeDataUrl;
+
+      const comma = maybeDataUrl.indexOf(',');
+      const header = maybeDataUrl.slice(0, comma);
+      const b64 = maybeDataUrl.slice(comma + 1);
+      const mimeMatch = header.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64$/);
+      const contentType = mimeMatch?.[1] || 'image/png';
+      const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
+
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const path = `runs/${runId}/section-${idx + 1}.${ext}`;
+
+      const { error: uploadError } = await storageClient
+        .storage
+        .from('landing-images')
+        .upload(path, bytes, {
+          contentType,
+          upsert: true,
+          cacheControl: '3600',
+        });
+
+      if (uploadError) {
+        console.error('Storage upload error:', uploadError);
+        // Fallback to returning the data URL
+        return maybeDataUrl;
+      }
+
+      const { data } = storageClient.storage.from('landing-images').getPublicUrl(path);
+      return data.publicUrl;
     };
 
     // ── Step 1: Generate rich text content in the target language ──
@@ -257,13 +300,13 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
     };
 
     const generateOne = async (prompt: string, idx: number) => {
-      const models = ['google/gemini-3-pro-image-preview', 'google/gemini-2.5-flash-image'];
+      const models = ['google/gemini-2.5-flash-image'];
 
       for (const model of models) {
-        for (let attempt = 1; attempt <= 3; attempt++) {
+        for (let attempt = 1; attempt <= 1; attempt++) {
           try {
             const controller = new AbortController();
-            const t = setTimeout(() => controller.abort(), 120_000);
+            const t = setTimeout(() => controller.abort(), 45_000);
 
             const messages: any[] = [{
               role: 'user',
@@ -299,8 +342,9 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
             const raw = await res.text();
             const data = JSON.parse(raw);
 
-            const imageUrl = extractImageUrl(data);
+            let imageUrl = extractImageUrl(data);
             if (imageUrl) {
+              imageUrl = await uploadIfDataUrl(imageUrl, idx);
               console.log(`Image ${idx + 1} extracted successfully (model=${model}), length: ${imageUrl.length}`);
               return imageUrl;
             }
@@ -317,11 +361,20 @@ Top edge: same dark background fading into ${hex} gradient at bottom.${productRe
       return '';
     };
 
-    const generatedImages: string[] = [];
-    for (let i = 0; i < imagePrompts.length; i++) {
-      const img = await generateOne(imagePrompts[i], i);
-      generatedImages.push(img);
-    }
+    const generatedImages: string[] = new Array(imagePrompts.length).fill('');
+
+    // Limited concurrency so it finishes within runtime limits
+    const concurrency = 6;
+    let nextIndex = 0;
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, imagePrompts.length) }).map(async () => {
+        while (nextIndex < imagePrompts.length) {
+          const i = nextIndex++;
+          generatedImages[i] = await generateOne(imagePrompts[i], i);
+        }
+      })
+    );
 
     console.log(`Generated ${generatedImages.filter(Boolean).length}/${generatedImages.length} images successfully`);
 

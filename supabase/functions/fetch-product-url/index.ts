@@ -20,7 +20,23 @@ serve(async (req) => {
     if (!url) throw new Error('URL is required');
 
     // Fetch the product page HTML
+    let rawHtml = '';
     let pageContent = '';
+    let extractedImageUrl = '';
+
+    const resolveUrl = (candidate: string) => {
+      try {
+        if (!candidate) return '';
+        if (candidate.startsWith('data:')) return candidate;
+        if (candidate.startsWith('//')) return `https:${candidate}`;
+        if (candidate.startsWith('http://') || candidate.startsWith('https://')) return candidate;
+        // relative
+        return new URL(candidate, url).toString();
+      } catch {
+        return '';
+      }
+    };
+
     try {
       const pageRes = await fetch(url, {
         headers: {
@@ -29,18 +45,81 @@ serve(async (req) => {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       });
-      const html = await pageRes.text();
+
+      rawHtml = await pageRes.text();
+
+      // Try to extract main image without AI (much more reliable)
+      const metaMatches = [
+        rawHtml.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+        rawHtml.match(/<meta[^>]+property=["']twitter:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
+      ].filter(Boolean) as RegExpMatchArray[];
+
+      if (metaMatches.length > 0) {
+        extractedImageUrl = resolveUrl(metaMatches[0][1]);
+      }
+
+      if (!extractedImageUrl) {
+        // JSON-LD fallback
+        const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+        for (const s of scripts) {
+          const jsonText = s
+            .replace(/^[\s\S]*?>/i, '')
+            .replace(/<\/script>\s*$/i, '')
+            .trim();
+          try {
+            const parsed = JSON.parse(jsonText);
+            const candidates = Array.isArray(parsed) ? parsed : [parsed];
+            for (const c of candidates) {
+              const img = (c?.image && (Array.isArray(c.image) ? c.image[0] : c.image)) || c?.thumbnailUrl;
+              const resolved = resolveUrl(img || '');
+              if (resolved) {
+                extractedImageUrl = resolved;
+                break;
+              }
+            }
+          } catch {
+            // ignore invalid JSON-LD blocks
+          }
+          if (extractedImageUrl) break;
+        }
+      }
+
+      // Heuristic fallback: scan for image URLs in HTML
+      if (!extractedImageUrl) {
+        const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+        const candidates = Array.from(rawHtml.matchAll(urlRegex)).map(m => m[0]);
+        const filtered = candidates
+          .map(resolveUrl)
+          .filter(Boolean)
+          .filter(u => !/favicon|sprite|logo|icon|svg/i.test(u));
+        if (filtered.length > 0) extractedImageUrl = filtered[0];
+      }
+
       // Strip scripts/styles to reduce token count, keep only text-heavy tags
-      pageContent = html
+      pageContent = rawHtml
         .replace(/<script[\s\S]*?<\/script>/gi, '')
         .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ')
-        .substring(0, 8000);
+        .substring(0, 12000);
     } catch (fetchErr) {
       console.error('Page fetch failed:', fetchErr);
       pageContent = `URL provided: ${url}`;
     }
+
+    // Provide AI a small meta/image hint so it can return a better imageUrl
+    const hint = extractedImageUrl ? `\nKnown main image candidate URL: ${extractedImageUrl}` : '';
+    const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
+- productName: string (the product name, max 60 chars)
+- productDescription: string (a compelling 2-3 sentence product description)
+- imageUrl: string (the main product image URL if you can find an absolute URL, else empty string)
+
+Page content:
+${pageContent}
+${hint}
+
+Return ONLY valid JSON, no markdown, no explanation.`;
 
     // Use AI to extract product info
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -54,15 +133,7 @@ serve(async (req) => {
         messages: [
           {
             role: 'user',
-            content: `Extract the product information from this web page content and return ONLY a JSON object with these fields:
-- productName: string (the product name, max 60 chars)
-- productDescription: string (a compelling 2-3 sentence product description)
-- imageUrl: string (the main product image URL if you can find an absolute URL, else empty string)
-
-Page content:
-${pageContent}
-
-Return ONLY valid JSON, no markdown, no explanation.`,
+            content: aiPrompt,
           },
         ],
       }),
@@ -83,6 +154,11 @@ Return ONLY valid JSON, no markdown, no explanation.`,
       product = JSON.parse(cleaned);
     } catch {
       product = { productName: '', productDescription: '', imageUrl: '' };
+    }
+
+    // Prefer deterministic extracted image URL if AI didn't find one
+    if ((!product.imageUrl || product.imageUrl.trim() === '') && extractedImageUrl) {
+      product.imageUrl = extractedImageUrl;
     }
 
     return new Response(JSON.stringify(product), {
