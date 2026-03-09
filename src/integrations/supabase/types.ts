@@ -185,6 +185,7 @@ export type Database = {
         Returns: undefined
       }
       deduct_credit: { Args: { p_user_id: string }; Returns: boolean }
+      deduct_edit_credit: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

@@ -4,6 +4,7 @@ import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check,
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { toPng, toJpeg } from 'html-to-image';
 import {
@@ -16,6 +17,7 @@ import {
 
 export default function ProjectPreview() {
   const { id } = useParams();
+  const { user, refreshProfile } = useAuth();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
@@ -101,11 +103,15 @@ export default function ProjectPreview() {
           editInstruction: editInstruction.trim(),
           blockIndex,
           projectId: id,
+          userId: user?.id,
         },
       });
 
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error('No image returned');
+
+      await refreshProfile();
 
       // Update local images
       const newImages = [...localImages];
