@@ -41,6 +41,11 @@ interface PixelData {
 }
 
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
+  const { profile } = useAuth();
+  const userPlan = profile?.plan || 'starter';
+  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
+  const isTeam = ['team', 'studio'].includes(userPlan);
+
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
     project.status === 'published' && project.slug ? `${window.location.origin}/p/${project.slug}` : null
