@@ -300,7 +300,7 @@ Seamless edges.${productRef}`,
 
       // 9 — Offer Stack / Price Breakdown
       `${vStitch}
-BLOCK 7 — IRRESISTIBLE OFFER STACK:
+BLOCK 9 — IRRESISTIBLE OFFER STACK:
 Top edge: dark #0a0a0a continuation.
 Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
 Show the product with bonus items/accessories floating around it with ${hex} glow.
@@ -313,10 +313,10 @@ Typography:
 - Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
 Seamless edges.${productRef}`,
 
-      // 8 — Final CTA Showstopper
+      // 10 — Final CTA Showstopper
       `${vStitch}
-BLOCK 8 — THE SHOWSTOPPER CLOSE:
-MOST visually spectacular image of all 8 blocks.
+BLOCK 10 — THE SHOWSTOPPER CLOSE:
+MOST visually spectacular image of all 10 blocks.
 "${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
 Movie poster meets luxury ad. Maximum drama and desire.
 Professional typography with MAXIMUM IMPACT:
