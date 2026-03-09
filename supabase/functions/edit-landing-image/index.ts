@@ -73,16 +73,17 @@ serve(async (req) => {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     };
-    const prompt = `Edit this landing page image block. Apply the following change ONLY, keeping everything else exactly the same (layout, colors, style, background):
+    const prompt = `You are editing ONE existing landing-page image block.
+Apply a CLEARLY VISIBLE change based on the instruction below while preserving the same brand style.
 
 EDIT INSTRUCTION: "${editInstruction}"
 
-Rules:
-- Keep the exact same visual style, colors, lighting, and composition
-- Only change what the instruction asks for
-- Maintain the same aspect ratio (9:16 portrait)
-- Keep edges seamless (dark #0a0a0a top and bottom)
-- Output high quality, same resolution`;
+Hard requirements:
+- Make the requested change visually obvious at first glance
+- Keep same 9:16 aspect ratio and same overall style
+- Preserve language/text unless instruction asks to change text
+- Keep seamless dark edges (#0a0a0a) at top and bottom
+- Return one high-quality edited image only`;
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 120_000);
