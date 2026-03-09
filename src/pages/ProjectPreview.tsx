@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
+import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -30,6 +31,8 @@ export default function ProjectPreview() {
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
   const [editInstruction, setEditInstruction] = useState('');
   const [localImages, setLocalImages] = useState<string[]>([]);
+  const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
+  const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
   const previewRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,8 +100,7 @@ export default function ProjectPreview() {
     setEditingBlock(blockIndex);
 
     try {
-      // Get the section content for this block to preserve exact text
-      const sectionContent = project.sections?.[editDialog.blockIndex]?.content || null;
+      const sectionContent = project.sections?.[blockIndex]?.content || null;
 
       const { data, error } = await supabase.functions.invoke('edit-landing-image', {
         body: {
@@ -124,13 +126,20 @@ export default function ProjectPreview() {
 
       await refreshProfile();
 
-      // Update local images (force-refresh so browser doesn't keep stale cached image)
       const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
+
+      // Store version history: initialize with original if first edit
+      setBlockHistory(prev => {
+        const existing = prev[blockIndex] || [imageUrl];
+        return { ...prev, [blockIndex]: [...existing, freshUrl] };
+      });
+
+      // Apply immediately but user can switch back via version picker
       const newImages = [...localImages];
       newImages[blockIndex] = freshUrl;
       setLocalImages(newImages);
 
-      // Persist clean URL to DB (without cache-busting query param)
+      // Persist to DB
       if (id) {
         await supabase
           .from('projects')
@@ -138,13 +147,31 @@ export default function ProjectPreview() {
           .eq('id', id);
       }
 
-      toast.success(`Block ${blockIndex + 1} updated!`);
+      toast.success(`Block ${blockIndex + 1} updated! Tap the history icon to compare versions.`);
     } catch (err: any) {
       console.error('Edit failed:', err);
       toast.error(err?.message || 'Failed to edit image');
     } finally {
       setEditingBlock(null);
     }
+  };
+
+  const handleVersionSelect = async (imageUrl: string) => {
+    const { blockIndex } = versionPicker;
+    setVersionPicker({ open: false, blockIndex: -1 });
+
+    const newImages = [...localImages];
+    newImages[blockIndex] = imageUrl;
+    setLocalImages(newImages);
+
+    if (id) {
+      await supabase
+        .from('projects')
+        .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
+        .eq('id', id);
+    }
+
+    toast.success(`Block ${blockIndex + 1} version applied!`);
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
@@ -281,6 +308,26 @@ export default function ProjectPreview() {
               </button>
             </div>
 
+            {/* History button - show when there are versions */}
+            {editMode && Object.keys(blockHistory).length > 0 && (
+              <div className="flex items-center gap-1">
+                {Object.entries(blockHistory).map(([idx, versions]) => (
+                  versions.length > 1 && (
+                    <button
+                      key={idx}
+                      onClick={() => setVersionPicker({ open: true, blockIndex: Number(idx) })}
+                      className="flex items-center gap-1 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                      title={`${BLOCK_LABELS[Number(idx)]} — ${versions.length} versions`}
+                    >
+                      <History className="w-3.5 h-3.5" />
+                      <span className="hidden sm:inline">{BLOCK_LABELS[Number(idx)]}</span>
+                      <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{versions.length}</span>
+                    </button>
+                  )
+                ))}
+              </div>
+            )}
+
             <button
               onClick={() => handleDownload('png')}
               disabled={downloading}
@@ -402,6 +449,17 @@ export default function ProjectPreview() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Version picker */}
+      {versionPicker.blockIndex >= 0 && (
+        <BlockVersionPicker
+          open={versionPicker.open}
+          onClose={() => setVersionPicker({ open: false, blockIndex: -1 })}
+          versions={blockHistory[versionPicker.blockIndex] || []}
+          blockLabel={BLOCK_LABELS[versionPicker.blockIndex] || `Block ${versionPicker.blockIndex + 1}`}
+          onSelect={handleVersionSelect}
+        />
+      )}
     </div>
   );
 }
