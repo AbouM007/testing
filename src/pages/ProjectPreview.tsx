@@ -107,7 +107,14 @@ export default function ProjectPreview() {
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        const response = (error as any)?.context;
+        if (response && typeof response.json === 'function') {
+          const payload = await response.json().catch(() => null);
+          if (payload?.error) throw new Error(payload.error);
+        }
+        throw new Error(error.message || 'Failed to edit image');
+      }
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error('No image returned');
 
