@@ -106,6 +106,17 @@ Return ONLY valid JSON (no markdown fences):
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
     "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
   },
+  "howToUse": {
+    "title": "<how to use title in ${language}, max 4 words>",
+    "step1": "<step 1 short instruction in ${language}, max 6 words>",
+    "step2": "<step 2 short instruction in ${language}, max 6 words>",
+    "step3": "<step 3 short instruction in ${language}, max 6 words>"
+  },
+  "shipping": {
+    "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
+    "line1": "<delivery time estimate in ${language}, max 8 words>",
+    "line2": "<cash on delivery or payment info in ${language}, max 8 words>"
+  },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
     "bonus1": "<bonus item or perk in ${language}, max 8 words>",
@@ -146,6 +157,8 @@ Return ONLY valid JSON (no markdown fences):
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
         socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
         guarantee: { title: 'Our Promise', line1: 'Free shipping', line2: '30-day money back', line3: 'Secure payment' },
+        howToUse: { title: 'How to Use', step1: 'Charge the device', step2: 'Turn on and glide', step3: 'Enjoy smooth skin' },
+        shipping: { title: `Ships to ${targetCountry}`, line1: 'Fast delivery 3-5 days', line2: 'Cash on delivery available' },
         offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
         cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
       };
@@ -182,7 +195,7 @@ MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
-    // ── 8 V-Stitch Blocks ──
+    // ── 10 V-Stitch Blocks ──
     const imagePrompts = [
       // 1 — Hero
       `${vStitch}
@@ -190,6 +203,7 @@ BLOCK 1 — CINEMATIC HERO:
 Breathtaking hero shot for "${productName}". Product is center of attention with ${lightingStyle} lighting.
 Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
 Feels like an Apple product launch.
+Include the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.
 Professional typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
@@ -258,10 +272,35 @@ Typography:
 - Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
 Seamless edges.${productRef}`,
 
-
-      // 7 — Offer Stack / Price Breakdown
+      // 7 — How to Use
       `${vStitch}
-BLOCK 7 — IRRESISTIBLE OFFER STACK:
+BLOCK 7 — HOW TO USE:
+Top edge: dark #0a0a0a continuation.
+Step-by-step visual guide showing how to use "${productName}". 3 numbered steps with clear product-in-action imagery.
+Each step has a circled number and a short instruction line. Clean layout, cinematic product shots.
+Typography:
+- Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"
+- Step 1 (circled "1"): "${tc.howToUse?.step1 || 'Charge the device'}"
+- Step 2 (circled "2"): "${tc.howToUse?.step2 || 'Turn on and glide'}"
+- Step 3 (circled "3"): "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
+Seamless edges.${productRef}`,
+
+      // 8 — Country Shipping with Flag
+      `${vStitch}
+BLOCK 8 — SHIPPING TO ${targetCountry.toUpperCase()}:
+Top edge: dark #0a0a0a continuation.
+Show the flag of ${targetCountry} prominently as a beautiful waving flag or elegant badge. 
+Include a delivery/logistics visual (package, delivery truck, or map outline of ${targetCountry}).
+Premium dark layout with ${hex} accents. Convey fast, reliable delivery to ${targetCountry}.
+Typography:
+- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
+- Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
+- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
+Seamless edges.${productRef}`,
+
+      // 9 — Offer Stack / Price Breakdown
+      `${vStitch}
+BLOCK 9 — IRRESISTIBLE OFFER STACK:
 Top edge: dark #0a0a0a continuation.
 Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
 Show the product with bonus items/accessories floating around it with ${hex} glow.
@@ -274,10 +313,10 @@ Typography:
 - Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
 Seamless edges.${productRef}`,
 
-      // 8 — Final CTA Showstopper
+      // 10 — Final CTA Showstopper
       `${vStitch}
-BLOCK 8 — THE SHOWSTOPPER CLOSE:
-MOST visually spectacular image of all 8 blocks.
+BLOCK 10 — THE SHOWSTOPPER CLOSE:
+MOST visually spectacular image of all 10 blocks.
 "${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
 Movie poster meets luxury ad. Maximum drama and desire.
 Professional typography with MAXIMUM IMPACT:
@@ -386,8 +425,10 @@ Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
       { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
       { id: '5', type: 'socialProof', content: tc.socialProof || {} },
       { id: '6', type: 'guarantee', content: tc.guarantee || {} },
-      { id: '7', type: 'offerStack', content: tc.offerStack || {} },
-      { id: '8', type: 'cta', content: tc.cta || {} },
+      { id: '7', type: 'howToUse', content: tc.howToUse || {} },
+      { id: '8', type: 'shipping', content: tc.shipping || {} },
+      { id: '9', type: 'offerStack', content: tc.offerStack || {} },
+      { id: '10', type: 'cta', content: tc.cta || {} },
     ];
 
     return new Response(JSON.stringify({ images: generatedImages, sections }), {
