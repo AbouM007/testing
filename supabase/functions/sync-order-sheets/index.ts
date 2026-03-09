@@ -90,44 +90,88 @@ async function createSpreadsheet(
   accessToken: string,
   title: string
 ): Promise<string> {
-  const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
+  // First, create a blank spreadsheet using Drive API (more permissive)
+  console.log("Creating spreadsheet via Drive API...");
+  const driveRes = await fetch("https://www.googleapis.com/drive/v3/files", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      properties: { title },
-      sheets: [
-        {
-          properties: { title: "Orders" },
-          data: [
-            {
-              rowData: [
-                {
-                  values: [
-                    { userEnteredValue: { stringValue: "Date" } },
-                    { userEnteredValue: { stringValue: "Time" } },
-                    { userEnteredValue: { stringValue: "Product" } },
-                    { userEnteredValue: { stringValue: "Full Name" } },
-                    { userEnteredValue: { stringValue: "Phone" } },
-                    { userEnteredValue: { stringValue: "Address" } },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
+      name: title,
+      mimeType: "application/vnd.google-apps.spreadsheet",
     }),
   });
 
-  const data = await res.json();
-  console.log("Sheets API response status:", res.status, "response:", JSON.stringify(data).substring(0, 500));
-  if (!data.spreadsheetId) {
-    throw new Error(`Failed to create spreadsheet: ${JSON.stringify(data)}`);
+  const driveData = await driveRes.json();
+  console.log("Drive API response status:", driveRes.status, "response:", JSON.stringify(driveData).substring(0, 500));
+
+  if (!driveData.id) {
+    // Fallback: try Sheets API directly
+    console.log("Drive API failed, trying Sheets API...");
+    const res = await fetch("https://sheets.googleapis.com/v4/spreadsheets", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        properties: { title },
+        sheets: [{ properties: { title: "Orders" } }],
+      }),
+    });
+
+    const data = await res.json();
+    console.log("Sheets API response status:", res.status, "response:", JSON.stringify(data).substring(0, 500));
+    if (!data.spreadsheetId) {
+      throw new Error(`Failed to create spreadsheet: ${JSON.stringify(data)}`);
+    }
+    return data.spreadsheetId;
   }
-  return data.spreadsheetId;
+
+  const spreadsheetId = driveData.id;
+
+  // Now add the header row using Sheets API
+  try {
+    await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/Sheet1!A1:F1?valueInputOption=USER_ENTERED`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          values: [["Date", "Time", "Product", "Full Name", "Phone", "Address"]],
+        }),
+      }
+    );
+    
+    // Rename sheet to "Orders"
+    await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}:batchUpdate`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          requests: [{
+            updateSheetProperties: {
+              properties: { sheetId: 0, title: "Orders" },
+              fields: "title",
+            },
+          }],
+        }),
+      }
+    );
+  } catch (e) {
+    console.log("Warning: Could not set headers/rename sheet:", e);
+  }
+
+  return spreadsheetId;
 }
 
 async function appendRow(
