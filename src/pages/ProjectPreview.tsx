@@ -101,18 +101,22 @@ export default function ProjectPreview() {
 
     try {
       const sectionContent = project.sections?.[blockIndex]?.content || null;
+      const productImg = dbProject?.image_url || stateData?.formData?.productImageUrl || '';
+      console.log('Sending edit with productImageUrl:', productImg, 'dbProject?.image_url:', dbProject?.image_url);
 
-      const { data, error } = await supabase.functions.invoke('edit-landing-image', {
-        body: {
-          imageUrl,
-          editInstruction: editInstruction.trim(),
-          blockIndex,
-          projectId: id,
-          sectionContent,
-          language: project.language || 'English',
-          productImageUrl: dbProject?.image_url || stateData?.formData?.productImageUrl || null,
-        },
-      });
+      const body: Record<string, any> = {
+        imageUrl,
+        editInstruction: editInstruction.trim(),
+        blockIndex,
+        projectId: id,
+        sectionContent,
+        language: project.language || 'English',
+      };
+      if (productImg) {
+        body.productImageUrl = productImg;
+      }
+
+      const { data, error } = await supabase.functions.invoke('edit-landing-image', { body });
 
       if (error) {
         const response = (error as any)?.context;
