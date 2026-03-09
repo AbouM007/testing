@@ -8,6 +8,8 @@ import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { IntakeFormData } from '@/types/project';
 import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 export default function NewProject() {
   const navigate = useNavigate();
