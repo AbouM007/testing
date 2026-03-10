@@ -99,8 +99,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
                 }}
               />
             </div>
-          )}
-          )}
+          )
         </div>
         {/* Home indicator */}
         <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
