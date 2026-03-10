@@ -317,6 +317,28 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 onChange={(hex) => update('brandColor', hex)}
               />
 
+              {/* Landing Page Type */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Landing Page Style</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {LP_TYPES.map((t) => (
+                    <button
+                      key={t.value}
+                      type="button"
+                      onClick={() => update('lpType', t.value)}
+                      className={`p-3 rounded-lg border text-left transition-all ${
+                        form.lpType === t.value
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                          : 'border-border bg-secondary hover:border-muted-foreground/30'
+                      }`}
+                    >
+                      <p className="text-sm font-semibold text-foreground">{t.label}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
                <button
                  onClick={() => onSubmit(form)}
                  disabled={isGenerating || !canGenerate}
