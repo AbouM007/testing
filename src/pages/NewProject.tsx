@@ -338,7 +338,7 @@ export default function NewProject() {
         )}
       </AnimatePresence>
 
-      <main className="pt-16 h-screen flex overflow-hidden">
+      <main className="pt-14 h-screen flex overflow-hidden">
         {/* Left: Form */}
         <div className="w-full lg:w-1/2 overflow-y-auto border-r border-border">
           <div className="p-8 lg:p-12">
