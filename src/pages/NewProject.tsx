@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Sparkles, Loader2 } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Sparkles, Loader2, AlertTriangle, Wand2, Image, Save, CreditCard } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
@@ -10,6 +10,109 @@ import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+
+const GENERATION_STEPS = [
+  { icon: Wand2, label: 'Analyzing your product…', duration: 4000 },
+  { icon: Wand2, label: 'Crafting persuasive copy…', duration: 6000 },
+  { icon: Image, label: 'Generating landing page images…', duration: 12000 },
+  { icon: Image, label: 'Rendering high-quality visuals…', duration: 8000 },
+  { icon: Save, label: 'Finalizing your landing page…', duration: 5000 },
+];
+
+function GeneratingOverlay() {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    let elapsed = 0;
+    const totalDuration = GENERATION_STEPS.reduce((s, st) => s + st.duration, 0);
+    const interval = setInterval(() => {
+      elapsed += 100;
+      // Progress up to 92% max (last 8% when actually done)
+      setProgress(Math.min(92, (elapsed / totalDuration) * 100));
+      let acc = 0;
+      for (let i = 0; i < GENERATION_STEPS.length; i++) {
+        acc += GENERATION_STEPS[i].duration;
+        if (elapsed < acc) { setStepIndex(i); break; }
+        if (i === GENERATION_STEPS.length - 1) setStepIndex(i);
+      }
+    }, 100);
+    return () => clearInterval(interval);
+  }, []);
+
+  const currentStep = GENERATION_STEPS[stepIndex];
+  const StepIcon = currentStep.icon;
+
+  return (
+    <div className="h-full flex flex-col items-center justify-center gap-6 p-8 text-center">
+      {/* Animated icon */}
+      <div className="relative">
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={stepIndex}
+              initial={{ opacity: 0, scale: 0.5, rotate: -20 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0 }}
+              exit={{ opacity: 0, scale: 0.5, rotate: 20 }}
+              transition={{ duration: 0.3 }}
+            >
+              <StepIcon className="w-7 h-7 text-primary" />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <motion.div
+          className="absolute -inset-2 rounded-2xl border-2 border-primary/20"
+          animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0, 0.5] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        />
+      </div>
+
+      {/* Step label */}
+      <AnimatePresence mode="wait">
+        <motion.p
+          key={stepIndex}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="text-sm font-medium text-foreground"
+        >
+          {currentStep.label}
+        </motion.p>
+      </AnimatePresence>
+
+      {/* Progress bar */}
+      <div className="w-64 h-1.5 bg-muted rounded-full overflow-hidden">
+        <motion.div
+          className="h-full bg-primary rounded-full"
+          animate={{ width: `${progress}%` }}
+          transition={{ duration: 0.3 }}
+        />
+      </div>
+
+      {/* Step indicators */}
+      <div className="flex items-center gap-1.5">
+        {GENERATION_STEPS.map((_, i) => (
+          <div
+            key={i}
+            className={`w-1.5 h-1.5 rounded-full transition-colors duration-300 ${
+              i <= stepIndex ? 'bg-primary' : 'bg-muted-foreground/20'
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* Warning */}
+      <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/5 border border-destructive/10 mt-2">
+        <AlertTriangle className="w-4 h-4 text-destructive/70 shrink-0" />
+        <p className="text-xs text-destructive/70 font-medium">
+          Please don't leave this page — it may interrupt the generation process.
+        </p>
+      </div>
+
+      <p className="text-xs text-muted-foreground/50">This usually takes 30–60 seconds</p>
+    </div>
+  );
+}
 
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
@@ -28,7 +131,17 @@ export default function NewProject() {
     lpType: 'basic',
   });
 
-  // Style seed derived from brandColor
+  // Warn user before leaving during generation
+  useEffect(() => {
+    if (!generating) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [generating]);
+
   const styleSeed = {
     ...generateStyleSeed(),
     hex: liveData.brandColor || '#7C3AED',
@@ -39,7 +152,6 @@ export default function NewProject() {
   };
 
   const handleSubmit = async (data: IntakeFormData) => {
-    // Check credits (pre-check only, actual deduction happens after success)
     if (!profile || profile.credits < 5) {
       toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
       return;
@@ -100,10 +212,9 @@ export default function NewProject() {
       toast.error(err?.message || 'Generation failed. Please try again. No credits were deducted.');
       setGenerating(false);
       setGenerationStep('');
-      return; // Don't deduct credit, don't save project
+      return;
     }
 
-    // Verify we actually got images before deducting credit
     if (!generatedImages.length || generatedImages.every(img => !img)) {
       toast.error('Generation produced no images. Please try again. No credits were deducted.');
       setGenerating(false);
@@ -111,7 +222,6 @@ export default function NewProject() {
       return;
     }
 
-    // Deduct credit only after successful generation
     const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: user!.id });
     if (!creditOk) {
       toast.error('Not enough credits.');
@@ -120,7 +230,6 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    // Save project to database
     const { data: insertedProject, error: insertError } = await supabase
       .from('projects')
       .insert({
@@ -213,11 +322,7 @@ export default function NewProject() {
           </div>
           <div className="flex-1 overflow-y-auto">
             {generating ? (
-              <div className="h-full flex flex-col items-center justify-center gap-4 p-8 text-center">
-                <Loader2 className="w-8 h-8 text-primary animate-spin" />
-                <p className="text-sm text-muted-foreground">{generationStep}</p>
-                <p className="text-xs text-muted-foreground/60">This may take 15–30 seconds</p>
-              </div>
+              <GeneratingOverlay />
             ) : (
               <LandingPagePreview
                 sections={previewSections}
