@@ -301,19 +301,19 @@ MANDATORY DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
 - IMAGE DIMENSIONS: EXACTLY 1080×1920 pixels (9:16 portrait). No exceptions.
 
 *** ABSOLUTE #1 RULE — NO BLACK BARS / NO EMPTY SPACE ***
-This is the MOST IMPORTANT rule. Breaking it makes the image UNUSABLE:
-- The ENTIRE 1080×1920 canvas must be filled with VISIBLE DESIGNED CONTENT from edge to edge on ALL 4 sides.
-- There must be ZERO rows or columns of solid black or near-black (#000000 to #111111) pixels at the top, bottom, left, or right edges.
-- Do NOT add any form of letterboxing, pillarboxing, padding, margins, borders, or frames.
-- The background must NEVER be plain solid black. Always use a rich dark gradient (e.g. #0a0a0a to #1a1a1a), subtle noise/grain texture, particle effects, ambient ${hex} glow, or other visual elements so that even "dark" areas have visible texture and are NOT pure black.
-- If you are tempted to leave a black strip at the top or bottom — DONT. Instead extend the background gradient, add a subtle pattern, or continue the content to fill that space.
-- CHECK: Before finalizing, verify that the very first row of pixels and the very last row of pixels contain colored/textured content, NOT solid black.
+- The ENTIRE 1080×1920 canvas must be filled edge-to-edge. ZERO solid black rows/columns at any edge.
+- No letterboxing, pillarboxing, padding, margins, borders, or frames.
+
+*** ABSOLUTE #2 RULE — UNIFIED CONTINUOUS BACKGROUND ***
+ALL images in this campaign share ONE continuous background so they tile seamlessly when stacked vertically:
+- Background: a smooth vertical gradient from #141416 (top) to #1a1a1c (bottom), with a subtle ${hex} ambient glow radiating from the center, plus fine film-grain noise texture across the entire canvas.
+- This EXACT same background must appear in EVERY image. Do NOT change the background color, tone, or style between images.
+- The TOP ROW of pixels and the BOTTOM ROW of pixels must both be approximately #141416–#1a1a1c (the gradient tone) so images stack with zero visible seam.
+- Dark areas must ALWAYS show the gradient + grain texture — never flat solid black (#000000).
 
 DESIGN DIRECTION:
 - HIGH-END direct-response e-commerce visual — cinematic product photography with layered depth, reflections, textures, particles, light beams.
 - Art-directed composition: asymmetry, strong hierarchy, premium magazine-ad quality.
-- Background: Rich dark base (#0a0a0a–#151515 gradient) with ${hex} ambient glow, volumetric depth, subtle noise grain, or particle effects. Every area must have VISIBLE texture.
-- Seamless vertical tiling: TOP and BOTTOM edges should use the same dark gradient tone (#0f0f0f–#151515) for seamless stacking — but with VISIBLE texture/grain, never solid black.
 - Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
 - Mood: ${mood} — ultra-premium, conversion-focused.
 - TYPOGRAPHY: Baked directly into image, high contrast, big readable sizes, clean spacing.
