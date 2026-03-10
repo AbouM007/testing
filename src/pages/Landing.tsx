@@ -27,6 +27,7 @@ const showcaseItems = [
 function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: string; color: string; delay?: number }) {
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
+  const [hovered, setHovered] = useState(false);
 
   return (
     <motion.div
