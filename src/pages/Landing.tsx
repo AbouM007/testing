@@ -77,7 +77,7 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
                 height: '8000px',
                 transform: 'scale(0.6512)',
                 transformOrigin: 'top left',
-                animation: loaded ? 'mockup-scroll 40s ease-in-out infinite alternate' : 'none',
+                animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
                 animationPlayState: hovered ? 'paused' : 'running',
               }}
             >
