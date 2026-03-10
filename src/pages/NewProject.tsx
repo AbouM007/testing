@@ -14,23 +14,43 @@ import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const GENERATION_STEPS = [
-  { icon: Wand2, label: 'Analyzing your product…', duration: 4000 },
-  { icon: Wand2, label: 'Crafting persuasive copy…', duration: 6000 },
-  { icon: Image, label: 'Generating landing page images…', duration: 12000 },
-  { icon: Image, label: 'Rendering high-quality visuals…', duration: 8000 },
-  { icon: Save, label: 'Finalizing your landing page…', duration: 5000 },
+  { icon: Wand2, label: 'Analyzing your product…', tip: 'We scan your product details to understand key selling points', duration: 4000 },
+  { icon: Wand2, label: 'Crafting persuasive copy…', tip: 'Writing headlines, features, and CTAs tailored to your audience', duration: 6000 },
+  { icon: Image, label: 'Generating landing page images…', tip: 'Creating 10 high-quality visual blocks with AI', duration: 12000 },
+  { icon: Image, label: 'Rendering high-quality visuals…', tip: 'Polishing colors, typography, and layout for each section', duration: 8000 },
+  { icon: Save, label: 'Finalizing your landing page…', tip: 'Assembling everything into your ready-to-publish page', duration: 5000 },
+];
+
+const FUN_FACTS = [
+  '💡 Did you know? Pages with strong CTAs convert 3x better.',
+  '🚀 Your page will be mobile-optimized automatically.',
+  '🎨 AI designs each block to match your brand color.',
+  '📈 Great landing pages can boost sales by up to 300%.',
+  '⚡ You can edit any section after generation with AI.',
+  '🌍 Your page supports RTL languages like Arabic.',
+  '🔥 Most users publish within 2 minutes of generating.',
 ];
 
 function GeneratingOverlay() {
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
+  const [factIndex, setFactIndex] = useState(0);
+  const [particles] = useState(() =>
+    Array.from({ length: 20 }, (_, i) => ({
+      id: i,
+      x: Math.random() * 100,
+      y: Math.random() * 100,
+      size: Math.random() * 4 + 2,
+      delay: Math.random() * 3,
+      duration: Math.random() * 3 + 2,
+    }))
+  );
 
   useEffect(() => {
     let elapsed = 0;
     const totalDuration = GENERATION_STEPS.reduce((s, st) => s + st.duration, 0);
     const interval = setInterval(() => {
       elapsed += 100;
-      // Progress up to 92% max (last 8% when actually done)
       setProgress(Math.min(92, (elapsed / totalDuration) * 100));
       let acc = 0;
       for (let i = 0; i < GENERATION_STEPS.length; i++) {
@@ -42,14 +62,42 @@ function GeneratingOverlay() {
     return () => clearInterval(interval);
   }, []);
 
+  // Rotate fun facts
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setFactIndex(prev => (prev + 1) % FUN_FACTS.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
   const currentStep = GENERATION_STEPS[stepIndex];
   const StepIcon = currentStep.icon;
 
   return (
-    <div className="h-full flex flex-col items-center justify-center gap-6 p-8 text-center">
-      {/* Animated icon */}
+    <div className="h-full flex flex-col items-center justify-center gap-5 p-8 text-center relative overflow-hidden">
+      {/* Floating particles */}
+      {particles.map(p => (
+        <motion.div
+          key={p.id}
+          className="absolute rounded-full bg-primary/20"
+          style={{ width: p.size, height: p.size, left: `${p.x}%`, top: `${p.y}%` }}
+          animate={{
+            y: [0, -30, 0],
+            opacity: [0, 0.6, 0],
+            scale: [0.5, 1, 0.5],
+          }}
+          transition={{
+            duration: p.duration,
+            delay: p.delay,
+            repeat: Infinity,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
+
+      {/* Animated icon with pulsing rings */}
       <div className="relative">
-        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center">
+        <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
           <AnimatePresence mode="wait">
             <motion.div
               key={stepIndex}
@@ -58,53 +106,112 @@ function GeneratingOverlay() {
               exit={{ opacity: 0, scale: 0.5, rotate: 20 }}
               transition={{ duration: 0.3 }}
             >
-              <StepIcon className="w-7 h-7 text-primary" />
+              <StepIcon className="w-8 h-8 text-primary" />
             </motion.div>
           </AnimatePresence>
         </div>
-        <motion.div
-          className="absolute -inset-2 rounded-2xl border-2 border-primary/20"
-          animate={{ scale: [1, 1.15, 1], opacity: [0.5, 0, 0.5] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        />
-      </div>
-
-      {/* Step label */}
-      <AnimatePresence mode="wait">
-        <motion.p
-          key={stepIndex}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          className="text-sm font-medium text-foreground"
-        >
-          {currentStep.label}
-        </motion.p>
-      </AnimatePresence>
-
-      {/* Progress bar */}
-      <div className="w-64 h-1.5 bg-muted rounded-full overflow-hidden">
-        <motion.div
-          className="h-full bg-primary rounded-full"
-          animate={{ width: `${progress}%` }}
-          transition={{ duration: 0.3 }}
-        />
-      </div>
-
-      {/* Step indicators */}
-      <div className="flex items-center gap-1.5">
-        {GENERATION_STEPS.map((_, i) => (
-          <div
-            key={i}
-            className={`w-1.5 h-1.5 rounded-full transition-colors duration-300 ${
-              i <= stepIndex ? 'bg-primary' : 'bg-muted-foreground/20'
-            }`}
+        {/* Multiple pulsing rings */}
+        {[0, 0.5, 1].map((delay) => (
+          <motion.div
+            key={delay}
+            className="absolute -inset-2 rounded-2xl border-2 border-primary/15"
+            animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0, 0.4] }}
+            transition={{ duration: 2, delay, repeat: Infinity }}
           />
         ))}
       </div>
 
+      {/* Step label */}
+      <div className="space-y-1.5">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={stepIndex}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="text-base font-semibold text-foreground"
+          >
+            {currentStep.label}
+          </motion.p>
+        </AnimatePresence>
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={`tip-${stepIndex}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="text-xs text-muted-foreground max-w-xs"
+          >
+            {currentStep.tip}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      {/* Progress bar with percentage */}
+      <div className="w-72 space-y-1.5">
+        <div className="flex justify-between text-[10px] text-muted-foreground font-medium">
+          <span>Step {stepIndex + 1} of {GENERATION_STEPS.length}</span>
+          <span>{Math.round(progress)}%</span>
+        </div>
+        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+          <motion.div
+            className="h-full rounded-full relative overflow-hidden"
+            style={{ background: 'hsl(var(--primary))' }}
+            animate={{ width: `${progress}%` }}
+            transition={{ duration: 0.3 }}
+          >
+            {/* Shimmer effect on progress bar */}
+            <motion.div
+              className="absolute inset-0"
+              style={{
+                background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%)',
+              }}
+              animate={{ x: ['-100%', '200%'] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
+            />
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Step indicators */}
+      <div className="flex items-center gap-2">
+        {GENERATION_STEPS.map((step, i) => {
+          const Icon = step.icon;
+          return (
+            <motion.div
+              key={i}
+              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-300 ${
+                i < stepIndex ? 'bg-primary/20' : i === stepIndex ? 'bg-primary/15 ring-1 ring-primary/30' : 'bg-muted/50'
+              }`}
+              animate={i === stepIndex ? { scale: [1, 1.1, 1] } : {}}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            >
+              <Icon className={`w-3.5 h-3.5 ${
+                i <= stepIndex ? 'text-primary' : 'text-muted-foreground/30'
+              }`} />
+            </motion.div>
+          );
+        })}
+      </div>
+
+      {/* Fun fact ticker */}
+      <div className="h-8 flex items-center">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={factIndex}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.4 }}
+            className="text-xs text-muted-foreground/70"
+          >
+            {FUN_FACTS[factIndex]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
       {/* Warning */}
-      <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/5 border border-destructive/10 mt-2">
+      <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/5 border border-destructive/10">
         <AlertTriangle className="w-4 h-4 text-destructive/70 shrink-0" />
         <p className="text-xs text-destructive/70 font-medium">
           Please don't leave this page — it may interrupt the generation process.
