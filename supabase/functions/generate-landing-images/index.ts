@@ -41,8 +41,9 @@ serve(async (req) => {
         const img = await Image.decode(pngBytes);
         const w = img.width;
         const h = img.height;
-        const THRESHOLD = 3; // only truly pure-black pixels (0-2 per channel)
+        const THRESHOLD = 12; // catch near-black pixels that look black to the eye (0-11 per channel)
         const SAMPLE_STEP = 1; // check EVERY pixel — no sampling, no false positives
+        const MIN_BAR_THICKNESS = 3; // require at least 3 consecutive black rows/cols to count as a "bar"
 
         const isRowBlack = (y: number): boolean => {
           for (let x = 1; x <= w; x += SAMPLE_STEP) {
@@ -90,6 +91,12 @@ serve(async (req) => {
           if (isColBlack(x)) rightCrop++;
           else break;
         }
+
+        // Require minimum consecutive rows/cols to count as a real bar
+        if (topCrop < MIN_BAR_THICKNESS) topCrop = 0;
+        if (bottomCrop < MIN_BAR_THICKNESS) bottomCrop = 0;
+        if (leftCrop < MIN_BAR_THICKNESS) leftCrop = 0;
+        if (rightCrop < MIN_BAR_THICKNESS) rightCrop = 0;
 
         const totalCrop = topCrop + bottomCrop + leftCrop + rightCrop;
         if (totalCrop === 0) {
