@@ -154,7 +154,34 @@ export default function NewProject() {
     setLiveData(data);
   };
 
+  const startGeneration = useCallback(async (data: IntakeFormData) => {
+    // Re-fetch profile to get latest credits
+    await refreshProfile();
+  }, [refreshProfile]);
+
+  const handleAuthSuccess = useCallback(() => {
+    setShowAuthModal(false);
+    if (pendingFormData.current) {
+      // Small delay to let auth state settle and profile load
+      setTimeout(() => {
+        doGenerate(pendingFormData.current!);
+        pendingFormData.current = null;
+      }, 500);
+    }
+  }, []);
+
   const handleSubmit = async (data: IntakeFormData) => {
+    if (!user) {
+      // User not logged in — show auth modal and save form data
+      pendingFormData.current = data;
+      setShowAuthModal(true);
+      return;
+    }
+
+    await doGenerate(data);
+  };
+
+  const doGenerate = async (data: IntakeFormData) => {
     if (!profile || profile.credits < 5) {
       toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
       return;
