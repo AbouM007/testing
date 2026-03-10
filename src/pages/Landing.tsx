@@ -40,11 +40,11 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
       onViewportEnter={() => setInView(true)}
       viewport={{ once: true, margin: '200px' }}
       transition={{ duration: 0.7, delay }}
-      className="flex flex-col items-center gap-4"
+      className="flex flex-col items-center gap-2 sm:gap-4"
     >
       {/* iPhone frame */}
       <div
-        className="relative rounded-[2.5rem] p-[6px] shadow-2xl cursor-pointer"
+        className="relative rounded-[1.5rem] sm:rounded-[2.5rem] p-[3px] sm:p-[6px] shadow-2xl cursor-pointer"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
@@ -52,31 +52,31 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
           boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
         }}
       >
-        {/* Notch */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
+        {/* Notch — hidden on mobile for space */}
+        <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: isMobile ? '220px' : '280px', height: isMobile ? '450px' : '570px' }}>
-          {/* Status bar */}
-          <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
-            <span>9:41</span>
-            <div className="flex items-center gap-1">
-              <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
-                <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
-              </div>
-            </div>
-          </div>
+        <div className="relative rounded-[1.3rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[90px] h-[180px] sm:w-[280px] sm:h-[570px]">
           {isMobile ? (
-            /* Static image on mobile */
+            /* Static image on mobile — high quality, scrolling */
             <div
-              className="absolute top-0 left-0 w-full h-[200%]"
+              className="absolute top-0 left-0 w-full"
               style={{
-                animation: 'mockup-scroll-img 20s ease-in-out infinite alternate',
+                animation: `mockup-scroll-img 20s ${delay * 2}s ease-in-out infinite alternate`,
               }}
             >
-              <img src={image} alt={name} className="w-full" loading="lazy" />
+              <img src={image} alt={name} className="w-full" />
             </div>
           ) : (
             <>
+              {/* Status bar */}
+              <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
+                <span>9:41</span>
+                <div className="flex items-center gap-1">
+                  <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
+                    <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
+                  </div>
+                </div>
+              </div>
               {/* Loading skeleton */}
               {!loaded && (
                 <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
@@ -113,12 +113,12 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
           )}
         </div>
         {/* Home indicator */}
-        <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[100px] h-[4px] bg-white/20 rounded-full" />
+        <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
       </div>
       {/* Label */}
       <div className="text-center">
-        <p className="text-sm font-semibold text-foreground">{name}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">Generated in &lt;60 seconds</p>
+        <p className="text-[10px] sm:text-sm font-semibold text-foreground">{name}</p>
+        <p className="text-[8px] sm:text-xs text-muted-foreground mt-0.5 hidden sm:block">Generated in &lt;60 seconds</p>
       </div>
     </motion.div>
   );
