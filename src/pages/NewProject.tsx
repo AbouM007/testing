@@ -11,6 +11,11 @@ import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { toast } from 'sonner';
 
 const GENERATION_STEPS = [
   { icon: Wand2, label: 'Analyzing your product…', duration: 4000 },
