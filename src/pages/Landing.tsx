@@ -42,10 +42,15 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-2 sm:gap-4"
       style={isMobile ? {
-        position: index === 0 ? 'relative' : 'absolute',
-        left: `${index * 30}%`,
-        top: `${index * 25}px`,
-        zIndex: 3 - index,
+        position: 'absolute',
+        left: '50%',
+        transform: index === 0
+          ? 'translateX(-80%) rotate(-6deg) scale(0.85)'
+          : index === 2
+            ? 'translateX(-20%) rotate(6deg) scale(0.85)'
+            : 'translateX(-50%) scale(1)',
+        zIndex: index === 1 ? 3 : 1,
+        opacity: index === 1 ? 1 : 0.85,
       } : undefined}
     >
       {/* iPhone frame */}
@@ -252,7 +257,7 @@ export default function Landing() {
             </motion.div>
 
             {/* iPhone Carousel */}
-            <div className={`${isMobile ? 'relative h-[380px] w-full' : 'flex flex-row items-center justify-center gap-10'}`}>
+            <div className={`${isMobile ? 'relative h-[360px] w-full flex items-center justify-center' : 'flex flex-row items-center justify-center gap-10'}`}>
               {showcaseItems.map((item, i) => (
                 <IPhoneMockup
                   key={item.name}
