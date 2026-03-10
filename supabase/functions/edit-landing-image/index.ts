@@ -50,7 +50,7 @@ serve(async (req) => {
       });
     }
 
-    // Deduct 0.2 credits before processing
+    // Deduct 1 credit before processing
 
     const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
