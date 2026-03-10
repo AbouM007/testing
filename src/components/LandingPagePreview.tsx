@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { StyleSeed } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
