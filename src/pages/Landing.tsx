@@ -40,7 +40,9 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
     >
       {/* iPhone frame */}
       <div
-        className="relative rounded-[2.5rem] p-[6px] shadow-2xl"
+        className="relative rounded-[2.5rem] p-[6px] shadow-2xl cursor-pointer"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         style={{
           background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
           boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
