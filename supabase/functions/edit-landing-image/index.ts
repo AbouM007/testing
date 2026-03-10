@@ -207,7 +207,7 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
       });
     }
     if (!creditOk) {
-      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 0.2 credits.' }), {
+      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 1 credit.' }), {
         status: 402,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
