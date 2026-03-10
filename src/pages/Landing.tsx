@@ -32,8 +32,20 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const mobileWrapper = isMobile ? {
+    position: 'absolute' as const,
+    left: '50%',
+    top: '50%',
+    transform: index === 0
+      ? 'translate(-85%, -50%) rotate(-6deg) scale(0.78)'
+      : index === 2
+        ? 'translate(-15%, -50%) rotate(6deg) scale(0.78)'
+        : 'translate(-50%, -50%) scale(1)',
+    zIndex: index === 1 ? 3 : 1,
+  } : undefined;
 
   return (
+    <div style={mobileWrapper}>
     <motion.div
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
@@ -41,17 +53,6 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
       viewport={{ once: true, margin: '200px' }}
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-2 sm:gap-4"
-      style={isMobile ? {
-        position: 'absolute',
-        left: '50%',
-        transform: index === 0
-          ? 'translateX(-80%) rotate(-6deg) scale(0.85)'
-          : index === 2
-            ? 'translateX(-20%) rotate(6deg) scale(0.85)'
-            : 'translateX(-50%) scale(1)',
-        zIndex: index === 1 ? 3 : 1,
-        opacity: index === 1 ? 1 : 0.85,
-      } : undefined}
     >
       {/* iPhone frame */}
       <div
