@@ -310,6 +310,12 @@ export default function NewProject() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
+      {/* Auth Modal */}
+      <AuthModal
+        open={showAuthModal}
+        onClose={() => { setShowAuthModal(false); pendingFormData.current = null; }}
+        onAuthenticated={handleAuthSuccess}
+      />
       {/* Full-screen generating overlay */}
       <AnimatePresence>
         {generating && (
