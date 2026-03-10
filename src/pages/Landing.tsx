@@ -23,12 +23,12 @@ const stats = [
 ];
 
 const showcaseItems = [
-  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6' },
-  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316' },
-  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED' },
+  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
+  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
+  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
-function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: string; color: string; delay?: number }) {
+function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
