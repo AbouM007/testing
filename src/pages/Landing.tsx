@@ -19,12 +19,12 @@ const stats = [
 ];
 
 const showcaseItems = [
-  { image: '/examples/example-lp-1.png', name: 'Beauty Epilator', color: '#7C3AED' },
-  { image: '/examples/example-lp-2.png', name: 'Shower Head', color: '#3B82F6' },
-  { image: '/examples/example-lp-3.png', name: 'Shoe Cabinet', color: '#F97316' },
+  { url: 'https://pagez.lovable.app/p/turbocharged-shower-head-with-silicone-massage-brush-water-filter', name: 'Shower Head', color: '#3B82F6' },
+  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316' },
+  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet 2', color: '#7C3AED' },
 ];
 
-function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: string; color: string; delay?: number }) {
+function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: string; color: string; delay?: number }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
@@ -33,53 +33,43 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-4"
     >
-      {/* iPhone frame — rendered at 2x and zoomed down for maximum sharpness */}
-      <div style={{ zoom: 0.5 }}>
-        <div
-          className="relative p-[12px] shadow-2xl"
-          style={{
-            borderRadius: '5rem',
-            background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
-            boxShadow: `0 50px 120px -30px ${color}30, 0 0 160px ${color}10`,
-          }}
-        >
-          {/* Notch */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 bg-[#1a1a1e]" style={{ width: '240px', height: '56px', borderRadius: '0 0 2rem 2rem' }} />
-          {/* Screen */}
-          <div className="relative overflow-hidden bg-black" style={{ width: '560px', height: '1140px', borderRadius: '4.4rem' }}>
-            {/* Status bar */}
-            <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-12 text-white/80" style={{ height: '80px', fontSize: '18px', fontWeight: 600 }}>
-              <span>9:41</span>
-              <div className="flex items-center gap-2">
-                <div className="border border-white/60 relative" style={{ width: '28px', height: '16px', borderRadius: '4px' }}>
-                  <div className="absolute bg-white/60" style={{ inset: '2px', right: '4px', borderRadius: '2px' }} />
-                </div>
+      {/* iPhone frame */}
+      <div
+        className="relative rounded-[2.5rem] p-[6px] shadow-2xl"
+        style={{
+          background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
+          boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
+        }}
+      >
+        {/* Notch */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
+        {/* Screen with live iframe */}
+        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
+          {/* Status bar */}
+          <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
+            <span>9:41</span>
+            <div className="flex items-center gap-1">
+              <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
+                <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
               </div>
             </div>
-            {/* Scrolling LP image at native resolution */}
-            <div className="w-full h-full overflow-hidden">
-              <motion.img
-                src={image}
-                alt={name}
-                className="block"
-                style={{ width: '560px', willChange: 'transform' }}
-                loading="eager"
-                decoding="sync"
-                animate={{ y: ['0%', '-75%'] }}
-                transition={{
-                  y: {
-                    duration: 35,
-                    repeat: Infinity,
-                    repeatType: 'reverse',
-                    ease: 'linear',
-                  },
-                }}
-              />
-            </div>
           </div>
-          {/* Home indicator */}
-          <div className="absolute left-1/2 -translate-x-1/2 bg-white/20 rounded-full" style={{ bottom: '16px', width: '200px', height: '8px' }} />
+          {/* Live LP iframe — renders at native quality */}
+          <iframe
+            src={url}
+            title={name}
+            className="w-full h-full border-0 pointer-events-none"
+            loading="lazy"
+            style={{ 
+              width: '430px',
+              height: '932px',
+              transform: 'scale(0.6512)',
+              transformOrigin: 'top left',
+            }}
+          />
         </div>
+        {/* Home indicator */}
+        <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[100px] h-[4px] bg-white/20 rounded-full" />
       </div>
       {/* Label */}
       <div className="text-center">
@@ -215,7 +205,7 @@ export default function Landing() {
               {showcaseItems.map((item, i) => (
                 <IPhoneMockup
                   key={item.name}
-                  image={item.image}
+                  url={item.url}
                   name={item.name}
                   color={item.color}
                   delay={i * 0.15}
