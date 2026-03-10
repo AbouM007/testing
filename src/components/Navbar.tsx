@@ -11,7 +11,7 @@ export function Navbar() {
   const { isAdmin } = useAdminCheck();
 
   const links = [
-    { to: '/', label: 'Home', icon: Sparkles },
+    { to: '/', label: 'Home', icon: Home },
     { to: '/dashboard', label: 'Projects', icon: LayoutGrid },
     { to: '/new', label: 'New', icon: Plus },
   ];
