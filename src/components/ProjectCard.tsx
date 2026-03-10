@@ -406,10 +406,10 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </DropdownMenu>
 
             <Link
-              to={project.credits >= 1 ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
-              aria-disabled={project.credits < 1}
+              to={canEdit ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
+              aria-disabled={!canEdit}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                project.credits >= 1
+                canEdit
                   ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   : 'bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none'
               }`}
