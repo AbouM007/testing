@@ -88,6 +88,11 @@ export default function NewProject() {
           productImageBase64,
           productImageUrl: data.imageUrl,
           lpType: data.lpType || 'basic',
+          offer: data.offer || '',
+          delivery: data.delivery || '',
+          variants: data.variants || '',
+          compareToPrice: data.compareToPrice || '',
+          specialRequest: data.specialRequest || '',
         },
       });
 
