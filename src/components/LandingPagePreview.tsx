@@ -175,8 +175,14 @@ export function LandingPagePreview({
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
                 onContextMenu={showWatermark ? (e) => e.preventDefault() : undefined}
               >
-                {showWatermark ? (
-                  <ServerWatermarkedImage projectId={projectId} blockIndex={i} alt={`${productName} block ${i + 1}`} isEditing={isEditing} lazy={i > 0} />
+                  <ServerWatermarkedImage
+                    projectId={projectId}
+                    blockIndex={i}
+                    imageUrl={img}
+                    alt={`${productName} block ${i + 1}`}
+                    isEditing={isEditing}
+                    lazy={i > 0}
+                  />
                 ) : (
                   <img
                     src={img}
