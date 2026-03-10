@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES } from '@/types/project';
+import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES, LP_TYPES, LandingPageType } from '@/types/project';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
@@ -27,6 +27,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     currency: 'MAD',
     language: 'Arabic (Darija)',
     brandColor: '#7C3AED',
+    lpType: 'basic',
   });
 
   const dropRef = useRef<HTMLDivElement>(null);
@@ -315,6 +316,28 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 value={form.brandColor || '#7C3AED'}
                 onChange={(hex) => update('brandColor', hex)}
               />
+
+              {/* Landing Page Type */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground">Landing Page Style</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {LP_TYPES.map((t) => (
+                    <button
+                      key={t.value}
+                      type="button"
+                      onClick={() => update('lpType', t.value)}
+                      className={`p-3 rounded-lg border text-left transition-all ${
+                        form.lpType === t.value
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                          : 'border-border bg-secondary hover:border-muted-foreground/30'
+                      }`}
+                    >
+                      <p className="text-sm font-semibold text-foreground">{t.label}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
                <button
                  onClick={() => onSubmit(form)}

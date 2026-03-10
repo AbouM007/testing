@@ -25,6 +25,7 @@ export default function NewProject() {
     currency: 'MAD',
     language: 'Arabic (Darija)',
     brandColor: '#7C3AED',
+    lpType: 'basic',
   });
 
   // Style seed derived from brandColor
@@ -86,6 +87,7 @@ export default function NewProject() {
           styleSeed: seed,
           productImageBase64,
           productImageUrl: data.imageUrl,
+          lpType: data.lpType || 'basic',
         },
       });
 
