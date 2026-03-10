@@ -25,11 +25,15 @@ const showcaseItems = [
 ];
 
 function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: string; color: string; delay?: number }) {
+  const [loaded, setLoaded] = useState(false);
+  const [inView, setInView] = useState(false);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-50px' }}
+      onViewportEnter={() => setInView(true)}
+      viewport={{ once: true, margin: '200px' }}
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-4"
     >
@@ -43,7 +47,7 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
       >
         {/* Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-        {/* Screen with live iframe */}
+        {/* Screen */}
         <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
           {/* Status bar */}
           <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
@@ -54,19 +58,28 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
               </div>
             </div>
           </div>
-          {/* Live LP iframe — renders at native quality */}
-          <iframe
-            src={url}
-            title={name}
-            className="w-full h-full border-0 pointer-events-none"
-            loading="lazy"
-            style={{ 
-              width: '430px',
-              height: '932px',
-              transform: 'scale(0.6512)',
-              transformOrigin: 'top left',
-            }}
-          />
+          {/* Loading skeleton */}
+          {!loaded && (
+            <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
+              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <span className="text-[10px] text-muted-foreground">Loading preview...</span>
+            </div>
+          )}
+          {/* Live LP iframe — only loads when near viewport */}
+          {inView && (
+            <iframe
+              src={url}
+              title={name}
+              className="border-0 pointer-events-none"
+              onLoad={() => setLoaded(true)}
+              style={{
+                width: '430px',
+                height: '932px',
+                transform: 'scale(0.6512)',
+                transformOrigin: 'top left',
+              }}
+            />
+          )}
         </div>
         {/* Home indicator */}
         <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[100px] h-[4px] bg-white/20 rounded-full" />
