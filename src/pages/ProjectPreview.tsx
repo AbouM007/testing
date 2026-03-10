@@ -337,7 +337,7 @@ export default function ProjectPreview() {
             </button>
 
             <button
-              onClick={async () => {
+              onClick={isPro ? async () => {
                 if (published) return;
                 setPublishing(true);
                 try {
@@ -355,15 +355,20 @@ export default function ProjectPreview() {
                 } finally {
                   setPublishing(false);
                 }
-              }}
-              disabled={publishing}
+              } : undefined}
+              disabled={publishing || !isPro}
+              title={!isPro ? 'Upgrade to Pro to publish' : undefined}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                published
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                !isPro
+                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                  : published
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
               }`}
             >
-              {publishing ? (
+              {!isPro ? (
+                <><Lock className="w-3.5 h-3.5" /> Pro</>
+              ) : publishing ? (
                 <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Publishing…</>
               ) : published ? (
                 <><Globe className="w-3.5 h-3.5" /> Published</>
