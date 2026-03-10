@@ -324,7 +324,7 @@ Professional typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"
-Bottom fades to #0a0a0a.${productRef}`,
+Top edge: textured dark gradient with subtle grain (NOT solid black). Bottom edge: dark gradient with subtle ${hex} glow (NOT solid black).${productRef}`,
 
       // 2 — Feature Zoom
       `${vStitch}
