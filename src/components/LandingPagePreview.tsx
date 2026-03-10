@@ -65,8 +65,8 @@ export function LandingPagePreview({
                 <img
                   src={img}
                   alt={`${productName} block ${i + 1}`}
-                  className={`w-full h-auto ${isEditing ? 'opacity-50' : ''}`}
-                  style={{ display: 'block', verticalAlign: 'top' }}
+                  className={`w-full ${isEditing ? 'opacity-50' : ''}`}
+                  style={{ display: 'block', verticalAlign: 'top', width: '100%', objectFit: 'cover' }}
                   loading={i > 0 ? 'lazy' : 'eager'}
                 />
                 {/* Edit overlay */}
