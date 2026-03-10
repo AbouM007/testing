@@ -41,8 +41,8 @@ serve(async (req) => {
         const img = await Image.decode(pngBytes);
         const w = img.width;
         const h = img.height;
-        const THRESHOLD = 20; // pixels with R,G,B all below this are "black"
-        const SAMPLE_STEP = Math.max(1, Math.floor(w / 40)); // sample ~40 pixels per row
+        const THRESHOLD = 3; // only truly pure-black pixels (0-2 per channel)
+        const SAMPLE_STEP = 1; // check EVERY pixel — no sampling, no false positives
 
         const isRowBlack = (y: number): boolean => {
           for (let x = 1; x <= w; x += SAMPLE_STEP) {
