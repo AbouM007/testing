@@ -182,7 +182,7 @@ Deno.serve(async (req) => {
     }
 
     // 3) Tile "UPGRADE PLAN" text using bitmap font (no WASM/font dependencies)
-    const TEXTS = ["UPGRADE PLAN", "\u0642\u0645 \u0628\u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643"];
+    const TEXTS = ["UPGRADE PLAN", "PageZ.live"];
     const scale = Math.max(3, Math.round(w * 0.008));
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;
