@@ -351,116 +351,80 @@ DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
-    // ── 10 V-Stitch Blocks ──
-    const imagePrompts = [
+    // ── 10 V-Stitch Blocks — 3 LP Types ──
+    const basicPrompts = [
       // 1 — Hero
-      `${vStitch}
-CINEMATIC HERO for "${productName}". Product is center of attention with ${lightingStyle} lighting.
-Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
-Feels like an Apple product launch.
-Include the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.
-Typography baked in:
-- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
-- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
-- Price badge (${hex} glass pill): "${price} ${currency}"
-${productRef}`,
-
+      `${vStitch}\nCINEMATIC HERO for "${productName}". Product center of attention with ${lightingStyle} lighting.\nProduct floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.\nFeels like an Apple product launch.\nInclude the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.\nTypography baked in:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"\n${productRef}`,
       // 2 — Feature Zoom
-      `${vStitch}
-TEXTURE / DETAIL ZOOM of "${productName}" — extreme macro close-up, stunning material detail, luxury magazine quality.
-Every texture visible, ${hex} accent lighting on edges.
-Typography:
-- Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
-- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
-${productRef}`,
-
+      `${vStitch}\nTEXTURE / DETAIL ZOOM of "${productName}" — extreme macro close-up, stunning material detail, luxury magazine quality.\nEvery texture visible, ${hex} accent lighting on edges.\nTypography:\n- Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
       // 3 — Features Grid
-      `${vStitch}
-FEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.
-Use elegant icons and short readable lines only.
-Typography:
-- Section title (bold, white): "${tc.features?.title || 'Key Features'}"
-- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"
-- Feature 2: "${tc.features?.f2 || 'Precise performance'}"
-- Feature 3: "${tc.features?.f3 || 'Safe use'}"
-- Feature 4: "${tc.features?.f4 || 'Premium build'}"
-${productRef}`,
-
+      `${vStitch}\nFEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.\nUse elegant icons and short readable lines only.\nTypography:\n- Section title (bold, white): "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n${productRef}`,
       // 4 — Before/After
-      `${vStitch}
-BEFORE/AFTER comparison for "${productName}".
-Split-screen: TOP = problem (desaturated, frustrated scenario), BOTTOM = solution (warm, ${hex}-lit, product featured).
-Dramatic ${hex} glowing transition line between halves.
-Typography:
-- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded)
-- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
-${productRef}`,
-
+      `${vStitch}\nBEFORE/AFTER comparison for "${productName}".\nSplit-screen: TOP = problem (desaturated, frustrated scenario), BOTTOM = solution (warm, ${hex}-lit, product featured).\nDramatic ${hex} glowing transition line between halves.\nTypography:\n- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded)\n- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n${productRef}`,
       // 5 — Social Proof
-      `${vStitch}
-TESTIMONIALS section — 3 cinematic lifestyle scenes of real people in ${targetCountry} using "${productName}".
-Editorial photography, shallow DoF, ${hex} color grading.
-Glass-morphism quote overlays:
-- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-${productRef}`,
-
+      `${vStitch}\nTESTIMONIALS section — 3 cinematic lifestyle scenes of real people in ${targetCountry} using "${productName}".\nEditorial photography, shallow DoF, ${hex} color grading.\nGlass-morphism quote overlays:\n- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n${productRef}`,
       // 6 — Guarantee
-      `${vStitch}
-TRUST & GUARANTEE section for "${productName}" with refined badges and clean iconography.
-Typography:
-- Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
-- Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
-${productRef}`,
-
+      `${vStitch}\nTRUST & GUARANTEE section for "${productName}" with refined badges and clean iconography.\nTypography:\n- Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"\n- Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"\n- Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"\n- Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"\n${productRef}`,
       // 7 — How to Use
-      `${vStitch}
-HOW TO USE guide for "${productName}" — 3 numbered steps with product-in-action imagery.
-Typography:
-- Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Charge the device'}"
-- Step 2: "${tc.howToUse?.step2 || 'Turn on and glide'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
-${productRef}`,
-
+      `${vStitch}\nHOW TO USE guide for "${productName}" — 3 numbered steps with product-in-action imagery.\nTypography:\n- Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Charge the device'}"\n- Step 2: "${tc.howToUse?.step2 || 'Turn on and glide'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"\n${productRef}`,
       // 8 — Shipping
-      `${vStitch}
-SHIPPING TO ${targetCountry.toUpperCase()} — show the flag of ${targetCountry} prominently.
-Include a delivery visual (package, truck, or map of ${targetCountry}).
-Typography:
-- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
-- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
-${productRef}`,
-
+      `${vStitch}\nSHIPPING TO ${targetCountry.toUpperCase()} — show the flag of ${targetCountry} prominently.\nInclude a delivery visual (package, truck, or map of ${targetCountry}).\nTypography:\n- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"\n${productRef}`,
       // 9 — Offer Stack
-      `${vStitch}
-IRRESISTIBLE OFFER for "${productName}" — price breakdown with bonuses.
-Product with bonus items floating around it with ${hex} glow.
-Typography:
-- Headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
-- Original price (strikethrough): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
-- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || 'Save big!'}"
-${productRef}`,
-
+      `${vStitch}\nIRRESISTIBLE OFFER for "${productName}" — price breakdown with bonuses.\nProduct with bonus items floating around it with ${hex} glow.\nTypography:\n- Headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"\n- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"\n- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"\n- Original price (strikethrough): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n${productRef}`,
       // 10 — Final CTA
-      `${vStitch}
-SHOWSTOPPER FINALE for "${productName}" — most visually spectacular image.
-Product floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
-Movie poster meets luxury ad. Maximum drama.
-Typography:
-- Headline (MASSIVE, ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
-- Urgency (amber/yellow): "${tc.cta?.urgency || 'Limited stock!'}"
-- Price (large, ${hex}): "${price} ${currency}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
-${productRef}`,
+      `${vStitch}\nSHOWSTOPPER FINALE for "${productName}" — most visually spectacular image.\nProduct floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.\nMovie poster meets luxury ad. Maximum drama.\nTypography:\n- Headline (MASSIVE, ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"\n- Urgency (amber/yellow): "${tc.cta?.urgency || 'Limited stock!'}"\n- Price (large, ${hex}): "${price} ${currency}"\n- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"\n${productRef}`,
     ];
+
+    const detailedPrompts = [
+      // 1 — Hero with extended product story
+      `${vStitch}\nPREMIUM EDITORIAL HERO for "${productName}". Magazine-cover quality, cinematic ${lightingStyle} lighting.\nProduct hero shot with dramatic shadows and reflections. ${hex} color accents throughout.\nInclude the flag of ${targetCountry} subtly.\nTypography baked in:\n- Headline (massive, bold): "${tc.hero?.headline || productName}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price (${hex} pill): "${price} ${currency}"\n- A 2-line product description excerpt below the subtitle: "${(productDescription || '').slice(0, 80)}"\n${productRef}`,
+      // 2 — Problem Deep-Dive
+      `${vStitch}\nPROBLEM DEEP-DIVE for "${productName}" — a dramatic visual showing the PAIN POINT the customer faces.\nShow a frustrated person or a messy situation BEFORE the product. Dark, desaturated, uncomfortable mood.\nOverlay text explaining the problem in detail:\n- Headline: "${tc.beforeAfter?.problemLine || 'The struggle is real'}"\n- 3 bullet points about common frustrations (baked into image as clean text)\n- Small product teaser in the corner with ${hex} glow hinting at the solution.\n${productRef}`,
+      // 3 — Solution Reveal
+      `${vStitch}\nSOLUTION REVEAL for "${productName}" — bright, warm, hopeful scene showing the product solving the problem.\nHappy person using the product, ${hex} warm lighting, everything looks premium.\nTypography:\n- Headline (${hex}, bold): "${tc.beforeAfter?.solutionLine || 'The solution'}"\n- Subtitle explaining HOW the product solves it\n- "${tc.beforeAfter?.afterLabel || 'After'}" badge glowing\n${productRef}`,
+      // 4 — Technical Specs & Materials
+      `${vStitch}\nTECHNICAL SPECIFICATIONS for "${productName}" — engineering blueprint style with premium finish.\nProduct exploded view or X-ray style showing internal quality and materials.\nDetailed callouts with lines pointing to different parts of the product.\nTypography:\n- Title: "${tc.features?.title || 'Built Different'}"\n- Spec 1: "${tc.features?.f1 || 'Premium materials'}"\n- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"\n- Spec 3: "${tc.features?.f3 || 'Durable construction'}"\n- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"\n- Additional detail text about quality and craftsmanship\n${productRef}`,
+      // 5 — In-Depth Testimonials with Stories
+      `${vStitch}\nDETAILED CUSTOMER STORIES for "${productName}" — 3 real-looking testimonial cards with longer quotes.\nEach card has a photo, name, location in ${targetCountry}, star rating, and a detailed testimonial.\nEditorial photography style, warm ${hex} tones.\n- Card 1: "${tc.socialProof?.quote1 || 'Amazing product!'}" — ${tc.socialProof?.name1 || 'Customer'} (with additional detail text)\n- Card 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'} (with additional detail text)\n- Card 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'} (with additional detail text)\n${productRef}`,
+      // 6 — Comparison Chart
+      `${vStitch}\nCOMPARISON CHART for "${productName}" vs competitors — side-by-side table showing why this product wins.\nClean data visualization with checkmarks and X marks.\n"${productName}" column highlighted in ${hex}. Competitors greyed out.\nShow 5-6 comparison points: quality, price, features, warranty, shipping.\nTypography clean, readable, data-focused.\n${productRef}`,
+      // 7 — Step-by-Step Guide (Detailed)
+      `${vStitch}\nDETAILED USAGE GUIDE for "${productName}" — 3 large numbered panels, each with a photo of the product in use.\nEach step has a title AND a descriptive paragraph.\n- Step 1: "${tc.howToUse?.step1 || 'Unbox and prepare'}" + detailed instruction\n- Step 2: "${tc.howToUse?.step2 || 'Use the product'}" + detailed instruction\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy the results'}" + detailed instruction\nPremium lifestyle photography for each step.\n${productRef}`,
+      // 8 — Shipping & Guarantees Combined
+      `${vStitch}\nSHIPPING & TRUST for ${targetCountry.toUpperCase()} — comprehensive trust section.\nFlag of ${targetCountry} prominent. Show delivery timeline infographic.\nTypography:\n- Title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Delivery: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"\n- Guarantee 1: "${tc.guarantee?.line1 || 'Free shipping'}"\n- Guarantee 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"\n- Guarantee 3: "${tc.guarantee?.line3 || 'Secure payment'}"\nTrust badges and security icons.\n${productRef}`,
+      // 9 — Value Breakdown (Detailed Offer)
+      `${vStitch}\nDETAILED VALUE BREAKDOWN for "${productName}" — itemized list of everything included.\nShow each item with its individual value, then a dramatic total.\nProduct + all bonuses laid out in a premium flat-lay composition.\nTypography:\n- Headline: "${tc.offerStack?.headline || 'Complete Package'}"\n- Item 1 with value\n- Item 2 with value\n- Bonus 1: "${tc.offerStack?.bonus1 || 'Free case'}" (value shown)\n- Bonus 2: "${tc.offerStack?.bonus2 || 'Extra accessories'}" (value shown)\n- Total value crossed out: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"\n- Your price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings highlighted: "${tc.offerStack?.savings || 'Save big!'}"\n${productRef}`,
+      // 10 — Urgent Final CTA with FAQ
+      `${vStitch}\nFINAL CONVERSION SECTION for "${productName}" — dramatic product shot with urgency elements.\nCountdown timer visual, stock indicator, and bold CTA.\nInclude 2-3 mini FAQ answers baked into the image.\nTypography:\n- Headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"\n- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"\n- Price: "${price} ${currency}"\n- CTA button: "${tc.cta?.buttonText || 'Buy Now'}"\n- FAQ snippet 1: Common question + answer\n- FAQ snippet 2: Common question + answer\n${productRef}`,
+    ];
+
+    const simplePrompts = [
+      // 1 — Clean Hero
+      `${vStitch}\nCLEAN MINIMAL HERO for "${productName}". Product on a simple, elegant background.\nSoft ${lightingStyle} lighting, no clutter, breathing space. ${hex} as subtle accent.\nFlag of ${targetCountry} as small icon.\nTypography (clean, minimal):\n- Product name (bold): "${productName}"\n- One-liner: "${tc.hero?.subtitle || ''}"\n- Price: "${price} ${currency}"\n${productRef}`,
+      // 2 — Simple Product Shot
+      `${vStitch}\nSIMPLE PRODUCT PHOTOGRAPHY of "${productName}" — clean white or light gradient background.\nProduct centered, well-lit, no distractions. Studio-style e-commerce photo.\nMinimal text:\n- "${tc.featureZoom?.headline || 'Quality you can see'}"\n${productRef}`,
+      // 3 — Key Benefits (Icons)
+      `${vStitch}\nSIMPLE BENEFITS LIST for "${productName}" — clean layout with 4 minimal icons and short text.\nLight, airy design. Plenty of white/dark space. No clutter.\nTypography:\n- "${tc.features?.f1 || 'Easy to use'}"\n- "${tc.features?.f2 || 'Long lasting'}"\n- "${tc.features?.f3 || 'Safe & reliable'}"\n- "${tc.features?.f4 || 'Premium quality'}"\n${productRef}`,
+      // 4 — Simple Before/After
+      `${vStitch}\nSIMPLE BEFORE & AFTER for "${productName}" — two clean panels side by side.\nLeft: problem (grayscale, simple). Right: solution (colorful, product shown).\nMinimal text:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n${productRef}`,
+      // 5 — Customer Quote
+      `${vStitch}\nSINGLE TESTIMONIAL for "${productName}" — one large, impactful customer quote.\nClean background, large quotation marks, product subtly visible.\n- Quote: "${tc.socialProof?.quote1 || 'This changed everything!'}"\n- Name: "${tc.socialProof?.name1 || 'Happy Customer'}"\n${productRef}`,
+      // 6 — Simple How-To
+      `${vStitch}\nSIMPLE 3-STEP GUIDE for "${productName}" — numbered 1-2-3 with minimal icons.\nClean, scannable, no paragraph text. Just short action words.\n- "1. ${tc.howToUse?.step1 || 'Open'}"\n- "2. ${tc.howToUse?.step2 || 'Use'}"\n- "3. ${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
+      // 7 — Shipping Info
+      `${vStitch}\nSIMPLE SHIPPING INFO for ${targetCountry} — clean card with delivery icon and flag.\nMinimal:\n- "${tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- "${tc.shipping?.line2 || 'Pay on delivery'}"\n${productRef}`,
+      // 8 — Trust Badges
+      `${vStitch}\nSIMPLE TRUST SECTION — 3 clean badges/icons in a row for "${productName}".\nMinimal design, just icons + short labels:\n- "${tc.guarantee?.line1 || 'Free Shipping'}"\n- "${tc.guarantee?.line2 || 'Money Back'}"\n- "${tc.guarantee?.line3 || 'Secure Pay'}"\n${productRef}`,
+      // 9 — Price Card
+      `${vStitch}\nSIMPLE PRICE CARD for "${productName}" — clean, centered pricing.\nProduct image small at top, then price prominently displayed.\n- Original: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" (strikethrough)\n- Now: "${tc.offerStack?.finalPrice || price + ' ' + currency}" (large, ${hex})\n- "${tc.offerStack?.savings || 'Save now'}"\n${productRef}`,
+      // 10 — Simple CTA
+      `${vStitch}\nSIMPLE FINAL CTA for "${productName}" — product image with one bold call to action.\nClean, no clutter, maximum clarity.\n- "${tc.cta?.headline || 'Get Yours Today'}"\n- Price: "${price} ${currency}"\n- Button: "${tc.cta?.buttonText || 'Order Now'}"\n${productRef}`,
+    ];
+
+    const selectedType = (lpType || 'basic') as string;
+    const imagePrompts = selectedType === 'detailed' ? detailedPrompts
+      : selectedType === 'simple' ? simplePrompts
+      : basicPrompts;
 
     // ── Image generation ──
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
