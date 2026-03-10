@@ -4,7 +4,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { Search, Coins, Crown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface Profile {
   id: string;
@@ -224,6 +224,9 @@ export default function AdminUsers() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Grant Plan — {grantPlanDialog.user?.email}</DialogTitle>
+            <DialogDescription>
+              Select a plan to grant. This adds the plan credits and updates the user's tier.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
@@ -232,7 +235,6 @@ export default function AdminUsers() {
               </span>
               {' · '}{grantPlanDialog.user?.credits} credits
             </p>
-            <p className="text-xs text-muted-foreground">Select a plan to grant. This will add the plan credits and set the user's tier.</p>
             <div className="grid grid-cols-2 gap-2">
               {pricingPlans.map((plan) => {
                 const isSaving = savingPlanId === plan.id;
@@ -265,6 +267,9 @@ export default function AdminUsers() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Manage Credits — {creditDialog.user?.email}</DialogTitle>
+            <DialogDescription>
+              Enter a whole number to add or deduct credits from this user's balance.
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <p className="text-sm text-muted-foreground">
