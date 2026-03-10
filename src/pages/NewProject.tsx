@@ -39,7 +39,7 @@ export default function NewProject() {
   };
 
   const handleSubmit = async (data: IntakeFormData) => {
-    // Check credits
+    // Check credits (pre-check only, actual deduction happens after success)
     if (!profile || profile.credits < 1) {
       toast.error('You need at least 1 credit to generate a landing page. Buy credits from your dashboard.');
       return;
@@ -50,15 +50,6 @@ export default function NewProject() {
 
     const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
     const fallbackSections = generateMockSections(data.productName, data.productDescription);
-
-    // Deduct credit
-    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: user!.id });
-    if (!creditOk) {
-      toast.error('Not enough credits.');
-      setGenerating(false);
-      return;
-    }
-    await refreshProfile();
 
     let generatedImages: string[] = [];
     let aiSections = fallbackSections;
@@ -96,15 +87,38 @@ export default function NewProject() {
         },
       });
 
-      if (!error && fnData) {
+      if (error) throw new Error('Generation failed. Please try again.');
+
+      if (fnData) {
         if (fnData.images) generatedImages = fnData.images;
         if (fnData.sections?.length > 0) aiSections = fnData.sections;
         if (fnData.textContent) textContent = fnData.textContent;
         if (fnData.isNonLatin) isNonLatin = fnData.isNonLatin;
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Generation error:', err);
+      toast.error(err?.message || 'Generation failed. Please try again. No credits were deducted.');
+      setGenerating(false);
+      setGenerationStep('');
+      return; // Don't deduct credit, don't save project
     }
+
+    // Verify we actually got images before deducting credit
+    if (!generatedImages.length || generatedImages.every(img => !img)) {
+      toast.error('Generation produced no images. Please try again. No credits were deducted.');
+      setGenerating(false);
+      setGenerationStep('');
+      return;
+    }
+
+    // Deduct credit only after successful generation
+    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: user!.id });
+    if (!creditOk) {
+      toast.error('Not enough credits.');
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
 
     // Save project to database
     const { data: insertedProject, error: insertError } = await supabase
