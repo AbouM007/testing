@@ -299,17 +299,17 @@ export default function ProjectPreview() {
             {/* Edit toggle */}
             <button
               onClick={() => {
-                if (!editMode && (!profile || profile.credits < 1)) {
+                if (!editMode && !canEdit) {
                   toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
                   return;
                 }
                 setEditMode(!editMode);
               }}
-              disabled={!editMode && (!profile || profile.credits < 1)}
+              disabled={!editMode && !canEdit}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                 editMode
                   ? 'bg-primary text-primary-foreground'
-                  : (!profile || profile.credits < 1)
+                  : !canEdit
                     ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}

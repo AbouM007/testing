@@ -405,8 +405,13 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </DropdownMenu>
 
             <Link
-              to={`/project/${project.id}?edit=true`}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+              to={project.credits >= 1 ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
+              aria-disabled={project.credits < 1}
+              className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
+                project.credits >= 1
+                  ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  : 'bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none'
+              }`}
             >
               <Pencil className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Edit</span>
