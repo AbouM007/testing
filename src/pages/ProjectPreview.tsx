@@ -18,8 +18,8 @@ import {
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
+  const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
-  const isFree = userPlan === 'free';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const location = useLocation();
   const [searchParams] = useSearchParams();
