@@ -377,17 +377,17 @@ export default function ProjectPreview() {
             <span className="text-xs text-emerald-400">
               🌍 Live at{' '}
               <a
-                href={`${window.location.origin}/p/${project.slug}`}
+                href={`https://pagez.lovable.app/p/${project.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded underline hover:text-emerald-300"
               >
-                {window.location.origin}/p/{project.slug}
+                pagez.lovable.app/p/{project.slug}
               </a>
             </span>
             <button
               onClick={async () => {
-                await navigator.clipboard.writeText(`${window.location.origin}/p/${project.slug}`);
+                await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
                 toast.success('Link copied!');
               }}
               className="text-emerald-400 hover:text-emerald-300 text-xs underline"
