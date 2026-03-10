@@ -89,10 +89,6 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
     </motion.div>
   );
 }
-      </div>
-    </motion.div>
-  );
-}
 
 export default function Landing() {
   const showcaseRef = useRef<HTMLDivElement>(null);
