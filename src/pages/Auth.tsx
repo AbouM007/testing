@@ -66,8 +66,8 @@ export default function Auth() {
       >
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2 mb-4">
-            <img src={authLogo} alt="Pagez" className="w-8 h-8 rounded-lg object-contain" />
-            <span className="text-2xl font-black tracking-tight text-foreground">Pagez</span>
+            <img src={authLogo} alt="PageZ" className="w-8 h-8 rounded-lg object-contain" />
+            <span className="text-2xl font-black tracking-tight text-foreground">PageZ</span>
           </div>
           <h1 className="text-2xl font-bold text-foreground">
             {isLogin ? 'Welcome back' : 'Create your account'}

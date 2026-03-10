@@ -269,7 +269,7 @@ export default function Landing() {
               Everything you need to dominate your market
             </h2>
             <p className="text-center text-muted-foreground mb-14 max-w-xl mx-auto">
-              Pagez combines AI copywriting, image generation, and a cinematic design system into one seamless workflow.
+              PageZ combines AI copywriting, image generation, and a cinematic design system into one seamless workflow.
             </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {features.map(({ icon: Icon, title, desc }, i) => (
