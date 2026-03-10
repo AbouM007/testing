@@ -68,8 +68,8 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
         <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
-          {isMobile ? (
-            /* Static image for mobile — lightweight */
+          {isMobile && index !== 1 ? (
+            /* Static image for side mockups on mobile — lightweight */
             <div
               className="absolute top-0 left-0 w-full"
               style={{
@@ -83,21 +83,21 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
               {/* Loading skeleton */}
               {!loaded && (
                 <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <span className="text-[10px] text-muted-foreground">Loading...</span>
+                  <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="text-[8px] sm:text-[10px] text-muted-foreground">Loading...</span>
                 </div>
               )}
-              {/* Live LP iframe — desktop only */}
+              {/* Live LP iframe */}
               {inView && (
                 <div 
                   className="absolute top-0 left-0"
                   style={{
                     width: '430px',
                     height: '8000px',
-                    transform: 'scale(0.6512)',
+                    transform: isMobile ? 'scale(0.349)' : 'scale(0.6512)',
                     transformOrigin: 'top left',
                     animationName: loaded ? 'mockup-scroll' : 'none',
-                    animationDuration: '80s',
+                    animationDuration: isMobile ? '40s' : '80s',
                     animationTimingFunction: 'ease-in-out',
                     animationIterationCount: 'infinite',
                     animationDirection: 'alternate',
@@ -109,6 +109,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
                     title={name}
                     className="border-0 pointer-events-none"
                     onLoad={() => setLoaded(true)}
+                    loading={isMobile ? 'eager' : 'lazy'}
                     style={{
                       width: '430px',
                       height: '8000px',
