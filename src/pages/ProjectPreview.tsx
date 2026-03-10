@@ -280,141 +280,139 @@ export default function ProjectPreview() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-16">
+      <main className="pt-14">
         {/* Toolbar */}
-        <div className="sticky top-16 z-40 glass border-b border-border px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Dashboard</span>
-            </Link>
-            <span className="text-muted-foreground/30">|</span>
-            <h1 className="text-sm font-semibold text-foreground truncate max-w-[200px]">{project.name}</h1>
-            <div className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground">
-              <div className="w-3 h-3 rounded-full" style={{ background: project.styleSeed.hex }} />
-              <span>{project.styleSeed.hex}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Edit toggle */}
-            <button
-              onClick={() => {
-                if (!editMode && !canEdit) {
-                  toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
-                  return;
-                }
-                setEditMode(!editMode);
-              }}
-              disabled={!editMode && !canEdit}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                editMode
-                  ? 'bg-primary text-primary-foreground'
-                  : !canEdit
-                    ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
-                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-              }`}
-            >
-              {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
-            </button>
-
-            {/* View toggle */}
-            <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
-              <button
-                onClick={() => setViewMode('mobile')}
-                className={`p-2 rounded-md transition-colors ${viewMode === 'mobile' ? 'bg-background shadow-sm' : ''}`}
-              >
-                <Smartphone className="w-4 h-4 text-foreground" />
-              </button>
-              <button
-                onClick={() => setViewMode('desktop')}
-                className={`p-2 rounded-md transition-colors ${viewMode === 'desktop' ? 'bg-background shadow-sm' : ''}`}
-              >
-                <Monitor className="w-4 h-4 text-foreground" />
-              </button>
+        <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
+          {/* Row 1: Back + Name + Actions */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link to="/dashboard" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                <ArrowLeft className="w-4 h-4" />
+              </Link>
+              <h1 className="text-sm font-semibold text-foreground truncate">{project.name}</h1>
             </div>
 
-            {/* History button - show when there are versions */}
-            {editMode && Object.keys(blockHistory).length > 0 && (
-              <div className="flex items-center gap-1">
-                {Object.entries(blockHistory).map(([idx, versions]) => (
-                  versions.length > 1 && (
-                    <button
-                      key={idx}
-                      onClick={() => setVersionPicker({ open: true, blockIndex: Number(idx) })}
-                      className="flex items-center gap-1 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
-                      title={`${BLOCK_LABELS[Number(idx)]} — ${versions.length} versions`}
-                    >
-                      <History className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">{BLOCK_LABELS[Number(idx)]}</span>
-                      <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{versions.length}</span>
-                    </button>
-                  )
-                ))}
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+              {/* Edit toggle */}
+              <button
+                onClick={() => {
+                  if (!editMode && !canEdit) {
+                    toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
+                    return;
+                  }
+                  setEditMode(!editMode);
+                }}
+                disabled={!editMode && !canEdit}
+                className={`flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
+                  editMode
+                    ? 'bg-primary text-primary-foreground'
+                    : !canEdit
+                      ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                }`}
+              >
+                {editMode ? <><Check className="w-3.5 h-3.5" /><span className="hidden sm:inline">Done</span></> : <><Pencil className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></>}
+              </button>
+
+              {/* View toggle */}
+              <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
+                <button
+                  onClick={() => setViewMode('mobile')}
+                  className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'mobile' ? 'bg-background shadow-sm' : ''}`}
+                >
+                  <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
+                </button>
+                <button
+                  onClick={() => setViewMode('desktop')}
+                  className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'desktop' ? 'bg-background shadow-sm' : ''}`}
+                >
+                  <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
+                </button>
               </div>
-            )}
 
-            <button
-              onClick={() => {
-                if (isFree) {
-                  toast.error('Upgrade to a paid plan to download your landing page');
-                  return;
-                }
-                handleDownload('png');
-              }}
-              disabled={downloading || isFree}
-              title={isFree ? 'Upgrade to download' : undefined}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                isFree
-                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-              }`}
-            >
-              {isFree ? <Lock className="w-3.5 h-3.5" /> : downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">Download</span>
-            </button>
+              {/* Download */}
+              <button
+                onClick={() => {
+                  if (isFree) {
+                    toast.error('Upgrade to a paid plan to download your landing page');
+                    return;
+                  }
+                  handleDownload('png');
+                }}
+                disabled={downloading || isFree}
+                title={isFree ? 'Upgrade to download' : 'Download'}
+                className={`p-1.5 sm:p-2 rounded-lg text-xs font-medium transition-colors ${
+                  isFree
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                }`}
+              >
+                {isFree ? <Lock className="w-3.5 h-3.5" /> : downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              </button>
 
-            <button
-              onClick={isPro ? async () => {
-                if (published) return;
-                setPublishing(true);
-                try {
-                  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                  const { error } = await supabase
-                    .from('projects')
-                    .update({ status: 'published', slug })
-                    .eq('id', id);
-                  if (error) throw error;
-                  setPublished(true);
-                  setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
-                  toast.success('Landing page published!');
-                } catch {
-                  toast.error('Failed to publish');
-                } finally {
-                  setPublishing(false);
-                }
-              } : undefined}
-              disabled={publishing || !isPro}
-              title={!isPro ? 'Upgrade to Pro to publish' : undefined}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                !isPro
-                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
-                  : published
-                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-              }`}
-            >
-              {!isPro ? (
-                <><Lock className="w-3.5 h-3.5" /> Pro</>
-              ) : publishing ? (
-                <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Publishing…</>
-              ) : published ? (
-                <><Globe className="w-3.5 h-3.5" /> Published</>
-              ) : (
-                <><Share2 className="w-3.5 h-3.5" /> Publish</>
-              )}
-            </button>
+              {/* Publish */}
+              <button
+                onClick={isPro ? async () => {
+                  if (published) return;
+                  setPublishing(true);
+                  try {
+                    const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                    const { error } = await supabase
+                      .from('projects')
+                      .update({ status: 'published', slug })
+                      .eq('id', id);
+                    if (error) throw error;
+                    setPublished(true);
+                    setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
+                    toast.success('Landing page published!');
+                  } catch {
+                    toast.error('Failed to publish');
+                  } finally {
+                    setPublishing(false);
+                  }
+                } : undefined}
+                disabled={publishing || !isPro}
+                title={!isPro ? 'Upgrade to Pro to publish' : undefined}
+                className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
+                  !isPro
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : published
+                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                      : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                }`}
+              >
+                {!isPro ? (
+                  <><Lock className="w-3.5 h-3.5" /><span className="hidden sm:inline">Pro</span></>
+                ) : publishing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : published ? (
+                  <><Globe className="w-3.5 h-3.5" /><span className="hidden sm:inline">Published</span></>
+                ) : (
+                  <><Share2 className="w-3.5 h-3.5" /><span className="hidden sm:inline">Publish</span></>
+                )}
+              </button>
+            </div>
           </div>
+
+          {/* History row - only when editing with versions */}
+          {editMode && Object.keys(blockHistory).length > 0 && (
+            <div className="flex items-center gap-1 mt-2 overflow-x-auto">
+              {Object.entries(blockHistory).map(([idx, versions]) => (
+                versions.length > 1 && (
+                  <button
+                    key={idx}
+                    onClick={() => setVersionPicker({ open: true, blockIndex: Number(idx) })}
+                    className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors shrink-0"
+                    title={`${BLOCK_LABELS[Number(idx)]} — ${versions.length} versions`}
+                  >
+                    <History className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{BLOCK_LABELS[Number(idx)]}</span>
+                    <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{versions.length}</span>
+                  </button>
+                )
+              ))}
+            </div>
+          )}
         </div>
 
         {published && project.slug && (
