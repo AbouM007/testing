@@ -150,8 +150,8 @@ Deno.serve(async (req) => {
         bytes[j] = binaryStr.charCodeAt(j);
       }
 
-      // Auto-trim black bars before upload
-      bytes = await trimBlackBars(bytes, idx);
+      // Fix black bars by filling with unified background color
+      bytes = await fixBlackBars(bytes, idx);
 
       const path = `runs/${runId}/section-${idx + 1}.${ext}`;
       console.log(`Upload block ${idx + 1}: ${bytes.length} bytes, path=${path}, contentType=${contentType}`);
