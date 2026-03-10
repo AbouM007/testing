@@ -41,58 +41,67 @@ serve(async (req) => {
         const img = await Image.decode(pngBytes);
         const w = img.width;
         const h = img.height;
-        const THRESHOLD = 30; // Catch dark-tinted bars (dark reds, browns, etc.) that look black to the eye
-        const SAMPLE_STEP = 1; // check EVERY pixel
-        const MIN_BAR_THICKNESS = 2; // even 2 rows of dark pixels at edges = a bar
+        const THRESHOLD = 35; // pixels with all RGB channels below this are "dark"
+        const DARK_RATIO = 0.96; // a row/col is a "bar" if 96%+ of its pixels are dark (tolerates noise/artifacts)
+        const MIN_BAR_THICKNESS = 2;
 
-        const isRowBlack = (y: number): boolean => {
-          for (let x = 1; x <= w; x += SAMPLE_STEP) {
-            const pixel = img.getPixelAt(x, y); // RGBA packed uint32
+        const isRowDark = (y: number): boolean => {
+          let darkCount = 0;
+          for (let x = 1; x <= w; x++) {
+            const pixel = img.getPixelAt(x, y);
             const r = (pixel >> 24) & 0xFF;
             const g = (pixel >> 16) & 0xFF;
             const b = (pixel >> 8) & 0xFF;
-            if (r >= THRESHOLD || g >= THRESHOLD || b >= THRESHOLD) return false;
+            if (r < THRESHOLD && g < THRESHOLD && b < THRESHOLD) darkCount++;
           }
-          return true;
+          return (darkCount / w) >= DARK_RATIO;
+        };
+
+        const isColDark = (x: number, yStart: number, yEnd: number): boolean => {
+          let darkCount = 0;
+          const total = yEnd - yStart + 1;
+          for (let y = yStart; y <= yEnd; y++) {
+            const pixel = img.getPixelAt(x, y);
+            const r = (pixel >> 24) & 0xFF;
+            const g = (pixel >> 16) & 0xFF;
+            const b = (pixel >> 8) & 0xFF;
+            if (r < THRESHOLD && g < THRESHOLD && b < THRESHOLD) darkCount++;
+          }
+          return (darkCount / total) >= DARK_RATIO;
         };
 
         let topCrop = 0;
         for (let y = 1; y <= h; y++) {
-          if (isRowBlack(y)) topCrop++;
+          if (isRowDark(y)) topCrop++;
           else break;
         }
 
         let bottomCrop = 0;
         for (let y = h; y >= 1; y--) {
-          if (isRowBlack(y)) bottomCrop++;
+          if (isRowDark(y)) bottomCrop++;
           else break;
         }
 
-        // Also check left/right black columns
-        const isColBlack = (x: number): boolean => {
-          for (let y = topCrop + 1; y <= h - bottomCrop; y += SAMPLE_STEP) {
-            const pixel = img.getPixelAt(x, y);
-            const r = (pixel >> 24) & 0xFF;
-            const g = (pixel >> 16) & 0xFF;
-            const b = (pixel >> 8) & 0xFF;
-            if (r >= THRESHOLD || g >= THRESHOLD || b >= THRESHOLD) return false;
-          }
-          return true;
-        };
+        const contentYStart = topCrop + 1;
+        const contentYEnd = h - bottomCrop;
 
         let leftCrop = 0;
-        for (let x = 1; x <= w; x++) {
-          if (isColBlack(x)) leftCrop++;
-          else break;
+        if (contentYEnd > contentYStart) {
+          for (let x = 1; x <= w; x++) {
+            if (isColDark(x, contentYStart, contentYEnd)) leftCrop++;
+            else break;
+          }
         }
 
         let rightCrop = 0;
-        for (let x = w; x >= 1; x--) {
-          if (isColBlack(x)) rightCrop++;
-          else break;
+        if (contentYEnd > contentYStart) {
+          for (let x = w; x >= 1; x--) {
+            if (isColDark(x, contentYStart, contentYEnd)) rightCrop++;
+            else break;
+          }
         }
 
-        // Require minimum consecutive rows/cols to count as a real bar
+        // Require minimum bar thickness
         if (topCrop < MIN_BAR_THICKNESS) topCrop = 0;
         if (bottomCrop < MIN_BAR_THICKNESS) bottomCrop = 0;
         if (leftCrop < MIN_BAR_THICKNESS) leftCrop = 0;
