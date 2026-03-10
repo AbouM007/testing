@@ -345,13 +345,13 @@ MANDATORY DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
 *** ABSOLUTE #1 RULE — NO BLACK BARS / NO EMPTY SPACE ***
 - The ENTIRE 1080×1920 canvas must be filled edge-to-edge. ZERO solid black rows/columns at any edge.
 - No letterboxing, pillarboxing, padding, margins, borders, or frames.
+- Dark areas must have visible texture (gradient, grain, particles, glow) — never flat solid black (#000000).
 
-*** ABSOLUTE #2 RULE — UNIFIED CONTINUOUS BACKGROUND ***
-ALL images in this campaign share ONE continuous background so they tile seamlessly when stacked vertically:
-- Background: a smooth vertical gradient from #141416 (top) to #1a1a1c (bottom), with a subtle ${hex} ambient glow radiating from the center, plus fine film-grain noise texture across the entire canvas.
-- This EXACT same background must appear in EVERY image. Do NOT change the background color, tone, or style between images.
-- The TOP ROW of pixels and the BOTTOM ROW of pixels must both be approximately #141416–#1a1a1c (the gradient tone) so images stack with zero visible seam.
-- Dark areas must ALWAYS show the gradient + grain texture — never flat solid black (#000000).
+*** ABSOLUTE #2 RULE — EDGE CONTINUITY ***
+Each image specifies a TOP EDGE STYLE and BOTTOM EDGE STYLE.
+- TOP EDGE: The topmost ~50px must match the described visual style so it connects seamlessly with the previous image's bottom.
+- BOTTOM EDGE: The bottommost ~50px must match the described visual style so it connects seamlessly with the next image's top.
+- These edge zones should smoothly blend into the main content — no hard lines.
 
 DESIGN DIRECTION:
 - HIGH-END direct-response e-commerce visual — cinematic product photography with layered depth, reflections, textures, particles, light beams.
@@ -361,6 +361,20 @@ DESIGN DIRECTION:
 - TYPOGRAPHY: Baked directly into image, high contrast, big readable sizes, clean spacing.
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
+
+    // ── Edge chain: each block's bottom style = next block's top style ──
+    const edges = [
+      { top: `dark gradient (#151518) with subtle ${hex} ambient glow and fine grain`, bottom: `dark gradient (#151518) with warm ${hex} glow fading upward and floating particles` },
+      { top: `dark gradient (#151518) with warm ${hex} glow and floating particles`, bottom: `dark matte (#161619) with subtle light reflections and grain texture` },
+      { top: `dark matte (#161619) with subtle light reflections and grain`, bottom: `dark gradient (#141417) with ${hex}-tinted fog wisps` },
+      { top: `dark gradient (#141417) with ${hex}-tinted fog wisps`, bottom: `warm ${hex}-lit gradient (#171719) with soft bokeh dots` },
+      { top: `warm ${hex}-lit gradient (#171719) with soft bokeh dots`, bottom: `dark cinematic (#151518) with subtle film grain and ${hex} edge glow` },
+      { top: `dark cinematic (#151518) with subtle film grain and ${hex} edge glow`, bottom: `dark gradient (#161619) with scattered light particles` },
+      { top: `dark gradient (#161619) with scattered light particles`, bottom: `dark matte (#141417) with ${hex} ambient haze` },
+      { top: `dark matte (#141417) with ${hex} ambient haze`, bottom: `dark gradient (#171719) with warm ${hex} glow and subtle sparkles` },
+      { top: `dark gradient (#171719) with warm ${hex} glow and subtle sparkles`, bottom: `dramatic ${hex} gradient glow (#151518) with volumetric light rays` },
+      { top: `dramatic ${hex} gradient glow (#151518) with volumetric light rays`, bottom: `dark gradient (#161619) with ${hex} embers and cinematic fade` },
+    ];
 
     // ── 10 V-Stitch Blocks ──
     const imagePrompts = [
@@ -375,6 +389,8 @@ Typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"
+TOP EDGE: ${edges[0].top}
+BOTTOM EDGE: ${edges[0].bottom}
 ${productRef}`,
 
       // 2 — Feature Zoom
@@ -385,6 +401,8 @@ Every texture visible, ${hex} accent lighting on edges.
 Typography:
 - Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
 - Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
+TOP EDGE: ${edges[1].top}
+BOTTOM EDGE: ${edges[1].bottom}
 ${productRef}`,
 
       // 3 — Features Grid
@@ -398,18 +416,22 @@ Typography:
 - Feature 2 (short): "${tc.features?.f2 || 'Precise performance'}"
 - Feature 3 (short): "${tc.features?.f3 || 'Safe use'}"
 - Feature 4 (short): "${tc.features?.f4 || 'Premium build'}"
+TOP EDGE: ${edges[2].top}
+BOTTOM EDGE: ${edges[2].bottom}
 ${productRef}`,
 
       // 4 — Before/After
       `${vStitch}
 BLOCK 4 — CINEMATIC BEFORE/AFTER:
 Vertical split-screen comparison for "${productName}".
-TOP HALF — PROBLEM: Desaturated, cool tones, frustrated scenario. Use the same dark gradient background but with a cold blue-gray overlay.
+TOP HALF — PROBLEM: Desaturated, cool tones, frustrated scenario.
 BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured.
 Dramatic ${hex} glowing transition line between halves.
 Typography:
 - TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
 - BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
+TOP EDGE: ${edges[3].top}
+BOTTOM EDGE: ${edges[3].bottom}
 ${productRef}`,
 
       // 5 — Social Proof / Testimonials
@@ -421,6 +443,8 @@ Glass-morphism quote overlays:
 - "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
 - "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
 - "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+TOP EDGE: ${edges[4].top}
+BOTTOM EDGE: ${edges[4].bottom}
 ${productRef}`,
 
       // 6 — Guarantee / Trust
@@ -432,6 +456,8 @@ Typography:
 - Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
 - Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
 - Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+TOP EDGE: ${edges[5].top}
+BOTTOM EDGE: ${edges[5].bottom}
 ${productRef}`,
 
       // 7 — How to Use
@@ -444,6 +470,8 @@ Typography:
 - Step 1 (circled "1"): "${tc.howToUse?.step1 || 'Charge the device'}"
 - Step 2 (circled "2"): "${tc.howToUse?.step2 || 'Turn on and glide'}"
 - Step 3 (circled "3"): "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
+TOP EDGE: ${edges[6].top}
+BOTTOM EDGE: ${edges[6].bottom}
 ${productRef}`,
 
       // 8 — Country Shipping with Flag
@@ -456,6 +484,8 @@ Typography:
 - Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
 - Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
 - Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
+TOP EDGE: ${edges[7].top}
+BOTTOM EDGE: ${edges[7].bottom}
 ${productRef}`,
 
       // 9 — Offer Stack / Price Breakdown
@@ -470,6 +500,8 @@ Typography:
 - Original price (strikethrough, gray): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
 - Final price (HUGE, glowing ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
+TOP EDGE: ${edges[8].top}
+BOTTOM EDGE: ${edges[8].bottom}
 ${productRef}`,
 
       // 10 — Final CTA Showstopper
@@ -483,6 +515,8 @@ Professional typography with MAXIMUM IMPACT:
 - Urgency line (amber/yellow, smaller): "${tc.cta?.urgency || 'Limited stock!'}"
 - Price (large, glowing ${hex}): "${price} ${currency}"
 - CTA button visual (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+TOP EDGE: ${edges[9].top}
+BOTTOM EDGE: ${edges[9].bottom}
 ${productRef}`,
     ];
 
