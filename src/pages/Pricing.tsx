@@ -96,6 +96,7 @@ export default function Pricing() {
                     href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name })}
                     className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
                       plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                     }`}

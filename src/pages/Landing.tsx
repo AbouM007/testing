@@ -142,7 +142,7 @@ export default function Landing() {
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">{t('landing.heroDesc')}</p>
             <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link to="/new" className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
+              <Link to="/new" onClick={() => window.fbq?.('track', 'InitiateCheckout')} className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
                 <Sparkles className="w-4 h-4" /> {t('landing.createFirst')}
               </Link>
               <Link to="/dashboard" className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all">
@@ -243,7 +243,7 @@ export default function Landing() {
           <div className="max-w-2xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-foreground mb-4 tracking-tight">{t('landing.ctaTitle')}</h2>
             <p className="text-muted-foreground mb-8">{t('landing.ctaDesc')}</p>
-            <Link to="/new" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
+            <Link to="/new" onClick={() => window.fbq?.('track', 'InitiateCheckout')} className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
               <Sparkles className="w-4 h-4" /> {t('landing.ctaButton')}
             </Link>
           </div>
