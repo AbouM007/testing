@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
-    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType } = await req.json();
+    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = await req.json();
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
@@ -209,7 +209,17 @@ Deno.serve(async (req) => {
 
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
-    const fakeOriginal = Math.round(Number(price) * 1.8);
+    const fakeOriginal = compareToPrice ? Number(compareToPrice) : Math.round(Number(price) * 1.8);
+
+    // Build advanced context string for prompts
+    const advancedContext = [
+      offer ? `SPECIAL OFFER (MUST appear prominently): ${offer}` : '',
+      delivery ? `DELIVERY INFO (MUST be shown): ${delivery}` : '',
+      variants ? `PRODUCT VARIANTS (MUST be displayed): ${variants}` : '',
+      compareToPrice ? `COMPARE-TO PRICE (use as original/crossed-out price): ${compareToPrice} ${currency}` : '',
+      specialRequest ? `SPECIAL REQUEST FROM USER (MUST be respected): ${specialRequest}` : '',
+    ].filter(Boolean).join('\n');
+    const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
     const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
@@ -219,8 +229,8 @@ CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically
 
 Product: ${productName}
 Description: ${productDescription}
-Price: ${price} ${currency}
-Target: ${targetCountry}
+Price: ${price} ${currency}${compareToPrice ? `\nOriginal/Compare-to Price: ${compareToPrice} ${currency}` : ''}
+Target: ${targetCountry}${advancedPromptBlock}
 
 Return ONLY valid JSON (no markdown fences):
 {
@@ -356,17 +366,22 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - Do NOT use English or any other language. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given.
 - If any fallback text appears in English, translate it to ${language} before rendering.
-- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}
+- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
 `;
+
+    // ── Variants context for image prompts ──
+    const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually where appropriate.` : '';
+    const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed): "${offer}"` : '';
+    const deliveryPrompt = delivery ? `\nDELIVERY INFO: "${delivery}"` : '';
 
     // ── 10 V-Stitch Blocks — 3 LP Types ──
     const basicPrompts = [
       // 1 — Hero
-      `${vStitch}\nCINEMATIC HERO for "${productName}". Product center of attention with ${lightingStyle} lighting.\nProduct floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.\nFeels like an Apple product launch.\nInclude the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.\nTypography baked in:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"\n${productRef}`,
+      `${vStitch}\nCINEMATIC HERO for "${productName}". Product center of attention with ${lightingStyle} lighting.\nProduct floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.\nFeels like an Apple product launch.\nInclude the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.${offerPrompt}${variantsPrompt}\nTypography baked in:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n${productRef}`,
       // 2 — Feature Zoom
       `${vStitch}\nTEXTURE / DETAIL ZOOM of "${productName}" — extreme macro close-up, stunning material detail, luxury magazine quality.\nEvery texture visible, ${hex} accent lighting on edges.\nTypography:\n- Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
       // 3 — Features Grid
-      `${vStitch}\nFEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.\nUse elegant icons and short readable lines only.\nTypography:\n- Section title (bold, white): "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n${productRef}`,
+      `${vStitch}\nFEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.\nUse elegant icons and short readable lines only.${variantsPrompt}\nTypography:\n- Section title (bold, white): "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n${productRef}`,
       // 4 — Before/After
       `${vStitch}\nBEFORE/AFTER comparison for "${productName}".\nSplit-screen: TOP = problem (desaturated, frustrated scenario), BOTTOM = solution (warm, ${hex}-lit, product featured).\nDramatic ${hex} glowing transition line between halves.\nTypography:\n- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded)\n- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n${productRef}`,
       // 5 — Social Proof
@@ -376,9 +391,9 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       // 7 — How to Use
       `${vStitch}\nHOW TO USE guide for "${productName}" — 3 numbered steps with product-in-action imagery.\nTypography:\n- Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Charge the device'}"\n- Step 2: "${tc.howToUse?.step2 || 'Turn on and glide'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"\n${productRef}`,
       // 8 — Shipping
-      `${vStitch}\nSHIPPING TO ${targetCountry.toUpperCase()} — show the flag of ${targetCountry} prominently.\nInclude a delivery visual (package, truck, or map of ${targetCountry}).\nTypography:\n- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"\n${productRef}`,
+      `${vStitch}\nSHIPPING TO ${targetCountry.toUpperCase()} — show the flag of ${targetCountry} prominently.\nInclude a delivery visual (package, truck, or map of ${targetCountry}).${deliveryPrompt}\nTypography:\n- Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Line 1: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"\n${productRef}`,
       // 9 — Offer Stack
-      `${vStitch}\nIRRESISTIBLE OFFER for "${productName}" — price breakdown with bonuses.\nProduct with bonus items floating around it with ${hex} glow.\nTypography:\n- Headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"\n- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"\n- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"\n- Original price (strikethrough): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n${productRef}`,
+      `${vStitch}\nIRRESISTIBLE OFFER for "${productName}" — price breakdown with bonuses.${offerPrompt}${variantsPrompt}\nProduct with bonus items floating around it with ${hex} glow.\nTypography:\n- Headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"\n- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"\n- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"\n- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n${productRef}`,
       // 10 — Final CTA
       `${vStitch}\nSHOWSTOPPER FINALE for "${productName}" — most visually spectacular image.\nProduct floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.\nMovie poster meets luxury ad. Maximum drama.\nTypography:\n- Headline (MASSIVE, ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"\n- Urgency (amber/yellow): "${tc.cta?.urgency || 'Limited stock!'}"\n- Price (large, ${hex}): "${price} ${currency}"\n- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"\n${productRef}`,
     ];
