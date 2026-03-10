@@ -339,21 +339,10 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : '';
 
     const vStitch = `
-MANDATORY DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
-- IMAGE DIMENSIONS: EXACTLY 1080×1920 pixels (9:16 portrait). No exceptions.
-
-*** ABSOLUTE #1 RULE — NO BLACK BARS / NO EMPTY SPACE ***
-- The ENTIRE 1080×1920 canvas must be filled edge-to-edge. ZERO solid black rows/columns at any edge.
-- No letterboxing, pillarboxing, padding, margins, borders, or frames.
-- Dark areas must have visible texture (gradient, grain, particles, glow) — never flat solid black (#000000).
-
-*** ABSOLUTE #2 RULE — EDGE CONTINUITY ***
-Each image specifies a TOP EDGE STYLE and BOTTOM EDGE STYLE.
-- TOP EDGE: The topmost ~50px must match the described visual style so it connects seamlessly with the previous image's bottom.
-- BOTTOM EDGE: The bottommost ~50px must match the described visual style so it connects seamlessly with the next image's top.
-- These edge zones should smoothly blend into the main content — no hard lines.
-
-DESIGN DIRECTION:
+DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
+- Portrait orientation (taller than wide).
+- Fill the entire canvas edge-to-edge with content. No black bars, no empty margins, no letterboxing.
+- Dark areas should have visible texture (gradient, grain, particles, glow) — avoid flat solid black.
 - HIGH-END direct-response e-commerce visual — cinematic product photography with layered depth, reflections, textures, particles, light beams.
 - Art-directed composition: asymmetry, strong hierarchy, premium magazine-ad quality.
 - Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
