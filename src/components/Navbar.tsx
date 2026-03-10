@@ -18,24 +18,25 @@ export function Navbar() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2">
-          <img src={logo} alt="PageZ" className="w-8 h-8 rounded-lg object-contain" />
-          <span className="text-xl font-bold tracking-tight text-foreground">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+        <Link to="/" className="flex items-center gap-1.5 shrink-0">
+          <img src={logo} alt="PageZ" className="w-7 h-7 rounded-lg object-contain" />
+          <span className="text-lg font-bold tracking-tight text-foreground">
             PageZ
           </span>
         </Link>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1">
           {links.map(({ to, label, icon: Icon }) => (
             <Link
               key={to}
               to={to}
-              className={`px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5
+              className={`p-2 sm:px-3 sm:py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-1.5
                 ${pathname === to
                   ? 'bg-primary/10 text-primary'
                   : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
                 }`}
+              title={label}
             >
               <Icon className="w-4 h-4" />
               <span className="hidden sm:inline">{label}</span>
@@ -43,10 +44,10 @@ export function Navbar() {
           ))}
 
           {user && profile && (
-            <div className="flex items-center gap-1 ml-2">
+            <div className="flex items-center gap-0.5 sm:gap-1 ml-1 sm:ml-2">
               <Link
                 to="/pricing"
-                className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
+                className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold hover:bg-primary/15 transition-colors"
               >
                 <Coins className="w-3.5 h-3.5" />
                 {profile.credits}
@@ -54,15 +55,16 @@ export function Navbar() {
               {isAdmin && (
                 <Link
                   to="/admin"
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/15 transition-colors"
+                  className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/15 transition-colors"
+                  title="Admin"
                 >
                   <Shield className="w-3.5 h-3.5" />
-                  Admin
+                  <span className="hidden sm:inline">Admin</span>
                 </Link>
               )}
               <button
                 onClick={signOut}
-                className="px-2 py-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+                className="p-1.5 sm:p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
                 title="Sign out"
               >
                 <LogOut className="w-4 h-4" />
@@ -73,13 +75,13 @@ export function Navbar() {
           {!user && (
             <Link
               to="/auth"
-              className="ml-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
+              className="ml-1 sm:ml-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-all"
             >
               Sign In
             </Link>
           )}
 
-          <div className="ml-2">
+          <div className="ml-1 sm:ml-2">
             <ThemeToggle />
           </div>
         </div>
