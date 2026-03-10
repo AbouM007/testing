@@ -63,14 +63,19 @@ export function LandingPagePreview({
                 className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
                 style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
+                onContextMenu={showWatermark ? (e) => e.preventDefault() : undefined}
               >
-                <img
-                  src={img}
-                  alt={`${productName} block ${i + 1}`}
-                  className={`w-full ${isEditing ? 'opacity-50' : ''}`}
-                  style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
-                  loading={i > 0 ? 'lazy' : 'eager'}
-                />
+                {showWatermark ? (
+                  <WatermarkedImage src={img} alt={`${productName} block ${i + 1}`} isEditing={isEditing} lazy={i > 0} />
+                ) : (
+                  <img
+                    src={img}
+                    alt={`${productName} block ${i + 1}`}
+                    className={`w-full ${isEditing ? 'opacity-50' : ''}`}
+                    style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
+                    loading={i > 0 ? 'lazy' : 'eager'}
+                  />
+                )}
                 {/* Blend overlays — top and bottom gradient fades to mask seams between images */}
                 {i > 0 && (
                   <div
@@ -101,35 +106,6 @@ export function LandingPagePreview({
                       </div>
                       <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
                     </div>
-                  </div>
-                )}
-                {/* Watermark overlay for free plan */}
-                {showWatermark && (
-                  <div
-                    className="absolute inset-0 pointer-events-none overflow-hidden select-none"
-                    style={{ lineHeight: 'normal', fontSize: '14px' }}
-                  >
-                    {Array.from({ length: 5 }).map((_, row) => (
-                      <div
-                        key={row}
-                        className="absolute w-full flex items-center justify-center gap-16"
-                        style={{
-                          top: `${15 + row * 20}%`,
-                          transform: 'rotate(-30deg)',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {Array.from({ length: 4 }).map((_, col) => (
-                          <span
-                            key={col}
-                            className="text-white/20 font-black text-2xl tracking-widest"
-                            style={{ userSelect: 'none' }}
-                          >
-                            PageZ
-                          </span>
-                        ))}
-                      </div>
-                    ))}
                   </div>
                 )}
                 {/* Loading overlay when editing */}
