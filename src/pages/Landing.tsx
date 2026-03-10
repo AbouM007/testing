@@ -221,7 +221,7 @@ export default function Landing() {
                 <span className="text-primary">cinematic story</span>
               </h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
-                Each of these landing pages was created by Pagez in less than 60 seconds.
+                Each of these landing pages was created by PageZ in less than 60 seconds.
                 No design skills. No templates. Just AI magic.
               </p>
             </motion.div>
