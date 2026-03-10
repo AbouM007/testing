@@ -17,6 +17,7 @@ interface LandingPagePreviewProps {
   editMode?: boolean;
   onEditBlock?: (blockIndex: number, currentImageUrl: string) => void;
   editingBlock?: number | null;
+  showWatermark?: boolean;
 }
 
 export function LandingPagePreview({
