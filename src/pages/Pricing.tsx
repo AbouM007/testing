@@ -93,7 +93,7 @@ export default function Pricing() {
                     ))}
                   </ul>
                   <a
-                    href={buildWhatsAppUrl(plan.name, plan.price_mad, plan.credits)}
+                    href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${

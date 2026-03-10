@@ -18,6 +18,7 @@ const items = [
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Projects', url: '/admin/projects', icon: LayoutGrid },
   { title: 'Plans', url: '/admin/plans', icon: Tag },
+  { title: 'Payment Methods', url: '/admin/payments', icon: CreditCard },
 ];
 
 export function AdminSidebar() {
