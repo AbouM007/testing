@@ -122,6 +122,7 @@ function GeneratingOverlay() {
 
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
