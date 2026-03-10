@@ -47,7 +47,7 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
       >
         {/* Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-        {/* Screen */}
+        {/* Screen — render at 2x internally for sharpness */}
         <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
           {/* Status bar */}
           <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
@@ -58,23 +58,25 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
               </div>
             </div>
           </div>
-          {/* Scrolling LP image */}
+          {/* Scrolling LP image — use transform-based scaling for crisp rendering */}
           <div className="w-full h-full overflow-hidden">
-            <motion.img
-              src={image}
-              alt={name}
-              className="w-full"
-              style={{ imageRendering: 'auto' }}
-              animate={{ y: ['0%', '-80%'] }}
-              transition={{
-                y: {
-                  duration: 30,
-                  repeat: Infinity,
-                  repeatType: 'reverse',
-                  ease: 'linear',
-                },
-              }}
-            />
+            <div style={{ width: '560px', height: 'auto', transform: 'scale(0.5)', transformOrigin: 'top left' }}>
+              <motion.img
+                src={image}
+                alt={name}
+                className="block"
+                style={{ width: '560px', imageRendering: 'auto' }}
+                animate={{ y: ['0px', '-2000px'] }}
+                transition={{
+                  y: {
+                    duration: 30,
+                    repeat: Infinity,
+                    repeatType: 'reverse',
+                    ease: 'linear',
+                  },
+                }}
+              />
+            </div>
           </div>
         </div>
         {/* Home indicator */}
