@@ -252,7 +252,7 @@ export default function Landing() {
             </motion.div>
 
             {/* iPhone Carousel */}
-            <div className="flex flex-row items-center justify-center gap-4 sm:gap-10">
+            <div className={`${isMobile ? 'relative h-[380px] w-full' : 'flex flex-row items-center justify-center gap-10'}`}>
               {showcaseItems.map((item, i) => (
                 <IPhoneMockup
                   key={item.name}
@@ -262,6 +262,7 @@ export default function Landing() {
                   image={item.image}
                   isMobile={!!isMobile}
                   delay={i * 0.15}
+                  index={i}
                 />
               ))}
             </div>
