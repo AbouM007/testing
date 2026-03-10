@@ -351,26 +351,11 @@ DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
-    // ── Edge chain: each block's bottom style = next block's top style ──
-    const edges = [
-      { top: `dark gradient (#151518) with subtle ${hex} ambient glow and fine grain`, bottom: `dark gradient (#151518) with warm ${hex} glow fading upward and floating particles` },
-      { top: `dark gradient (#151518) with warm ${hex} glow and floating particles`, bottom: `dark matte (#161619) with subtle light reflections and grain texture` },
-      { top: `dark matte (#161619) with subtle light reflections and grain`, bottom: `dark gradient (#141417) with ${hex}-tinted fog wisps` },
-      { top: `dark gradient (#141417) with ${hex}-tinted fog wisps`, bottom: `warm ${hex}-lit gradient (#171719) with soft bokeh dots` },
-      { top: `warm ${hex}-lit gradient (#171719) with soft bokeh dots`, bottom: `dark cinematic (#151518) with subtle film grain and ${hex} edge glow` },
-      { top: `dark cinematic (#151518) with subtle film grain and ${hex} edge glow`, bottom: `dark gradient (#161619) with scattered light particles` },
-      { top: `dark gradient (#161619) with scattered light particles`, bottom: `dark matte (#141417) with ${hex} ambient haze` },
-      { top: `dark matte (#141417) with ${hex} ambient haze`, bottom: `dark gradient (#171719) with warm ${hex} glow and subtle sparkles` },
-      { top: `dark gradient (#171719) with warm ${hex} glow and subtle sparkles`, bottom: `dramatic ${hex} gradient glow (#151518) with volumetric light rays` },
-      { top: `dramatic ${hex} gradient glow (#151518) with volumetric light rays`, bottom: `dark gradient (#161619) with ${hex} embers and cinematic fade` },
-    ];
-
     // ── 10 V-Stitch Blocks ──
     const imagePrompts = [
       // 1 — Hero
       `${vStitch}
-BLOCK 1 — CINEMATIC HERO:
-Breathtaking hero shot for "${productName}". Product is center of attention with ${lightingStyle} lighting.
+CINEMATIC HERO for "${productName}". Product is center of attention with ${lightingStyle} lighting.
 Product floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.
 Feels like an Apple product launch.
 Include the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.
@@ -378,134 +363,102 @@ Typography baked in:
 - Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"
 - Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"
-TOP EDGE: ${edges[0].top}
-BOTTOM EDGE: ${edges[0].bottom}
 ${productRef}`,
 
       // 2 — Feature Zoom
       `${vStitch}
-BLOCK 2 — TEXTURE / DETAIL ZOOM:
-Extreme macro close-up of "${productName}" — stunning material detail, luxury magazine quality.
+TEXTURE / DETAIL ZOOM of "${productName}" — extreme macro close-up, stunning material detail, luxury magazine quality.
 Every texture visible, ${hex} accent lighting on edges.
 Typography:
 - Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
 - Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
-TOP EDGE: ${edges[1].top}
-BOTTOM EDGE: ${edges[1].bottom}
 ${productRef}`,
 
       // 3 — Features Grid
       `${vStitch}
-BLOCK 3 — FEATURES & BENEFITS GRID:
-Show the product "${productName}" in the center with 4 key features around it in a premium radial layout.
-Use elegant icons and short readable lines only (no emoji text, no long sentences).
+FEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.
+Use elegant icons and short readable lines only.
 Typography:
 - Section title (bold, white): "${tc.features?.title || 'Key Features'}"
-- Feature 1 (short): "${tc.features?.f1 || 'Fast and efficient'}"
-- Feature 2 (short): "${tc.features?.f2 || 'Precise performance'}"
-- Feature 3 (short): "${tc.features?.f3 || 'Safe use'}"
-- Feature 4 (short): "${tc.features?.f4 || 'Premium build'}"
-TOP EDGE: ${edges[2].top}
-BOTTOM EDGE: ${edges[2].bottom}
+- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"
+- Feature 2: "${tc.features?.f2 || 'Precise performance'}"
+- Feature 3: "${tc.features?.f3 || 'Safe use'}"
+- Feature 4: "${tc.features?.f4 || 'Premium build'}"
 ${productRef}`,
 
       // 4 — Before/After
       `${vStitch}
-BLOCK 4 — CINEMATIC BEFORE/AFTER:
-Vertical split-screen comparison for "${productName}".
-TOP HALF — PROBLEM: Desaturated, cool tones, frustrated scenario.
-BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured.
+BEFORE/AFTER comparison for "${productName}".
+Split-screen: TOP = problem (desaturated, frustrated scenario), BOTTOM = solution (warm, ${hex}-lit, product featured).
 Dramatic ${hex} glowing transition line between halves.
 Typography:
-- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
+- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded)
 - BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
-TOP EDGE: ${edges[3].top}
-BOTTOM EDGE: ${edges[3].bottom}
 ${productRef}`,
 
-      // 5 — Social Proof / Testimonials
+      // 5 — Social Proof
       `${vStitch}
-BLOCK 5 — VISUAL TESTIMONIALS:
-3 cinematic lifestyle scenes stacked vertically of real people in ${targetCountry} context.
-Each person genuinely happy using "${productName}". Editorial photography, shallow DoF, ${hex} color grading.
+TESTIMONIALS section — 3 cinematic lifestyle scenes of real people in ${targetCountry} using "${productName}".
+Editorial photography, shallow DoF, ${hex} color grading.
 Glass-morphism quote overlays:
 - "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
 - "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
 - "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-TOP EDGE: ${edges[4].top}
-BOTTOM EDGE: ${edges[4].bottom}
 ${productRef}`,
 
-      // 6 — Guarantee / Trust
+      // 6 — Guarantee
       `${vStitch}
-BLOCK 6 — TRUST & GUARANTEE:
-Premium trust-building section for "${productName}" with refined badges and clean iconography.
+TRUST & GUARANTEE section for "${productName}" with refined badges and clean iconography.
 Typography:
 - Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
 - Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
 - Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
 - Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
-TOP EDGE: ${edges[5].top}
-BOTTOM EDGE: ${edges[5].bottom}
 ${productRef}`,
 
       // 7 — How to Use
       `${vStitch}
-BLOCK 7 — HOW TO USE:
-Step-by-step visual guide showing how to use "${productName}". 3 numbered steps with clear product-in-action imagery.
-Each step has a circled number and a short instruction line. Clean layout, cinematic product shots.
+HOW TO USE guide for "${productName}" — 3 numbered steps with product-in-action imagery.
 Typography:
 - Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"
-- Step 1 (circled "1"): "${tc.howToUse?.step1 || 'Charge the device'}"
-- Step 2 (circled "2"): "${tc.howToUse?.step2 || 'Turn on and glide'}"
-- Step 3 (circled "3"): "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
-TOP EDGE: ${edges[6].top}
-BOTTOM EDGE: ${edges[6].bottom}
+- Step 1: "${tc.howToUse?.step1 || 'Charge the device'}"
+- Step 2: "${tc.howToUse?.step2 || 'Turn on and glide'}"
+- Step 3: "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
 ${productRef}`,
 
-      // 8 — Country Shipping with Flag
+      // 8 — Shipping
       `${vStitch}
-BLOCK 8 — SHIPPING TO ${targetCountry.toUpperCase()}:
-Show the flag of ${targetCountry} prominently as a beautiful waving flag or elegant badge. 
-Include a delivery/logistics visual (package, delivery truck, or map outline of ${targetCountry}).
-Convey fast, reliable delivery to ${targetCountry}.
+SHIPPING TO ${targetCountry.toUpperCase()} — show the flag of ${targetCountry} prominently.
+Include a delivery visual (package, truck, or map of ${targetCountry}).
 Typography:
 - Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
 - Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
 - Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
-TOP EDGE: ${edges[7].top}
-BOTTOM EDGE: ${edges[7].bottom}
 ${productRef}`,
 
-      // 9 — Offer Stack / Price Breakdown
+      // 9 — Offer Stack
       `${vStitch}
-BLOCK 9 — IRRESISTIBLE OFFER STACK:
-Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
-Show the product with bonus items/accessories floating around it with ${hex} glow.
+IRRESISTIBLE OFFER for "${productName}" — price breakdown with bonuses.
+Product with bonus items floating around it with ${hex} glow.
 Typography:
-- Headline (bold, white + ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 with checkmark: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 with checkmark: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
-- Original price (strikethrough, gray): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
-- Final price (HUGE, glowing ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
-TOP EDGE: ${edges[8].top}
-BOTTOM EDGE: ${edges[8].bottom}
+- Headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
+- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
+- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Original price (strikethrough): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
+- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || 'Save big!'}"
 ${productRef}`,
 
-      // 10 — Final CTA Showstopper
+      // 10 — Final CTA
       `${vStitch}
-BLOCK 10 — THE SHOWSTOPPER CLOSE:
-MOST visually spectacular image of all 10 blocks.
-"${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
-Movie poster meets luxury ad. Maximum drama and desire.
-Professional typography with MAXIMUM IMPACT:
-- Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
-- Urgency line (amber/yellow, smaller): "${tc.cta?.urgency || 'Limited stock!'}"
-- Price (large, glowing ${hex}): "${price} ${currency}"
-- CTA button visual (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
-TOP EDGE: ${edges[9].top}
-BOTTOM EDGE: ${edges[9].bottom}
+SHOWSTOPPER FINALE for "${productName}" — most visually spectacular image.
+Product floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
+Movie poster meets luxury ad. Maximum drama.
+Typography:
+- Headline (MASSIVE, ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
+- Urgency (amber/yellow): "${tc.cta?.urgency || 'Limited stock!'}"
+- Price (large, ${hex}): "${price} ${currency}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
 ${productRef}`,
     ];
 
