@@ -65,20 +65,29 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
               <span className="text-[10px] text-muted-foreground">Loading preview...</span>
             </div>
           )}
-          {/* Live LP iframe — only loads when near viewport */}
+          {/* Live LP iframe — scrolls via CSS animation */}
           {inView && (
-            <iframe
-              src={url}
-              title={name}
-              className="border-0 pointer-events-none"
-              onLoad={() => setLoaded(true)}
+            <div 
+              className="absolute top-0 left-0"
               style={{
                 width: '430px',
-                height: '932px',
+                height: '8000px',
                 transform: 'scale(0.6512)',
                 transformOrigin: 'top left',
+                animation: loaded ? 'mockup-scroll 40s ease-in-out infinite alternate' : 'none',
               }}
-            />
+            >
+              <iframe
+                src={url}
+                title={name}
+                className="border-0 pointer-events-none"
+                onLoad={() => setLoaded(true)}
+                style={{
+                  width: '430px',
+                  height: '8000px',
+                }}
+              />
+            </div>
           )}
         </div>
         {/* Home indicator */}
