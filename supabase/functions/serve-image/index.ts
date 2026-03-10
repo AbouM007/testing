@@ -209,7 +209,7 @@ Deno.serve(async (req) => {
       headers: {
         ...corsHeaders,
         'Content-Type': 'image/png',
-        'Cache-Control': 'no-store, no-cache',
+        'Cache-Control': 'private, max-age=31536000, immutable',
         'Content-Disposition': 'inline',
       },
     });
