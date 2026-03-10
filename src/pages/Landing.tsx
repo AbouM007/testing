@@ -1,16 +1,102 @@
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid } from 'lucide-react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, ShoppingCart, Timer } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { useRef } from 'react';
+
+import exampleLp1 from '@/assets/example-lp-1.png';
+import exampleLp2 from '@/assets/example-lp-2.png';
+import exampleLp3 from '@/assets/example-lp-3.png';
 
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
   { icon: Zap, title: 'Style Seed System', desc: 'Every project gets a unique visual DNA for consistent images' },
   { icon: Globe, title: '12+ Languages', desc: 'Generate landing pages for any market, any language' },
-  { icon: LayoutGrid, title: 'Export Ready', desc: 'Publish to a slug or export clean React/Tailwind code' },
+  { icon: LayoutGrid, title: 'Export Ready', desc: 'Publish instantly or download high-res images' },
 ];
 
+const stats = [
+  { icon: Timer, value: '<60s', label: 'Generation time' },
+  { icon: MousePointer, value: '10', label: 'Cinematic blocks' },
+  { icon: Globe, value: '12+', label: 'Languages' },
+  { icon: ShoppingCart, value: '∞', label: 'Products' },
+];
+
+const showcaseItems = [
+  { image: exampleLp1, name: 'Beauty Epilator', color: '#7C3AED' },
+  { image: exampleLp2, name: 'Shower Head', color: '#3B82F6' },
+  { image: exampleLp3, name: 'Shoe Cabinet', color: '#F97316' },
+];
+
+function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: string; color: string; delay?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 40 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-50px' }}
+      transition={{ duration: 0.7, delay }}
+      className="flex flex-col items-center gap-4"
+    >
+      {/* iPhone frame */}
+      <div
+        className="relative rounded-[2.5rem] p-[6px] shadow-2xl"
+        style={{
+          background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
+          boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
+        }}
+      >
+        {/* Notch */}
+        <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
+        {/* Screen */}
+        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '240px', height: '490px' }}>
+          {/* Status bar */}
+          <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
+            <span>9:41</span>
+            <div className="flex items-center gap-1">
+              <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
+                <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
+              </div>
+            </div>
+          </div>
+          {/* Scrolling LP image */}
+          <div className="w-full h-full overflow-hidden">
+            <motion.img
+              src={image}
+              alt={name}
+              className="w-full object-cover object-top"
+              style={{ minHeight: '200%' }}
+              animate={{ y: ['0%', '-55%'] }}
+              transition={{
+                y: {
+                  duration: 12,
+                  repeat: Infinity,
+                  repeatType: 'reverse',
+                  ease: 'easeInOut',
+                },
+              }}
+            />
+          </div>
+        </div>
+        {/* Home indicator */}
+        <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[100px] h-[4px] bg-white/20 rounded-full" />
+      </div>
+      {/* Label */}
+      <div className="text-center">
+        <p className="text-sm font-semibold text-foreground">{name}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">Generated in &lt;60 seconds</p>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Landing() {
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: showcaseRef,
+    offset: ['start end', 'end start'],
+  });
+  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
@@ -67,6 +153,98 @@ export default function Landing() {
           </motion.div>
         </section>
 
+        {/* Stats */}
+        <section className="py-16 px-6 border-y border-border bg-card/50">
+          <div className="max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-8">
+            {stats.map(({ icon: Icon, value, label }, i) => (
+              <motion.div
+                key={label}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="text-center"
+              >
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-3">
+                  <Icon className="w-5 h-5 text-primary" />
+                </div>
+                <p className="text-2xl font-black text-foreground tracking-tight">{value}</p>
+                <p className="text-xs text-muted-foreground mt-1">{label}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+
+        {/* Showcase — iPhone Mockups */}
+        <section ref={showcaseRef} className="relative py-28 px-6 overflow-hidden">
+          {/* Background glow */}
+          <motion.div
+            className="absolute inset-0 pointer-events-none"
+            style={{ y: bgY }}
+          >
+            <div
+              className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full opacity-20 blur-3xl"
+              style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)' }}
+            />
+          </motion.div>
+
+          <div className="relative z-10 max-w-6xl mx-auto">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="text-center mb-16"
+            >
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
+                <Clock className="w-3.5 h-3.5" />
+                Real Examples — Generated in Under 60 Seconds
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tighter mb-4">
+                From product link to{' '}
+                <span className="text-primary">cinematic story</span>
+              </h2>
+              <p className="text-muted-foreground max-w-xl mx-auto">
+                Each of these landing pages was created by Pagez in less than 60 seconds.
+                No design skills. No templates. Just AI magic.
+              </p>
+            </motion.div>
+
+            {/* iPhone Carousel */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-10">
+              {showcaseItems.map((item, i) => (
+                <IPhoneMockup
+                  key={item.name}
+                  image={item.image}
+                  name={item.name}
+                  color={item.color}
+                  delay={i * 0.15}
+                />
+              ))}
+            </div>
+
+            {/* Floating badge */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.5 }}
+              className="flex items-center justify-center mt-12"
+            >
+              <div className="inline-flex items-center gap-3 px-6 py-3 rounded-2xl bg-card border border-border shadow-lg">
+                <div className="flex -space-x-2">
+                  {['#7C3AED', '#3B82F6', '#F97316'].map((c) => (
+                    <div key={c} className="w-7 h-7 rounded-full border-2 border-card" style={{ background: c }} />
+                  ))}
+                </div>
+                <div className="text-left">
+                  <p className="text-sm font-semibold text-foreground">3 styles available</p>
+                  <p className="text-xs text-muted-foreground">Basic · Detailed · Simple</p>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
         {/* Features */}
         <section className="py-24 px-6 bg-card">
           <div className="max-w-5xl mx-auto">
@@ -88,6 +266,37 @@ export default function Landing() {
                 >
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-4">
                     <Icon className="w-5 h-5 text-primary" />
+                  </div>
+                  <h3 className="font-semibold text-foreground mb-2">{title}</h3>
+                  <p className="text-sm text-muted-foreground">{desc}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section className="py-24 px-6">
+          <div className="max-w-4xl mx-auto">
+            <h2 className="text-center text-3xl font-bold text-foreground mb-14 tracking-tight">
+              How it works
+            </h2>
+            <div className="grid sm:grid-cols-3 gap-8">
+              {[
+                { step: '01', title: 'Paste your product link', desc: 'We auto-fetch product name, description, and images.' },
+                { step: '02', title: 'Choose style & language', desc: 'Pick a brand color, LP type, and target language.' },
+                { step: '03', title: 'Get your landing page', desc: '10 cinematic blocks generated in under 60 seconds.' },
+              ].map(({ step, title, desc }, i) => (
+                <motion.div
+                  key={step}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.15 }}
+                  className="text-center"
+                >
+                  <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                    <span className="text-lg font-black text-primary">{step}</span>
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{title}</h3>
                   <p className="text-sm text-muted-foreground">{desc}</p>
