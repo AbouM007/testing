@@ -9,13 +9,23 @@ function WatermarkedImage({ src, alt, isEditing, lazy }: { src: string; alt: str
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [aspectRatio, setAspectRatio] = useState<number>(9 / 16);
+  const [fallback, setFallback] = useState(false);
 
   const drawWatermark = useCallback((canvas: HTMLCanvasElement, img: HTMLImageElement) => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     canvas.width = img.naturalWidth;
     canvas.height = img.naturalHeight;
-    ctx.drawImage(img, 0, 0);
+
+    try {
+      ctx.drawImage(img, 0, 0);
+      // Test if canvas is tainted (CORS issue)
+      ctx.getImageData(0, 0, 1, 1);
+    } catch {
+      // Canvas tainted — use fallback overlay approach
+      setFallback(true);
+      return;
+    }
 
     // Draw repeating diagonal "PageZ" watermarks
     ctx.save();
@@ -36,22 +46,83 @@ function WatermarkedImage({ src, alt, isEditing, lazy }: { src: string; alt: str
   }, []);
 
   useEffect(() => {
+    setFallback(false);
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
       setAspectRatio(img.naturalWidth / img.naturalHeight);
       if (canvasRef.current) drawWatermark(canvasRef.current, img);
     };
+    img.onerror = () => setFallback(true);
     img.src = src;
   }, [src, drawWatermark]);
 
+  const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
+
+  // Fallback: CSS overlay watermark when canvas CORS fails
+  if (fallback) {
+    return (
+      <div
+        ref={containerRef}
+        className="w-full relative select-none"
+        style={{
+          aspectRatio: String(aspectRatio),
+          WebkitTouchCallout: 'none',
+          WebkitUserSelect: 'none',
+          userSelect: 'none',
+        }}
+        onContextMenu={blockAll}
+        onDragStart={blockAll}
+      >
+        <img
+          src={src}
+          alt={alt}
+          className={`w-full h-full object-cover pointer-events-none ${isEditing ? 'opacity-50' : ''}`}
+          style={{ display: 'block' }}
+          loading={lazy ? 'lazy' : 'eager'}
+          draggable={false}
+        />
+        {/* SVG watermark overlay that covers the entire image */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 10 }}>
+          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <pattern id="wm" x="0" y="0" width="200" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+                <text x="10" y="60" fill="white" fillOpacity="0.18" fontWeight="900" fontSize="28" fontFamily="sans-serif">PageZ</text>
+              </pattern>
+            </defs>
+            <rect width="100%" height="100%" fill="url(#wm)" />
+          </svg>
+        </div>
+        {/* Invisible overlay to block all touch/click interactions on the image */}
+        <div
+          className="absolute inset-0"
+          style={{ zIndex: 20, background: 'transparent' }}
+          onContextMenu={blockAll}
+          onDragStart={blockAll}
+          onTouchStart={blockAll}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div ref={containerRef} className="w-full" style={{ aspectRatio: String(aspectRatio) }}>
+    <div
+      ref={containerRef}
+      className="w-full select-none"
+      style={{
+        aspectRatio: String(aspectRatio),
+        WebkitTouchCallout: 'none',
+        WebkitUserSelect: 'none',
+        userSelect: 'none',
+      }}
+      onContextMenu={blockAll}
+    >
       <canvas
         ref={canvasRef}
         className={`w-full h-full ${isEditing ? 'opacity-50' : ''}`}
         style={{ display: 'block', width: '100%', height: '100%' }}
-        onDragStart={(e) => e.preventDefault()}
+        onDragStart={blockAll}
+        onContextMenu={blockAll}
       />
     </div>
   );
