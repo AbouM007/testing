@@ -58,25 +58,23 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
               </div>
             </div>
           </div>
-          {/* Scrolling LP image — use transform-based scaling for crisp rendering */}
+          {/* Scrolling LP image */}
           <div className="w-full h-full overflow-hidden">
-            <div style={{ width: '560px', height: 'auto', transform: 'scale(0.5)', transformOrigin: 'top left' }}>
-              <motion.img
-                src={image}
-                alt={name}
-                className="block"
-                style={{ width: '560px', imageRendering: 'auto' }}
-                animate={{ y: ['0px', '-2000px'] }}
-                transition={{
-                  y: {
-                    duration: 30,
-                    repeat: Infinity,
-                    repeatType: 'reverse',
-                    ease: 'linear',
-                  },
-                }}
-              />
-            </div>
+            <motion.img
+              src={image}
+              alt={name}
+              className="w-full block"
+              style={{ imageRendering: '-webkit-optimize-contrast' as any }}
+              animate={{ y: ['0%', '-75%'] }}
+              transition={{
+                y: {
+                  duration: 30,
+                  repeat: Infinity,
+                  repeatType: 'reverse',
+                  ease: 'linear',
+                },
+              }}
+            />
           </div>
         </div>
         {/* Home indicator */}
