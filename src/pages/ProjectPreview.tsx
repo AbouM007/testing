@@ -98,6 +98,10 @@ export default function ProjectPreview() {
 
   const handleSubmitEdit = async () => {
     if (!editInstruction.trim()) return;
+    if (!profile || profile.credits < 1) {
+      toast.error('You need at least 1 credit to edit an image. Please upgrade your plan.');
+      return;
+    }
     const { blockIndex, imageUrl } = editDialog;
     setEditDialog(prev => ({ ...prev, open: false }));
     setEditingBlock(blockIndex);
