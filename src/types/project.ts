@@ -48,6 +48,12 @@ export interface IntakeFormData {
   language: string;
   brandColor?: string;
   lpType?: LandingPageType;
+  // Advanced optional fields
+  offer?: string;
+  delivery?: string;
+  variants?: string;
+  compareToPrice?: string;
+  specialRequest?: string;
 }
 
 export const LIGHTING_STYLES: StyleSeed['lightingStyle'][] = ['studio', 'natural', 'dramatic', 'neon', 'golden-hour'];
