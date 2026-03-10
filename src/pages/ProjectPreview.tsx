@@ -7,7 +7,6 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
