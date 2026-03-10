@@ -4,10 +4,6 @@ import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, Shop
 import { Navbar } from '@/components/Navbar';
 import { useRef } from 'react';
 
-import exampleLp1 from '@/assets/example-lp-1.png';
-import exampleLp2 from '@/assets/example-lp-2.png';
-import exampleLp3 from '@/assets/example-lp-3.png';
-
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
   { icon: Zap, title: 'Style Seed System', desc: 'Every project gets a unique visual DNA for consistent images' },
@@ -23,9 +19,9 @@ const stats = [
 ];
 
 const showcaseItems = [
-  { image: exampleLp1, name: 'Beauty Epilator', color: '#7C3AED' },
-  { image: exampleLp2, name: 'Shower Head', color: '#3B82F6' },
-  { image: exampleLp3, name: 'Shoe Cabinet', color: '#F97316' },
+  { image: '/examples/example-lp-1.png', name: 'Beauty Epilator', color: '#7C3AED' },
+  { image: '/examples/example-lp-2.png', name: 'Shower Head', color: '#3B82F6' },
+  { image: '/examples/example-lp-3.png', name: 'Shoe Cabinet', color: '#F97316' },
 ];
 
 function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: string; color: string; delay?: number }) {
