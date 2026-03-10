@@ -60,7 +60,8 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
               src={image}
               alt={name}
               className="w-full block"
-              style={{ imageRendering: '-webkit-optimize-contrast' as any }}
+              loading="eager"
+              decoding="sync"
               animate={{ y: ['0%', '-75%'] }}
               transition={{
                 y: {
