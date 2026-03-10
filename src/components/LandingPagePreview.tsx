@@ -103,6 +103,35 @@ export function LandingPagePreview({
                     </div>
                   </div>
                 )}
+                {/* Watermark overlay for free plan */}
+                {showWatermark && (
+                  <div
+                    className="absolute inset-0 pointer-events-none overflow-hidden select-none"
+                    style={{ lineHeight: 'normal', fontSize: '14px' }}
+                  >
+                    {Array.from({ length: 5 }).map((_, row) => (
+                      <div
+                        key={row}
+                        className="absolute w-full flex items-center justify-center gap-16"
+                        style={{
+                          top: `${15 + row * 20}%`,
+                          transform: 'rotate(-30deg)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {Array.from({ length: 4 }).map((_, col) => (
+                          <span
+                            key={col}
+                            className="text-white/20 font-black text-2xl tracking-widest"
+                            style={{ userSelect: 'none' }}
+                          >
+                            PageZ
+                          </span>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
                 {/* Loading overlay when editing */}
                 {isEditing && (
                   <div className="absolute inset-0 flex items-center justify-center"
