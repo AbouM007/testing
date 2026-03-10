@@ -4,9 +4,9 @@ import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, Shop
 import { Navbar } from '@/components/Navbar';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import exampleLp1 from '@/assets/example-lp-1.png';
-import exampleLp2 from '@/assets/example-lp-2.png';
-import exampleLp3 from '@/assets/example-lp-3.png';
+import exampleLp1 from '@/assets/example-lp-1.webp';
+import exampleLp2 from '@/assets/example-lp-2.webp';
+import exampleLp3 from '@/assets/example-lp-3.webp';
 
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
