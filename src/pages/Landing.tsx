@@ -63,12 +63,12 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
             <motion.img
               src={image}
               alt={name}
-              className="w-full object-cover object-top"
-              style={{ minHeight: '200%', imageRendering: 'auto' }}
-              animate={{ y: ['0%', '-45%'] }}
+              className="w-full"
+              style={{ imageRendering: 'auto' }}
+              animate={{ y: ['0%', '-80%'] }}
               transition={{
                 y: {
-                  duration: 25,
+                  duration: 30,
                   repeat: Infinity,
                   repeatType: 'reverse',
                   ease: 'linear',
