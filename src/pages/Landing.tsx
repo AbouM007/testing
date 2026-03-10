@@ -19,7 +19,7 @@ const stats = [
 ];
 
 const showcaseItems = [
-  { url: 'https://pagez.lovable.app/p/turbocharged-shower-head-with-silicone-massage-brush-water-filter', name: 'Shower Head', color: '#3B82F6' },
+  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6' },
   { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316' },
   { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED' },
 ];
