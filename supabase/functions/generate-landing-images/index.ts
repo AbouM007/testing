@@ -229,8 +229,8 @@ CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically
 
 Product: ${productName}
 Description: ${productDescription}
-Price: ${price} ${currency}
-Target: ${targetCountry}
+Price: ${price} ${currency}${compareToPrice ? `\nOriginal/Compare-to Price: ${compareToPrice} ${currency}` : ''}
+Target: ${targetCountry}${advancedPromptBlock}
 
 Return ONLY valid JSON (no markdown fences):
 {
