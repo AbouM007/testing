@@ -288,19 +288,26 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : '';
 
     const vStitch = `
-MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
-- IMAGE DIMENSIONS: Generate EXACTLY 1080×1920 pixels (9:16 portrait). EVERY image must be EXACTLY this size. No exceptions.
-- FULL-BLEED REQUIREMENT: Content MUST fill the ENTIRE 1080×1920 canvas edge-to-edge. ZERO black bars, ZERO empty margins, ZERO letterboxing, ZERO padding. Every pixel of the canvas must contain designed content — backgrounds, gradients, product imagery, or text. If any edge has a solid black strip, the image is WRONG.
-- Create a HIGH-END direct-response e-commerce visual system, not a simple poster.
-- Cinematic product photography aesthetic with layered depth, reflections, textures, particles, and controlled light beams.
-- Composition must feel art-directed: asymmetry, strong hierarchy, premium magazine-ad quality.
-- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow and volumetric depth — but NEVER solid black. Always add gradient, texture, particles, or subtle patterns to fill every area.
-- Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
+MANDATORY DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
+- IMAGE DIMENSIONS: EXACTLY 1080×1920 pixels (9:16 portrait). No exceptions.
+
+*** ABSOLUTE #1 RULE — NO BLACK BARS / NO EMPTY SPACE ***
+This is the MOST IMPORTANT rule. Breaking it makes the image UNUSABLE:
+- The ENTIRE 1080×1920 canvas must be filled with VISIBLE DESIGNED CONTENT from edge to edge on ALL 4 sides.
+- There must be ZERO rows or columns of solid black or near-black (#000000 to #111111) pixels at the top, bottom, left, or right edges.
+- Do NOT add any form of letterboxing, pillarboxing, padding, margins, borders, or frames.
+- The background must NEVER be plain solid black. Always use a rich dark gradient (e.g. #0a0a0a to #1a1a1a), subtle noise/grain texture, particle effects, ambient ${hex} glow, or other visual elements so that even "dark" areas have visible texture and are NOT pure black.
+- If you are tempted to leave a black strip at the top or bottom — DONT. Instead extend the background gradient, add a subtle pattern, or continue the content to fill that space.
+- CHECK: Before finalizing, verify that the very first row of pixels and the very last row of pixels contain colored/textured content, NOT solid black.
+
+DESIGN DIRECTION:
+- HIGH-END direct-response e-commerce visual — cinematic product photography with layered depth, reflections, textures, particles, light beams.
+- Art-directed composition: asymmetry, strong hierarchy, premium magazine-ad quality.
+- Background: Rich dark base (#0a0a0a–#151515 gradient) with ${hex} ambient glow, volumetric depth, subtle noise grain, or particle effects. Every area must have VISIBLE texture.
+- Seamless vertical tiling: TOP and BOTTOM edges should use the same dark gradient tone (#0f0f0f–#151515) for seamless stacking — but with VISIBLE texture/grain, never solid black.
 - Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
 - Mood: ${mood} — ultra-premium, conversion-focused.
-- TYPOGRAPHY IN IMAGE: All text is baked directly into image with high contrast, big readable sizes, clean spacing, and strict alignment.
-- Keep text minimal and legible; avoid dense paragraphs.
-- NO borders, NO frames, NO white margins, NO black bars. Full-bleed edge-to-edge on ALL four sides.
+- TYPOGRAPHY: Baked directly into image, high contrast, big readable sizes, clean spacing.
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
