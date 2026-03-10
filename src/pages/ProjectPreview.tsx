@@ -17,7 +17,9 @@ import {
 
 export default function ProjectPreview() {
   const { id } = useParams();
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
+  const userPlan = profile?.plan || 'starter';
+  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
