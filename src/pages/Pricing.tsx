@@ -6,13 +6,11 @@ import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const ICON_MAP: Record<string, any> = { Starter: Zap, Pro: Crown, Team: Users, Studio: Building2 };
-const WHATSAPP_NUMBER = '212651652855';
-
-function buildWhatsAppUrl(planName: string, totalPrice: number, credits: number) {
+function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
     `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD). Please send me payment details.`
   );
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+  return `https://wa.me/${number}?text=${message}`;
 }
 
 interface Plan {
