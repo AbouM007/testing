@@ -33,52 +33,53 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-4"
     >
-      {/* iPhone frame */}
-      <div
-        className="relative rounded-[2.5rem] p-[6px] shadow-2xl"
-        style={{
-          background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
-          boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
-        }}
-      >
-        {/* Notch */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-        {/* Screen — render at 2x internally for sharpness */}
-        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
-          {/* Status bar */}
-          <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
-            <span>9:41</span>
-            <div className="flex items-center gap-1">
-              <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
-                <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
+      {/* iPhone frame — rendered at 2x and zoomed down for maximum sharpness */}
+      <div style={{ zoom: 0.5 }}>
+        <div
+          className="relative p-[12px] shadow-2xl"
+          style={{
+            borderRadius: '5rem',
+            background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
+            boxShadow: `0 50px 120px -30px ${color}30, 0 0 160px ${color}10`,
+          }}
+        >
+          {/* Notch */}
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 bg-[#1a1a1e]" style={{ width: '240px', height: '56px', borderRadius: '0 0 2rem 2rem' }} />
+          {/* Screen */}
+          <div className="relative overflow-hidden bg-black" style={{ width: '560px', height: '1140px', borderRadius: '4.4rem' }}>
+            {/* Status bar */}
+            <div className="absolute top-0 left-0 right-0 z-10 flex items-center justify-between px-12 text-white/80" style={{ height: '80px', fontSize: '18px', fontWeight: 600 }}>
+              <span>9:41</span>
+              <div className="flex items-center gap-2">
+                <div className="border border-white/60 relative" style={{ width: '28px', height: '16px', borderRadius: '4px' }}>
+                  <div className="absolute bg-white/60" style={{ inset: '2px', right: '4px', borderRadius: '2px' }} />
+                </div>
               </div>
             </div>
+            {/* Scrolling LP image at native resolution */}
+            <div className="w-full h-full overflow-hidden">
+              <motion.img
+                src={image}
+                alt={name}
+                className="block"
+                style={{ width: '560px', willChange: 'transform' }}
+                loading="eager"
+                decoding="sync"
+                animate={{ y: ['0%', '-75%'] }}
+                transition={{
+                  y: {
+                    duration: 35,
+                    repeat: Infinity,
+                    repeatType: 'reverse',
+                    ease: 'linear',
+                  },
+                }}
+              />
+            </div>
           </div>
-          {/* Scrolling LP image */}
-          <div className="w-full h-full overflow-hidden">
-            <motion.img
-              src={image}
-              srcSet={`${image} 1080w`}
-              sizes="280px"
-              alt={name}
-              className="w-full block"
-              loading="eager"
-              decoding="sync"
-              style={{ willChange: 'transform' }}
-              animate={{ y: ['0%', '-75%'] }}
-              transition={{
-                y: {
-                  duration: 35,
-                  repeat: Infinity,
-                  repeatType: 'reverse',
-                  ease: 'linear',
-                },
-              }}
-            />
-          </div>
+          {/* Home indicator */}
+          <div className="absolute left-1/2 -translate-x-1/2 bg-white/20 rounded-full" style={{ bottom: '16px', width: '200px', height: '8px' }} />
         </div>
-        {/* Home indicator */}
-        <div className="absolute bottom-[8px] left-1/2 -translate-x-1/2 w-[100px] h-[4px] bg-white/20 rounded-full" />
       </div>
       {/* Label */}
       <div className="text-center">
