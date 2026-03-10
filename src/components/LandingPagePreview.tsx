@@ -4,6 +4,59 @@ import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
 
+/** Renders image on a <canvas> with baked-in watermarks so right-click save includes them */
+function WatermarkedImage({ src, alt, isEditing, lazy }: { src: string; alt: string; isEditing: boolean; lazy: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [aspectRatio, setAspectRatio] = useState<number>(9 / 16);
+
+  const drawWatermark = useCallback((canvas: HTMLCanvasElement, img: HTMLImageElement) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+
+    // Draw repeating diagonal "PageZ" watermarks
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = '#ffffff';
+    const fontSize = Math.max(img.naturalWidth * 0.06, 28);
+    ctx.font = `900 ${fontSize}px sans-serif`;
+    ctx.rotate(-30 * Math.PI / 180);
+
+    const diagonal = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
+    const spacing = fontSize * 4;
+    for (let y = -diagonal; y < diagonal * 2; y += spacing) {
+      for (let x = -diagonal; x < diagonal * 2; x += fontSize * 5) {
+        ctx.fillText('PageZ', x, y);
+      }
+    }
+    ctx.restore();
+  }, []);
+
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      setAspectRatio(img.naturalWidth / img.naturalHeight);
+      if (canvasRef.current) drawWatermark(canvasRef.current, img);
+    };
+    img.src = src;
+  }, [src, drawWatermark]);
+
+  return (
+    <div ref={containerRef} className="w-full" style={{ aspectRatio: String(aspectRatio) }}>
+      <canvas
+        ref={canvasRef}
+        className={`w-full h-full ${isEditing ? 'opacity-50' : ''}`}
+        style={{ display: 'block', width: '100%', height: '100%' }}
+        onDragStart={(e) => e.preventDefault()}
+      />
+    </div>
+  );
+}
+
 interface LandingPagePreviewProps {
   sections: any[];
   styleSeed: StyleSeed;
