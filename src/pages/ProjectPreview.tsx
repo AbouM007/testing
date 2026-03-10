@@ -56,6 +56,12 @@ export default function ProjectPreview() {
     load();
   }, [id]);
 
+  useEffect(() => {
+    if (!canEdit && editMode) {
+      setEditMode(false);
+    }
+  }, [canEdit, editMode]);
+
   const stateData = location.state as any;
 
   // Initialize localImages from stateData if available
