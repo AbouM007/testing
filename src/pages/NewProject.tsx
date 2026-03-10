@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Loader2, AlertTriangle, Wand2, Image, Save, CreditCard } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
+import { AuthModal } from '@/components/AuthModal';
 import { IntakeFormData } from '@/types/project';
 import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
@@ -119,6 +120,8 @@ export default function NewProject() {
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const pendingFormData = useRef<IntakeFormData | null>(null);
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productUrl: '',
     productName: '',
@@ -151,8 +154,36 @@ export default function NewProject() {
     setLiveData(data);
   };
 
+  const handleAuthSuccess = useCallback(() => {
+    setShowAuthModal(false);
+    if (pendingFormData.current) {
+      const savedData = pendingFormData.current;
+      pendingFormData.current = null;
+      // Delay to let auth state and profile load
+      setTimeout(() => {
+        doGenerate(savedData);
+      }, 800);
+    }
+  }, []);
+
   const handleSubmit = async (data: IntakeFormData) => {
-    if (!profile || profile.credits < 5) {
+    if (!user) {
+      pendingFormData.current = data;
+      setShowAuthModal(true);
+      return;
+    }
+    await doGenerate(data);
+  };
+
+  const doGenerate = async (data: IntakeFormData) => {
+    // Re-fetch profile to get latest credits
+    const { data: freshProfile } = await supabase
+      .from('profiles')
+      .select('credits')
+      .eq('id', (await supabase.auth.getUser()).data.user?.id ?? '')
+      .single();
+
+    if (!freshProfile || freshProfile.credits < 5) {
       toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
       return;
     }
@@ -222,7 +253,14 @@ export default function NewProject() {
       return;
     }
 
-    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: user!.id });
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) {
+      toast.error('Authentication error. Please try again.');
+      setGenerating(false);
+      return;
+    }
+
+    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: currentUser.id });
     if (!creditOk) {
       toast.error('Not enough credits.');
       setGenerating(false);
@@ -233,7 +271,7 @@ export default function NewProject() {
     const { data: insertedProject, error: insertError } = await supabase
       .from('projects')
       .insert({
-        user_id: user!.id,
+        user_id: currentUser.id,
         name: data.productName,
         description: data.productDescription || '',
         target_country: data.targetCountry,
@@ -280,6 +318,12 @@ export default function NewProject() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
+      {/* Auth Modal */}
+      <AuthModal
+        open={showAuthModal}
+        onClose={() => { setShowAuthModal(false); pendingFormData.current = null; }}
+        onAuthenticated={handleAuthSuccess}
+      />
       {/* Full-screen generating overlay */}
       <AnimatePresence>
         {generating && (
