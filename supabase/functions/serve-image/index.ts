@@ -17,6 +17,16 @@ const FONT: Record<string, number[]> = {
   L: [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111],
   N: [0b10001,0b11001,0b10101,0b10011,0b10001,0b10001,0b10001],
   ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
+  // Arabic glyphs (simplified isolated forms for watermark)
+  '\u0642': [0b01100,0b00010,0b00010,0b11110,0b10001,0b10001,0b01110], // ق
+  '\u0645': [0b00000,0b00000,0b01100,0b10010,0b10001,0b10001,0b11111], // م
+  '\u0628': [0b00000,0b00000,0b00000,0b11111,0b00001,0b00100,0b00000], // ب
+  '\u0627': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b10000], // ا
+  '\u0644': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10001,0b01110], // ل
+  '\u0634': [0b01010,0b00000,0b11111,0b00001,0b00001,0b00001,0b11110], // ش
+  '\u062A': [0b01010,0b00000,0b11111,0b00001,0b00001,0b00010,0b00000], // ت
+  '\u0631': [0b00000,0b00000,0b00000,0b00010,0b00010,0b00010,0b00110], // ر
+  '\u0643': [0b00010,0b00100,0b01000,0b11110,0b01001,0b01001,0b11110], // ك
 };
 
 function drawText(img: any, text: string, startX: number, startY: number, scale: number, w: number, h: number) {
@@ -174,7 +184,7 @@ Deno.serve(async (req) => {
     }
 
     // 3) Tile "UPGRADE PLAN" text using bitmap font (no WASM/font dependencies)
-    const TEXTS = ["UPGRADE PLAN", "PLAN PREMIUM", "UPGRADE PLAN"];
+    const TEXTS = ["UPGRADE PLAN", "\u0642\u0645 \u0628\u0627\u0644\u0627\u0634\u062A\u0631\u0627\u0643"];
     const scale = Math.max(3, Math.round(w * 0.008));
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;
@@ -188,7 +198,8 @@ Deno.serve(async (req) => {
       const xOffset = (row % 2) * Math.round(spacingX / 2);
       for (let col = -1; col * spacingX < w + textBlockW; col++) {
         const xPos = col * spacingX + xOffset + 1;
-        drawText(img, TEXTS[textIdx % TEXTS.length], xPos, yPos, scale, w, h);
+        const txt = TEXTS[textIdx % TEXTS.length];
+        drawText(img, txt, xPos, yPos, scale, w, h);
         textIdx++;
       }
     }
