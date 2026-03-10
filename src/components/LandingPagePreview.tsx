@@ -1,8 +1,61 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { StyleSeed } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
+
+/** Renders image on a <canvas> with baked-in watermarks so right-click save includes them */
+function WatermarkedImage({ src, alt, isEditing, lazy }: { src: string; alt: string; isEditing: boolean; lazy: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [aspectRatio, setAspectRatio] = useState<number>(9 / 16);
+
+  const drawWatermark = useCallback((canvas: HTMLCanvasElement, img: HTMLImageElement) => {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+
+    // Draw repeating diagonal "PageZ" watermarks
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = '#ffffff';
+    const fontSize = Math.max(img.naturalWidth * 0.06, 28);
+    ctx.font = `900 ${fontSize}px sans-serif`;
+    ctx.rotate(-30 * Math.PI / 180);
+
+    const diagonal = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
+    const spacing = fontSize * 4;
+    for (let y = -diagonal; y < diagonal * 2; y += spacing) {
+      for (let x = -diagonal; x < diagonal * 2; x += fontSize * 5) {
+        ctx.fillText('PageZ', x, y);
+      }
+    }
+    ctx.restore();
+  }, []);
+
+  useEffect(() => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      setAspectRatio(img.naturalWidth / img.naturalHeight);
+      if (canvasRef.current) drawWatermark(canvasRef.current, img);
+    };
+    img.src = src;
+  }, [src, drawWatermark]);
+
+  return (
+    <div ref={containerRef} className="w-full" style={{ aspectRatio: String(aspectRatio) }}>
+      <canvas
+        ref={canvasRef}
+        className={`w-full h-full ${isEditing ? 'opacity-50' : ''}`}
+        style={{ display: 'block', width: '100%', height: '100%' }}
+        onDragStart={(e) => e.preventDefault()}
+      />
+    </div>
+  );
+}
 
 interface LandingPagePreviewProps {
   sections: any[];
@@ -63,14 +116,19 @@ export function LandingPagePreview({
                 className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
                 style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
+                onContextMenu={showWatermark ? (e) => e.preventDefault() : undefined}
               >
-                <img
-                  src={img}
-                  alt={`${productName} block ${i + 1}`}
-                  className={`w-full ${isEditing ? 'opacity-50' : ''}`}
-                  style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
-                  loading={i > 0 ? 'lazy' : 'eager'}
-                />
+                {showWatermark ? (
+                  <WatermarkedImage src={img} alt={`${productName} block ${i + 1}`} isEditing={isEditing} lazy={i > 0} />
+                ) : (
+                  <img
+                    src={img}
+                    alt={`${productName} block ${i + 1}`}
+                    className={`w-full ${isEditing ? 'opacity-50' : ''}`}
+                    style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
+                    loading={i > 0 ? 'lazy' : 'eager'}
+                  />
+                )}
                 {/* Blend overlays — top and bottom gradient fades to mask seams between images */}
                 {i > 0 && (
                   <div
@@ -101,35 +159,6 @@ export function LandingPagePreview({
                       </div>
                       <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
                     </div>
-                  </div>
-                )}
-                {/* Watermark overlay for free plan */}
-                {showWatermark && (
-                  <div
-                    className="absolute inset-0 pointer-events-none overflow-hidden select-none"
-                    style={{ lineHeight: 'normal', fontSize: '14px' }}
-                  >
-                    {Array.from({ length: 5 }).map((_, row) => (
-                      <div
-                        key={row}
-                        className="absolute w-full flex items-center justify-center gap-16"
-                        style={{
-                          top: `${15 + row * 20}%`,
-                          transform: 'rotate(-30deg)',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {Array.from({ length: 4 }).map((_, col) => (
-                          <span
-                            key={col}
-                            className="text-white/20 font-black text-2xl tracking-widest"
-                            style={{ userSelect: 'none' }}
-                          >
-                            PageZ
-                          </span>
-                        ))}
-                      </div>
-                    ))}
                   </div>
                 )}
                 {/* Loading overlay when editing */}
