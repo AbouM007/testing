@@ -174,19 +174,22 @@ Deno.serve(async (req) => {
     }
 
     // 3) Tile "UPGRADE PLAN" text using bitmap font (no WASM/font dependencies)
-    const TEXT = "UPGRADE PLAN";
+    const TEXTS = ["UPGRADE PLAN", "PLAN PREMIUM", "UPGRADE PLAN"];
     const scale = Math.max(3, Math.round(w * 0.008));
-    const textBlockW = TEXT.length * 6 * scale;
+    const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
+    const textBlockW = longestText.length * 6 * scale;
     const textBlockH = 7 * scale;
-    const spacingX = textBlockW + Math.round(w * 0.08);
-    const spacingY = textBlockH + Math.round(h * 0.06);
+    const spacingX = textBlockW + Math.round(w * 0.22);
+    const spacingY = textBlockH + Math.round(h * 0.16);
 
+    let textIdx = 0;
     for (let row = 0; row * spacingY < h + textBlockH; row++) {
       const yPos = row * spacingY + 1;
       const xOffset = (row % 2) * Math.round(spacingX / 2);
       for (let col = -1; col * spacingX < w + textBlockW; col++) {
         const xPos = col * spacingX + xOffset + 1;
-        drawText(img, TEXT, xPos, yPos, scale, w, h);
+        drawText(img, TEXTS[textIdx % TEXTS.length], xPos, yPos, scale, w, h);
+        textIdx++;
       }
     }
 
