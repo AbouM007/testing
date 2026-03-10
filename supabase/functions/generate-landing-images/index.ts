@@ -348,7 +348,15 @@ DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
 - Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
 - Mood: ${mood} — ultra-premium, conversion-focused.
 - TYPOGRAPHY: Baked directly into image, high contrast, big readable sizes, clean spacing.
-- Photoreal quality with premium post-production look.${rtlTypo}
+- Photoreal quality with premium post-production look.
+
+ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
+- EVERY single piece of visible text in this image MUST be written in ${language}. 
+- This includes headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions — ALL of it.
+- Do NOT use English or any other language. ONLY ${language}.
+- If the provided copy below is already in ${language}, use it EXACTLY as given.
+- If any fallback text appears in English, translate it to ${language} before rendering.
+- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}
 `;
 
     // ── 10 V-Stitch Blocks — 3 LP Types ──
