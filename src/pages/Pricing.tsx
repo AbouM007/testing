@@ -27,6 +27,7 @@ export default function Pricing() {
   const { profile } = useAuth();
   const { t } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [whatsappNumber, setWhatsappNumber] = useState('212651652855');
 
   useEffect(() => {
     supabase
@@ -36,6 +37,14 @@ export default function Pricing() {
       .order('sort_order')
       .then(({ data }) => {
         if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+      });
+    supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'whatsapp_number')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setWhatsappNumber(data.value);
       });
   }, []);
 
