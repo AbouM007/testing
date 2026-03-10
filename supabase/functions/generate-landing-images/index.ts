@@ -329,97 +329,96 @@ Top edge: textured dark gradient with subtle grain (NOT solid black). Bottom edg
       // 2 — Feature Zoom
       `${vStitch}
 BLOCK 2 — TEXTURE / DETAIL ZOOM:
-Top edge: dark #0a0a0a continuation.
 Extreme macro close-up of "${productName}" — stunning material detail, luxury magazine quality.
 Every texture visible, ${hex} accent lighting on edges.
+Background: dark gradient with visible grain/noise texture, NOT solid black.
 Typography:
 - Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"
 - Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 3 — Features Grid
       `${vStitch}
 BLOCK 3 — FEATURES & BENEFITS GRID:
-Top edge: dark #0a0a0a continuation.
 Show the product "${productName}" in the center with 4 key features around it in a premium radial layout.
 Use elegant icons and short readable lines only (no emoji text, no long sentences).
+Background: full-canvas dark gradient (#0e0e0e to #1a1a1a) with subtle ${hex} ambient glow and fine grain texture.
 Typography:
 - Section title (bold, white): "${tc.features?.title || 'Key Features'}"
 - Feature 1 (short): "${tc.features?.f1 || 'Fast and efficient'}"
 - Feature 2 (short): "${tc.features?.f2 || 'Precise performance'}"
 - Feature 3 (short): "${tc.features?.f3 || 'Safe use'}"
 - Feature 4 (short): "${tc.features?.f4 || 'Premium build'}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
 
       // 4 — Before/After
       `${vStitch}
 BLOCK 4 — CINEMATIC BEFORE/AFTER:
 Vertical split-screen comparison for "${productName}".
-TOP HALF — PROBLEM: Dark, desaturated, cold. Frustrated scenario.
+TOP HALF — PROBLEM: Dark (but NOT black — use dark gray #1a1a1a with desaturated cool tones). Frustrated scenario.
 BOTTOM HALF — SOLUTION: Warm, vibrant, ${hex}-lit. Product prominently featured.
 Dramatic ${hex} glowing transition line between halves.
 Typography:
 - TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded red/gray)
 - BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 5 — Social Proof / Testimonials
       `${vStitch}
 BLOCK 5 — VISUAL TESTIMONIALS:
 3 cinematic lifestyle scenes stacked vertically of real people in ${targetCountry} context.
 Each person genuinely happy using "${productName}". Editorial photography, shallow DoF, ${hex} color grading.
+Background between testimonials: dark gradient with grain texture, NOT solid black.
 Glass-morphism quote overlays:
 - "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
 - "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
 - "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 6 — Guarantee / Trust
       `${vStitch}
 BLOCK 6 — TRUST & GUARANTEE:
-Top edge: dark #0a0a0a continuation.
 Premium trust-building section for "${productName}" with refined badges and clean iconography.
-Clean dark layout with glowing ${hex} accents and very clear text.
+Background: rich dark gradient (#0e0e0e to #161616) with ${hex} accent glow and subtle noise grain.
 Typography:
 - Title (bold, white): "${tc.guarantee?.title || 'Our Promise'}"
 - Line 1: "${tc.guarantee?.line1 || 'Free shipping'}"
 - Line 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
 - Line 3: "${tc.guarantee?.line3 || 'Secure payment'}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 7 — How to Use
       `${vStitch}
 BLOCK 7 — HOW TO USE:
-Top edge: dark #0a0a0a continuation.
 Step-by-step visual guide showing how to use "${productName}". 3 numbered steps with clear product-in-action imagery.
 Each step has a circled number and a short instruction line. Clean layout, cinematic product shots.
+Background: dark gradient with subtle grain and ${hex} ambient light, NOT solid black.
 Typography:
 - Title (bold, white): "${tc.howToUse?.title || 'How to Use'}"
 - Step 1 (circled "1"): "${tc.howToUse?.step1 || 'Charge the device'}"
 - Step 2 (circled "2"): "${tc.howToUse?.step2 || 'Turn on and glide'}"
 - Step 3 (circled "3"): "${tc.howToUse?.step3 || 'Enjoy smooth skin'}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 8 — Country Shipping with Flag
       `${vStitch}
 BLOCK 8 — SHIPPING TO ${targetCountry.toUpperCase()}:
-Top edge: dark #0a0a0a continuation.
 Show the flag of ${targetCountry} prominently as a beautiful waving flag or elegant badge. 
 Include a delivery/logistics visual (package, delivery truck, or map outline of ${targetCountry}).
-Premium dark layout with ${hex} accents. Convey fast, reliable delivery to ${targetCountry}.
+Background: dark gradient (#0e0e0e to #181818) with ${hex} accents and noise texture. Convey fast, reliable delivery.
 Typography:
 - Title (bold, white): "${tc.shipping?.title || 'Ships to ' + targetCountry}"
 - Line 1: "${tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
 - Line 2: "${tc.shipping?.line2 || 'Cash on delivery available'}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 9 — Offer Stack / Price Breakdown
       `${vStitch}
 BLOCK 9 — IRRESISTIBLE OFFER STACK:
-Top edge: dark #0a0a0a continuation.
 Show "${productName}" with a compelling price breakdown and bonuses. Think infomercial "But wait, there's more!" energy.
 Show the product with bonus items/accessories floating around it with ${hex} glow.
+Background: dark gradient with particle effects and ${hex} ambient light — NOT solid black anywhere.
 Typography:
 - Headline (bold, white + ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
 - Bonus 1 with checkmark: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
@@ -427,7 +426,7 @@ Typography:
 - Original price (strikethrough, gray): "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}"
 - Final price (HUGE, glowing ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge (${hex} pill): "${tc.offerStack?.savings || 'Save big!'}"
-Seamless edges.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
 
       // 10 — Final CTA Showstopper
       `${vStitch}
@@ -435,12 +434,13 @@ BLOCK 10 — THE SHOWSTOPPER CLOSE:
 MOST visually spectacular image of all 10 blocks.
 "${productName}" floating with explosive ${hex} light rays, particles, lens flares, volumetric glow.
 Movie poster meets luxury ad. Maximum drama and desire.
+Background: dramatic gradient from dark (#0f0f0f) to ${hex}-tinted — never solid black.
 Professional typography with MAXIMUM IMPACT:
 - Headline (MASSIVE, white + ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"
 - Urgency line (amber/yellow, smaller): "${tc.cta?.urgency || 'Limited stock!'}"
 - Price (large, glowing ${hex}): "${price} ${currency}"
 - CTA button visual (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
-Top: dark. Bottom: dramatic ${hex} gradient.${productRef}`,
+EDGES: All 4 edges must have visible textured gradient content — no solid black rows.${productRef}`,
     ];
 
     // ── Image generation ──
