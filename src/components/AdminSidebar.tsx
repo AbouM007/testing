@@ -1,4 +1,4 @@
-import { Users, LayoutGrid, BarChart3, Tag, Home } from 'lucide-react';
+import { Users, LayoutGrid, BarChart3, Tag, Home, CreditCard } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
