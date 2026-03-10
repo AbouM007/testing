@@ -33,6 +33,87 @@ serve(async (req) => {
     const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const runId = crypto.randomUUID();
 
+    // ── Black-bar trimming using ImageScript ──
+    const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+
+    const trimBlackBars = async (pngBytes: Uint8Array, idx: number): Promise<Uint8Array> => {
+      try {
+        const img = await Image.decode(pngBytes);
+        const w = img.width;
+        const h = img.height;
+        const THRESHOLD = 20; // pixels with R,G,B all below this are "black"
+        const SAMPLE_STEP = Math.max(1, Math.floor(w / 40)); // sample ~40 pixels per row
+
+        const isRowBlack = (y: number): boolean => {
+          for (let x = 1; x <= w; x += SAMPLE_STEP) {
+            const pixel = img.getPixelAt(x, y); // RGBA packed uint32
+            const r = (pixel >> 24) & 0xFF;
+            const g = (pixel >> 16) & 0xFF;
+            const b = (pixel >> 8) & 0xFF;
+            if (r >= THRESHOLD || g >= THRESHOLD || b >= THRESHOLD) return false;
+          }
+          return true;
+        };
+
+        let topCrop = 0;
+        for (let y = 1; y <= h; y++) {
+          if (isRowBlack(y)) topCrop++;
+          else break;
+        }
+
+        let bottomCrop = 0;
+        for (let y = h; y >= 1; y--) {
+          if (isRowBlack(y)) bottomCrop++;
+          else break;
+        }
+
+        // Also check left/right black columns
+        const isColBlack = (x: number): boolean => {
+          for (let y = topCrop + 1; y <= h - bottomCrop; y += SAMPLE_STEP) {
+            const pixel = img.getPixelAt(x, y);
+            const r = (pixel >> 24) & 0xFF;
+            const g = (pixel >> 16) & 0xFF;
+            const b = (pixel >> 8) & 0xFF;
+            if (r >= THRESHOLD || g >= THRESHOLD || b >= THRESHOLD) return false;
+          }
+          return true;
+        };
+
+        let leftCrop = 0;
+        for (let x = 1; x <= w; x++) {
+          if (isColBlack(x)) leftCrop++;
+          else break;
+        }
+
+        let rightCrop = 0;
+        for (let x = w; x >= 1; x--) {
+          if (isColBlack(x)) rightCrop++;
+          else break;
+        }
+
+        const totalCrop = topCrop + bottomCrop + leftCrop + rightCrop;
+        if (totalCrop === 0) {
+          console.log(`Block ${idx + 1} trim: no black bars detected`);
+          return pngBytes;
+        }
+
+        const newW = w - leftCrop - rightCrop;
+        const newH = h - topCrop - bottomCrop;
+
+        if (newW < w * 0.5 || newH < h * 0.5) {
+          console.log(`Block ${idx + 1} trim: would remove >50%, skipping (top=${topCrop} bot=${bottomCrop} left=${leftCrop} right=${rightCrop})`);
+          return pngBytes;
+        }
+
+        console.log(`Block ${idx + 1} trim: cropping top=${topCrop} bot=${bottomCrop} left=${leftCrop} right=${rightCrop} → ${newW}x${newH}`);
+        const cropped = img.crop(leftCrop + 1, topCrop + 1, newW, newH);
+        return await cropped.encode();
+      } catch (e) {
+        console.error(`Block ${idx + 1} trim error:`, e);
+        return pngBytes;
+      }
+    };
+
     const uploadIfDataUrl = async (maybeDataUrl: string, idx: number) => {
       if (!maybeDataUrl?.startsWith('data:image/')) return maybeDataUrl;
       const comma = maybeDataUrl.indexOf(',');
@@ -42,13 +123,15 @@ serve(async (req) => {
       const contentType = mimeMatch?.[1] || 'image/png';
       const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
 
-      // Robust base64 decode: use atob in chunks to avoid stack overflow on large strings
       const binaryStr = atob(b64);
       const len = binaryStr.length;
-      const bytes = new Uint8Array(len);
+      let bytes = new Uint8Array(len);
       for (let j = 0; j < len; j++) {
         bytes[j] = binaryStr.charCodeAt(j);
       }
+
+      // Auto-trim black bars before upload
+      bytes = await trimBlackBars(bytes, idx);
 
       const path = `runs/${runId}/section-${idx + 1}.${ext}`;
       console.log(`Upload block ${idx + 1}: ${bytes.length} bytes, path=${path}, contentType=${contentType}`);
