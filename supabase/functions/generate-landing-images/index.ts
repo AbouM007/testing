@@ -35,14 +35,18 @@ Deno.serve(async (req) => {
     // ── Black-bar trimming using ImageScript ──
     const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
 
-    const trimBlackBars = async (pngBytes: Uint8Array, idx: number): Promise<Uint8Array> => {
+    const fixBlackBars = async (pngBytes: Uint8Array, idx: number): Promise<Uint8Array> => {
       try {
         const img = await Image.decode(pngBytes);
         const w = img.width;
         const h = img.height;
-        const THRESHOLD = 35; // pixels with all RGB channels below this are "dark"
-        const DARK_RATIO = 0.96; // a row/col is a "bar" if 96%+ of its pixels are dark (tolerates noise/artifacts)
-        const MIN_BAR_THICKNESS = 2;
+        const THRESHOLD = 35;
+        const DARK_RATIO = 0.95;
+        const MIN_BAR = 2;
+
+        // The unified background color (#141416) as RGBA packed uint32
+        const BG_R = 0x14, BG_G = 0x14, BG_B = 0x16, BG_A = 0xFF;
+        const bgPixel = (BG_R << 24) | (BG_G << 16) | (BG_B << 8) | BG_A;
 
         const isRowDark = (y: number): boolean => {
           let darkCount = 0;
@@ -69,62 +73,63 @@ Deno.serve(async (req) => {
           return (darkCount / total) >= DARK_RATIO;
         };
 
-        let topCrop = 0;
-        for (let y = 1; y <= h; y++) {
-          if (isRowDark(y)) topCrop++;
-          else break;
+        let topBar = 0;
+        for (let y = 1; y <= h; y++) { if (isRowDark(y)) topBar++; else break; }
+
+        let bottomBar = 0;
+        for (let y = h; y >= 1; y--) { if (isRowDark(y)) bottomBar++; else break; }
+
+        const cYS = topBar + 1, cYE = h - bottomBar;
+        let leftBar = 0, rightBar = 0;
+        if (cYE > cYS) {
+          for (let x = 1; x <= w; x++) { if (isColDark(x, cYS, cYE)) leftBar++; else break; }
+          for (let x = w; x >= 1; x--) { if (isColDark(x, cYS, cYE)) rightBar++; else break; }
         }
 
-        let bottomCrop = 0;
-        for (let y = h; y >= 1; y--) {
-          if (isRowDark(y)) bottomCrop++;
-          else break;
+        if (topBar < MIN_BAR) topBar = 0;
+        if (bottomBar < MIN_BAR) bottomBar = 0;
+        if (leftBar < MIN_BAR) leftBar = 0;
+        if (rightBar < MIN_BAR) rightBar = 0;
+
+        if (topBar + bottomBar + leftBar + rightBar === 0) {
+          console.log(`Block ${idx + 1} bars: none detected`);
+          return pngBytes;
         }
 
-        const contentYStart = topCrop + 1;
-        const contentYEnd = h - bottomCrop;
+        // Instead of cropping, FILL the bar areas with the unified background color
+        console.log(`Block ${idx + 1} bars: filling top=${topBar} bot=${bottomBar} left=${leftBar} right=${rightBar} with #141416`);
 
-        let leftCrop = 0;
-        if (contentYEnd > contentYStart) {
+        // Fill top bar rows
+        for (let y = 1; y <= topBar; y++) {
           for (let x = 1; x <= w; x++) {
-            if (isColDark(x, contentYStart, contentYEnd)) leftCrop++;
-            else break;
+            img.setPixelAt(x, y, bgPixel);
           }
         }
 
-        let rightCrop = 0;
-        if (contentYEnd > contentYStart) {
-          for (let x = w; x >= 1; x--) {
-            if (isColDark(x, contentYStart, contentYEnd)) rightCrop++;
-            else break;
+        // Fill bottom bar rows
+        for (let y = h - bottomBar + 1; y <= h; y++) {
+          for (let x = 1; x <= w; x++) {
+            img.setPixelAt(x, y, bgPixel);
           }
         }
 
-        // Require minimum bar thickness
-        if (topCrop < MIN_BAR_THICKNESS) topCrop = 0;
-        if (bottomCrop < MIN_BAR_THICKNESS) bottomCrop = 0;
-        if (leftCrop < MIN_BAR_THICKNESS) leftCrop = 0;
-        if (rightCrop < MIN_BAR_THICKNESS) rightCrop = 0;
-
-        const totalCrop = topCrop + bottomCrop + leftCrop + rightCrop;
-        if (totalCrop === 0) {
-          console.log(`Block ${idx + 1} trim: no black bars detected`);
-          return pngBytes;
+        // Fill left bar columns
+        for (let x = 1; x <= leftBar; x++) {
+          for (let y = 1; y <= h; y++) {
+            img.setPixelAt(x, y, bgPixel);
+          }
         }
 
-        const newW = w - leftCrop - rightCrop;
-        const newH = h - topCrop - bottomCrop;
-
-        if (newW < w * 0.5 || newH < h * 0.5) {
-          console.log(`Block ${idx + 1} trim: would remove >50%, skipping (top=${topCrop} bot=${bottomCrop} left=${leftCrop} right=${rightCrop})`);
-          return pngBytes;
+        // Fill right bar columns
+        for (let x = w - rightBar + 1; x <= w; x++) {
+          for (let y = 1; y <= h; y++) {
+            img.setPixelAt(x, y, bgPixel);
+          }
         }
 
-        console.log(`Block ${idx + 1} trim: cropping top=${topCrop} bot=${bottomCrop} left=${leftCrop} right=${rightCrop} → ${newW}x${newH}`);
-        const cropped = img.crop(leftCrop + 1, topCrop + 1, newW, newH);
-        return await cropped.encode();
+        return await img.encode();
       } catch (e) {
-        console.error(`Block ${idx + 1} trim error:`, e);
+        console.error(`Block ${idx + 1} bar-fill error:`, e);
         return pngBytes;
       }
     };
