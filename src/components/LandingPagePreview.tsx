@@ -33,6 +33,7 @@ export function LandingPagePreview({
   editMode = false,
   onEditBlock,
   editingBlock,
+  showWatermark = false,
 }: LandingPagePreviewProps) {
   const t = getTranslations(language);
   const isRTL = t.isRTL;
