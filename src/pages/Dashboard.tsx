@@ -5,6 +5,7 @@ import { Navbar } from '@/components/Navbar';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ProjectRow {
   id: string;
@@ -24,6 +25,7 @@ interface ProjectRow {
 
 export default function Dashboard() {
   const { user, profile } = useAuth();
+  const { t } = useLanguage();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -60,7 +62,7 @@ export default function Dashboard() {
                 <Coins className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Credits Balance</p>
+                <p className="text-xs text-muted-foreground">{t('dashboard.creditsBalance')}</p>
                 <p className="text-2xl font-black text-foreground leading-tight">{profile.credits}</p>
               </div>
             </div>
@@ -68,31 +70,31 @@ export default function Dashboard() {
               to="/pricing"
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shrink-0"
             >
-              Top Up <ArrowRight className="w-3.5 h-3.5" />
+              {t('dashboard.topUp')} <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
           <div>
-            <h1 className="text-3xl font-black text-foreground tracking-tight">Projects</h1>
-            <p className="text-muted-foreground mt-1">{projects.length} landing pages generated</p>
+            <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
+            <p className="text-muted-foreground mt-1">{projects.length} {t('dashboard.landingPagesGenerated')}</p>
           </div>
           <Link
             to="/new"
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all self-start sm:self-auto"
           >
-            <Plus className="w-4 h-4" /> New Project
+            <Plus className="w-4 h-4" /> {t('dashboard.newProject')}
           </Link>
         </div>
 
         <div className="relative max-w-md mb-8">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
-            placeholder="Search projects..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+            placeholder={t('dashboard.searchProjects')}
+            className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
           />
         </div>
 
@@ -103,13 +105,13 @@ export default function Dashboard() {
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
             <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-4" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">No projects yet</h3>
-            <p className="text-muted-foreground mb-6 text-sm">Get started by creating your first landing page.</p>
+            <h3 className="text-lg font-semibold text-foreground mb-2">{t('dashboard.noProjectsYet')}</h3>
+            <p className="text-muted-foreground mb-6 text-sm">{t('dashboard.getStarted')}</p>
             <Link
               to="/new"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
             >
-              <Plus className="w-4 h-4" /> Create a Project
+              <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
             </Link>
           </div>
         ) : (

@@ -11,6 +11,7 @@ import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const GENERATION_STEPS = [
   { icon: Wand2, label: 'Analyzing your product…', duration: 4000 },
@@ -117,6 +118,7 @@ function GeneratingOverlay() {
 
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
@@ -351,13 +353,13 @@ export default function NewProject() {
                 <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-primary" />
                 </div>
-                <span className="text-sm font-medium text-primary">New Project</span>
+                <span className="text-sm font-medium text-primary">{t('new.badge')}</span>
               </div>
               <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                Tell us about your product
+                {t('new.title')}
               </h1>
               <p className="text-sm text-muted-foreground mb-10">
-                Fill in the details below. The preview updates live as you type.
+                {t('new.desc')}
               </p>
               <IntakeForm
                 onSubmit={handleSubmit}
@@ -372,7 +374,7 @@ export default function NewProject() {
         {/* Right: Live Preview */}
         <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
           <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">Live Preview</span>
+            <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded-full bg-destructive/50" />
               <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/50" />

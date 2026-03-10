@@ -3,6 +3,7 @@ import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const ICON_MAP: Record<string, any> = { Starter: Zap, Pro: Crown, Team: Users, Studio: Building2 };
 const WHATSAPP_NUMBER = '212651652855';
@@ -26,6 +27,7 @@ interface Plan {
 
 export default function Pricing() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
 
   useEffect(() => {
@@ -44,15 +46,11 @@ export default function Pricing() {
       <Navbar />
       <main className="pt-24 pb-20 px-6 max-w-6xl mx-auto">
         <div className="text-center mb-14">
-          <h1 className="text-4xl font-black text-foreground tracking-tight mb-3">
-            Choose Your Plan
-          </h1>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            5 credits = 1 landing page. Each AI edit costs 1 credit.
-          </p>
+          <h1 className="text-4xl font-black text-foreground tracking-tight mb-3">{t('pricing.title')}</h1>
+          <p className="text-muted-foreground text-lg max-w-xl mx-auto">{t('pricing.desc')}</p>
           {profile && (
             <p className="mt-3 text-sm text-primary font-medium">
-              Current balance: {profile.credits} credits
+              {t('pricing.currentBalance')} {profile.credits} {t('pricing.credits')}
             </p>
           )}
         </div>
@@ -63,36 +61,22 @@ export default function Pricing() {
             return (
               <div
                 key={plan.id}
-                className={`relative glass rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] ${
-                  plan.is_popular ? 'ring-2 ring-primary' : ''
-                }`}
+                className={`relative glass rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] ${plan.is_popular ? 'ring-2 ring-primary' : ''}`}
               >
                 {plan.is_popular && (
-                  <div className="bg-primary text-primary-foreground text-xs font-bold text-center py-1.5">
-                    MOST POPULAR
-                  </div>
+                  <div className="bg-primary text-primary-foreground text-xs font-bold text-center py-1.5">{t('pricing.mostPopular')}</div>
                 )}
-
                 <div className="p-6">
                   <div className="flex items-center gap-2 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                      <Icon className="w-5 h-5 text-primary" />
-                    </div>
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><Icon className="w-5 h-5 text-primary" /></div>
                     <h2 className="text-xl font-bold text-foreground">{plan.name}</h2>
                   </div>
-
                   <div className="mb-1">
                     <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
-                    <span className="text-muted-foreground ml-1">MAD</span>
+                    <span className="text-muted-foreground ms-1">MAD</span>
                   </div>
-
-                  <p className="text-sm text-primary font-medium mb-1">
-                    {plan.credits} credits
-                  </p>
-                  <p className="text-xs text-muted-foreground mb-6">
-                    {plan.price_per_lp} MAD per landing page
-                  </p>
-
+                  <p className="text-sm text-primary font-medium mb-1">{plan.credits} {t('pricing.credits')}</p>
+                  <p className="text-xs text-muted-foreground mb-6">{plan.price_per_lp} {t('pricing.perLp')}</p>
                   <ul className="space-y-2.5 mb-6">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-start gap-2 text-sm text-foreground">
@@ -101,19 +85,16 @@ export default function Pricing() {
                       </li>
                     ))}
                   </ul>
-
                   <a
                     href={buildWhatsAppUrl(plan.name, plan.price_mad, plan.credits)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                      plan.is_popular
-                        ? 'bg-primary text-primary-foreground hover:bg-primary/90'
-                        : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                      plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                     }`}
                   >
                     <MessageCircle className="w-4 h-4" />
-                    Buy via WhatsApp
+                    {t('pricing.buyWhatsApp')}
                   </a>
                 </div>
               </div>
@@ -121,10 +102,7 @@ export default function Pricing() {
           })}
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-10 max-w-lg mx-auto">
-          After payment confirmation via WhatsApp, credits will be added to your account within minutes.
-          All payments are in Moroccan Dirham (MAD).
-        </p>
+        <p className="text-center text-xs text-muted-foreground mt-10 max-w-lg mx-auto">{t('pricing.footer')}</p>
       </main>
     </div>
   );
