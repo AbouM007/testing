@@ -419,19 +419,28 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </Link>
 
             <button
-              onClick={isPro ? (project.status === 'published' ? () => setShowPublishDialog(true) : handlePublish) : undefined}
-              disabled={publishing || !isPro}
-              title={!isPro ? 'Upgrade to Pro to publish' : undefined}
+              onClick={() => {
+                if (!isPro) {
+                  toast.error('Publish is available on Pro plan and above. Upgrade to unlock!');
+                  return;
+                }
+                if (project.status === 'published') {
+                  setShowPublishDialog(true);
+                } else {
+                  handlePublish();
+                }
+              }}
+              disabled={publishing}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
                 !isPro
-                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                  ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                   : project.status === 'published'
                     ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                     : 'bg-accent text-accent-foreground hover:bg-accent/80'
               }`}
             >
-              {!isPro ? <Lock className="w-3.5 h-3.5" /> : publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{!isPro ? 'Pro' : project.status === 'published' ? 'Live' : 'Publish'}</span>
+              {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
+              <span className="hidden sm:inline">{project.status === 'published' ? 'Live' : 'Publish'}</span>
             </button>
           </div>
         </div>
