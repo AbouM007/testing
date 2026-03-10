@@ -7,7 +7,6 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
-import { toPng, toJpeg } from 'html-to-image';
 import {
   Dialog,
   DialogContent,
@@ -180,56 +179,48 @@ export default function ProjectPreview() {
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
-    if (!previewRef.current) return;
+    const images = localImages.filter(Boolean);
+    if (!images.length) {
+      toast.error('No images to download');
+      return;
+    }
     setDownloading(true);
     try {
-      const node = previewRef.current;
+      const loadImage = (url: string): Promise<HTMLImageElement> =>
+        new Promise((resolve, reject) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
 
-      // Wait for all images inside the preview to fully load
-      const images = Array.from(node.querySelectorAll('img'));
-      await Promise.all(
-        images.map(img =>
-          img.complete
-            ? Promise.resolve()
-            : new Promise<void>((resolve) => {
-                img.onload = () => resolve();
-                img.onerror = () => resolve();
-              })
-        )
+      const loadedImages = await Promise.all(images.map(loadImage));
+      const width = Math.max(...loadedImages.map(img => img.width));
+      const totalHeight = loadedImages.reduce((sum, img) => sum + (img.height * (width / img.width)), 0);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = totalHeight;
+      const ctx = canvas.getContext('2d')!;
+
+      let y = 0;
+      for (const img of loadedImages) {
+        const scaledHeight = img.height * (width / img.width);
+        ctx.drawImage(img, 0, y, width, scaledHeight);
+        y += scaledHeight;
+      }
+
+      const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
+      const blob = await new Promise<Blob>((resolve) =>
+        canvas.toBlob((b) => resolve(b!), mimeType, 0.95)
       );
-
-      // Small delay for rendering to settle
-      await new Promise(r => setTimeout(r, 500));
-
-      let dataUrl: string;
-      const captureOpts = {
-        cacheBust: true,
-        pixelRatio: 2,
-        skipAutoScale: true,
-        backgroundColor: '#000',
-      };
-
-      if (format === 'jpeg') {
-        dataUrl = await toJpeg(node, { ...captureOpts, quality: 0.95 });
-      } else {
-        dataUrl = await toPng(node, captureOpts);
-      }
-
-      if (format === 'webp') {
-        const img = new Image();
-        img.src = dataUrl;
-        await new Promise(resolve => { img.onload = resolve; });
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        canvas.getContext('2d')!.drawImage(img, 0, 0);
-        dataUrl = canvas.toDataURL('image/webp', 0.95);
-      }
 
       const link = document.createElement('a');
       link.download = `${project?.name || 'landing-page'}.${format}`;
-      link.href = dataUrl;
+      link.href = URL.createObjectURL(blob);
       link.click();
+      URL.revokeObjectURL(link.href);
       toast.success(`Downloaded as ${format.toUpperCase()}`);
     } catch (err) {
       console.error(err);
@@ -237,7 +228,7 @@ export default function ProjectPreview() {
     } finally {
       setDownloading(false);
     }
-  }, [project?.name]);
+  }, [localImages, project?.name]);
 
   const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
   useEffect(() => {
