@@ -279,6 +279,21 @@ export default function NewProject() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
+
+      {/* Full-screen generating overlay */}
+      <AnimatePresence>
+        {generating && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center"
+          >
+            <GeneratingOverlay />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <main className="pt-16 h-screen flex overflow-hidden">
         {/* Left: Form */}
         <div className="w-full lg:w-1/2 overflow-y-auto border-r border-border">
@@ -321,18 +336,14 @@ export default function NewProject() {
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            {generating ? (
-              <GeneratingOverlay />
-            ) : (
-              <LandingPagePreview
-                sections={previewSections}
-                styleSeed={styleSeed}
-                productName={liveData.productName || 'Your Product'}
-                language={liveData.language}
-                price={liveData.price}
-                currency={liveData.currency}
-              />
-            )}
+            <LandingPagePreview
+              sections={previewSections}
+              styleSeed={styleSeed}
+              productName={liveData.productName || 'Your Product'}
+              language={liveData.language}
+              price={liveData.price}
+              currency={liveData.currency}
+            />
           </div>
         </div>
       </main>
