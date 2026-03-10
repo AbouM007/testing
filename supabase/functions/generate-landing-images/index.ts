@@ -199,17 +199,18 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     const vStitch = `
 MANDATORY DESIGN RULES — NANO BANANA PREMIUM CAMPAIGN:
+- IMAGE DIMENSIONS: Generate EXACTLY 1080×1920 pixels (9:16 portrait). EVERY image must be EXACTLY this size. No exceptions.
+- FULL-BLEED REQUIREMENT: Content MUST fill the ENTIRE 1080×1920 canvas edge-to-edge. ZERO black bars, ZERO empty margins, ZERO letterboxing, ZERO padding. Every pixel of the canvas must contain designed content — backgrounds, gradients, product imagery, or text. If any edge has a solid black strip, the image is WRONG.
 - Create a HIGH-END direct-response e-commerce visual system, not a simple poster.
 - Cinematic product photography aesthetic with layered depth, reflections, textures, particles, and controlled light beams.
 - Composition must feel art-directed: asymmetry, strong hierarchy, premium magazine-ad quality.
-- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow and volumetric depth.
+- Background: Rich dark (#0a0a0a base) with subtle ${hex} ambient glow and volumetric depth — but NEVER solid black. Always add gradient, texture, particles, or subtle patterns to fill every area.
 - Seamless vertical tiling: BOTTOM EDGE and TOP EDGE must be the EXACT SAME dark color for zero-seam stacking.
 - Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
 - Mood: ${mood} — ultra-premium, conversion-focused.
-- Aspect ratio: 9:16 (portrait/mobile).
 - TYPOGRAPHY IN IMAGE: All text is baked directly into image with high contrast, big readable sizes, clean spacing, and strict alignment.
 - Keep text minimal and legible; avoid dense paragraphs.
-- NO borders, NO frames, NO white margins. Full-bleed edge-to-edge.
+- NO borders, NO frames, NO white margins, NO black bars. Full-bleed edge-to-edge on ALL four sides.
 - Photoreal quality with premium post-production look.${rtlTypo}
 `;
 
