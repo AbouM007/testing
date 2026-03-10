@@ -41,9 +41,9 @@ serve(async (req) => {
         const img = await Image.decode(pngBytes);
         const w = img.width;
         const h = img.height;
-        const THRESHOLD = 12; // catch near-black pixels that look black to the eye (0-11 per channel)
-        const SAMPLE_STEP = 1; // check EVERY pixel — no sampling, no false positives
-        const MIN_BAR_THICKNESS = 3; // require at least 3 consecutive black rows/cols to count as a "bar"
+        const THRESHOLD = 30; // Catch dark-tinted bars (dark reds, browns, etc.) that look black to the eye
+        const SAMPLE_STEP = 1; // check EVERY pixel
+        const MIN_BAR_THICKNESS = 2; // even 2 rows of dark pixels at edges = a bar
 
         const isRowBlack = (y: number): boolean => {
           for (let x = 1; x <= w; x += SAMPLE_STEP) {
