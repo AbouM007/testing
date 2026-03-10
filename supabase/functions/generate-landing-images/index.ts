@@ -44,10 +44,6 @@ Deno.serve(async (req) => {
         const DARK_RATIO = 0.95;
         const MIN_BAR = 2;
 
-        // The unified background color (#141416) as RGBA packed uint32
-        const BG_R = 0x14, BG_G = 0x14, BG_B = 0x16, BG_A = 0xFF;
-        const bgPixel = (BG_R << 24) | (BG_G << 16) | (BG_B << 8) | BG_A;
-
         const isRowDark = (y: number): boolean => {
           let darkCount = 0;
           for (let x = 1; x <= w; x++) {
@@ -73,6 +69,39 @@ Deno.serve(async (req) => {
           return (darkCount / total) >= DARK_RATIO;
         };
 
+        // Sample the average color from a row to use as fill
+        const sampleRowColor = (y: number): number => {
+          let totalR = 0, totalG = 0, totalB = 0, count = 0;
+          // Sample every 4th pixel for speed
+          for (let x = 1; x <= w; x += 4) {
+            const pixel = img.getPixelAt(x, y);
+            totalR += (pixel >> 24) & 0xFF;
+            totalG += (pixel >> 16) & 0xFF;
+            totalB += (pixel >> 8) & 0xFF;
+            count++;
+          }
+          const r = Math.round(totalR / count);
+          const g = Math.round(totalG / count);
+          const b = Math.round(totalB / count);
+          return (r << 24) | (g << 16) | (b << 8) | 0xFF;
+        };
+
+        // Sample the average color from a column to use as fill
+        const sampleColColor = (x: number, yStart: number, yEnd: number): number => {
+          let totalR = 0, totalG = 0, totalB = 0, count = 0;
+          for (let y = yStart; y <= yEnd; y += 4) {
+            const pixel = img.getPixelAt(x, y);
+            totalR += (pixel >> 24) & 0xFF;
+            totalG += (pixel >> 16) & 0xFF;
+            totalB += (pixel >> 8) & 0xFF;
+            count++;
+          }
+          const r = Math.round(totalR / count);
+          const g = Math.round(totalG / count);
+          const b = Math.round(totalB / count);
+          return (r << 24) | (g << 16) | (b << 8) | 0xFF;
+        };
+
         let topBar = 0;
         for (let y = 1; y <= h; y++) { if (isRowDark(y)) topBar++; else break; }
 
@@ -96,34 +125,43 @@ Deno.serve(async (req) => {
           return pngBytes;
         }
 
-        // Instead of cropping, FILL the bar areas with the unified background color
-        console.log(`Block ${idx + 1} bars: filling top=${topBar} bot=${bottomBar} left=${leftBar} right=${rightBar} with #141416`);
+        // Sample fill colors from the first/last content rows/cols (the edge of actual content)
+        const topFillPixel = topBar > 0 && topBar + 1 <= h ? sampleRowColor(topBar + 1) : 0x141416FF;
+        const bottomFillPixel = bottomBar > 0 && h - bottomBar >= 1 ? sampleRowColor(h - bottomBar) : 0x141416FF;
+        const leftFillPixel = leftBar > 0 && leftBar + 1 <= w ? sampleColColor(leftBar + 1, cYS, cYE) : 0x141416FF;
+        const rightFillPixel = rightBar > 0 && w - rightBar >= 1 ? sampleColColor(w - rightBar, cYS, cYE) : 0x141416FF;
 
-        // Fill top bar rows
+        const pxToHex = (p: number) => {
+          const r = (p >> 24) & 0xFF, g = (p >> 16) & 0xFF, b = (p >> 8) & 0xFF;
+          return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+        };
+        console.log(`Block ${idx + 1} bars: top=${topBar}(${pxToHex(topFillPixel)}) bot=${bottomBar}(${pxToHex(bottomFillPixel)}) left=${leftBar}(${pxToHex(leftFillPixel)}) right=${rightBar}(${pxToHex(rightFillPixel)})`);
+
+        // Fill top bar with color sampled from first content row
         for (let y = 1; y <= topBar; y++) {
           for (let x = 1; x <= w; x++) {
-            img.setPixelAt(x, y, bgPixel);
+            img.setPixelAt(x, y, topFillPixel);
           }
         }
 
-        // Fill bottom bar rows
+        // Fill bottom bar with color sampled from last content row
         for (let y = h - bottomBar + 1; y <= h; y++) {
           for (let x = 1; x <= w; x++) {
-            img.setPixelAt(x, y, bgPixel);
+            img.setPixelAt(x, y, bottomFillPixel);
           }
         }
 
-        // Fill left bar columns
+        // Fill left bar
         for (let x = 1; x <= leftBar; x++) {
           for (let y = 1; y <= h; y++) {
-            img.setPixelAt(x, y, bgPixel);
+            img.setPixelAt(x, y, leftFillPixel);
           }
         }
 
-        // Fill right bar columns
+        // Fill right bar
         for (let x = w - rightBar + 1; x <= w; x++) {
           for (let y = 1; y <= h; y++) {
-            img.setPixelAt(x, y, bgPixel);
+            img.setPixelAt(x, y, rightFillPixel);
           }
         }
 
