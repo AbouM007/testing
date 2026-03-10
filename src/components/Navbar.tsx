@@ -1,19 +1,21 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ThemeToggle } from './ThemeToggle';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { LayoutGrid, Plus, LogOut, Coins, Shield, Home } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function Navbar() {
   const { pathname } = useLocation();
   const { user, profile, signOut } = useAuth();
   const { isAdmin } = useAdminCheck();
+  const { t } = useLanguage();
 
   const links = [
-    { to: '/', label: 'Home', icon: Home },
-    { to: '/dashboard', label: 'Projects', icon: LayoutGrid },
-    { to: '/new', label: 'New', icon: Plus },
+    { to: '/', label: t('nav.home'), icon: Home },
+    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
+    { to: '/new', label: t('nav.new'), icon: Plus },
   ];
 
   return (
@@ -44,7 +46,7 @@ export function Navbar() {
           ))}
 
           {user && profile && (
-            <div className="flex items-center gap-0.5 sm:gap-1 ml-1 sm:ml-2">
+            <div className="flex items-center gap-0.5 sm:gap-1 ms-1 sm:ms-2">
               <Link
                 to="/pricing"
                 className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-semibold hover:bg-primary/15 transition-colors"
@@ -56,16 +58,16 @@ export function Navbar() {
                 <Link
                   to="/admin"
                   className="flex items-center gap-1 p-1.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-semibold hover:bg-destructive/15 transition-colors"
-                  title="Admin"
+                  title={t('nav.admin')}
                 >
                   <Shield className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Admin</span>
+                  <span className="hidden sm:inline">{t('nav.admin')}</span>
                 </Link>
               )}
               <button
                 onClick={signOut}
                 className="p-1.5 sm:p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                title="Sign out"
+                title={t('nav.signOut')}
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -75,14 +77,14 @@ export function Navbar() {
           {!user && (
             <Link
               to="/auth"
-              className="ml-1 sm:ml-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-all"
+              className="ms-1 sm:ms-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-lg bg-primary text-primary-foreground text-xs sm:text-sm font-semibold hover:bg-primary/90 transition-all"
             >
-              Sign In
+              {t('nav.signIn')}
             </Link>
           )}
 
-          <div className="ml-1 sm:ml-2">
-            <ThemeToggle />
+          <div className="ms-1 sm:ms-2">
+            <LanguageSwitcher />
           </div>
         </div>
       </div>
