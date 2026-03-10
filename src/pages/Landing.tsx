@@ -41,10 +41,16 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
       viewport={{ once: true, margin: '200px' }}
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-2 sm:gap-4"
+      style={isMobile ? {
+        position: index === 0 ? 'relative' : 'absolute',
+        left: `${index * 30}%`,
+        top: `${index * 25}px`,
+        zIndex: 3 - index,
+      } : undefined}
     >
       {/* iPhone frame */}
       <div
-        className="relative rounded-[1.5rem] sm:rounded-[2.5rem] p-[3px] sm:p-[6px] shadow-2xl cursor-pointer"
+        className="relative rounded-[2rem] sm:rounded-[2.5rem] p-[4px] sm:p-[6px] shadow-2xl cursor-pointer"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         style={{
@@ -55,7 +61,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
         {/* Notch — hidden on mobile for space */}
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[1.3rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[100px] h-[200px] sm:w-[280px] sm:h-[570px]">
+        <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[140px] h-[280px] sm:w-[280px] sm:h-[570px]">
           {isMobile ? (
             /* Static image on mobile — high quality, scrolling */
             <div
