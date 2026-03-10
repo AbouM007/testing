@@ -346,7 +346,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - High legibility only: bold headline, medium body, strong contrast, generous spacing.
 - Avoid decorative/calligraphic distortion, avoid tiny text, avoid warped text on curved surfaces.
 - If a line is too long, wrap it cleanly into 2 lines without changing words.`
-      : '';
+      : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
+- Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
+- Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
+- Body text: Medium weight, generous line-height, excellent readability.
+- Hierarchy: Create clear visual contrast between headline, subtitle, and body with size + weight differences.
+- Letter-spacing: Tight on headlines (-0.02em feel), relaxed on body text.
+- Avoid thin/light font weights for headlines — always bold or heavier.
+- Text should look like a premium brand campaign (Apple, Nike, Samsung level).
+- Use elegant text effects where appropriate: subtle gradients on text, glass-morphism text containers, or neon glow on key words.`;
 
     const vStitch = `
 DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
@@ -482,7 +490,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
               : prompt,
           }];
 
-          const selectedModel = isRTL ? 'google/gemini-3-pro-image-preview' : 'google/gemini-2.5-flash-image';
+          const selectedModel = 'google/gemini-3-pro-image-preview';
 
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
