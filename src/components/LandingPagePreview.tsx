@@ -58,15 +58,22 @@ export function LandingPagePreview({
             return (
               <div
                 key={i}
-                className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
-                style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
+                className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block overflow-hidden`}
+                style={{ marginTop: i > 0 ? '-4px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
               >
                 <img
                   src={img}
                   alt={`${productName} block ${i + 1}`}
                   className={`w-full ${isEditing ? 'opacity-50' : ''}`}
-                  style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    verticalAlign: 'top',
+                    /* Crop 5% off top and bottom to remove any baked-in black bars */
+                    marginTop: '-2.5%',
+                    marginBottom: '-2.5%',
+                  }}
                   loading={i > 0 ? 'lazy' : 'eager'}
                 />
                 {/* Edit overlay */}
