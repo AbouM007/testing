@@ -288,9 +288,20 @@ export default function ProjectPreview() {
           <div className="flex items-center gap-2">
             {/* Edit toggle */}
             <button
-              onClick={() => setEditMode(!editMode)}
+              onClick={() => {
+                if (!editMode && (!profile || profile.credits < 1)) {
+                  toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
+                  return;
+                }
+                setEditMode(!editMode);
+              }}
+              disabled={!editMode && (!profile || profile.credits < 1)}
               className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
-                editMode ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                editMode
+                  ? 'bg-primary text-primary-foreground'
+                  : (!profile || profile.credits < 1)
+                    ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
               }`}
             >
               {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
