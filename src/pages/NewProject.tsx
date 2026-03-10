@@ -357,13 +357,13 @@ export default function NewProject() {
                 <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-primary" />
                 </div>
-                <span className="text-sm font-medium text-primary">New Project</span>
+                <span className="text-sm font-medium text-primary">{t('new.badge')}</span>
               </div>
               <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                Tell us about your product
+                {t('new.title')}
               </h1>
               <p className="text-sm text-muted-foreground mb-10">
-                Fill in the details below. The preview updates live as you type.
+                {t('new.desc')}
               </p>
               <IntakeForm
                 onSubmit={handleSubmit}
