@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, Lock } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -334,25 +334,29 @@ export default function ProjectPreview() {
               <button
                 onClick={() => {
                   if (isFree) {
-                    toast.error('Upgrade to a paid plan to download your landing page');
+                    toast.error('Download is available on Starter plan and above. Upgrade to unlock!');
                     return;
                   }
                   handleDownload('png');
                 }}
-                disabled={downloading || isFree}
-                title={isFree ? 'Upgrade to download' : 'Download'}
-                className={`p-1.5 sm:p-2 rounded-lg text-xs font-medium transition-colors ${
+                disabled={downloading}
+                className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
                   isFree
-                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                {isFree ? <Lock className="w-3.5 h-3.5" /> : downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">Download</span>
               </button>
 
               {/* Publish */}
               <button
-                onClick={isPro ? async () => {
+                onClick={async () => {
+                  if (!isPro) {
+                    toast.error('Publish is available on Pro plan and above. Upgrade to unlock!');
+                    return;
+                  }
                   if (published) return;
                   setPublishing(true);
                   try {
@@ -370,20 +374,17 @@ export default function ProjectPreview() {
                   } finally {
                     setPublishing(false);
                   }
-                } : undefined}
-                disabled={publishing || !isPro}
-                title={!isPro ? 'Upgrade to Pro to publish' : undefined}
+                }}
+                disabled={publishing}
                 className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
                   !isPro
-                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                     : published
                       ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
                       : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
               >
-                {!isPro ? (
-                  <><Lock className="w-3.5 h-3.5" /><span className="hidden sm:inline">Pro</span></>
-                ) : publishing ? (
+                {publishing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : published ? (
                   <><Globe className="w-3.5 h-3.5" /><span className="hidden sm:inline">Published</span></>
