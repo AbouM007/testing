@@ -443,6 +443,7 @@ export default function ProjectPreview() {
               editMode={editMode}
               onEditBlock={handleEditBlock}
               editingBlock={editingBlock}
+              showWatermark={isFree}
             />
           </div>
         </div>
