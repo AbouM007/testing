@@ -67,16 +67,17 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
         {/* Notch — hidden on mobile for space */}
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[140px] h-[280px] sm:w-[280px] sm:h-[570px]">
+        <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
           {isMobile ? (
             /* Static image on mobile — high quality, scrolling */
             <div
-              className="absolute top-0 left-0 w-full"
+              className="absolute top-0 left-0"
               style={{
+                width: '300px',
                 animation: `mockup-scroll-img 20s ${delay * 2}s ease-in-out infinite alternate`,
               }}
             >
-              <img src={image} alt={name} className="w-full" />
+              <img src={image} alt={name} style={{ width: '300px', imageRendering: 'auto' }} />
             </div>
           ) : (
             <>
