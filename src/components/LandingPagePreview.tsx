@@ -238,7 +238,8 @@ export function LandingPagePreview({
                     imageUrl={img}
                     alt={`${productName} block ${i + 1}`}
                     isEditing={isEditing}
-                    lazy={i > 0}
+                    lazy={i > 2}
+                    brandHex={styleSeed.hex}
                   />
                 ) : (
                   <img
