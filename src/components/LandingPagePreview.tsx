@@ -144,7 +144,7 @@ export function LandingPagePreview({
                 onContextMenu={showWatermark ? (e) => e.preventDefault() : undefined}
               >
                 {showWatermark ? (
-                  <WatermarkedImage src={img} alt={`${productName} block ${i + 1}`} isEditing={isEditing} lazy={i > 0} />
+                  <ServerWatermarkedImage projectId={projectId} blockIndex={i} alt={`${productName} block ${i + 1}`} isEditing={isEditing} lazy={i > 0} />
                 ) : (
                   <img
                     src={img}
