@@ -48,7 +48,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `${window.location.origin}/p/${project.slug}` : null
+    project.status === 'published' && project.slug ? `https://pagez.lovable.app/p/${project.slug}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
