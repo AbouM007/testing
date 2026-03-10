@@ -34,12 +34,12 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
   const [hovered, setHovered] = useState(false);
   const mobileWrapper = isMobile ? {
     position: 'absolute' as const,
-    left: index === 0 ? '-8%' : index === 2 ? '52%' : '50%',
+    left: '50%',
     top: '50%',
     transform: index === 0
-      ? 'translateY(-50%) rotate(-6deg) scale(0.78)'
+      ? 'translate(-130%, -50%) rotate(-6deg) scale(0.78)'
       : index === 2
-        ? 'translateY(-50%) rotate(6deg) scale(0.78)'
+        ? 'translate(30%, -50%) rotate(6deg) scale(0.78)'
         : 'translate(-50%, -50%) scale(1)',
     zIndex: index === 1 ? 3 : 1,
   } : undefined;
