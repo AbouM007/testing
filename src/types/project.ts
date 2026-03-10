@@ -28,6 +28,14 @@ export interface Project {
   updatedAt: string;
 }
 
+export type LandingPageType = 'basic' | 'detailed' | 'simple';
+
+export const LP_TYPES: { value: LandingPageType; label: string; description: string }[] = [
+  { value: 'basic', label: 'Basic', description: 'Balanced layout with strong visuals, clear sections, and effective CTAs.' },
+  { value: 'detailed', label: 'Detailed', description: 'In-depth product info, specs, comparisons, and persuasive long-form copy.' },
+  { value: 'simple', label: 'Simple', description: 'Clean and minimal — straight to the point with simple imagery and text.' },
+];
+
 export interface IntakeFormData {
   productUrl: string;
   productName: string;
@@ -39,6 +47,7 @@ export interface IntakeFormData {
   currency: string;
   language: string;
   brandColor?: string;
+  lpType?: LandingPageType;
 }
 
 export const LIGHTING_STYLES: StyleSeed['lightingStyle'][] = ['studio', 'natural', 'dramatic', 'neon', 'golden-hour'];
