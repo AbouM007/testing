@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, Lock } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -17,7 +17,9 @@ import {
 
 export default function ProjectPreview() {
   const { id } = useParams();
-  const { user, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
+  const userPlan = profile?.plan || 'starter';
+  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
@@ -335,7 +337,7 @@ export default function ProjectPreview() {
             </button>
 
             <button
-              onClick={async () => {
+              onClick={isPro ? async () => {
                 if (published) return;
                 setPublishing(true);
                 try {
@@ -353,15 +355,20 @@ export default function ProjectPreview() {
                 } finally {
                   setPublishing(false);
                 }
-              }}
-              disabled={publishing}
+              } : undefined}
+              disabled={publishing || !isPro}
+              title={!isPro ? 'Upgrade to Pro to publish' : undefined}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
-                published
-                  ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                !isPro
+                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                  : published
+                    ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
               }`}
             >
-              {publishing ? (
+              {!isPro ? (
+                <><Lock className="w-3.5 h-3.5" /> Pro</>
+              ) : publishing ? (
                 <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Publishing…</>
               ) : published ? (
                 <><Globe className="w-3.5 h-3.5" /> Published</>
