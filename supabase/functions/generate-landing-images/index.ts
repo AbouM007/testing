@@ -92,6 +92,12 @@ serve(async (req) => {
           else break;
         }
 
+        // Require minimum consecutive rows/cols to count as a real bar
+        if (topCrop < MIN_BAR_THICKNESS) topCrop = 0;
+        if (bottomCrop < MIN_BAR_THICKNESS) bottomCrop = 0;
+        if (leftCrop < MIN_BAR_THICKNESS) leftCrop = 0;
+        if (rightCrop < MIN_BAR_THICKNESS) rightCrop = 0;
+
         const totalCrop = topCrop + bottomCrop + leftCrop + rightCrop;
         if (totalCrop === 0) {
           console.log(`Block ${idx + 1} trim: no black bars detected`);
