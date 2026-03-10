@@ -18,6 +18,7 @@ import AdminOverview from "./pages/admin/AdminOverview";
 import AdminUsers from "./pages/admin/AdminUsers";
 import AdminProjects from "./pages/admin/AdminProjects";
 import AdminPlans from "./pages/admin/AdminPlans";
+import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import PublicLanding from "./pages/PublicLanding";
 import { AdminRoute } from "./components/AdminRoute";
 
@@ -43,6 +44,7 @@ const App = () => (
               <Route path="users" element={<AdminUsers />} />
               <Route path="projects" element={<AdminProjects />} />
               <Route path="plans" element={<AdminPlans />} />
+              <Route path="payments" element={<AdminPaymentMethods />} />
             </Route>
             <Route path="/p/:slug" element={<PublicLanding />} />
             <Route path="*" element={<NotFound />} />

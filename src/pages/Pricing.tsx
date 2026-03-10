@@ -6,13 +6,11 @@ import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const ICON_MAP: Record<string, any> = { Starter: Zap, Pro: Crown, Team: Users, Studio: Building2 };
-const WHATSAPP_NUMBER = '212651652855';
-
-function buildWhatsAppUrl(planName: string, totalPrice: number, credits: number) {
+function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
     `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD). Please send me payment details.`
   );
-  return `https://wa.me/${WHATSAPP_NUMBER}?text=${message}`;
+  return `https://wa.me/${number}?text=${message}`;
 }
 
 interface Plan {
@@ -29,6 +27,7 @@ export default function Pricing() {
   const { profile } = useAuth();
   const { t } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [whatsappNumber, setWhatsappNumber] = useState('212651652855');
 
   useEffect(() => {
     supabase
@@ -38,6 +37,14 @@ export default function Pricing() {
       .order('sort_order')
       .then(({ data }) => {
         if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+      });
+    supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'whatsapp_number')
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setWhatsappNumber(data.value);
       });
   }, []);
 
@@ -86,7 +93,7 @@ export default function Pricing() {
                     ))}
                   </ul>
                   <a
-                    href={buildWhatsAppUrl(plan.name, plan.price_mad, plan.credits)}
+                    href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${

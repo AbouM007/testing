@@ -1,4 +1,4 @@
-import { Users, LayoutGrid, BarChart3, Tag, Home } from 'lucide-react';
+import { Users, LayoutGrid, BarChart3, Tag, Home, CreditCard } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -18,6 +18,7 @@ const items = [
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Projects', url: '/admin/projects', icon: LayoutGrid },
   { title: 'Plans', url: '/admin/plans', icon: Tag },
+  { title: 'Payment Methods', url: '/admin/payments', icon: CreditCard },
 ];
 
 export function AdminSidebar() {
