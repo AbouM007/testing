@@ -68,61 +68,37 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
         <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
-          {isMobile ? (
-            /* Static image on mobile — high quality, scrolling */
-            <div
+          {/* Loading skeleton */}
+          {!loaded && (
+            <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
+              <div className="w-6 h-6 sm:w-8 sm:h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+              <span className="text-[8px] sm:text-[10px] text-muted-foreground">Loading...</span>
+            </div>
+          )}
+          {/* Live LP iframe */}
+          {inView && (
+            <div 
               className="absolute top-0 left-0"
               style={{
-                width: '300px',
-                animation: `mockup-scroll-img 20s ${delay * 2}s ease-in-out infinite alternate`,
+                width: '430px',
+                height: '8000px',
+                transform: isMobile ? 'scale(0.349)' : 'scale(0.6512)',
+                transformOrigin: 'top left',
+                animation: loaded ? `mockup-scroll ${isMobile ? '40' : '80'}s ease-in-out infinite alternate` : 'none',
+                animationPlayState: hovered ? 'paused' : 'running',
               }}
             >
-              <img src={image} alt={name} style={{ width: '300px', imageRendering: 'auto' }} />
+              <iframe
+                src={url}
+                title={name}
+                className="border-0 pointer-events-none"
+                onLoad={() => setLoaded(true)}
+                style={{
+                  width: '430px',
+                  height: '8000px',
+                }}
+              />
             </div>
-          ) : (
-            <>
-              {/* Status bar */}
-              <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
-                <span>9:41</span>
-                <div className="flex items-center gap-1">
-                  <div className="w-3.5 h-2 border border-white/60 rounded-[2px] relative">
-                    <div className="absolute inset-[1px] right-[2px] bg-white/60 rounded-[1px]" />
-                  </div>
-                </div>
-              </div>
-              {/* Loading skeleton */}
-              {!loaded && (
-                <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <span className="text-[10px] text-muted-foreground">Loading preview...</span>
-                </div>
-              )}
-              {/* Live LP iframe */}
-              {inView && (
-                <div 
-                  className="absolute top-0 left-0"
-                  style={{
-                    width: '430px',
-                    height: '8000px',
-                    transform: 'scale(0.6512)',
-                    transformOrigin: 'top left',
-                    animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
-                    animationPlayState: hovered ? 'paused' : 'running',
-                  }}
-                >
-                  <iframe
-                    src={url}
-                    title={name}
-                    className="border-0 pointer-events-none"
-                    onLoad={() => setLoaded(true)}
-                    style={{
-                      width: '430px',
-                      height: '8000px',
-                    }}
-                  />
-                </div>
-              )}
-            </>
           )}
         </div>
         {/* Home indicator */}
