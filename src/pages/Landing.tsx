@@ -125,6 +125,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
 }
 
 export default function Landing() {
+  const isMobile = useIsMobile();
   const showcaseRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: showcaseRef,
