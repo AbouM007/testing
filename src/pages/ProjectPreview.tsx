@@ -347,7 +347,7 @@ export default function ProjectPreview() {
                 }`}
               >
                 {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">Download</span>
+                Download
               </button>
 
               {/* Publish */}
