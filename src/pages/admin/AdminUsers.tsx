@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown } from 'lucide-react';
+import { Search, Coins, Crown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -23,12 +23,12 @@ interface PricingPlan {
   price_mad: number;
 }
 
-const PLAN_OPTIONS = ['starter', 'pro', 'team', 'studio'];
 const PLAN_COLORS: Record<string, string> = {
+  free: 'bg-secondary text-secondary-foreground',
   starter: 'bg-muted text-muted-foreground',
   pro: 'bg-primary/15 text-primary',
   team: 'bg-accent/15 text-accent-foreground',
-  studio: 'bg-emerald-500/15 text-emerald-400',
+  studio: 'bg-secondary text-secondary-foreground',
 };
 
 export default function AdminUsers() {
@@ -39,21 +39,41 @@ export default function AdminUsers() {
   const [creditAmount, setCreditAmount] = useState('');
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
+  const [savingCredits, setSavingCredits] = useState(false);
+  const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
 
   const fetchUsers = async () => {
-    const { data } = await supabase
+    setLoading(true);
+    const { data, error } = await supabase
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false });
-    if (data) setUsers(data as Profile[]);
+
+    if (error) {
+      toast.error('Failed to load users');
+      setUsers([]);
+    } else {
+      setUsers(data as Profile[]);
+    }
+
     setLoading(false);
   };
 
   useEffect(() => {
     fetchUsers();
-    supabase.from('pricing_plans').select('id, name, credits, price_mad').eq('is_active', true).order('sort_order').then(({ data }) => {
-      if (data) setPricingPlans(data);
-    });
+
+    supabase
+      .from('pricing_plans')
+      .select('id, name, credits, price_mad')
+      .eq('is_active', true)
+      .order('sort_order')
+      .then(({ data, error }) => {
+        if (error) {
+          toast.error('Failed to load plans');
+          return;
+        }
+        if (data) setPricingPlans(data);
+      });
   }, []);
 
   const filtered = users.filter((u) =>
@@ -61,52 +81,73 @@ export default function AdminUsers() {
     (u.full_name || '').toLowerCase().includes(search.toLowerCase())
   );
 
-  const handleAddCredits = async () => {
-    if (!creditDialog.user || !creditAmount) return;
-    const amount = parseInt(creditAmount);
-    if (isNaN(amount) || amount === 0) return;
-
-    const { error } = await supabase.rpc('add_credits', {
-      p_user_id: creditDialog.user.id,
-      p_amount: amount,
-      p_type: 'admin_grant',
-      p_description: `Admin granted ${amount} credits`,
+  const updateUser = async (payload: {
+    userId: string;
+    creditsDelta?: number;
+    plan?: string;
+    type?: string;
+    description?: string;
+  }) => {
+    const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+      body: payload,
     });
 
-    if (error) {
-      toast.error('Failed to add credits');
-    } else {
-      toast.success(`Added ${amount} credits`);
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+
+    return data;
+  };
+
+  const handleAddCredits = async () => {
+    if (!creditDialog.user || !creditAmount) return;
+
+    const amount = Number(creditAmount);
+    if (!Number.isInteger(amount) || amount === 0) {
+      toast.error('Enter a whole number different from 0');
+      return;
+    }
+
+    setSavingCredits(true);
+    try {
+      await updateUser({
+        userId: creditDialog.user.id,
+        creditsDelta: amount,
+        type: 'admin_adjustment',
+        description: `Admin adjusted credits by ${amount}`,
+      });
+
+      toast.success(`Updated credits by ${amount}`);
       setCreditDialog({ open: false, user: null });
       setCreditAmount('');
-      fetchUsers();
+      await fetchUsers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update credits');
+    } finally {
+      setSavingCredits(false);
     }
   };
 
   const handleGrantPlan = async (plan: PricingPlan) => {
     if (!grantPlanDialog.user) return;
-    const userId = grantPlanDialog.user.id;
-    const planKey = plan.name.toLowerCase();
 
-    // Add credits
-    const { error: creditsError } = await supabase.rpc('add_credits', {
-      p_user_id: userId,
-      p_amount: plan.credits,
-      p_type: 'plan_purchase',
-      p_description: `${plan.name} plan — ${plan.credits} credits`,
-    });
+    setSavingPlanId(plan.id);
+    try {
+      await updateUser({
+        userId: grantPlanDialog.user.id,
+        plan: plan.name.toLowerCase(),
+        creditsDelta: plan.credits,
+        type: 'plan_purchase',
+        description: `${plan.name} plan — ${plan.credits} credits`,
+      });
 
-    if (creditsError) {
-      toast.error('Failed to add credits');
-      return;
+      toast.success(`${plan.name} granted successfully`);
+      setGrantPlanDialog({ open: false, user: null });
+      await fetchUsers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to grant plan');
+    } finally {
+      setSavingPlanId(null);
     }
-
-    // Set plan tier
-    await supabase.from('profiles').update({ plan: planKey } as any).eq('id', userId);
-
-    toast.success(`${plan.name} plan granted — ${plan.credits} credits added, tier set to ${plan.name}`);
-    setGrantPlanDialog({ open: false, user: null });
-    fetchUsers();
   };
 
   return (
@@ -146,8 +187,8 @@ export default function AdminUsers() {
                   <TableCell className="font-medium">{u.email || '—'}</TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
                   <TableCell>
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'starter']}`}>
-                      {(u.plan || 'starter').charAt(0).toUpperCase() + (u.plan || 'starter').slice(1)}
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'free'] || PLAN_COLORS.free}`}>
+                      {(u.plan || 'free').charAt(0).toUpperCase() + (u.plan || 'free').slice(1)}
                     </span>
                   </TableCell>
                   <TableCell>{u.credits}</TableCell>
@@ -179,7 +220,6 @@ export default function AdminUsers() {
         </Table>
       </div>
 
-      {/* Grant Plan dialog */}
       <Dialog open={grantPlanDialog.open} onOpenChange={(open) => setGrantPlanDialog({ open, user: open ? grantPlanDialog.user : null })}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -187,34 +227,40 @@ export default function AdminUsers() {
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
-              Current plan: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'starter']}`}>
-                {(grantPlanDialog.user?.plan || 'starter').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'starter').slice(1)}
+              Current plan: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
+                {(grantPlanDialog.user?.plan || 'free').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'free').slice(1)}
               </span>
               {' · '}{grantPlanDialog.user?.credits} credits
             </p>
-            <p className="text-xs text-muted-foreground">Select a plan to grant. This will add the plan's credits and set the user's tier.</p>
+            <p className="text-xs text-muted-foreground">Select a plan to grant. This will add the plan credits and set the user's tier.</p>
             <div className="grid grid-cols-2 gap-2">
-              {pricingPlans.map((plan) => (
-                <button
-                  key={plan.id}
-                  onClick={() => handleGrantPlan(plan)}
-                  className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] ${
-                    plan.name.toLowerCase() === (grantPlanDialog.user?.plan || 'starter')
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <div className="text-sm font-bold text-foreground">{plan.name}</div>
-                  <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
-                  <div className="text-xs text-primary font-medium">{plan.price_mad} MAD</div>
-                </button>
-              ))}
+              {pricingPlans.map((plan) => {
+                const isSaving = savingPlanId === plan.id;
+                return (
+                  <button
+                    key={plan.id}
+                    onClick={() => handleGrantPlan(plan)}
+                    disabled={!!savingPlanId}
+                    className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] disabled:opacity-60 disabled:pointer-events-none ${
+                      plan.name.toLowerCase() === (grantPlanDialog.user?.plan || 'free')
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-sm font-bold text-foreground">{plan.name}</div>
+                      {isSaving && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
+                    </div>
+                    <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
+                    <div className="text-xs text-primary font-medium">{plan.price_mad} MAD</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Manual credits dialog */}
       <Dialog open={creditDialog.open} onOpenChange={(open) => setCreditDialog({ open, user: open ? creditDialog.user : null })}>
         <DialogContent>
           <DialogHeader>
@@ -226,15 +272,24 @@ export default function AdminUsers() {
             </p>
             <Input
               type="number"
-              placeholder="Amount (use negative to deduct)"
+              step="1"
+              placeholder="Whole number (use negative to deduct)"
               value={creditAmount}
               onChange={(e) => setCreditAmount(e.target.value)}
             />
             <button
               onClick={handleAddCredits}
-              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors"
+              disabled={savingCredits}
+              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60 disabled:pointer-events-none"
             >
-              Apply Credits
+              {savingCredits ? (
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Applying...
+                </span>
+              ) : (
+                'Apply Credits'
+              )}
             </button>
           </div>
         </DialogContent>
