@@ -139,9 +139,10 @@ Deno.serve(async (req) => {
 
     // Free user — bake watermark into pixels (no font/WASM dependencies)
     const imageBytes = new Uint8Array(await imageRes.arrayBuffer());
-    const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const ISImage = imagescript.Image;
 
-    const img = await Image.decode(imageBytes);
+    const img = await ISImage.decode(imageBytes);
     const w = img.width;
     const h = img.height;
 
