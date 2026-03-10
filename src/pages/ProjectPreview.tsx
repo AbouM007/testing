@@ -18,7 +18,8 @@ import {
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
-  const userPlan = profile?.plan || 'starter';
+  const userPlan = profile?.plan || 'free';
+  const isFree = userPlan === 'free';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -328,11 +329,22 @@ export default function ProjectPreview() {
             )}
 
             <button
-              onClick={() => handleDownload('png')}
-              disabled={downloading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+              onClick={() => {
+                if (isFree) {
+                  toast.error('Upgrade to a paid plan to download your landing page');
+                  return;
+                }
+                handleDownload('png');
+              }}
+              disabled={downloading || isFree}
+              title={isFree ? 'Upgrade to download' : undefined}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
+                isFree
+                  ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+              }`}
             >
-              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              {isFree ? <Lock className="w-3.5 h-3.5" /> : downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">Download</span>
             </button>
 
@@ -431,6 +443,7 @@ export default function ProjectPreview() {
               editMode={editMode}
               onEditBlock={handleEditBlock}
               editingBlock={editingBlock}
+              showWatermark={isFree}
             />
           </div>
         </div>

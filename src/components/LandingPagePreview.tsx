@@ -17,6 +17,7 @@ interface LandingPagePreviewProps {
   editMode?: boolean;
   onEditBlock?: (blockIndex: number, currentImageUrl: string) => void;
   editingBlock?: number | null;
+  showWatermark?: boolean;
 }
 
 export function LandingPagePreview({
@@ -32,6 +33,7 @@ export function LandingPagePreview({
   editMode = false,
   onEditBlock,
   editingBlock,
+  showWatermark = false,
 }: LandingPagePreviewProps) {
   const t = getTranslations(language);
   const isRTL = t.isRTL;
@@ -99,6 +101,35 @@ export function LandingPagePreview({
                       </div>
                       <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
                     </div>
+                  </div>
+                )}
+                {/* Watermark overlay for free plan */}
+                {showWatermark && (
+                  <div
+                    className="absolute inset-0 pointer-events-none overflow-hidden select-none"
+                    style={{ lineHeight: 'normal', fontSize: '14px' }}
+                  >
+                    {Array.from({ length: 5 }).map((_, row) => (
+                      <div
+                        key={row}
+                        className="absolute w-full flex items-center justify-center gap-16"
+                        style={{
+                          top: `${15 + row * 20}%`,
+                          transform: 'rotate(-30deg)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {Array.from({ length: 4 }).map((_, col) => (
+                          <span
+                            key={col}
+                            className="text-white/20 font-black text-2xl tracking-widest"
+                            style={{ userSelect: 'none' }}
+                          >
+                            PageZ
+                          </span>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 )}
                 {/* Loading overlay when editing */}
