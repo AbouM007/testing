@@ -205,7 +205,7 @@ export default function Landing() {
               {showcaseItems.map((item, i) => (
                 <IPhoneMockup
                   key={item.name}
-                  image={item.image}
+                  url={item.url}
                   name={item.name}
                   color={item.color}
                   delay={i * 0.15}
