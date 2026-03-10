@@ -257,7 +257,7 @@ export default function Landing() {
             </motion.div>
 
             {/* iPhone Carousel */}
-            <div className={`${isMobile ? 'relative h-[380px] w-full' : 'flex flex-row items-center justify-center gap-10'}`}>
+            <div className={`${isMobile ? 'relative h-[360px] w-full flex items-center justify-center' : 'flex flex-row items-center justify-center gap-10'}`}>
               {showcaseItems.map((item, i) => (
                 <IPhoneMockup
                   key={item.name}
