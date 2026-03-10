@@ -55,7 +55,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
         {/* Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
+        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: isMobile ? '220px' : '280px', height: isMobile ? '450px' : '570px' }}>
           {/* Status bar */}
           <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
             <span>9:41</span>
@@ -65,37 +65,51 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
               </div>
             </div>
           </div>
-          {/* Loading skeleton */}
-          {!loaded && (
-            <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <span className="text-[10px] text-muted-foreground">Loading preview...</span>
-            </div>
-          )}
-          {/* Live LP iframe — scrolls via CSS animation */}
-          {inView && (
-            <div 
-              className="absolute top-0 left-0"
+          {isMobile ? (
+            /* Static image on mobile */
+            <div
+              className="absolute top-0 left-0 w-full h-[200%]"
               style={{
-                width: '430px',
-                height: '8000px',
-                transform: 'scale(0.6512)',
-                transformOrigin: 'top left',
-                animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
-                animationPlayState: hovered ? 'paused' : 'running',
+                animation: 'mockup-scroll-img 20s ease-in-out infinite alternate',
               }}
             >
-              <iframe
-                src={url}
-                title={name}
-                className="border-0 pointer-events-none"
-                onLoad={() => setLoaded(true)}
-                style={{
-                  width: '430px',
-                  height: '8000px',
-                }}
-              />
+              <img src={image} alt={name} className="w-full" loading="lazy" />
             </div>
+          ) : (
+            <>
+              {/* Loading skeleton */}
+              {!loaded && (
+                <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="text-[10px] text-muted-foreground">Loading preview...</span>
+                </div>
+              )}
+              {/* Live LP iframe */}
+              {inView && (
+                <div 
+                  className="absolute top-0 left-0"
+                  style={{
+                    width: '430px',
+                    height: '8000px',
+                    transform: 'scale(0.6512)',
+                    transformOrigin: 'top left',
+                    animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
+                    animationPlayState: hovered ? 'paused' : 'running',
+                  }}
+                >
+                  <iframe
+                    src={url}
+                    title={name}
+                    className="border-0 pointer-events-none"
+                    onLoad={() => setLoaded(true)}
+                    style={{
+                      width: '430px',
+                      height: '8000px',
+                    }}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
         {/* Home indicator */}
