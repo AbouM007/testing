@@ -120,6 +120,8 @@ export default function NewProject() {
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const pendingFormData = useRef<IntakeFormData | null>(null);
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productUrl: '',
     productName: '',
