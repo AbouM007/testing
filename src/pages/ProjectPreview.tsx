@@ -25,6 +25,7 @@ export default function ProjectPreview() {
   const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
   const [downloading, setDownloading] = useState(false);
   const [dbProject, setDbProject] = useState<any>(null);
+  const [publishing, setPublishing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editingBlock, setEditingBlock] = useState<number | null>(null);
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
@@ -334,14 +335,35 @@ export default function ProjectPreview() {
             </button>
 
             <button
-              onClick={() => setPublished(!published)}
+              onClick={async () => {
+                if (published) return;
+                setPublishing(true);
+                try {
+                  const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+                  const { error } = await supabase
+                    .from('projects')
+                    .update({ status: 'published', slug })
+                    .eq('id', id);
+                  if (error) throw error;
+                  setPublished(true);
+                  setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
+                  toast.success('Landing page published!');
+                } catch {
+                  toast.error('Failed to publish');
+                } finally {
+                  setPublishing(false);
+                }
+              }}
+              disabled={publishing}
               className={`flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-all ${
                 published
                   ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
                   : 'bg-primary text-primary-foreground hover:bg-primary/90'
               }`}
             >
-              {published ? (
+              {publishing ? (
+                <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Publishing…</>
+              ) : published ? (
                 <><Globe className="w-3.5 h-3.5" /> Published</>
               ) : (
                 <><Share2 className="w-3.5 h-3.5" /> Publish</>
@@ -350,14 +372,28 @@ export default function ProjectPreview() {
           </div>
         </div>
 
-        {published && (
-          <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center">
+        {published && project.slug && (
+          <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center flex items-center justify-center gap-2">
             <span className="text-xs text-emerald-400">
               🌍 Live at{' '}
-              <code className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded">
+              <a
+                href={`${window.location.origin}/p/${project.slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded underline hover:text-emerald-300"
+              >
                 {window.location.origin}/p/{project.slug}
-              </code>
+              </a>
             </span>
+            <button
+              onClick={async () => {
+                await navigator.clipboard.writeText(`${window.location.origin}/p/${project.slug}`);
+                toast.success('Link copied!');
+              }}
+              className="text-emerald-400 hover:text-emerald-300 text-xs underline"
+            >
+              Copy
+            </button>
           </div>
         )}
 
