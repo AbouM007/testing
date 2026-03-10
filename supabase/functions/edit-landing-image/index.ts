@@ -212,20 +212,7 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
       }
     }
 
-    const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_edit_credit', { p_user_id: userId });
-    if (creditErr) {
-      console.error('Credit deduction error:', creditErr);
-      return new Response(JSON.stringify({ error: 'Unable to verify credits. Please try again.' }), {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-    if (!creditOk) {
-      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 1 credit.' }), {
-        status: 402,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+    // Credit already deducted before generation
 
     return new Response(JSON.stringify({ imageUrl: newImageUrl }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
