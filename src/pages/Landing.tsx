@@ -253,6 +253,8 @@ export default function Landing() {
                   url={item.url}
                   name={item.name}
                   color={item.color}
+                  image={item.image}
+                  isMobile={!!isMobile}
                   delay={i * 0.15}
                 />
               ))}
