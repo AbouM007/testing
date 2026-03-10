@@ -26,8 +26,6 @@ Deno.serve(async (req) => {
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
     const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-    // Use service role to look up the image URL (never exposed to client)
     const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     // Check user plan via their auth token
@@ -87,20 +85,34 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Free user — bake watermark into pixels using ImageScript
+    // Free user — bake heavy watermark into pixels
     const imageBytes = new Uint8Array(await imageRes.arrayBuffer());
-    const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const { Image, TextLayout } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
 
     const img = await Image.decode(imageBytes);
     const w = img.width;
     const h = img.height;
 
-    // Draw repeating diagonal semi-transparent white bands
-    const BAND_WIDTH = Math.max(4, Math.round(w * 0.005));
-    const BAND_SPACING = Math.max(60, Math.round(w * 0.07));
-    const ALPHA = 0.20;
+    // --- 1) Semi-transparent dark overlay to degrade quality ---
+    for (let y = 1; y <= h; y++) {
+      for (let x = 1; x <= w; x++) {
+        const existing = img.getPixelAt(x, y);
+        const er = (existing >> 24) & 0xFF;
+        const eg = (existing >> 16) & 0xFF;
+        const eb = (existing >> 8) & 0xFF;
+        // Darken by 30%
+        const nr = Math.round(er * 0.7);
+        const ng = Math.round(eg * 0.7);
+        const nb = Math.round(eb * 0.7);
+        img.setPixelAt(x, y, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
+      }
+    }
 
-    // Diagonal bands going top-left to bottom-right
+    // --- 2) Diagonal crosshatch lines ---
+    const BAND_WIDTH = Math.max(3, Math.round(w * 0.004));
+    const BAND_SPACING = Math.max(40, Math.round(w * 0.05));
+    const LINE_ALPHA = 0.35;
+
     for (let offset = -h; offset < w + h; offset += BAND_SPACING) {
       for (let b = 0; b < BAND_WIDTH; b++) {
         for (let y = 1; y <= h; y++) {
@@ -110,16 +122,15 @@ Deno.serve(async (req) => {
             const er = (existing >> 24) & 0xFF;
             const eg = (existing >> 16) & 0xFF;
             const eb = (existing >> 8) & 0xFF;
-            const nr = Math.round(er + (255 - er) * ALPHA);
-            const ng = Math.round(eg + (255 - eg) * ALPHA);
-            const nb = Math.round(eb + (255 - eb) * ALPHA);
+            const nr = Math.round(er + (255 - er) * LINE_ALPHA);
+            const ng = Math.round(eg + (255 - eg) * LINE_ALPHA);
+            const nb = Math.round(eb + (255 - eb) * LINE_ALPHA);
             img.setPixelAt(x, y, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
           }
         }
       }
     }
 
-    // Also draw perpendicular diagonal bands for a crosshatch effect
     for (let offset = -h; offset < w + h; offset += BAND_SPACING) {
       for (let b = 0; b < BAND_WIDTH; b++) {
         for (let y = 1; y <= h; y++) {
@@ -129,37 +140,43 @@ Deno.serve(async (req) => {
             const er = (existing >> 24) & 0xFF;
             const eg = (existing >> 16) & 0xFF;
             const eb = (existing >> 8) & 0xFF;
-            const nr = Math.round(er + (255 - er) * ALPHA * 0.7);
-            const ng = Math.round(eg + (255 - eg) * ALPHA * 0.7);
-            const nb = Math.round(eb + (255 - eb) * ALPHA * 0.7);
+            const nr = Math.round(er + (255 - er) * LINE_ALPHA * 0.6);
+            const ng = Math.round(eg + (255 - eg) * LINE_ALPHA * 0.6);
+            const nb = Math.round(eb + (255 - eb) * LINE_ALPHA * 0.6);
             img.setPixelAt(x, y, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
           }
         }
       }
     }
 
-    // Add small dots at intersections for extra marking
-    const DOT_R = Math.max(8, Math.round(w * 0.012));
-    for (let gy = DOT_R; gy < h; gy += BAND_SPACING * 2) {
-      for (let gx = DOT_R; gx < w; gx += BAND_SPACING * 2) {
-        for (let dy = -DOT_R; dy <= DOT_R; dy++) {
-          for (let dx = -DOT_R; dx <= DOT_R; dx++) {
-            if (dx * dx + dy * dy <= DOT_R * DOT_R) {
-              const px = gx + dx;
-              const py = gy + dy;
-              if (px >= 1 && px <= w && py >= 1 && py <= h) {
-                const existing = img.getPixelAt(px, py);
-                const er = (existing >> 24) & 0xFF;
-                const eg = (existing >> 16) & 0xFF;
-                const eb = (existing >> 8) & 0xFF;
-                const nr = Math.round(er + (255 - er) * 0.25);
-                const ng = Math.round(eg + (255 - eg) * 0.25);
-                const nb = Math.round(eb + (255 - eb) * 0.25);
-                img.setPixelAt(px, py, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
-              }
-            }
-          }
-        }
+    // --- 3) Render repeated "UPGRADE PLAN" text across the image ---
+    const TEXT = "UPGRADE PLAN";
+    const FONT_SIZE = Math.max(28, Math.round(w * 0.06));
+    const TEXT_SPACING_Y = Math.max(80, Math.round(h * 0.08));
+    const TEXT_SPACING_X = Math.max(200, Math.round(w * 0.35));
+
+    // Use TextLayout to render text
+    const textLayout = new TextLayout();
+    
+    // Create a text stamp at the desired size
+    const sampleText = await Image.renderText(
+      undefined, // use built-in font
+      FONT_SIZE,
+      TEXT,
+      0xFFFFFFB0 // white with ~69% alpha
+    );
+
+    const textW = sampleText.width;
+    const textH = sampleText.height;
+
+    // Tile the text across the entire image in a staggered grid
+    for (let row = 0; row * TEXT_SPACING_Y < h + textH; row++) {
+      const yPos = row * TEXT_SPACING_Y;
+      const xOffset = (row % 2) * (TEXT_SPACING_X / 2); // stagger every other row
+      for (let col = -1; col * TEXT_SPACING_X < w + textW; col++) {
+        const xPos = col * TEXT_SPACING_X + xOffset;
+        // Composite the text onto the image
+        img.composite(sampleText, Math.round(xPos), Math.round(yPos));
       }
     }
 
