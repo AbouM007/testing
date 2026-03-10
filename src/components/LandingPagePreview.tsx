@@ -59,7 +59,7 @@ export function LandingPagePreview({
               <div
                 key={i}
                 className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
-                style={{ marginTop: i > 0 ? '-4px' : 0, lineHeight: 0, fontSize: 0 }}
+                style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
               >
                 <img
@@ -69,6 +69,25 @@ export function LandingPagePreview({
                   style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
                   loading={i > 0 ? 'lazy' : 'eager'}
                 />
+                {/* Blend overlays — top and bottom gradient fades to mask seams between images */}
+                {i > 0 && (
+                  <div
+                    className="absolute top-0 left-0 right-0 pointer-events-none"
+                    style={{
+                      height: '80px',
+                      background: 'linear-gradient(to bottom, #111113 0%, #11111300 100%)',
+                    }}
+                  />
+                )}
+                {i < BLOCK_COUNT - 1 && (
+                  <div
+                    className="absolute bottom-0 left-0 right-0 pointer-events-none"
+                    style={{
+                      height: '80px',
+                      background: 'linear-gradient(to top, #111113 0%, #11111300 100%)',
+                    }}
+                  />
+                )}
                 {/* Edit overlay */}
                 {editMode && (
                   <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover/block:opacity-100 transition-opacity"
