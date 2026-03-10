@@ -13,8 +13,8 @@ export default function AdminLayout() {
           <header className="h-14 flex items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2">
               <SidebarTrigger />
-              <img src={adminLogo} alt="Pagez" className="w-6 h-6 rounded object-contain" />
-              <span className="text-sm font-bold text-foreground">Pagez Admin</span>
+              <img src={adminLogo} alt="PageZ" className="w-6 h-6 rounded object-contain" />
+              <span className="text-sm font-bold text-foreground">PageZ Admin</span>
             </div>
             <ThemeToggle />
           </header>

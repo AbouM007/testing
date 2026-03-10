@@ -142,7 +142,7 @@ export default function Landing() {
               <span className="text-primary">generated in seconds</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              Input 5 data points about your product. Pagez generates a high-converting,
+              Input 5 data points about your product. PageZ generates a high-converting,
               visually seamless vertical story — ready for TikTok, Instagram, and beyond.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -221,7 +221,7 @@ export default function Landing() {
                 <span className="text-primary">cinematic story</span>
               </h2>
               <p className="text-muted-foreground max-w-xl mx-auto">
-                Each of these landing pages was created by Pagez in less than 60 seconds.
+                Each of these landing pages was created by PageZ in less than 60 seconds.
                 No design skills. No templates. Just AI magic.
               </p>
             </motion.div>
@@ -269,7 +269,7 @@ export default function Landing() {
               Everything you need to dominate your market
             </h2>
             <p className="text-center text-muted-foreground mb-14 max-w-xl mx-auto">
-              Pagez combines AI copywriting, image generation, and a cinematic design system into one seamless workflow.
+              PageZ combines AI copywriting, image generation, and a cinematic design system into one seamless workflow.
             </p>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {features.map(({ icon: Icon, title, desc }, i) => (
