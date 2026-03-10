@@ -3,6 +3,10 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, ShoppingCart, Timer } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useRef, useState } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import exampleLp1 from '@/assets/example-lp-1.png';
+import exampleLp2 from '@/assets/example-lp-2.png';
+import exampleLp3 from '@/assets/example-lp-3.png';
 
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
@@ -19,12 +23,12 @@ const stats = [
 ];
 
 const showcaseItems = [
-  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6' },
-  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316' },
-  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED' },
+  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
+  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
+  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
-function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: string; color: string; delay?: number }) {
+function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -51,7 +55,7 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
         {/* Notch */}
         <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: '280px', height: '570px' }}>
+        <div className="relative rounded-[2.2rem] overflow-hidden bg-black" style={{ width: isMobile ? '220px' : '280px', height: isMobile ? '450px' : '570px' }}>
           {/* Status bar */}
           <div className="absolute top-0 left-0 right-0 z-10 h-10 flex items-center justify-between px-6 text-[9px] font-semibold text-white/80">
             <span>9:41</span>
@@ -61,37 +65,51 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
               </div>
             </div>
           </div>
-          {/* Loading skeleton */}
-          {!loaded && (
-            <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
-              <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <span className="text-[10px] text-muted-foreground">Loading preview...</span>
-            </div>
-          )}
-          {/* Live LP iframe — scrolls via CSS animation */}
-          {inView && (
-            <div 
-              className="absolute top-0 left-0"
+          {isMobile ? (
+            /* Static image on mobile */
+            <div
+              className="absolute top-0 left-0 w-full h-[200%]"
               style={{
-                width: '430px',
-                height: '8000px',
-                transform: 'scale(0.6512)',
-                transformOrigin: 'top left',
-                animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
-                animationPlayState: hovered ? 'paused' : 'running',
+                animation: 'mockup-scroll-img 20s ease-in-out infinite alternate',
               }}
             >
-              <iframe
-                src={url}
-                title={name}
-                className="border-0 pointer-events-none"
-                onLoad={() => setLoaded(true)}
-                style={{
-                  width: '430px',
-                  height: '8000px',
-                }}
-              />
+              <img src={image} alt={name} className="w-full" loading="lazy" />
             </div>
+          ) : (
+            <>
+              {/* Loading skeleton */}
+              {!loaded && (
+                <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
+                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                  <span className="text-[10px] text-muted-foreground">Loading preview...</span>
+                </div>
+              )}
+              {/* Live LP iframe */}
+              {inView && (
+                <div 
+                  className="absolute top-0 left-0"
+                  style={{
+                    width: '430px',
+                    height: '8000px',
+                    transform: 'scale(0.6512)',
+                    transformOrigin: 'top left',
+                    animation: loaded ? 'mockup-scroll 80s ease-in-out infinite alternate' : 'none',
+                    animationPlayState: hovered ? 'paused' : 'running',
+                  }}
+                >
+                  <iframe
+                    src={url}
+                    title={name}
+                    className="border-0 pointer-events-none"
+                    onLoad={() => setLoaded(true)}
+                    style={{
+                      width: '430px',
+                      height: '8000px',
+                    }}
+                  />
+                </div>
+              )}
+            </>
           )}
         </div>
         {/* Home indicator */}
@@ -107,6 +125,7 @@ function IPhoneMockup({ url, name, color, delay = 0 }: { url: string; name: stri
 }
 
 export default function Landing() {
+  const isMobile = useIsMobile();
   const showcaseRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: showcaseRef,
@@ -234,6 +253,8 @@ export default function Landing() {
                   url={item.url}
                   name={item.name}
                   color={item.color}
+                  image={item.image}
+                  isMobile={!!isMobile}
                   delay={i * 0.15}
                 />
               ))}

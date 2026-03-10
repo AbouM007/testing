@@ -174,3 +174,12 @@
     transform: scale(0.6512) translateY(-6500px);
   }
 }
+
+@keyframes mockup-scroll-img {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-50%);
+  }
+}
