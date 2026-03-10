@@ -25,6 +25,7 @@ export default function ProjectPreview() {
   const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
   const [downloading, setDownloading] = useState(false);
   const [dbProject, setDbProject] = useState<any>(null);
+  const [publishing, setPublishing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editingBlock, setEditingBlock] = useState<number | null>(null);
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
