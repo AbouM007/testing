@@ -65,9 +65,9 @@ export default function Auth() {
         className="w-full max-w-md"
       >
         <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 text-primary mb-4">
-            <Sparkles className="w-6 h-6" />
-            <span className="text-2xl font-black tracking-tight">Pagez</span>
+          <div className="inline-flex items-center gap-2 mb-4">
+            <img src={authLogo} alt="Pagez" className="w-8 h-8 rounded-lg object-contain" />
+            <span className="text-2xl font-black tracking-tight text-foreground">Pagez</span>
           </div>
           <h1 className="text-2xl font-bold text-foreground">
             {isLogin ? 'Welcome back' : 'Create your account'}
