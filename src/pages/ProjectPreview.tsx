@@ -98,6 +98,10 @@ export default function ProjectPreview() {
   } : null;
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
+    if (!canEdit) {
+      toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
+      return;
+    }
     setEditDialog({ open: true, blockIndex, imageUrl });
     setEditInstruction('');
   };
