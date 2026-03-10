@@ -87,6 +87,7 @@ export default function NewProject() {
           styleSeed: seed,
           productImageBase64,
           productImageUrl: data.imageUrl,
+          lpType: data.lpType || 'basic',
         },
       });
 
