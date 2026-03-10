@@ -45,6 +45,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const userPlan = profile?.plan || 'starter';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const isTeam = ['team', 'studio'].includes(userPlan);
+  const canEdit = (profile?.credits ?? 0) >= 1;
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
