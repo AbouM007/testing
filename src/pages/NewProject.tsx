@@ -40,8 +40,8 @@ export default function NewProject() {
 
   const handleSubmit = async (data: IntakeFormData) => {
     // Check credits (pre-check only, actual deduction happens after success)
-    if (!profile || profile.credits < 1) {
-      toast.error('You need at least 1 credit to generate a landing page. Buy credits from your dashboard.');
+    if (!profile || profile.credits < 5) {
+      toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
       return;
     }
 

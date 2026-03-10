@@ -48,7 +48,7 @@ export default function Pricing() {
             Choose Your Plan
           </h1>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            1 credit = 1 landing page. Each AI edit costs 0.2 credits.
+            5 credits = 1 landing page. Each AI edit costs 1 credit.
           </p>
           {profile && (
             <p className="mt-3 text-sm text-primary font-medium">
