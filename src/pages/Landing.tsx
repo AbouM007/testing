@@ -142,7 +142,7 @@ export default function Landing() {
               <span className="text-primary">generated in seconds</span>
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed">
-              Input 5 data points about your product. Pagez generates a high-converting,
+              Input 5 data points about your product. PageZ generates a high-converting,
               visually seamless vertical story — ready for TikTok, Instagram, and beyond.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
