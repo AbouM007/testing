@@ -387,9 +387,9 @@ export default function ProjectPreview() {
                 {publishing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : published ? (
-                  <><Globe className="w-3.5 h-3.5" /><span className="hidden sm:inline">Published</span></>
+                  <><Globe className="w-3.5 h-3.5" /> Published</>
                 ) : (
-                  <><Share2 className="w-3.5 h-3.5" /><span className="hidden sm:inline">Publish</span></>
+                  <><Share2 className="w-3.5 h-3.5" /> Publish</>
                 )}
               </button>
             </div>
