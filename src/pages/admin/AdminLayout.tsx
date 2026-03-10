@@ -2,6 +2,7 @@ import { Outlet } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AdminSidebar } from '@/components/AdminSidebar';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import adminLogo from '@/assets/logo.png';
 
 export default function AdminLayout() {
   return (
@@ -12,6 +13,7 @@ export default function AdminLayout() {
           <header className="h-14 flex items-center justify-between border-b border-border px-4">
             <div className="flex items-center gap-2">
               <SidebarTrigger />
+              <img src={adminLogo} alt="Pagez" className="w-6 h-6 rounded object-contain" />
               <span className="text-sm font-bold text-foreground">Pagez Admin</span>
             </div>
             <ThemeToggle />
