@@ -3,6 +3,10 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, ShoppingCart, Timer } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useRef, useState } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import exampleLp1 from '@/assets/example-lp-1.png';
+import exampleLp2 from '@/assets/example-lp-2.png';
+import exampleLp3 from '@/assets/example-lp-3.png';
 
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
