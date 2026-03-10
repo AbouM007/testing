@@ -3,126 +3,80 @@ import { StyleSeed } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
-/** Renders image on a <canvas> with baked-in watermarks so right-click save includes them */
-function WatermarkedImage({ src, alt, isEditing, lazy }: { src: string; alt: string; isEditing: boolean; lazy: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [aspectRatio, setAspectRatio] = useState<number>(9 / 16);
-  const [fallback, setFallback] = useState(false);
-
-  const drawWatermark = useCallback((canvas: HTMLCanvasElement, img: HTMLImageElement) => {
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-
-    try {
-      ctx.drawImage(img, 0, 0);
-      // Test if canvas is tainted (CORS issue)
-      ctx.getImageData(0, 0, 1, 1);
-    } catch {
-      // Canvas tainted — use fallback overlay approach
-      setFallback(true);
-      return;
-    }
-
-    // Draw repeating diagonal "PageZ" watermarks
-    ctx.save();
-    ctx.globalAlpha = 0.18;
-    ctx.fillStyle = '#ffffff';
-    const fontSize = Math.max(img.naturalWidth * 0.06, 28);
-    ctx.font = `900 ${fontSize}px sans-serif`;
-    ctx.rotate(-30 * Math.PI / 180);
-
-    const diagonal = Math.sqrt(canvas.width ** 2 + canvas.height ** 2);
-    const spacing = fontSize * 4;
-    for (let y = -diagonal; y < diagonal * 2; y += spacing) {
-      for (let x = -diagonal; x < diagonal * 2; x += fontSize * 5) {
-        ctx.fillText('PageZ', x, y);
-      }
-    }
-    ctx.restore();
-  }, []);
+/**
+ * Fetches an image through the server-side watermark proxy.
+ * The original URL is never exposed to the browser — only the edge function knows it.
+ */
+function ServerWatermarkedImage({ projectId, blockIndex, alt, isEditing, lazy }: {
+  projectId: string;
+  blockIndex: number;
+  alt: string;
+  isEditing: boolean;
+  lazy: boolean;
+}) {
+  const [blobUrl, setBlobUrl] = useState<string>('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setFallback(false);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      setAspectRatio(img.naturalWidth / img.naturalHeight);
-      if (canvasRef.current) drawWatermark(canvasRef.current, img);
+    let revoke = '';
+    const fetchImage = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
+        const res = await fetch(
+          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}`,
+          {
+            headers: {
+              Authorization: `Bearer ${session?.access_token || ''}`,
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || '',
+            },
+          }
+        );
+        if (!res.ok) throw new Error('Failed to fetch');
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        revoke = url;
+        setBlobUrl(url);
+      } catch (e) {
+        console.error('Watermark proxy error:', e);
+      } finally {
+        setLoading(false);
+      }
     };
-    img.onerror = () => setFallback(true);
-    img.src = src;
-  }, [src, drawWatermark]);
+    fetchImage();
+    return () => { if (revoke) URL.revokeObjectURL(revoke); };
+  }, [projectId, blockIndex]);
 
   const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
 
-  // Fallback: CSS overlay watermark when canvas CORS fails
-  if (fallback) {
+  if (loading || !blobUrl) {
     return (
-      <div
-        ref={containerRef}
-        className="w-full relative select-none"
-        style={{
-          aspectRatio: String(aspectRatio),
-          WebkitTouchCallout: 'none',
-          WebkitUserSelect: 'none',
-          userSelect: 'none',
-        }}
-        onContextMenu={blockAll}
-        onDragStart={blockAll}
-      >
-        <img
-          src={src}
-          alt={alt}
-          className={`w-full h-full object-cover pointer-events-none ${isEditing ? 'opacity-50' : ''}`}
-          style={{ display: 'block' }}
-          loading={lazy ? 'lazy' : 'eager'}
-          draggable={false}
-        />
-        {/* SVG watermark overlay that covers the entire image */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden" style={{ zIndex: 10 }}>
-          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="wm" x="0" y="0" width="200" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
-                <text x="10" y="60" fill="white" fillOpacity="0.18" fontWeight="900" fontSize="28" fontFamily="sans-serif">PageZ</text>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#wm)" />
-          </svg>
-        </div>
-        {/* Invisible overlay to block all touch/click interactions on the image */}
-        <div
-          className="absolute inset-0"
-          style={{ zIndex: 20, background: 'transparent' }}
-          onContextMenu={blockAll}
-          onDragStart={blockAll}
-          onTouchStart={blockAll}
-        />
-      </div>
+      <div className="w-full animate-pulse" style={{ aspectRatio: '9/16', background: '#1a1a1a' }} />
     );
   }
 
   return (
     <div
-      ref={containerRef}
       className="w-full select-none"
       style={{
-        aspectRatio: String(aspectRatio),
         WebkitTouchCallout: 'none',
         WebkitUserSelect: 'none',
         userSelect: 'none',
       }}
       onContextMenu={blockAll}
+      onDragStart={blockAll}
     >
-      <canvas
-        ref={canvasRef}
-        className={`w-full h-full ${isEditing ? 'opacity-50' : ''}`}
-        style={{ display: 'block', width: '100%', height: '100%' }}
-        onDragStart={blockAll}
+      <img
+        src={blobUrl}
+        alt={alt}
+        className={`w-full ${isEditing ? 'opacity-50' : ''}`}
+        style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
+        loading={lazy ? 'lazy' : 'eager'}
+        draggable={false}
         onContextMenu={blockAll}
+        onDragStart={blockAll}
       />
     </div>
   );
