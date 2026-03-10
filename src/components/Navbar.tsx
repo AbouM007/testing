@@ -83,9 +83,7 @@ export function Navbar() {
             </Link>
           )}
 
-          <div className="ms-1 sm:ms-2">
-            <LanguageSwitcher />
-          </div>
+          {/* Language switcher hidden for now */}
         </div>
       </div>
     </nav>
