@@ -4,9 +4,9 @@ import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, Shop
 import { Navbar } from '@/components/Navbar';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import exampleLp1 from '@/assets/example-lp-1.png';
-import exampleLp2 from '@/assets/example-lp-2.png';
-import exampleLp3 from '@/assets/example-lp-3.png';
+import exampleLp1 from '@/assets/example-lp-1.webp';
+import exampleLp2 from '@/assets/example-lp-2.webp';
+import exampleLp3 from '@/assets/example-lp-3.webp';
 
 const features = [
   { icon: Sparkles, title: 'AI-Powered Copy', desc: 'PAS framework copy auto-localized to your target market' },
@@ -55,7 +55,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: s
         {/* Notch — hidden on mobile for space */}
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         {/* Screen */}
-        <div className="relative rounded-[1.3rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[90px] h-[180px] sm:w-[280px] sm:h-[570px]">
+        <div className="relative rounded-[1.3rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[100px] h-[200px] sm:w-[280px] sm:h-[570px]">
           {isMobile ? (
             /* Static image on mobile — high quality, scrolling */
             <div
