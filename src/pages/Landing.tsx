@@ -28,7 +28,7 @@ const showcaseItems = [
   { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
-function IPhoneMockup({ url, name, color, delay = 0, image, isMobile }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean }) {
+function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number }) {
   const [loaded, setLoaded] = useState(false);
   const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
