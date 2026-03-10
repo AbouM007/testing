@@ -366,19 +366,8 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - Do NOT use English or any other language. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given.
 - If any fallback text appears in English, translate it to ${language} before rendering.
-- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}
+- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
 `;
-
-    // ── 10 V-Stitch Blocks — 3 LP Types ──
-    const basicPrompts = [
-      // 1 — Hero
-      `${vStitch}\nCINEMATIC HERO for "${productName}". Product center of attention with ${lightingStyle} lighting.\nProduct floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.\nFeels like an Apple product launch.\nInclude the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.\nTypography baked in:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"\n${productRef}`,
-      // 2 — Feature Zoom
-      `${vStitch}\nTEXTURE / DETAIL ZOOM of "${productName}" — extreme macro close-up, stunning material detail, luxury magazine quality.\nEvery texture visible, ${hex} accent lighting on edges.\nTypography:\n- Headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Subtitle (white, smaller): "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
-      // 3 — Features Grid
-      `${vStitch}\nFEATURES & BENEFITS layout for "${productName}" — show the product in the center with 4 key features around it.\nUse elegant icons and short readable lines only.\nTypography:\n- Section title (bold, white): "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n${productRef}`,
-      // 4 — Before/After
-      `${vStitch}\nBEFORE/AFTER comparison for "${productName}".\nSplit-screen: TOP = problem (desaturated, frustrated scenario), BOTTOM = solution (warm, ${hex}-lit, product featured).\nDramatic ${hex} glowing transition line between halves.\nTypography:\n- TOP: "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded)\n- BOTTOM: "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n${productRef}`,
       // 5 — Social Proof
       `${vStitch}\nTESTIMONIALS section — 3 cinematic lifestyle scenes of real people in ${targetCountry} using "${productName}".\nEditorial photography, shallow DoF, ${hex} color grading.\nGlass-morphism quote overlays:\n- "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n${productRef}`,
       // 6 — Guarantee
