@@ -311,7 +311,7 @@ export default function ProjectPreview() {
                       : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                {editMode ? <><Check className="w-3.5 h-3.5" /><span className="hidden sm:inline">Done</span></> : <><Pencil className="w-3.5 h-3.5" /><span className="hidden sm:inline">Edit</span></>}
+                {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
               </button>
 
               {/* View toggle */}
@@ -347,7 +347,7 @@ export default function ProjectPreview() {
                 }`}
               >
                 {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">Download</span>
+                Download
               </button>
 
               {/* Publish */}
@@ -387,9 +387,9 @@ export default function ProjectPreview() {
                 {publishing ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : published ? (
-                  <><Globe className="w-3.5 h-3.5" /><span className="hidden sm:inline">Published</span></>
+                  <><Globe className="w-3.5 h-3.5" /> Published</>
                 ) : (
-                  <><Share2 className="w-3.5 h-3.5" /><span className="hidden sm:inline">Publish</span></>
+                  <><Share2 className="w-3.5 h-3.5" /> Publish</>
                 )}
               </button>
             </div>
