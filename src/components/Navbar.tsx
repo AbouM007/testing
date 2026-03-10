@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import { ThemeToggle } from './ThemeToggle';
-import { LayoutGrid, Plus, LogOut, Coins, Shield } from 'lucide-react';
+import { LayoutGrid, Plus, LogOut, Coins, Shield, Home } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
