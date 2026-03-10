@@ -54,30 +54,37 @@ function IPhoneMockup({ image, name, color, delay = 0 }: { image: string; name: 
               </div>
             </div>
           </div>
-          {/* Scrolling LP image — rendered at 2x and scaled down for retina sharpness */}
-          <div className="w-full h-full overflow-hidden relative">
-            <div 
-              className="absolute top-0 left-0 origin-top-left"
-              style={{ width: '560px', transform: 'scale(0.5)' }}
-            >
-              <motion.img
-                src={image}
-                alt={name}
-                className="block"
-                style={{ width: '560px' }}
-                loading="eager"
-                decoding="sync"
-                animate={{ y: ['0px', '-3000px'] }}
-                transition={{
-                  y: {
-                    duration: 35,
-                    repeat: Infinity,
-                    repeatType: 'reverse',
-                    ease: 'linear',
-                  },
-                }}
-              />
-            </div>
+          {/* Scrolling LP image — high quality render */}
+          <div 
+            className="w-full h-full overflow-hidden"
+            style={{ 
+              backgroundImage: `url(${image})`,
+              backgroundSize: '100% auto',
+              backgroundPosition: 'top center',
+              backgroundRepeat: 'no-repeat',
+              imageRendering: 'auto' as any,
+            }}
+          >
+            <motion.div
+              className="w-full"
+              style={{ 
+                backgroundImage: `url(${image})`,
+                backgroundSize: '100% auto',
+                backgroundRepeat: 'no-repeat',
+                width: '100%',
+                height: '5000px',
+                willChange: 'transform',
+              }}
+              animate={{ y: ['0px', '-4000px'] }}
+              transition={{
+                y: {
+                  duration: 35,
+                  repeat: Infinity,
+                  repeatType: 'reverse',
+                  ease: 'linear',
+                },
+              }}
+            />
           </div>
         </div>
         {/* Home indicator */}
