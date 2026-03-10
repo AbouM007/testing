@@ -133,6 +133,7 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0 
         <p className="text-[8px] sm:text-xs text-muted-foreground mt-0.5 hidden sm:block">Generated in &lt;60 seconds</p>
       </div>
     </motion.div>
+    </div>
   );
 }
 
