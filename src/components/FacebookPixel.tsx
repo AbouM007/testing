@@ -5,32 +5,46 @@ const FB_PIXEL_ID = '778537715326114';
 export function FacebookPixel() {
   useEffect(() => {
     // Skip if already loaded
-    if (window.fbq) return;
+    if (window.fbq) {
+      console.log('[FacebookPixel] Already loaded, skipping');
+      return;
+    }
 
-    // Inject the exact Facebook pixel base code as an inline script
+    console.log('[FacebookPixel] Initializing...');
+
+    // Setup the fbq function stub (must be done BEFORE loading the SDK)
+    const fbq = function (...args: any[]) {
+      if ((fbq as any).callMethod) {
+        (fbq as any).callMethod.apply(fbq, args);
+      } else {
+        (fbq as any).queue.push(args);
+      }
+    };
+    (fbq as any).push = fbq;
+    (fbq as any).loaded = true;
+    (fbq as any).version = '2.0';
+    (fbq as any).queue = [] as any[];
+
+    window.fbq = fbq;
+    window._fbq = fbq;
+
+    // Load fbevents.js via src (not inline textContent — avoids CSP issues)
     const script = document.createElement('script');
-    script.textContent = `
-      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-      n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
-      n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
-      t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}
-      (window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init','${FB_PIXEL_ID}');
-      fbq('track','PageView');
-    `;
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    script.onload = () => {
+      console.log('[FacebookPixel] fbevents.js loaded successfully');
+    };
+    script.onerror = (e) => {
+      console.error('[FacebookPixel] Failed to load fbevents.js', e);
+    };
     document.head.appendChild(script);
 
-    // Also add noscript fallback
-    const noscript = document.createElement('noscript');
-    const img = document.createElement('img');
-    img.height = 1;
-    img.width = 1;
-    img.style.display = 'none';
-    img.src = `https://www.facebook.com/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`;
-    noscript.appendChild(img);
-    document.body.appendChild(noscript);
+    // Queue init + PageView (SDK will process queue on load)
+    window.fbq('init', FB_PIXEL_ID);
+    window.fbq('track', 'PageView');
 
-    console.log('[FacebookPixel] Pixel script injected');
+    console.log('[FacebookPixel] Init & PageView queued for pixel', FB_PIXEL_ID);
   }, []);
 
   return null;
