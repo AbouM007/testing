@@ -45,6 +45,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const userPlan = profile?.plan || 'starter';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const isTeam = ['team', 'studio'].includes(userPlan);
+  const canEdit = (profile?.credits ?? 0) >= 1;
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
@@ -405,8 +406,13 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </DropdownMenu>
 
             <Link
-              to={`/project/${project.id}?edit=true`}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+              to={canEdit ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
+              aria-disabled={!canEdit}
+              className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
+                canEdit
+                  ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  : 'bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none'
+              }`}
             >
               <Pencil className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Edit</span>
