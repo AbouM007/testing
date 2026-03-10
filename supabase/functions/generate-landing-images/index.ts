@@ -209,7 +209,17 @@ Deno.serve(async (req) => {
 
     const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
-    const fakeOriginal = Math.round(Number(price) * 1.8);
+    const fakeOriginal = compareToPrice ? Number(compareToPrice) : Math.round(Number(price) * 1.8);
+
+    // Build advanced context string for prompts
+    const advancedContext = [
+      offer ? `SPECIAL OFFER (MUST appear prominently): ${offer}` : '',
+      delivery ? `DELIVERY INFO (MUST be shown): ${delivery}` : '',
+      variants ? `PRODUCT VARIANTS (MUST be displayed): ${variants}` : '',
+      compareToPrice ? `COMPARE-TO PRICE (use as original/crossed-out price): ${compareToPrice} ${currency}` : '',
+      specialRequest ? `SPECIAL REQUEST FROM USER (MUST be respected): ${specialRequest}` : '',
+    ].filter(Boolean).join('\n');
+    const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
     const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
