@@ -48,7 +48,7 @@ export function LandingPagePreview({
   ];
 
   return (
-    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#0a0a0a' }}>
+    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#141416' }}>
       <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
