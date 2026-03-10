@@ -9,24 +9,52 @@ import { supabase } from '@/integrations/supabase/client';
  * Fetches an image through the server-side watermark proxy.
  * The original URL is never exposed to the browser — only the edge function knows it.
  */
-function ServerWatermarkedImage({ projectId, blockIndex, alt, isEditing, lazy }: {
+function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy }: {
   projectId: string;
   blockIndex: number;
+  imageUrl: string;
   alt: string;
   isEditing: boolean;
   lazy: boolean;
 }) {
   const [blobUrl, setBlobUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [shouldLoad, setShouldLoad] = useState(!lazy);
+  const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!lazy || shouldLoad) return;
+
+    const node = containerRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [lazy, shouldLoad]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
+
     let revoke = '';
     const fetchImage = async () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
         const res = await fetch(
-          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}`,
+          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&src=${encodeURIComponent(imageUrl)}`,
           {
             headers: {
               Authorization: `Bearer ${session?.access_token || ''}`,
@@ -47,13 +75,17 @@ function ServerWatermarkedImage({ projectId, blockIndex, alt, isEditing, lazy }:
     };
     fetchImage();
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
-  }, [projectId, blockIndex]);
+  }, [projectId, blockIndex, shouldLoad, imageUrl]);
 
   const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
 
-  if (loading || !blobUrl) {
+  if (!shouldLoad || loading || !blobUrl) {
     return (
-      <div className="w-full animate-pulse" style={{ aspectRatio: '9/16', background: '#1a1a1a' }} />
+      <div
+        ref={containerRef}
+        className="w-full animate-pulse bg-muted"
+        style={{ aspectRatio: '9/16' }}
+      />
     );
   }
 
