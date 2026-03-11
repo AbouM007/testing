@@ -304,9 +304,10 @@ export default function NewProject() {
       // Delay to let auth state and profile load
       setTimeout(() => {
         doGenerate(savedData);
-      }, 800);
+      }, 1500);
     }
-  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
