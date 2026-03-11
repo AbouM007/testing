@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Users, LayoutGrid, ShoppingCart, Eye } from 'lucide-react';
+import { Users, LayoutGrid, ShoppingCart, Eye, Crown, DollarSign } from 'lucide-react';
 
 interface Stats {
   totalUsers: number;
@@ -9,24 +9,68 @@ interface Stats {
   totalViews: number;
 }
 
+interface PlanStats {
+  name: string;
+  count: number;
+  revenue: number;
+}
+
 export default function AdminOverview() {
   const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalProjects: 0, totalOrders: 0, totalViews: 0 });
+  const [planStats, setPlanStats] = useState<PlanStats[]>([]);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [totalPaidUsers, setTotalPaidUsers] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
-      const [users, projects, orders, views] = await Promise.all([
+      const [users, projects, orders, views, profiles, plans] = await Promise.all([
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('projects').select('id', { count: 'exact', head: true }),
         supabase.from('orders').select('id', { count: 'exact', head: true }),
         supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
+        supabase.from('profiles').select('plan'),
+        supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       ]);
+
       setStats({
         totalUsers: users.count || 0,
         totalProjects: projects.count || 0,
         totalOrders: orders.count || 0,
         totalViews: views.count || 0,
       });
+
+      // Build plan distribution
+      const planCounts: Record<string, number> = {};
+      (profiles.data || []).forEach((p) => {
+        const plan = (p.plan || 'free').toLowerCase();
+        planCounts[plan] = (planCounts[plan] || 0) + 1;
+      });
+
+      const priceMap: Record<string, number> = {};
+      (plans.data || []).forEach((p) => {
+        priceMap[p.name.toLowerCase()] = p.price_mad;
+      });
+
+      const allPlans = Array.from(new Set([...Object.keys(planCounts), ...Object.keys(priceMap)]));
+      const ordered = ['free', 'starter', 'pro', 'team', 'studio'].filter((p) => allPlans.includes(p));
+      // Add any remaining plans not in the predefined order
+      allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
+
+      let revenue = 0;
+      let paid = 0;
+      const result: PlanStats[] = ordered.map((name) => {
+        const count = planCounts[name] || 0;
+        const price = priceMap[name] || 0;
+        const planRevenue = count * price;
+        revenue += planRevenue;
+        if (name !== 'free') paid += count;
+        return { name, count, revenue: planRevenue };
+      });
+
+      setPlanStats(result);
+      setTotalRevenue(revenue);
+      setTotalPaidUsers(paid);
       setLoading(false);
     };
     load();
@@ -39,9 +83,19 @@ export default function AdminOverview() {
     { label: 'Page Views', value: stats.totalViews, icon: Eye, color: 'text-orange-500' },
   ];
 
+  const PLAN_COLORS: Record<string, string> = {
+    free: 'bg-secondary text-secondary-foreground',
+    starter: 'bg-muted text-muted-foreground',
+    pro: 'bg-primary/15 text-primary',
+    team: 'bg-accent/15 text-accent-foreground',
+    studio: 'bg-secondary text-secondary-foreground',
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-foreground mb-6">Dashboard Overview</h1>
+
+      {/* Top stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {cards.map((c) => (
           <div key={c.label} className="rounded-xl border border-border bg-card p-5">
@@ -54,6 +108,63 @@ export default function AdminOverview() {
             </p>
           </div>
         ))}
+      </div>
+
+      {/* Plan distribution */}
+      <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
+        <Crown className="w-5 h-5 text-primary" />
+        Plan Distribution
+      </h2>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        {/* Summary cards */}
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center gap-3 mb-2">
+            <Users className="w-5 h-5 text-primary" />
+            <span className="text-sm text-muted-foreground">Paid Subscribers</span>
+          </div>
+          <p className="text-3xl font-bold text-foreground">
+            {loading ? '...' : totalPaidUsers.toLocaleString()}
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5">
+          <div className="flex items-center gap-3 mb-2">
+            <DollarSign className="w-5 h-5 text-green-500" />
+            <span className="text-sm text-muted-foreground">Total Revenue (est.)</span>
+          </div>
+          <p className="text-3xl font-bold text-foreground">
+            {loading ? '...' : `${totalRevenue.toLocaleString()} MAD`}
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-border bg-card overflow-hidden mb-8">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border bg-muted/50">
+              <th className="text-left px-5 py-3 font-medium text-muted-foreground">Plan</th>
+              <th className="text-right px-5 py-3 font-medium text-muted-foreground">Subscribers</th>
+              <th className="text-right px-5 py-3 font-medium text-muted-foreground">Revenue (MAD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan={3} className="text-center py-6 text-muted-foreground">Loading...</td></tr>
+            ) : (
+              planStats.map((p) => (
+                <tr key={p.name} className="border-b border-border last:border-0">
+                  <td className="px-5 py-3">
+                    <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${PLAN_COLORS[p.name] || PLAN_COLORS.free}`}>
+                      {p.name.charAt(0).toUpperCase() + p.name.slice(1)}
+                    </span>
+                  </td>
+                  <td className="text-right px-5 py-3 font-semibold text-foreground">{p.count}</td>
+                  <td className="text-right px-5 py-3 font-semibold text-foreground">{p.revenue.toLocaleString()}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
