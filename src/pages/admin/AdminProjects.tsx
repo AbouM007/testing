@@ -26,12 +26,14 @@ interface ProjectRow {
   orders: number;
 }
 
-function IntakeInfoRow({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
+function IntakeInfoRow({ label, value, alwaysShow = false }: { label: string; value?: string | null; alwaysShow?: boolean }) {
+  if (!value && !alwaysShow) return null;
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground break-all">{value}</span>
+      <span className={`text-sm break-all ${value ? 'text-foreground' : 'text-muted-foreground italic'}`}>
+        {value || 'Not provided'}
+      </span>
     </div>
   );
 }
