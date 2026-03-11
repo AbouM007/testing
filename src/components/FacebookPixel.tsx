@@ -1,12 +1,5 @@
 import { useEffect } from 'react';
 
-declare global {
-  interface Window {
-    fbq: any;
-    _fbq: any;
-  }
-}
-
 const FB_PIXEL_ID = '778537715326114';
 
 export function FacebookPixel() {
