@@ -155,6 +155,25 @@ export default function AdminUsers() {
     }
   };
 
+  const handleDeleteUser = async () => {
+    if (!deleteDialog.user) return;
+    setDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+        body: { action: 'delete', userId: deleteDialog.user.id },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      toast.success(`User ${deleteDialog.user.email} deleted`);
+      setDeleteDialog({ open: false, user: null });
+      await fetchUsers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to delete user');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   return (
     <div>
       <h1 className="text-2xl font-bold text-foreground mb-6">Users</h1>
