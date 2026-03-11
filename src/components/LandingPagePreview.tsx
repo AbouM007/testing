@@ -328,6 +328,7 @@ export function LandingPagePreview({
                   </div>
                 )}
               </div>
+              </div>
             );
           }
 
