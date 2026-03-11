@@ -233,18 +233,16 @@ export default function AdminUsers() {
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-1.5">
                       {u.email || '—'}
-                      {authMap[u.id] && (authMap[u.id].provider === 'google' || authMap[u.id].email_confirmed) ? (
+                      {authMap[u.id] && authMap[u.id].provider !== 'email' ? (
                         <Tooltip>
                           <TooltipTrigger>
                             <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-500/15 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20">
                               <ShieldCheck className="w-3 h-3" />
-                              {authMap[u.id].provider === 'google' ? 'Google' : 'Verified'}
+                              {authMap[u.id].provider.charAt(0).toUpperCase() + authMap[u.id].provider.slice(1)}
                             </Badge>
                           </TooltipTrigger>
                           <TooltipContent>
-                            {authMap[u.id].provider === 'google'
-                              ? 'Signed up with Google OAuth — email verified'
-                              : 'Email verified via confirmation link'}
+                            Signed up with {authMap[u.id].provider.charAt(0).toUpperCase() + authMap[u.id].provider.slice(1)} OAuth — email verified
                           </TooltipContent>
                         </Tooltip>
                       ) : authMap[u.id] ? (
@@ -252,11 +250,11 @@ export default function AdminUsers() {
                           <TooltipTrigger>
                             <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-muted text-muted-foreground border-border">
                               <Mail className="w-3 h-3" />
-                              Unverified
+                              Email
                             </Badge>
                           </TooltipTrigger>
                           <TooltipContent>
-                            Email not verified — signed up with email/password
+                            Signed up with email/password — no verification
                           </TooltipContent>
                         </Tooltip>
                       ) : null}
