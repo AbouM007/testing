@@ -308,6 +308,13 @@ export default function AdminUsers() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <BalanceHistoryDialog
+        open={historyDialog.open}
+        onOpenChange={(open) => setHistoryDialog({ open, userId: open ? historyDialog.userId : null, email: open ? historyDialog.email : null })}
+        userId={historyDialog.userId}
+        userEmail={historyDialog.email}
+      />
     </div>
   );
 }
