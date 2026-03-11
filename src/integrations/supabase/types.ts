@@ -79,6 +79,8 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          performed_by: string | null
+          project_id: string | null
           type: string
           user_id: string
         }
@@ -87,6 +89,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          performed_by?: string | null
+          project_id?: string | null
           type: string
           user_id: string
         }
@@ -95,6 +99,8 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          performed_by?: string | null
+          project_id?: string | null
           type?: string
           user_id?: string
         }
@@ -312,17 +318,38 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      add_credits: {
-        Args: {
-          p_amount: number
-          p_description: string
-          p_type: string
-          p_user_id: string
-        }
-        Returns: undefined
-      }
-      deduct_credit: { Args: { p_user_id: string }; Returns: boolean }
-      deduct_edit_credit: { Args: { p_user_id: string }; Returns: boolean }
+      add_credits:
+        | {
+            Args: {
+              p_amount: number
+              p_description: string
+              p_type: string
+              p_user_id: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_amount: number
+              p_description: string
+              p_performed_by?: string
+              p_type: string
+              p_user_id: string
+            }
+            Returns: undefined
+          }
+      deduct_credit:
+        | { Args: { p_user_id: string }; Returns: boolean }
+        | {
+            Args: { p_project_id?: string; p_user_id: string }
+            Returns: boolean
+          }
+      deduct_edit_credit:
+        | { Args: { p_user_id: string }; Returns: boolean }
+        | {
+            Args: { p_project_id?: string; p_user_id: string }
+            Returns: boolean
+          }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
