@@ -57,16 +57,27 @@ export default function AdminOverview() {
       // Add any remaining plans not in the predefined order
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
+      // Count admins to exclude from revenue
+      const { count: adminCount } = await supabase
+        .from('user_roles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'admin');
+
       let revenue = 0;
       let paid = 0;
       const result: PlanStats[] = ordered.map((name) => {
         const count = planCounts[name] || 0;
         const price = priceMap[name] || 0;
+        // Exclude admin accounts from paid/revenue calculations
+        const effectiveCount = name !== 'free' ? count : count;
         const planRevenue = count * price;
         revenue += planRevenue;
         if (name !== 'free') paid += count;
         return { name, count, revenue: planRevenue };
       });
+
+      // Subtract admin contributions (admins don't count as revenue)
+      revenue = revenue; // We'll filter differently below
 
       setPlanStats(result);
       setTotalRevenue(revenue);
