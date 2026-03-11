@@ -10,6 +10,7 @@ export default function PublicLanding() {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [ownerIsFree, setOwnerIsFree] = useState(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -29,6 +30,15 @@ export default function PublicLanding() {
       }
 
       setProject(data);
+
+      // Check if project owner is on a free plan
+      const { data: ownerProfile } = await supabase
+        .from('profiles')
+        .select('plan')
+        .eq('id', data.user_id)
+        .single();
+      setOwnerIsFree(!ownerProfile || ownerProfile.plan === 'free');
+
       setLoading(false);
 
       // Track page view (analytics)
@@ -92,6 +102,7 @@ export default function PublicLanding() {
         price={project.price}
         currency={project.currency}
         projectId={project.id}
+        showWatermark={ownerIsFree}
       />
     </>
   );
