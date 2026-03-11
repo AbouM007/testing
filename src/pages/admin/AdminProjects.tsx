@@ -26,12 +26,14 @@ interface ProjectRow {
   orders: number;
 }
 
-function IntakeInfoRow({ label, value }: { label: string; value?: string | null }) {
-  if (!value) return null;
+function IntakeInfoRow({ label, value, alwaysShow = false }: { label: string; value?: string | null; alwaysShow?: boolean }) {
+  if (!value && !alwaysShow) return null;
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className="text-sm text-foreground break-all">{value}</span>
+      <span className={`text-sm break-all ${value ? 'text-foreground' : 'text-muted-foreground italic'}`}>
+        {value || 'Not provided'}
+      </span>
     </div>
   );
 }
@@ -59,12 +61,12 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <IntakeInfoRow label="Product Name" value={project.name} />
-            <IntakeInfoRow label="Owner" value={project.ownerEmail} />
-            <IntakeInfoRow label="Price" value={project.price ? `${project.price} ${project.currency}` : undefined} />
-            <IntakeInfoRow label="Target Country" value={project.target_country} />
-            <IntakeInfoRow label="Language" value={project.language} />
-            <IntakeInfoRow label="Brand Color" value={project.brand_color || undefined} />
+            <IntakeInfoRow label="Product Name" value={project.name} alwaysShow />
+            <IntakeInfoRow label="Owner" value={project.ownerEmail} alwaysShow />
+            <IntakeInfoRow label="Price" value={project.price ? `${project.price} ${project.currency}` : undefined} alwaysShow />
+            <IntakeInfoRow label="Target Country" value={project.target_country} alwaysShow />
+            <IntakeInfoRow label="Language" value={project.language} alwaysShow />
+            <IntakeInfoRow label="Brand Color" value={project.brand_color || undefined} alwaysShow />
           </div>
 
           {project.brand_color && (
@@ -74,23 +76,21 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             </div>
           )}
 
-          <IntakeInfoRow label="Description" value={project.description} />
-          <IntakeInfoRow label="Product URL" value={intake.productUrl} />
+          <IntakeInfoRow label="Description" value={project.description} alwaysShow />
+          <IntakeInfoRow label="Product URL" value={intake.productUrl || undefined} alwaysShow />
 
           {/* Advanced fields */}
-          {(intake.offer || intake.delivery || intake.variants || intake.compareToPrice || intake.specialRequest || intake.lpType) && (
-            <div className="border-t border-border pt-3 space-y-3">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
-              <div className="grid grid-cols-2 gap-3">
-                <IntakeInfoRow label="LP Type" value={intake.lpType} />
-                <IntakeInfoRow label="Compare-to Price" value={intake.compareToPrice} />
-              </div>
-              <IntakeInfoRow label="Offer" value={intake.offer} />
-              <IntakeInfoRow label="Delivery" value={intake.delivery} />
-              <IntakeInfoRow label="Variants" value={intake.variants} />
-              <IntakeInfoRow label="Special Request" value={intake.specialRequest} />
+          <div className="border-t border-border pt-3 space-y-3">
+            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
+            <div className="grid grid-cols-2 gap-3">
+              <IntakeInfoRow label="LP Type" value={intake.lpType} alwaysShow />
+              <IntakeInfoRow label="Compare-to Price" value={intake.compareToPrice} alwaysShow />
             </div>
-          )}
+            <IntakeInfoRow label="Offer" value={intake.offer} alwaysShow />
+            <IntakeInfoRow label="Delivery" value={intake.delivery} alwaysShow />
+            <IntakeInfoRow label="Variants" value={intake.variants} alwaysShow />
+            <IntakeInfoRow label="Special Request" value={intake.specialRequest} alwaysShow />
+          </div>
 
           {/* Product URL as link */}
           {intake.productUrl && (
