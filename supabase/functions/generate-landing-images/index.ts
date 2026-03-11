@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Storage client is not configured');
 
-    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const runId = crypto.randomUUID();
 
     // ── Black-bar trimming using ImageScript ──
