@@ -57,11 +57,23 @@ Deno.serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
-    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Storage client is not configured');
+    storageClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
-    storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    // Verify the caller owns this project
+    if (projectId) {
+      const { data: projOwner } = await storageClient
+        .from('projects')
+        .select('user_id')
+        .eq('id', projectId)
+        .single();
+      if (!projOwner || projOwner.user_id !== callerUserId) {
+        return new Response(JSON.stringify({ error: 'Forbidden: you do not own this project' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     const runId = crypto.randomUUID();
 
     // ── Black-bar trimming using ImageScript ──
