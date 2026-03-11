@@ -44,6 +44,8 @@ export default function AdminUsers() {
   const [savingCredits, setSavingCredits] = useState(false);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
+  const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
+  const [deleting, setDeleting] = useState(false);
 
   const fetchUsers = async () => {
     setLoading(true);
