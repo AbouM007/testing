@@ -387,6 +387,7 @@ export default function NewProject() {
       console.error('Failed to create project:', insertError);
       toast.error('Failed to start generation. Please try again.');
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
