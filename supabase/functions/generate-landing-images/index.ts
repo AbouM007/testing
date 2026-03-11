@@ -594,19 +594,14 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
   } catch (error) {
     console.error('Error:', error);
 
-    // If projectId provided, mark project as failed
-    try {
-      const body = await req.clone().json().catch(() => ({}));
-      if (body.projectId) {
-        const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-        if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
-          const client = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-          await client.from('projects').update({ status: 'failed' }).eq('id', body.projectId);
-        }
+    // If projectId was parsed, mark project as failed
+    if (typeof projectId === 'string' && projectId) {
+      try {
+        await storageClient.from('projects').update({ status: 'failed' }).eq('id', projectId);
+        console.log(`Project ${projectId} marked as failed`);
+      } catch (e) {
+        console.error('Failed to mark project as failed:', e);
       }
-    } catch (e) {
-      console.error('Failed to mark project as failed:', e);
     }
 
     return new Response(JSON.stringify({ error: error.message }), {
