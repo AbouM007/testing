@@ -355,20 +355,6 @@ export default function NewProject() {
       return;
     }
 
-    // Deduct credits upfront
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', { p_user_id: currentUser.id });
-    if (rpcError) {
-      console.error('deduct_credit RPC error:', rpcError);
-      toast.error('Credit deduction failed. Please try again.');
-      return;
-    }
-    if (!creditOk) {
-      console.error('deduct_credit returned false for user with credits:', freshProfile.credits);
-      toast.error('Credit deduction failed. Please try again.');
-      return;
-    }
-    await refreshProfile();
-
     setGenerating(true);
     setLiveData(data);
 
@@ -405,6 +391,21 @@ export default function NewProject() {
     }
 
     const projectId = insertedProject.id;
+
+    // Deduct credits with project reference
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id,
+      p_project_id: projectId,
+    });
+    if (rpcError || !creditOk) {
+      console.error('deduct_credit error:', rpcError || 'returned false');
+      // Delete the project since we couldn't deduct
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error('Credit deduction failed. Please try again.');
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
 
     // Fire edge function with projectId — don't await the response
     let productImageBase64: string | undefined;
