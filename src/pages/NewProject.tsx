@@ -232,6 +232,7 @@ export default function NewProject() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const pendingFormData = useRef<IntakeFormData | null>(null);
   const autoGenerateTriggered = useRef(false);
+  const generationInProgress = useRef(false);
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productUrl: '',
     productName: '',
