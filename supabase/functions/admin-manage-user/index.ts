@@ -155,6 +155,7 @@ Deno.serve(async (req) => {
           amount: appliedCreditsDelta,
           type,
           description,
+          performed_by: requester.id,
         });
 
       if (transactionError) {
