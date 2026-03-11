@@ -215,52 +215,51 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                           rows={3}
                           className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none text-sm"
                         />
+                        {/* Product image */}
+                        <div className="space-y-2">
+                          <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                            <ImagePlus className="w-4 h-4" /> Product Image
+                            <span className="text-muted-foreground font-normal text-xs">(optional — paste with Ctrl+V)</span>
+                          </label>
+                          {previewUrl ? (
+                            <div className="relative rounded-xl overflow-hidden border border-border">
+                              <img src={previewUrl} alt="Product" className="w-full h-36 object-cover" />
+                              <button
+                                onClick={removeImage}
+                                className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-colors"
+                              >
+                                <X className="w-3.5 h-3.5 text-foreground" />
+                              </button>
+                              <div className="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs text-foreground flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Image added
+                              </div>
+                            </div>
+                          ) : (
+                            <div
+                              ref={dropRef}
+                              onDrop={handleDrop}
+                              onDragOver={e => e.preventDefault()}
+                              onClick={() => {
+                                const input = document.createElement('input');
+                                input.type = 'file';
+                                input.accept = 'image/*';
+                                input.onchange = (e) => {
+                                  const file = (e.target as HTMLInputElement).files?.[0];
+                                  if (file) handleImageFile(file);
+                                };
+                                input.click();
+                              }}
+                              className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors cursor-pointer select-none"
+                            >
+                              <ImagePlus className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
+                              <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-secondary text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
-
-              {/* Product image */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <ImagePlus className="w-4 h-4" /> Product Image
-                  <span className="text-muted-foreground font-normal text-xs">(optional — paste with Ctrl+V)</span>
-                </label>
-                {previewUrl ? (
-                  <div className="relative rounded-xl overflow-hidden border border-border">
-                    <img src={previewUrl} alt="Product" className="w-full h-36 object-cover" />
-                    <button
-                      onClick={removeImage}
-                      className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-colors"
-                    >
-                      <X className="w-3.5 h-3.5 text-foreground" />
-                    </button>
-                    <div className="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs text-foreground flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Image added
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    ref={dropRef}
-                    onDrop={handleDrop}
-                    onDragOver={e => e.preventDefault()}
-                    onClick={() => {
-                      const input = document.createElement('input');
-                      input.type = 'file';
-                      input.accept = 'image/*';
-                      input.onchange = (e) => {
-                        const file = (e.target as HTMLInputElement).files?.[0];
-                        if (file) handleImageFile(file);
-                      };
-                      input.click();
-                    }}
-                    className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors cursor-pointer select-none"
-                  >
-                    <ImagePlus className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-secondary text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
-                  </div>
-                )}
               </div>
 
                <button
