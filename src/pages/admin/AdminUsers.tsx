@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History, Trash2 } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Profile {
   id: string;
@@ -23,6 +25,11 @@ interface PricingPlan {
   name: string;
   credits: number;
   price_mad: number;
+}
+
+interface AuthInfo {
+  provider: string;
+  email_confirmed: boolean;
 }
 
 const PLAN_COLORS: Record<string, string> = {
@@ -46,6 +53,7 @@ export default function AdminUsers() {
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [deleting, setDeleting] = useState(false);
+  const [authMap, setAuthMap] = useState<Record<string, AuthInfo>>({});
 
   const fetchUsers = async () => {
     setLoading(true);
