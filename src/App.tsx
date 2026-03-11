@@ -30,7 +30,7 @@ const App = () => (
     <AuthProvider>
       <LanguageProvider>
       <TooltipProvider>
-        <FacebookPixel />
+        
         <Toaster />
         <Sonner />
         <BrowserRouter>
