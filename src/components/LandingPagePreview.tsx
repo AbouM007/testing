@@ -112,7 +112,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
         const { data: { session } } = await supabase.auth.getSession();
         const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
         const res = await fetch(
-          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&src=${encodeURIComponent(imageUrl)}`,
+          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}`,
           {
             headers: {
               Authorization: `Bearer ${session?.access_token || ''}`,
@@ -266,6 +266,16 @@ export function LandingPagePreview({
                 onContextMenu={showWatermark ? (e) => e.preventDefault() : undefined}
               >
                 {showWatermark ? (
+                  <ServerWatermarkedImage
+                    projectId={projectId}
+                    blockIndex={i}
+                    imageUrl={img}
+                    alt={`${productName} block ${i + 1}`}
+                    isEditing={isEditing}
+                    lazy={i > 2}
+                    brandHex={styleSeed.hex}
+                  />
+                ) : projectId && projectId !== 'preview' ? (
                   <ServerWatermarkedImage
                     projectId={projectId}
                     blockIndex={i}
