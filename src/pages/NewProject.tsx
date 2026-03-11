@@ -258,22 +258,23 @@ export default function NewProject() {
     }
   }, []);
 
-  // When user becomes available and there's pending data (from OAuth redirect), auto-generate
+  // When user becomes available and there's pending data (from OAuth redirect OR modal auth), auto-generate
   useEffect(() => {
-    if (user && !generating && !autoGenerateTriggered.current) {
+    if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
       const stored = sessionStorage.getItem('pendingGenerationData');
       if (stored) {
         autoGenerateTriggered.current = true;
         sessionStorage.removeItem('pendingGenerationData');
         try {
           const data = JSON.parse(stored);
+          pendingFormData.current = null;
           setTimeout(() => {
             doGenerate(data);
-          }, 800);
+          }, 1500);
         } catch {}
       }
     }
-  }, [user]);
+  }, [user, generating]);
 
   // Warn user before leaving during generation
   useEffect(() => {
@@ -297,18 +298,9 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => {
     setShowAuthModal(false);
-    if (pendingFormData.current) {
-      const savedData = pendingFormData.current;
-      pendingFormData.current = null;
-      sessionStorage.removeItem('pendingGenerationData');
-      autoGenerateTriggered.current = true;
-      // Delay to let auth state and profile load
-      setTimeout(() => {
-        doGenerate(savedData);
-      }, 1500);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+    // Don't call doGenerate here — the useEffect on [user] will handle it
+    // Just ensure the pendingGenerationData stays in sessionStorage
+  }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
