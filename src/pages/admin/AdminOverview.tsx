@@ -24,13 +24,14 @@ export default function AdminOverview() {
 
   useEffect(() => {
     const load = async () => {
-      const [users, projects, orders, views, profiles, plans] = await Promise.all([
+      const [users, projects, orders, views, profiles, plans, adminRoles] = await Promise.all([
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('projects').select('id', { count: 'exact', head: true }),
         supabase.from('orders').select('id', { count: 'exact', head: true }),
         supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
-        supabase.from('profiles').select('plan'),
+        supabase.from('profiles').select('id, plan'),
         supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
+        supabase.from('user_roles').select('user_id').eq('role', 'admin'),
       ]);
 
       setStats({
@@ -40,9 +41,12 @@ export default function AdminOverview() {
         totalViews: views.count || 0,
       });
 
-      // Build plan distribution
+      // Exclude admin user IDs from plan/revenue calculations
+      const adminIds = new Set((adminRoles.data || []).map((r) => r.user_id));
+
       const planCounts: Record<string, number> = {};
       (profiles.data || []).forEach((p) => {
+        if (adminIds.has(p.id)) return; // skip admins
         const plan = (p.plan || 'free').toLowerCase();
         planCounts[plan] = (planCounts[plan] || 0) + 1;
       });
@@ -54,30 +58,18 @@ export default function AdminOverview() {
 
       const allPlans = Array.from(new Set([...Object.keys(planCounts), ...Object.keys(priceMap)]));
       const ordered = ['free', 'starter', 'pro', 'team', 'studio'].filter((p) => allPlans.includes(p));
-      // Add any remaining plans not in the predefined order
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
-
-      // Count admins to exclude from revenue
-      const { count: adminCount } = await supabase
-        .from('user_roles')
-        .select('id', { count: 'exact', head: true })
-        .eq('role', 'admin');
 
       let revenue = 0;
       let paid = 0;
       const result: PlanStats[] = ordered.map((name) => {
         const count = planCounts[name] || 0;
         const price = priceMap[name] || 0;
-        // Exclude admin accounts from paid/revenue calculations
-        const effectiveCount = name !== 'free' ? count : count;
         const planRevenue = count * price;
         revenue += planRevenue;
         if (name !== 'free') paid += count;
         return { name, count, revenue: planRevenue };
       });
-
-      // Subtract admin contributions (admins don't count as revenue)
-      revenue = revenue; // We'll filter differently below
 
       setPlanStats(result);
       setTotalRevenue(revenue);
