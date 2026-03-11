@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2 } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History } from 'lucide-react';
+import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -41,6 +42,7 @@ export default function AdminUsers() {
   const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [savingCredits, setSavingCredits] = useState(false);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
+  const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -198,6 +200,13 @@ export default function AdminUsers() {
                   <TableCell>
                     <div className="flex items-center gap-1.5">
                       <button
+                        onClick={() => setHistoryDialog({ open: true, userId: u.id, email: u.email })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-muted text-muted-foreground text-xs font-medium hover:bg-muted/80 transition-colors"
+                      >
+                        <History className="w-3 h-3" />
+                        History
+                      </button>
+                      <button
                         onClick={() => setGrantPlanDialog({ open: true, user: u })}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent/10 text-accent-foreground text-xs font-medium hover:bg-accent/20 transition-colors"
                       >
@@ -299,6 +308,13 @@ export default function AdminUsers() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <BalanceHistoryDialog
+        open={historyDialog.open}
+        onOpenChange={(open) => setHistoryDialog({ open, userId: open ? historyDialog.userId : null, email: open ? historyDialog.email : null })}
+        userId={historyDialog.userId}
+        userEmail={historyDialog.email}
+      />
     </div>
   );
 }
