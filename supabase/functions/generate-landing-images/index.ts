@@ -564,7 +564,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       { id: '10', type: 'cta', content: tc.cta || {} },
     ];
 
-    return new Response(JSON.stringify({ images: generatedImages, sections }), {
+    return new Response(JSON.stringify({ images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
