@@ -610,11 +610,19 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 
     // If projectId provided, update the project in the DB (async pattern)
     if (projectId) {
+      // Preserve intake_inputs from the original text_content
+      const { data: existingProject } = await storageClient
+        .from('projects')
+        .select('text_content')
+        .eq('id', projectId)
+        .single();
+      const existingIntake = existingProject?.text_content?.intake_inputs || {};
+
       const hasImages = generatedImages.some(img => !!img);
       const updateData: any = {
         sections,
         generated_images: generatedImages,
-        text_content: tc,
+        text_content: { ...tc, intake_inputs: existingIntake },
         is_non_latin: isRTL,
         status: hasImages ? 'ready' : 'failed',
         updated_at: new Date().toISOString(),
