@@ -16,7 +16,7 @@ export function WhatsAppButton() {
   }, []);
 
   const message = encodeURIComponent(
-    "Hey! 👋 I'm interested in PageZ and would love to learn more about your landing page services."
+    "Hey! I'm interested in *PageZ* Landing Page services?"
   );
 
   return (
