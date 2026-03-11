@@ -232,6 +232,7 @@ export default function NewProject() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const pendingFormData = useRef<IntakeFormData | null>(null);
   const autoGenerateTriggered = useRef(false);
+  const generationInProgress = useRef(false);
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productUrl: '',
     productName: '',
@@ -257,22 +258,23 @@ export default function NewProject() {
     }
   }, []);
 
-  // When user becomes available and there's pending data (from OAuth redirect), auto-generate
+  // When user becomes available and there's pending data (from OAuth redirect OR modal auth), auto-generate
   useEffect(() => {
-    if (user && !generating && !autoGenerateTriggered.current) {
+    if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
       const stored = sessionStorage.getItem('pendingGenerationData');
       if (stored) {
         autoGenerateTriggered.current = true;
         sessionStorage.removeItem('pendingGenerationData');
         try {
           const data = JSON.parse(stored);
+          pendingFormData.current = null;
           setTimeout(() => {
             doGenerate(data);
-          }, 800);
+          }, 1500);
         } catch {}
       }
     }
-  }, [user]);
+  }, [user, generating]);
 
   // Warn user before leaving during generation
   useEffect(() => {
@@ -296,18 +298,9 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => {
     setShowAuthModal(false);
-    if (pendingFormData.current) {
-      const savedData = pendingFormData.current;
-      pendingFormData.current = null;
-      sessionStorage.removeItem('pendingGenerationData');
-      autoGenerateTriggered.current = true;
-      // Delay to let auth state and profile load
-      setTimeout(() => {
-        doGenerate(savedData);
-      }, 1500);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+    // Don't call doGenerate here — the useEffect on [user] will handle it
+    // Just ensure the pendingGenerationData stays in sessionStorage
+  }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
@@ -322,11 +315,16 @@ export default function NewProject() {
   };
 
   const doGenerate = async (data: IntakeFormData) => {
+    // Prevent double calls
+    if (generationInProgress.current) return;
+    generationInProgress.current = true;
+
     // Re-fetch profile to get latest credits (with retry for new accounts)
     let freshProfile: { credits: number } | null = null;
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
       toast.error('Authentication error. Please try again.');
+      generationInProgress.current = false;
       return;
     }
 
@@ -347,11 +345,13 @@ export default function NewProject() {
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
       toast.error('Could not load your profile. Please refresh and try again.');
+      generationInProgress.current = false;
       return;
     }
 
     if (freshProfile.credits < 5) {
       toast.error(`You need at least 5 credits to generate a landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
+      generationInProgress.current = false;
       return;
     }
 
@@ -387,6 +387,7 @@ export default function NewProject() {
       console.error('Failed to create project:', insertError);
       toast.error('Failed to start generation. Please try again.');
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
@@ -403,6 +404,7 @@ export default function NewProject() {
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error('Credit deduction failed. Please try again.');
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
     await refreshProfile();
