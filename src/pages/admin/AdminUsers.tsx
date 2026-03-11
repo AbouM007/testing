@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History, Trash2 } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
