@@ -22,6 +22,7 @@ import AdminPlans from "./pages/admin/AdminPlans";
 import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import PublicLanding from "./pages/PublicLanding";
 import { AdminRoute } from "./components/AdminRoute";
+import { WhatsAppButton } from "./components/WhatsAppButton";
 
 const queryClient = new QueryClient();
 
@@ -52,6 +53,7 @@ const App = () => (
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
+        <WhatsAppButton />
       </TooltipProvider>
       </LanguageProvider>
     </AuthProvider>
