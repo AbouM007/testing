@@ -450,7 +450,7 @@ export default function ProjectPreview() {
         <div className="flex justify-center py-10 px-4">
           <div
             ref={previewRef}
-            className={`bg-card shadow-2xl overflow-hidden transition-all duration-500 ${
+            className={`bg-card shadow-2xl overflow-x-hidden overflow-y-auto transition-all duration-500 ${
               viewMode === 'mobile'
                 ? 'w-full max-w-sm rounded-[2rem] border-4 border-border'
                 : 'w-full max-w-4xl rounded-xl border border-border'
