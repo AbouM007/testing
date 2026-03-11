@@ -179,22 +179,45 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 )}
               </div>
 
-              {/* Manual override */}
-              <div className="border-t border-border pt-4 space-y-3">
-                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Or enter manually</p>
-                <input
-                  value={form.productName}
-                  onChange={e => update('productName', e.target.value)}
-                  placeholder="Product name"
-                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-sm"
-                />
-                <textarea
-                  value={form.productDescription}
-                  onChange={e => update('productDescription', e.target.value)}
-                  placeholder="Product description (2-3 sentences)..."
-                  rows={3}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none text-sm"
-                />
+              {/* Manual override - collapsible */}
+              <div className="border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowManual(!showManual)}
+                  className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-full"
+                >
+                  <Settings2 className="w-4 h-4" />
+                  Or enter manually
+                  <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showManual ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                  {showManual && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="space-y-3 pt-3">
+                        <input
+                          value={form.productName}
+                          onChange={e => update('productName', e.target.value)}
+                          placeholder="Product name"
+                          className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-sm"
+                        />
+                        <textarea
+                          value={form.productDescription}
+                          onChange={e => update('productDescription', e.target.value)}
+                          placeholder="Product description (2-3 sentences)..."
+                          rows={3}
+                          className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none text-sm"
+                        />
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               {/* Product image */}
