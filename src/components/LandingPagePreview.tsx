@@ -217,48 +217,47 @@ export function LandingPagePreview({
 
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
+      {showWatermark && generatedImages[0] && (
+        <div
+          className="sticky top-0 z-50"
+          dir="ltr"
+          style={{
+            lineHeight: 'normal',
+            fontSize: '14px',
+            background: `linear-gradient(135deg, ${styleSeed.hex}25 0%, #111113 100%)`,
+            borderBottom: `1px solid ${styleSeed.hex}30`,
+            padding: '10px 16px',
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
+            <div className="flex-1 min-w-0 text-left">
+              <p className="text-white font-semibold text-sm">
+                ✨ Want full-quality, no watermarks?
+              </p>
+              <p className="text-white/50 text-xs mt-0.5">
+                Remove watermarks, unlock HD downloads
+              </p>
+            </div>
+            <a
+              href="/pricing"
+              onClick={(e) => e.stopPropagation()}
+              className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
+              style={{ background: styleSeed.hex }}
+            >
+              Upgrade Now
+            </a>
+          </div>
+        </div>
+      )}
       <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
           const isEditing = editingBlock === i;
 
-          const showUpgradeBanner = showWatermark && i === 1 && generatedImages[0];
-
           if (img) {
             return (
               <div key={i}>
-                {showUpgradeBanner && (
-                  <div
-                    className="relative z-10"
-                    style={{
-                      lineHeight: 'normal',
-                      fontSize: '14px',
-                      background: `linear-gradient(135deg, ${styleSeed.hex}18 0%, ${styleSeed.hex}08 100%)`,
-                      borderTop: `1px solid ${styleSeed.hex}30`,
-                      borderBottom: `1px solid ${styleSeed.hex}30`,
-                      padding: '16px 20px',
-                    }}
-                  >
-                    <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-white font-semibold text-sm">
-                          ✨ Want full-quality, no watermarks?
-                        </p>
-                        <p className="text-white/50 text-xs mt-0.5">
-                          Remove watermarks, unlock HD downloads
-                        </p>
-                      </div>
-                      <a
-                        href="/pricing"
-                        onClick={(e) => e.stopPropagation()}
-                        className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
-                        style={{ background: styleSeed.hex }}
-                      >
-                        Upgrade Now
-                      </a>
-                    </div>
-                  </div>
-                )}
               <div
                 className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
                 style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
