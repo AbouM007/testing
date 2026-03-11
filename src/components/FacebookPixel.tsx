@@ -1,50 +1,47 @@
 import { useEffect } from 'react';
 
+declare global {
+  interface Window {
+    fbq: any;
+    _fbq: any;
+  }
+}
+
 const FB_PIXEL_ID = '778537715326114';
 
 export function FacebookPixel() {
   useEffect(() => {
     // Skip if already loaded
-    if (window.fbq) {
-      console.log('[FacebookPixel] Already loaded, skipping');
-      return;
-    }
+    if (window.fbq) return;
 
-    console.log('[FacebookPixel] Initializing...');
+    // Exact replica of Facebook's standard base code
+    (function (f: any, b: any, e: any, v: string) {
+      const n: any = (f.fbq = function (...args: any[]) {
+        if (n.callMethod) {
+          n.callMethod.apply(n, args);
+        } else {
+          n.queue.push(args);
+        }
+      });
+      if (!f._fbq) f._fbq = n;
+      n.push = n;
+      n.loaded = !0;
+      n.version = '2.0';
+      n.queue = [];
+      const t = b.createElement(e);
+      t.async = !0;
+      t.src = v;
+      const s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s);
+    })(
+      window,
+      document,
+      'script',
+      'https://connect.facebook.net/en_US/fbevents.js'
+    );
 
-    // Setup the fbq function stub (must be done BEFORE loading the SDK)
-    const fbq = function (...args: any[]) {
-      if ((fbq as any).callMethod) {
-        (fbq as any).callMethod.apply(fbq, args);
-      } else {
-        (fbq as any).queue.push(args);
-      }
-    };
-    (fbq as any).push = fbq;
-    (fbq as any).loaded = true;
-    (fbq as any).version = '2.0';
-    (fbq as any).queue = [] as any[];
-
-    window.fbq = fbq;
-    window._fbq = fbq;
-
-    // Load fbevents.js via src (not inline textContent — avoids CSP issues)
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-    script.onload = () => {
-      console.log('[FacebookPixel] fbevents.js loaded successfully');
-    };
-    script.onerror = (e) => {
-      console.error('[FacebookPixel] Failed to load fbevents.js', e);
-    };
-    document.head.appendChild(script);
-
-    // Queue init + PageView (SDK will process queue on load)
     window.fbq('init', FB_PIXEL_ID);
     window.fbq('track', 'PageView');
-
-    console.log('[FacebookPixel] Init & PageView queued for pixel', FB_PIXEL_ID);
   }, []);
 
   return null;
