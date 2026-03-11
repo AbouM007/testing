@@ -564,11 +564,51 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       { id: '10', type: 'cta', content: tc.cta || {} },
     ];
 
-    return new Response(JSON.stringify({ images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
+    // If projectId provided, update the project in the DB (async pattern)
+    if (projectId) {
+      const hasImages = generatedImages.some(img => !!img);
+      const updateData: any = {
+        sections,
+        generated_images: generatedImages,
+        text_content: tc,
+        is_non_latin: isRTL,
+        status: hasImages ? 'ready' : 'failed',
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error: updateError } = await storageClient
+        .from('projects')
+        .update(updateData)
+        .eq('id', projectId);
+
+      if (updateError) {
+        console.error('Failed to update project:', updateError);
+      } else {
+        console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+      }
+    }
+
+    return new Response(JSON.stringify({ success: true, images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
     console.error('Error:', error);
+
+    // If projectId provided, mark project as failed
+    try {
+      const body = await req.clone().json().catch(() => ({}));
+      if (body.projectId) {
+        const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+          const client = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+          await client.from('projects').update({ status: 'failed' }).eq('id', body.projectId);
+        }
+      }
+    } catch (e) {
+      console.error('Failed to mark project as failed:', e);
+    }
+
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
