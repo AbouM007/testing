@@ -315,11 +315,16 @@ export default function NewProject() {
   };
 
   const doGenerate = async (data: IntakeFormData) => {
+    // Prevent double calls
+    if (generationInProgress.current) return;
+    generationInProgress.current = true;
+
     // Re-fetch profile to get latest credits (with retry for new accounts)
     let freshProfile: { credits: number } | null = null;
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
       toast.error('Authentication error. Please try again.');
+      generationInProgress.current = false;
       return;
     }
 
