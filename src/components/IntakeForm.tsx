@@ -172,7 +172,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     className="px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-1.5 whitespace-nowrap"
                   >
                     {fetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                    {fetching ? 'Fetching…' : 'Go'}
+                    {fetching ? 'Fetching…' : 'Start'}
                   </button>
                 </div>
                 {fetchError && (
