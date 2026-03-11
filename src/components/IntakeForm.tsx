@@ -256,19 +256,18 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                             </div>
                           )}
                         </div>
+                        <button
+                          onClick={() => setStep(1)}
+                          disabled={isGenerating || (!form.productName && !form.productDescription)}
+                          className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
+                        >
+                          Skip to market settings <ArrowRight className="w-4 h-4" />
+                        </button>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
-
-               <button
-                 onClick={() => setStep(1)}
-                 disabled={isGenerating || (!form.productName && !form.productDescription)}
-                 className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
-               >
-                 Skip to market settings <ArrowRight className="w-4 h-4" />
-               </button>
             </div>
           )}
 
