@@ -10,6 +10,7 @@ const ALLOWED_PLANS = ['free', 'starter', 'pro', 'team', 'studio'] as const;
 type AllowedPlan = (typeof ALLOWED_PLANS)[number];
 
 type ManageUserPayload = {
+  action?: string;
   userId?: string;
   plan?: string;
   creditsDelta?: number;
@@ -23,147 +24,225 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 
+async function verifyAdmin(req: Request) {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader?.startsWith('Bearer ')) {
+    return { error: json({ error: 'Unauthorized' }, 401) };
+  }
+
+  const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+  const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+  const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Backend secrets are not configured');
+  }
+
+  const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+  const token = authHeader.replace('Bearer ', '');
+  const { data: userData, error: userError } = await authClient.auth.getUser(token);
+  const requester = userData.user;
+
+  if (userError || !requester) {
+    return { error: json({ error: 'Unauthorized' }, 401) };
+  }
+
+  const { data: adminRole, error: roleError } = await adminClient
+    .from('user_roles')
+    .select('id')
+    .eq('user_id', requester.id)
+    .eq('role', 'admin')
+    .maybeSingle();
+
+  if (roleError) throw roleError;
+  if (!adminRole) return { error: json({ error: 'Forbidden' }, 403) };
+
+  return { requester, adminClient };
+}
+
+async function handleDelete(adminClient: ReturnType<typeof createClient>, userId: string) {
+  // Get user's project IDs first
+  const { data: projects } = await adminClient
+    .from('projects')
+    .select('id')
+    .eq('user_id', userId);
+
+  const projectIds = (projects || []).map((p: { id: string }) => p.id);
+
+  // Delete analytics events for user's projects
+  if (projectIds.length > 0) {
+    await adminClient
+      .from('analytics_events')
+      .delete()
+      .in('project_id', projectIds);
+
+    // Delete orders for user's projects
+    await adminClient
+      .from('orders')
+      .delete()
+      .in('project_id', projectIds);
+  }
+
+  // Delete credit transactions
+  await adminClient
+    .from('credit_transactions')
+    .delete()
+    .eq('user_id', userId);
+
+  // Delete projects
+  await adminClient
+    .from('projects')
+    .delete()
+    .eq('user_id', userId);
+
+  // Delete user roles
+  await adminClient
+    .from('user_roles')
+    .delete()
+    .eq('user_id', userId);
+
+  // Delete profile
+  await adminClient
+    .from('profiles')
+    .delete()
+    .eq('id', userId);
+
+  // Delete auth user
+  const { error: authDeleteError } = await adminClient.auth.admin.deleteUser(userId);
+  if (authDeleteError) throw authDeleteError;
+
+  return json({ success: true });
+}
+
+async function handleUpdate(
+  adminClient: ReturnType<typeof createClient>,
+  requester: { id: string },
+  body: ManageUserPayload,
+  userId: string,
+) {
+  const requestedPlan = typeof body.plan === 'string' ? body.plan.trim().toLowerCase() : undefined;
+  const parsedCreditsDelta =
+    typeof body.creditsDelta === 'number'
+      ? body.creditsDelta
+      : body.creditsDelta === undefined
+        ? undefined
+        : Number(body.creditsDelta);
+
+  const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
+  const hasPlanUpdate = !!requestedPlan;
+
+  if (!hasCreditsUpdate && !hasPlanUpdate) {
+    return json({ error: 'Missing update payload' }, 400);
+  }
+
+  if (hasCreditsUpdate && !Number.isInteger(parsedCreditsDelta)) {
+    return json({ error: 'Credits adjustment must be a whole number' }, 400);
+  }
+
+  if (requestedPlan && !ALLOWED_PLANS.includes(requestedPlan as AllowedPlan)) {
+    return json({ error: 'Invalid plan' }, 400);
+  }
+
+  const { data: targetUser, error: targetError } = await adminClient
+    .from('profiles')
+    .select('id, email, full_name, credits, created_at, is_admin, plan')
+    .eq('id', userId)
+    .single();
+
+  if (targetError || !targetUser) {
+    return json({ error: 'User not found' }, 404);
+  }
+
+  const currentCredits = Number(targetUser.credits ?? 0);
+  const nextCredits = hasCreditsUpdate
+    ? Math.max(0, currentCredits + (parsedCreditsDelta as number))
+    : currentCredits;
+  const appliedCreditsDelta = nextCredits - currentCredits;
+  const normalizedPlan = requestedPlan as AllowedPlan | undefined;
+  const planChanged = !!normalizedPlan && normalizedPlan !== targetUser.plan;
+
+  if (!planChanged && appliedCreditsDelta === 0) {
+    return json({ user: targetUser, appliedCreditsDelta: 0 });
+  }
+
+  const updates: Record<string, string | number> = {
+    updated_at: new Date().toISOString(),
+  };
+
+  if (planChanged && normalizedPlan) {
+    updates.plan = normalizedPlan;
+  }
+
+  if (hasCreditsUpdate) {
+    updates.credits = nextCredits;
+  }
+
+  const { data: updatedUser, error: updateError } = await adminClient
+    .from('profiles')
+    .update(updates)
+    .eq('id', userId)
+    .select('id, email, full_name, credits, created_at, is_admin, plan')
+    .single();
+
+  if (updateError || !updatedUser) {
+    throw updateError ?? new Error('Failed to update user');
+  }
+
+  if (hasCreditsUpdate && appliedCreditsDelta !== 0) {
+    const type = typeof body.type === 'string' && body.type.trim()
+      ? body.type.trim()
+      : 'admin_adjustment';
+    const description = typeof body.description === 'string' && body.description.trim()
+      ? body.description.trim()
+      : `Admin adjusted credits by ${appliedCreditsDelta}`;
+
+    const { error: transactionError } = await adminClient
+      .from('credit_transactions')
+      .insert({
+        user_id: userId,
+        amount: appliedCreditsDelta,
+        type,
+        description,
+        performed_by: requester.id,
+      });
+
+    if (transactionError) throw transactionError;
+  }
+
+  return json({ user: updatedUser, appliedCreditsDelta });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
 
   try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader?.startsWith('Bearer ')) {
-      return json({ error: 'Unauthorized' }, 401);
-    }
-
-    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-    const SUPABASE_ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
-    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-
-    if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SUPABASE_SERVICE_ROLE_KEY) {
-      throw new Error('Backend secrets are not configured');
-    }
-
-    const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const adminClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: userData, error: userError } = await authClient.auth.getUser(token);
-    const requester = userData.user;
-
-    if (userError || !requester) {
-      return json({ error: 'Unauthorized' }, 401);
-    }
-
-    const { data: adminRole, error: roleError } = await adminClient
-      .from('user_roles')
-      .select('id')
-      .eq('user_id', requester.id)
-      .eq('role', 'admin')
-      .maybeSingle();
-
-    if (roleError) {
-      throw roleError;
-    }
-
-    if (!adminRole) {
-      return json({ error: 'Forbidden' }, 403);
-    }
+    const result = await verifyAdmin(req);
+    if ('error' in result) return result.error;
+    const { requester, adminClient } = result;
 
     const body = (await req.json()) as ManageUserPayload;
     const userId = typeof body.userId === 'string' ? body.userId : '';
-    const requestedPlan = typeof body.plan === 'string' ? body.plan.trim().toLowerCase() : undefined;
-    const parsedCreditsDelta =
-      typeof body.creditsDelta === 'number'
-        ? body.creditsDelta
-        : body.creditsDelta === undefined
-          ? undefined
-          : Number(body.creditsDelta);
 
-    const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
-    const hasPlanUpdate = !!requestedPlan;
-
-    if (!userId || (!hasCreditsUpdate && !hasPlanUpdate)) {
-      return json({ error: 'Missing update payload' }, 400);
+    if (!userId) {
+      return json({ error: 'Missing userId' }, 400);
     }
 
-    if (hasCreditsUpdate && !Number.isInteger(parsedCreditsDelta)) {
-      return json({ error: 'Credits adjustment must be a whole number' }, 400);
+    // Prevent admin from deleting themselves
+    if (body.action === 'delete' && userId === requester.id) {
+      return json({ error: 'Cannot delete your own account' }, 400);
     }
 
-    if (requestedPlan && !ALLOWED_PLANS.includes(requestedPlan as AllowedPlan)) {
-      return json({ error: 'Invalid plan' }, 400);
+    if (body.action === 'delete') {
+      return await handleDelete(adminClient, userId);
     }
 
-    const { data: targetUser, error: targetError } = await adminClient
-      .from('profiles')
-      .select('id, email, full_name, credits, created_at, is_admin, plan')
-      .eq('id', userId)
-      .single();
-
-    if (targetError || !targetUser) {
-      return json({ error: 'User not found' }, 404);
-    }
-
-    const currentCredits = Number(targetUser.credits ?? 0);
-    const nextCredits = hasCreditsUpdate
-      ? Math.max(0, currentCredits + (parsedCreditsDelta as number))
-      : currentCredits;
-    const appliedCreditsDelta = nextCredits - currentCredits;
-    const normalizedPlan = requestedPlan as AllowedPlan | undefined;
-    const planChanged = !!normalizedPlan && normalizedPlan !== targetUser.plan;
-
-    if (!planChanged && appliedCreditsDelta === 0) {
-      return json({ user: targetUser, appliedCreditsDelta: 0 });
-    }
-
-    const updates: Record<string, string | number> = {
-      updated_at: new Date().toISOString(),
-    };
-
-    if (planChanged && normalizedPlan) {
-      updates.plan = normalizedPlan;
-    }
-
-    if (hasCreditsUpdate) {
-      updates.credits = nextCredits;
-    }
-
-    const { data: updatedUser, error: updateError } = await adminClient
-      .from('profiles')
-      .update(updates)
-      .eq('id', userId)
-      .select('id, email, full_name, credits, created_at, is_admin, plan')
-      .single();
-
-    if (updateError || !updatedUser) {
-      throw updateError ?? new Error('Failed to update user');
-    }
-
-    if (hasCreditsUpdate && appliedCreditsDelta !== 0) {
-      const type = typeof body.type === 'string' && body.type.trim()
-        ? body.type.trim()
-        : 'admin_adjustment';
-      const description = typeof body.description === 'string' && body.description.trim()
-        ? body.description.trim()
-        : `Admin adjusted credits by ${appliedCreditsDelta}`;
-
-      const { error: transactionError } = await adminClient
-        .from('credit_transactions')
-        .insert({
-          user_id: userId,
-          amount: appliedCreditsDelta,
-          type,
-          description,
-          performed_by: requester.id,
-        });
-
-      if (transactionError) {
-        throw transactionError;
-      }
-    }
-
-    return json({ user: updatedUser, appliedCreditsDelta });
+    return await handleUpdate(adminClient, requester, body, userId);
   } catch (error) {
     console.error('admin-manage-user error:', error);
     return json(
