@@ -10,11 +10,16 @@ Deno.serve(async (req) => {
     return new Response('ok', { headers: corsHeaders });
   }
 
+  let projectId: string | undefined;
+  let storageClient: any;
+
   try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
-    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = await req.json();
+    const body = await req.json();
+    projectId = body.projectId;
+    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = body;
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
@@ -29,7 +34,7 @@ Deno.serve(async (req) => {
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) throw new Error('Storage client is not configured');
 
-    const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
     const runId = crypto.randomUUID();
 
     // ── Black-bar trimming using ImageScript ──
@@ -564,11 +569,46 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       { id: '10', type: 'cta', content: tc.cta || {} },
     ];
 
-    return new Response(JSON.stringify({ images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
+    // If projectId provided, update the project in the DB (async pattern)
+    if (projectId) {
+      const hasImages = generatedImages.some(img => !!img);
+      const updateData: any = {
+        sections,
+        generated_images: generatedImages,
+        text_content: tc,
+        is_non_latin: isRTL,
+        status: hasImages ? 'ready' : 'failed',
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error: updateError } = await storageClient
+        .from('projects')
+        .update(updateData)
+        .eq('id', projectId);
+
+      if (updateError) {
+        console.error('Failed to update project:', updateError);
+      } else {
+        console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+      }
+    }
+
+    return new Response(JSON.stringify({ success: true, images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
     console.error('Error:', error);
+
+    // If projectId was parsed, mark project as failed
+    if (typeof projectId === 'string' && projectId && storageClient) {
+      try {
+        await storageClient.from('projects').update({ status: 'failed' }).eq('id', projectId);
+        console.log(`Project ${projectId} marked as failed`);
+      } catch (e) {
+        console.error('Failed to mark project as failed:', e);
+      }
+    }
+
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

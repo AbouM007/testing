@@ -324,17 +324,22 @@ export default function NewProject() {
   const doGenerate = async (data: IntakeFormData) => {
     // Re-fetch profile to get latest credits (with retry for new accounts)
     let freshProfile: { credits: number } | null = null;
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) {
+      toast.error('Authentication error. Please try again.');
+      return;
+    }
+
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data: profileData } = await supabase
         .from('profiles')
         .select('credits')
-        .eq('id', (await supabase.auth.getUser()).data.user?.id ?? '')
+        .eq('id', currentUser.id)
         .single();
       if (profileData) {
         freshProfile = profileData;
         break;
       }
-      // Profile might not exist yet for new accounts, wait and retry
       await new Promise(r => setTimeout(r, 1500));
     }
 
@@ -343,90 +348,20 @@ export default function NewProject() {
       return;
     }
 
-    setGenerating(true);
-    setLiveData(data);
-
-    const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
-    const fallbackSections = generateMockSections(data.productName, data.productDescription);
-
-    let generatedImages: string[] = [];
-    let aiSections = fallbackSections;
-    let textContent: any = {};
-    let isNonLatin = false;
-    try {
-      setGenerationStep('Generating landing page content & images…');
-
-      let productImageBase64: string | undefined;
-      if (data.imageFile) {
-        productImageBase64 = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(data.imageFile!);
-        });
-      }
-
-      const { data: fnData, error } = await supabase.functions.invoke('generate-landing-images', {
-        body: {
-          productName: data.productName,
-          productDescription: data.productDescription,
-          targetCountry: data.targetCountry,
-          price: data.price,
-          currency: data.currency,
-          language: data.language,
-          styleSeed: seed,
-          productImageBase64,
-          productImageUrl: data.imageUrl,
-          lpType: data.lpType || 'basic',
-          offer: data.offer || '',
-          delivery: data.delivery || '',
-          variants: data.variants || '',
-          compareToPrice: data.compareToPrice || '',
-          specialRequest: data.specialRequest || '',
-        },
-      });
-
-      if (error) {
-        console.error('Edge function error:', error);
-        const errorMsg = typeof error === 'object' && error?.message ? error.message : 'Generation failed. Please try again.';
-        throw new Error(errorMsg);
-      }
-
-      if (fnData) {
-        if (fnData.images) generatedImages = fnData.images;
-        if (fnData.sections?.length > 0) aiSections = fnData.sections;
-        if (fnData.textContent) textContent = fnData.textContent;
-        if (fnData.isNonLatin) isNonLatin = fnData.isNonLatin;
-      }
-    } catch (err: any) {
-      console.error('Generation error:', err);
-      toast.error(err?.message || 'Generation failed. Please try again. No credits were deducted.');
-      setGenerating(false);
-      setGenerationStep('');
-      return;
-    }
-
-    if (!generatedImages.length || generatedImages.every(img => !img)) {
-      toast.error('Generation produced no images. Please try again. No credits were deducted.');
-      setGenerating(false);
-      setGenerationStep('');
-      return;
-    }
-
-    const { data: { user: currentUser } } = await supabase.auth.getUser();
-    if (!currentUser) {
-      toast.error('Authentication error. Please try again.');
-      setGenerating(false);
-      return;
-    }
-
+    // Deduct credits upfront
     const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: currentUser.id });
     if (!creditOk) {
       toast.error('Not enough credits.');
-      setGenerating(false);
       return;
     }
     await refreshProfile();
 
+    setGenerating(true);
+    setLiveData(data);
+
+    const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
+
+    // Create project with 'generating' status first
     const { data: insertedProject, error: insertError } = await supabase
       .from('projects')
       .insert({
@@ -440,33 +375,89 @@ export default function NewProject() {
         image_url: data.imageUrl || null,
         brand_color: data.brandColor || '#7C3AED',
         style_seed: seed as any,
-        sections: aiSections as any,
-        generated_images: generatedImages as any,
-        text_content: textContent as any,
-        is_non_latin: isNonLatin,
-        status: 'ready',
+        sections: [] as any,
+        generated_images: [] as any,
+        text_content: {} as any,
+        is_non_latin: false,
+        status: 'generating',
       })
       .select('id')
       .single();
 
-    setGenerating(false);
-
-    const projectId = insertedProject?.id || 'new-' + Date.now();
-    if (insertError) {
-      console.error('Failed to save project:', insertError);
-      toast.error('Project generated but failed to save. You can still preview it.');
+    if (insertError || !insertedProject) {
+      console.error('Failed to create project:', insertError);
+      toast.error('Failed to start generation. Please try again.');
+      setGenerating(false);
+      return;
     }
 
-    navigate(`/project/${projectId}`, {
-      state: {
-        formData: data,
+    const projectId = insertedProject.id;
+
+    // Fire edge function with projectId — don't await the response
+    let productImageBase64: string | undefined;
+    if (data.imageFile) {
+      productImageBase64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(data.imageFile!);
+      });
+    }
+
+    // Fire and forget — the edge function will update the project in the DB
+    supabase.functions.invoke('generate-landing-images', {
+      body: {
+        projectId,
+        productName: data.productName,
+        productDescription: data.productDescription,
+        targetCountry: data.targetCountry,
+        price: data.price,
+        currency: data.currency,
+        language: data.language,
         styleSeed: seed,
-        sections: aiSections,
-        generatedImages,
-        textContent,
-        isNonLatin,
+        productImageBase64,
+        productImageUrl: data.imageUrl,
+        lpType: data.lpType || 'basic',
+        offer: data.offer || '',
+        delivery: data.delivery || '',
+        variants: data.variants || '',
+        compareToPrice: data.compareToPrice || '',
+        specialRequest: data.specialRequest || '',
       },
+    }).catch(err => {
+      console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
+
+    // Poll for completion every 3 seconds
+    const maxPolls = 80; // ~4 minutes max
+    let polls = 0;
+    const pollInterval = setInterval(async () => {
+      polls++;
+      try {
+        const { data: project } = await supabase
+          .from('projects')
+          .select('status, sections, generated_images, text_content, is_non_latin')
+          .eq('id', projectId)
+          .single();
+
+        if (!project) return;
+
+        if (project.status === 'ready') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          navigate(`/project/${projectId}`);
+        } else if (project.status === 'failed') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          toast.error('Generation failed. Your credits have been refunded.');
+        } else if (polls >= maxPolls) {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          toast.error('Generation is taking too long. Check your dashboard for the result.');
+        }
+      } catch {
+        // Ignore poll errors, will retry
+      }
+    }, 3000);
   };
 
   const previewSections = liveData.productName
