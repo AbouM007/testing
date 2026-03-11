@@ -331,27 +331,40 @@ export default function NewProject() {
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
-      const { data: profileData } = await supabase
+      const { data: profileData, error: profileError } = await supabase
         .from('profiles')
         .select('credits')
         .eq('id', currentUser.id)
-        .single();
+        .maybeSingle();
       if (profileData) {
         freshProfile = profileData;
         break;
       }
+      console.warn(`Profile fetch attempt ${attempt + 1} failed:`, profileError?.message || 'no data');
       await new Promise(r => setTimeout(r, 1500));
     }
 
-    if (!freshProfile || freshProfile.credits < 5) {
-      toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
+    if (!freshProfile) {
+      console.error('Profile not found after retries for user:', currentUser.id);
+      toast.error('Could not load your profile. Please refresh and try again.');
+      return;
+    }
+
+    if (freshProfile.credits < 5) {
+      toast.error(`You need at least 5 credits to generate a landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
       return;
     }
 
     // Deduct credits upfront
-    const { data: creditOk } = await supabase.rpc('deduct_credit', { p_user_id: currentUser.id });
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', { p_user_id: currentUser.id });
+    if (rpcError) {
+      console.error('deduct_credit RPC error:', rpcError);
+      toast.error('Credit deduction failed. Please try again.');
+      return;
+    }
     if (!creditOk) {
-      toast.error('Not enough credits.');
+      console.error('deduct_credit returned false for user with credits:', freshProfile.credits);
+      toast.error('Credit deduction failed. Please try again.');
       return;
     }
     await refreshProfile();
