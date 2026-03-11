@@ -311,6 +311,9 @@ export default function NewProject() {
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
       pendingFormData.current = data;
+      // Persist to sessionStorage so it survives OAuth redirects
+      const { imageFile, ...serializableData } = data;
+      sessionStorage.setItem('pendingGenerationData', JSON.stringify(serializableData));
       setShowAuthModal(true);
       return;
     }
