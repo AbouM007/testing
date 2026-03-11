@@ -404,6 +404,7 @@ export default function NewProject() {
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error('Credit deduction failed. Please try again.');
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
     await refreshProfile();
