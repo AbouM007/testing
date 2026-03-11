@@ -72,8 +72,22 @@ export default function AdminUsers() {
     setLoading(false);
   };
 
+  const fetchAuthMap = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+        body: { action: 'list-auth' },
+      });
+      if (!error && data?.authMap) {
+        setAuthMap(data.authMap);
+      }
+    } catch {
+      // silent fail – badge just won't show
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
+    fetchAuthMap();
 
     supabase
       .from('pricing_plans')
