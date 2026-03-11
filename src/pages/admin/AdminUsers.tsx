@@ -242,6 +242,13 @@ export default function AdminUsers() {
                         <Coins className="w-3 h-3" />
                         Credits
                       </button>
+                      <button
+                        onClick={() => setDeleteDialog({ open: true, user: u })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-medium hover:bg-destructive/20 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        Delete
+                      </button>
                     </div>
                   </TableCell>
                 </TableRow>
