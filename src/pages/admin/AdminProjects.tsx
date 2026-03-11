@@ -26,14 +26,58 @@ interface ProjectRow {
   orders: number;
 }
 
-function IntakeInfoRow({ label, value, alwaysShow = false }: { label: string; value?: string | null; alwaysShow?: boolean }) {
+function normalizeUrl(url: string) {
+  if (!url) return '';
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+function pickProductUrl(intake: any) {
+  return (
+    intake?.productUrl ||
+    intake?.productURL ||
+    intake?.product_link ||
+    intake?.productLink ||
+    intake?.link ||
+    intake?.url ||
+    ''
+  );
+}
+
+function IntakeInfoRow({
+  label,
+  value,
+  alwaysShow = false,
+  link,
+}: {
+  label: string;
+  value?: string | null;
+  alwaysShow?: boolean;
+  link?: string;
+}) {
   if (!value && !alwaysShow) return null;
+
+  const resolvedLink = value && link ? normalizeUrl(link) : '';
+
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
-      <span className={`text-sm break-all ${value ? 'text-foreground' : 'text-muted-foreground italic'}`}>
-        {value || 'Not provided'}
-      </span>
+      {value ? (
+        resolvedLink ? (
+          <a
+            href={resolvedLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm break-all text-primary hover:underline inline-flex items-center gap-1"
+          >
+            {value}
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+        ) : (
+          <span className="text-sm break-all text-foreground">{value}</span>
+        )
+      ) : (
+        <span className="text-sm break-all text-muted-foreground italic">Not provided</span>
+      )}
     </div>
   );
 }
@@ -42,6 +86,8 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   if (!project) return null;
 
   const intake = project.text_content?.intake_inputs || {};
+  const productUrl = pickProductUrl(intake);
+  const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -77,7 +123,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           )}
 
           <IntakeInfoRow label="Description" value={project.description} alwaysShow />
-          <IntakeInfoRow label="Product URL" value={intake.productUrl || undefined} alwaysShow />
+          <IntakeInfoRow label="Product URL" value={productUrl || undefined} link={productUrl || undefined} alwaysShow />
 
           {/* Advanced fields */}
           <div className="border-t border-border pt-3 space-y-3">
@@ -93,9 +139,9 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           </div>
 
           {/* Product URL as link */}
-          {intake.productUrl && (
+          {resolvedProductUrl && (
             <a
-              href={intake.productUrl}
+              href={resolvedProductUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline"
