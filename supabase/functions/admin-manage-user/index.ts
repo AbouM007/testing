@@ -216,6 +216,20 @@ async function handleUpdate(
   return json({ user: updatedUser, appliedCreditsDelta });
 }
 
+async function handleListAuth(adminClient: ReturnType<typeof createClient>) {
+  const { data, error } = await adminClient.auth.admin.listUsers({ perPage: 1000 });
+  if (error) throw error;
+
+  const authMap: Record<string, { provider: string; email_confirmed: boolean }> = {};
+  for (const user of data.users) {
+    const provider = user.app_metadata?.provider || 'email';
+    const emailConfirmed = !!user.email_confirmed_at;
+    authMap[user.id] = { provider, email_confirmed: emailConfirmed };
+  }
+
+  return json({ authMap });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -227,6 +241,11 @@ Deno.serve(async (req) => {
     const { requester, adminClient } = result;
 
     const body = (await req.json()) as ManageUserPayload;
+
+    if (body.action === 'list-auth') {
+      return await handleListAuth(adminClient);
+    }
+
     const userId = typeof body.userId === 'string' ? body.userId : '';
 
     if (!userId) {

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History, Trash2 } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface Profile {
   id: string;
@@ -23,6 +25,11 @@ interface PricingPlan {
   name: string;
   credits: number;
   price_mad: number;
+}
+
+interface AuthInfo {
+  provider: string;
+  email_confirmed: boolean;
 }
 
 const PLAN_COLORS: Record<string, string> = {
@@ -46,6 +53,7 @@ export default function AdminUsers() {
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [deleting, setDeleting] = useState(false);
+  const [authMap, setAuthMap] = useState<Record<string, AuthInfo>>({});
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -64,8 +72,22 @@ export default function AdminUsers() {
     setLoading(false);
   };
 
+  const fetchAuthMap = async () => {
+    try {
+      const { data, error } = await supabase.functions.invoke('admin-manage-user', {
+        body: { action: 'list-auth' },
+      });
+      if (!error && data?.authMap) {
+        setAuthMap(data.authMap);
+      }
+    } catch {
+      // silent fail – badge just won't show
+    }
+  };
+
   useEffect(() => {
     fetchUsers();
+    fetchAuthMap();
 
     supabase
       .from('pricing_plans')
@@ -208,7 +230,38 @@ export default function AdminUsers() {
             ) : (
               filtered.map((u) => (
                 <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.email || '—'}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-1.5">
+                      {u.email || '—'}
+                      {authMap[u.id] && (authMap[u.id].provider === 'google' || authMap[u.id].email_confirmed) ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-500/15 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20">
+                              <ShieldCheck className="w-3 h-3" />
+                              {authMap[u.id].provider === 'google' ? 'Google' : 'Verified'}
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {authMap[u.id].provider === 'google'
+                              ? 'Signed up with Google OAuth — email verified'
+                              : 'Email verified via confirmation link'}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : authMap[u.id] ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-muted text-muted-foreground border-border">
+                              <Mail className="w-3 h-3" />
+                              Unverified
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            Email not verified — signed up with email/password
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                    </div>
+                  </TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
                   <TableCell>
                     <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'free'] || PLAN_COLORS.free}`}>
