@@ -275,6 +275,16 @@ export function LandingPagePreview({
                     lazy={i > 2}
                     brandHex={styleSeed.hex}
                   />
+                ) : projectId && projectId !== 'preview' ? (
+                  <ServerWatermarkedImage
+                    projectId={projectId}
+                    blockIndex={i}
+                    imageUrl={img}
+                    alt={`${productName} block ${i + 1}`}
+                    isEditing={isEditing}
+                    lazy={i > 2}
+                    brandHex={styleSeed.hex}
+                  />
                 ) : (
                   <img
                     src={img}
