@@ -345,11 +345,13 @@ export default function NewProject() {
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
       toast.error('Could not load your profile. Please refresh and try again.');
+      generationInProgress.current = false;
       return;
     }
 
     if (freshProfile.credits < 5) {
       toast.error(`You need at least 5 credits to generate a landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
+      generationInProgress.current = false;
       return;
     }
 
