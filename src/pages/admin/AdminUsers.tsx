@@ -230,7 +230,38 @@ export default function AdminUsers() {
             ) : (
               filtered.map((u) => (
                 <TableRow key={u.id}>
-                  <TableCell className="font-medium">{u.email || '—'}</TableCell>
+                  <TableCell className="font-medium">
+                    <div className="flex items-center gap-1.5">
+                      {u.email || '—'}
+                      {authMap[u.id] && (authMap[u.id].provider === 'google' || authMap[u.id].email_confirmed) ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-500/15 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20">
+                              <ShieldCheck className="w-3 h-3" />
+                              {authMap[u.id].provider === 'google' ? 'Google' : 'Verified'}
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            {authMap[u.id].provider === 'google'
+                              ? 'Signed up with Google OAuth — email verified'
+                              : 'Email verified via confirmation link'}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : authMap[u.id] ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-muted text-muted-foreground border-border">
+                              <Mail className="w-3 h-3" />
+                              Unverified
+                            </Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            Email not verified — signed up with email/password
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : null}
+                    </div>
+                  </TableCell>
                   <TableCell>{u.full_name || '—'}</TableCell>
                   <TableCell>
                     <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'free'] || PLAN_COLORS.free}`}>
