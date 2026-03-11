@@ -219,9 +219,10 @@ export function LandingPagePreview({
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
       {showWatermark && generatedImages[0] && (
         <div
-          className="sticky top-0 z-40"
+          className="fixed left-0 right-0 z-[999]"
           dir="ltr"
           style={{
+            top: '3.5rem',
             lineHeight: 'normal',
             fontSize: '14px',
             background: `linear-gradient(135deg, ${styleSeed.hex}25 0%, #111113 100%)`,
