@@ -220,9 +220,9 @@ export function LandingPagePreview({
       {showWatermark && generatedImages[0] && (
         <div
           className="fixed left-0 right-0 z-[999]"
-          style={{ top: '3.5rem' }}
           dir="ltr"
           style={{
+            top: '3.5rem',
             lineHeight: 'normal',
             fontSize: '14px',
             background: `linear-gradient(135deg, ${styleSeed.hex}25 0%, #111113 100%)`,
