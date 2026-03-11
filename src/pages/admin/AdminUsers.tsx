@@ -200,6 +200,13 @@ export default function AdminUsers() {
                   <TableCell>
                     <div className="flex items-center gap-1.5">
                       <button
+                        onClick={() => setHistoryDialog({ open: true, userId: u.id, email: u.email })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-muted text-muted-foreground text-xs font-medium hover:bg-muted/80 transition-colors"
+                      >
+                        <History className="w-3 h-3" />
+                        History
+                      </button>
+                      <button
                         onClick={() => setGrantPlanDialog({ open: true, user: u })}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent/10 text-accent-foreground text-xs font-medium hover:bg-accent/20 transition-colors"
                       >
