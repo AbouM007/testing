@@ -6,6 +6,7 @@ import { Search, Coins, Crown, Loader2, History, Trash2 } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface Profile {
   id: string;
