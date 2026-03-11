@@ -376,7 +376,17 @@ export default function NewProject() {
         style_seed: seed as any,
         sections: [] as any,
         generated_images: [] as any,
-        text_content: {} as any,
+        text_content: {
+          intake_inputs: {
+            productUrl: data.productUrl || '',
+            offer: data.offer || '',
+            delivery: data.delivery || '',
+            variants: data.variants || '',
+            compareToPrice: data.compareToPrice || '',
+            specialRequest: data.specialRequest || '',
+            lpType: data.lpType || 'basic',
+          },
+        } as any,
         is_non_latin: false,
         status: 'generating',
       })

@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, ExternalLink, Eye, MousePointer, ShoppingCart } from 'lucide-react';
+import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 interface ProjectRow {
   id: string;
@@ -15,16 +16,104 @@ interface ProjectRow {
   image_url: string | null;
   target_country: string;
   language: string;
+  price: string;
+  currency: string;
+  brand_color: string | null;
+  text_content: any;
   ownerEmail?: string;
   views: number;
   clicks: number;
   orders: number;
 }
 
+function IntakeInfoRow({ label, value }: { label: string; value?: string | null }) {
+  if (!value) return null;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-xs font-medium text-muted-foreground">{label}</span>
+      <span className="text-sm text-foreground break-all">{value}</span>
+    </div>
+  );
+}
+
+function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow | null; open: boolean; onClose: () => void }) {
+  if (!project) return null;
+
+  const intake = project.text_content?.intake_inputs || {};
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Project Inputs</DialogTitle>
+          <DialogDescription>{project.name}</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4 mt-2">
+          {/* Product image */}
+          {project.image_url && (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs font-medium text-muted-foreground">Product Image</span>
+              <img src={project.image_url} alt="" className="w-full max-w-[200px] rounded-lg object-cover border border-border" />
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <IntakeInfoRow label="Product Name" value={project.name} />
+            <IntakeInfoRow label="Owner" value={project.ownerEmail} />
+            <IntakeInfoRow label="Price" value={project.price ? `${project.price} ${project.currency}` : undefined} />
+            <IntakeInfoRow label="Target Country" value={project.target_country} />
+            <IntakeInfoRow label="Language" value={project.language} />
+            <IntakeInfoRow label="Brand Color" value={project.brand_color || undefined} />
+          </div>
+
+          {project.brand_color && (
+            <div className="flex items-center gap-2">
+              <div className="w-6 h-6 rounded-md border border-border" style={{ backgroundColor: project.brand_color }} />
+              <span className="text-xs text-muted-foreground">{project.brand_color}</span>
+            </div>
+          )}
+
+          <IntakeInfoRow label="Description" value={project.description} />
+          <IntakeInfoRow label="Product URL" value={intake.productUrl} />
+
+          {/* Advanced fields */}
+          {(intake.offer || intake.delivery || intake.variants || intake.compareToPrice || intake.specialRequest || intake.lpType) && (
+            <div className="border-t border-border pt-3 space-y-3">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
+              <div className="grid grid-cols-2 gap-3">
+                <IntakeInfoRow label="LP Type" value={intake.lpType} />
+                <IntakeInfoRow label="Compare-to Price" value={intake.compareToPrice} />
+              </div>
+              <IntakeInfoRow label="Offer" value={intake.offer} />
+              <IntakeInfoRow label="Delivery" value={intake.delivery} />
+              <IntakeInfoRow label="Variants" value={intake.variants} />
+              <IntakeInfoRow label="Special Request" value={intake.specialRequest} />
+            </div>
+          )}
+
+          {/* Product URL as link */}
+          {intake.productUrl && (
+            <a
+              href={intake.productUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline"
+            >
+              <ExternalLink className="w-3.5 h-3.5" /> Open Product URL
+            </a>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function AdminProjects() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
 
   useEffect(() => {
     const load = async () => {
@@ -159,12 +248,21 @@ export default function AdminProjects() {
                     {new Date(p.created_at).toLocaleDateString()}
                   </TableCell>
                   <TableCell>
-                    <Link
-                      to={`/project/${p.id}`}
-                      className="inline-flex items-center gap-1 text-primary text-xs font-medium hover:underline"
-                    >
-                      <ExternalLink className="w-3 h-3" /> View
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setSelectedProject(p)}
+                        className="inline-flex items-center gap-1 text-muted-foreground text-xs font-medium hover:text-foreground transition-colors"
+                        title="View inputs"
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                      </button>
+                      <Link
+                        to={`/project/${p.id}`}
+                        className="inline-flex items-center gap-1 text-primary text-xs font-medium hover:underline"
+                      >
+                        <ExternalLink className="w-3 h-3" /> View
+                      </Link>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -172,6 +270,12 @@ export default function AdminProjects() {
           </TableBody>
         </Table>
       </div>
+
+      <ProjectDetailsDialog
+        project={selectedProject}
+        open={!!selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
     </div>
   );
 }
