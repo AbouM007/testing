@@ -600,7 +600,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
     console.error('Error:', error);
 
     // If projectId was parsed, mark project as failed
-    if (typeof projectId === 'string' && projectId) {
+    if (typeof projectId === 'string' && projectId && storageClient) {
       try {
         await storageClient.from('projects').update({ status: 'failed' }).eq('id', projectId);
         console.log(`Project ${projectId} marked as failed`);
