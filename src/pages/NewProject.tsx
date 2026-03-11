@@ -322,12 +322,21 @@ export default function NewProject() {
   };
 
   const doGenerate = async (data: IntakeFormData) => {
-    // Re-fetch profile to get latest credits
-    const { data: freshProfile } = await supabase
-      .from('profiles')
-      .select('credits')
-      .eq('id', (await supabase.auth.getUser()).data.user?.id ?? '')
-      .single();
+    // Re-fetch profile to get latest credits (with retry for new accounts)
+    let freshProfile: { credits: number } | null = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('credits')
+        .eq('id', (await supabase.auth.getUser()).data.user?.id ?? '')
+        .single();
+      if (profileData) {
+        freshProfile = profileData;
+        break;
+      }
+      // Profile might not exist yet for new accounts, wait and retry
+      await new Promise(r => setTimeout(r, 1500));
+    }
 
     if (!freshProfile || freshProfile.credits < 5) {
       toast.error('You need at least 5 credits to generate a landing page. Buy credits from your dashboard.');
