@@ -255,6 +255,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                               <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-secondary text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
                             </div>
                           )}
+                        </div>
                         <button
                           onClick={() => setStep(1)}
                           disabled={isGenerating || (!form.productName && !form.productDescription)}
