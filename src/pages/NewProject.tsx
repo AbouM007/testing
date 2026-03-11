@@ -231,6 +231,7 @@ export default function NewProject() {
   const [generationStep, setGenerationStep] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const pendingFormData = useRef<IntakeFormData | null>(null);
+  const autoGenerateTriggered = useRef(false);
   const [liveData, setLiveData] = useState<IntakeFormData>({
     productUrl: '',
     productName: '',
@@ -242,6 +243,36 @@ export default function NewProject() {
     brandColor: '#7C3AED',
     lpType: 'basic',
   });
+
+  // On mount, check if there's pending form data in sessionStorage (from OAuth redirect)
+  useEffect(() => {
+    const stored = sessionStorage.getItem('pendingGenerationData');
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored);
+        // Remove imageFile since it can't be serialized
+        pendingFormData.current = parsed;
+        setLiveData(parsed);
+      } catch {}
+    }
+  }, []);
+
+  // When user becomes available and there's pending data (from OAuth redirect), auto-generate
+  useEffect(() => {
+    if (user && !generating && !autoGenerateTriggered.current) {
+      const stored = sessionStorage.getItem('pendingGenerationData');
+      if (stored) {
+        autoGenerateTriggered.current = true;
+        sessionStorage.removeItem('pendingGenerationData');
+        try {
+          const data = JSON.parse(stored);
+          setTimeout(() => {
+            doGenerate(data);
+          }, 800);
+        } catch {}
+      }
+    }
+  }, [user]);
 
   // Warn user before leaving during generation
   useEffect(() => {
@@ -268,6 +299,8 @@ export default function NewProject() {
     if (pendingFormData.current) {
       const savedData = pendingFormData.current;
       pendingFormData.current = null;
+      sessionStorage.removeItem('pendingGenerationData');
+      autoGenerateTriggered.current = true;
       // Delay to let auth state and profile load
       setTimeout(() => {
         doGenerate(savedData);
