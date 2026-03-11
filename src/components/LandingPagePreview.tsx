@@ -222,10 +222,44 @@ export function LandingPagePreview({
           const img = generatedImages[i];
           const isEditing = editingBlock === i;
 
+          const showUpgradeBanner = showWatermark && i === 1 && generatedImages[0];
+
           if (img) {
             return (
+              <div key={i}>
+                {showUpgradeBanner && (
+                  <div
+                    className="relative z-10"
+                    style={{
+                      lineHeight: 'normal',
+                      fontSize: '14px',
+                      background: `linear-gradient(135deg, ${styleSeed.hex}18 0%, ${styleSeed.hex}08 100%)`,
+                      borderTop: `1px solid ${styleSeed.hex}30`,
+                      borderBottom: `1px solid ${styleSeed.hex}30`,
+                      padding: '16px 20px',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-semibold text-sm">
+                          ✨ Want full-quality images?
+                        </p>
+                        <p className="text-white/50 text-xs mt-0.5">
+                          Remove watermarks & unlock downloads
+                        </p>
+                      </div>
+                      <a
+                        href="/pricing"
+                        onClick={(e) => e.stopPropagation()}
+                        className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
+                        style={{ background: styleSeed.hex }}
+                      >
+                        Upgrade Now
+                      </a>
+                    </div>
+                  </div>
+                )}
               <div
-                key={i}
                 className={`w-full relative ${editMode ? 'cursor-pointer' : 'cursor-pointer'} group/block`}
                 style={{ marginTop: i > 0 ? '-2px' : 0, lineHeight: 0, fontSize: 0 }}
                 onClick={editMode && onEditBlock ? () => onEditBlock(i, img) : scrollToOrder}
