@@ -375,7 +375,11 @@ export default function NewProject() {
         },
       });
 
-      if (error) throw new Error('Generation failed. Please try again.');
+      if (error) {
+        console.error('Edge function error:', error);
+        const errorMsg = typeof error === 'object' && error?.message ? error.message : 'Generation failed. Please try again.';
+        throw new Error(errorMsg);
+      }
 
       if (fnData) {
         if (fnData.images) generatedImages = fnData.images;
