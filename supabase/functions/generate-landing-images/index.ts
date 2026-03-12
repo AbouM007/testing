@@ -484,15 +484,9 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       `${vStitch}\nSIMPLE BEFORE & AFTER for "${productName}" — two clean panels side by side.\nLeft: problem (grayscale, simple). Right: solution (colorful, product shown).\nMinimal text:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n${productRef}`,
       // 5 — Customer Quote
       `${vStitch}\nSINGLE TESTIMONIAL for "${productName}" — one large, impactful customer quote.\nClean background, large quotation marks, product subtly visible.\n- Quote: "${tc.socialProof?.quote1 || 'This changed everything!'}"\n- Name: "${tc.socialProof?.name1 || 'Happy Customer'}"\n${productRef}`,
-      // 6 — Simple How-To
-      `${vStitch}\nSIMPLE 3-STEP GUIDE for "${productName}" — numbered 1-2-3 with minimal icons.\nClean, scannable, no paragraph text. Just short action words.\n- "1. ${tc.howToUse?.step1 || 'Open'}"\n- "2. ${tc.howToUse?.step2 || 'Use'}"\n- "3. ${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
-      // 7 — Shipping Info
-      `${vStitch}\nSIMPLE SHIPPING INFO for ${targetCountry} — clean card with delivery icon and flag.\nMinimal:\n- "${tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- "${tc.shipping?.line2 || 'Pay on delivery'}"\n${productRef}`,
-      // 8 — Trust Badges
-      `${vStitch}\nSIMPLE TRUST SECTION — 3 clean badges/icons in a row for "${productName}".\nMinimal design, just icons + short labels:\n- "${tc.guarantee?.line1 || 'Free Shipping'}"\n- "${tc.guarantee?.line2 || 'Money Back'}"\n- "${tc.guarantee?.line3 || 'Secure Pay'}"\n${productRef}`,
-      // 9 — Price Card
-      `${vStitch}\nSIMPLE PRICE CARD for "${productName}" — clean, centered pricing.\nProduct image small at top, then price prominently displayed.\n- Original: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" (strikethrough)\n- Now: "${tc.offerStack?.finalPrice || price + ' ' + currency}" (large, ${hex})\n- "${tc.offerStack?.savings || 'Save now'}"\n${productRef}`,
-      // 10 — Simple CTA
+      // 6 — Price Card + Shipping
+      `${vStitch}\nSIMPLE PRICE & SHIPPING CARD for "${productName}" — clean, centered pricing with shipping info.\nProduct image small at top, then price prominently displayed.\nShipping to ${targetCountry} with flag icon.\n- Original: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" (strikethrough)\n- Now: "${tc.offerStack?.finalPrice || price + ' ' + currency}" (large, ${hex})\n- "${tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- "${tc.shipping?.line2 || 'Pay on delivery'}"\n${productRef}`,
+      // 7 — Simple CTA
       `${vStitch}\nSIMPLE FINAL CTA for "${productName}" — product image with one bold call to action.\nClean, no clutter, maximum clarity.\n- "${tc.cta?.headline || 'Get Yours Today'}"\n- Price: "${price} ${currency}"\n- Button: "${tc.cta?.buttonText || 'Order Now'}"\n${productRef}`,
     ];
 
