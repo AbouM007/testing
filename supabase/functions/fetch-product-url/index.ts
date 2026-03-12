@@ -153,6 +153,19 @@ Return ONLY valid JSON, no markdown, no explanation.`;
 
     const aiData = await aiRes.json();
     const rawContent = aiData.choices?.[0]?.message?.content || '{}';
+
+    // Log cost if projectId provided
+    if (projectId && serviceClient) {
+      const usage = aiData?.usage || {};
+      serviceClient.from('generation_costs').insert({
+        project_id: projectId,
+        call_type: 'url_extract',
+        model: 'google/gemini-2.5-flash',
+        block_index: null,
+        input_tokens: usage.prompt_tokens || 0,
+        output_tokens: usage.completion_tokens || 0,
+      }).then(({ error }: any) => { if (error) console.error('URL extract cost log error:', error); });
+    }
     
     // Clean any markdown code blocks if present
     const cleaned = rawContent.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
