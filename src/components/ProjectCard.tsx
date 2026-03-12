@@ -393,34 +393,28 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <span className="hidden sm:inline">View</span>
             </Link>
 
-            <button
-              onClick={() => {
-                if (!canDownload) {
-                  toast.error('Download is available on Starter plan and above. Upgrade to unlock!');
-                  return;
-                }
-              }}
-              disabled={downloadingFormat || !canDownload}
-              className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                !canDownload
-                  ? 'bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed'
-                  : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-              }`}
-            >
-              {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">Save</span>
-            </button>
-            {canDownload && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild disabled={downloadingFormat}>
-                <button className="hidden">trigger</button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center">
-                <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canDownload ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild disabled={downloadingFormat}>
+                  <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
+                    {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    <span className="hidden sm:inline">Save</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center">
+                  <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <button
+                onClick={() => toast.error('Download is available on Starter plan and above. Upgrade to unlock!')}
+                className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed text-xs font-medium"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Save</span>
+              </button>
             )}
 
             <Link
