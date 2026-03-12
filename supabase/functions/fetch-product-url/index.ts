@@ -16,8 +16,16 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { url } = await req.json();
+    const { url, projectId } = await req.json();
     if (!url) throw new Error('URL is required');
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    let serviceClient: any = null;
+    if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const { createClient } = await import("npm:@supabase/supabase-js@2");
+      serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    }
 
     // Fetch the product page HTML
     let rawHtml = '';
