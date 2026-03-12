@@ -355,6 +355,19 @@ Return ONLY valid JSON (no markdown fences):
       const raw = textData.choices?.[0]?.message?.content || '{}';
       const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
       tc = JSON.parse(cleaned);
+
+      // Log text generation cost
+      if (projectId) {
+        const usage = textData?.usage || {};
+        storageClient.from('generation_costs').insert({
+          project_id: projectId,
+          call_type: 'text',
+          model: 'google/gemini-2.5-flash',
+          block_index: null,
+          input_tokens: usage.prompt_tokens || 0,
+          output_tokens: usage.completion_tokens || 0,
+        }).then(({ error }: any) => { if (error) console.error('Text cost log error:', error); });
+      }
     } catch (e) {
       console.error('Text parse error:', e);
       tc = {
@@ -484,15 +497,9 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
       `${vStitch}\nSIMPLE BEFORE & AFTER for "${productName}" — two clean panels side by side.\nLeft: problem (grayscale, simple). Right: solution (colorful, product shown).\nMinimal text:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n${productRef}`,
       // 5 — Customer Quote
       `${vStitch}\nSINGLE TESTIMONIAL for "${productName}" — one large, impactful customer quote.\nClean background, large quotation marks, product subtly visible.\n- Quote: "${tc.socialProof?.quote1 || 'This changed everything!'}"\n- Name: "${tc.socialProof?.name1 || 'Happy Customer'}"\n${productRef}`,
-      // 6 — Simple How-To
-      `${vStitch}\nSIMPLE 3-STEP GUIDE for "${productName}" — numbered 1-2-3 with minimal icons.\nClean, scannable, no paragraph text. Just short action words.\n- "1. ${tc.howToUse?.step1 || 'Open'}"\n- "2. ${tc.howToUse?.step2 || 'Use'}"\n- "3. ${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
-      // 7 — Shipping Info
-      `${vStitch}\nSIMPLE SHIPPING INFO for ${targetCountry} — clean card with delivery icon and flag.\nMinimal:\n- "${tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- "${tc.shipping?.line2 || 'Pay on delivery'}"\n${productRef}`,
-      // 8 — Trust Badges
-      `${vStitch}\nSIMPLE TRUST SECTION — 3 clean badges/icons in a row for "${productName}".\nMinimal design, just icons + short labels:\n- "${tc.guarantee?.line1 || 'Free Shipping'}"\n- "${tc.guarantee?.line2 || 'Money Back'}"\n- "${tc.guarantee?.line3 || 'Secure Pay'}"\n${productRef}`,
-      // 9 — Price Card
-      `${vStitch}\nSIMPLE PRICE CARD for "${productName}" — clean, centered pricing.\nProduct image small at top, then price prominently displayed.\n- Original: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" (strikethrough)\n- Now: "${tc.offerStack?.finalPrice || price + ' ' + currency}" (large, ${hex})\n- "${tc.offerStack?.savings || 'Save now'}"\n${productRef}`,
-      // 10 — Simple CTA
+      // 6 — Price Card + Shipping
+      `${vStitch}\nSIMPLE PRICE & SHIPPING CARD for "${productName}" — clean, centered pricing with shipping info.\nProduct image small at top, then price prominently displayed.\nShipping to ${targetCountry} with flag icon.\n- Original: "${tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" (strikethrough)\n- Now: "${tc.offerStack?.finalPrice || price + ' ' + currency}" (large, ${hex})\n- "${tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- "${tc.shipping?.line2 || 'Pay on delivery'}"\n${productRef}`,
+      // 7 — Simple CTA
       `${vStitch}\nSIMPLE FINAL CTA for "${productName}" — product image with one bold call to action.\nClean, no clutter, maximum clarity.\n- "${tc.cta?.headline || 'Get Yours Today'}"\n- Price: "${price} ${currency}"\n- Button: "${tc.cta?.buttonText || 'Order Now'}"\n${productRef}`,
     ];
 
@@ -534,7 +541,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
               : prompt,
           }];
 
-          const selectedModel = 'google/gemini-3-pro-image-preview';
+          const selectedModel = 'google/gemini-3.1-flash-image-preview';
 
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
@@ -569,6 +576,20 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
           console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
+
+          // Log cost
+          if (projectId) {
+            const usage = data?.usage || {};
+            storageClient.from('generation_costs').insert({
+              project_id: projectId,
+              call_type: 'image',
+              model: 'google/gemini-3.1-flash-image-preview',
+              block_index: idx,
+              input_tokens: usage.prompt_tokens || 0,
+              output_tokens: usage.completion_tokens || 0,
+            }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
+          }
+
           return imageUrl;
         } catch (e) {
           console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
@@ -595,18 +616,28 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
-    const sections = [
-      { id: '1', type: 'hero', content: tc.hero || {} },
-      { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
-      { id: '3', type: 'features', content: tc.features || {} },
-      { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
-      { id: '5', type: 'socialProof', content: tc.socialProof || {} },
-      { id: '6', type: 'guarantee', content: tc.guarantee || {} },
-      { id: '7', type: 'howToUse', content: tc.howToUse || {} },
-      { id: '8', type: 'shipping', content: tc.shipping || {} },
-      { id: '9', type: 'offerStack', content: tc.offerStack || {} },
-      { id: '10', type: 'cta', content: tc.cta || {} },
-    ];
+    const sections = selectedType === 'simple'
+      ? [
+          { id: '1', type: 'hero', content: tc.hero || {} },
+          { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
+          { id: '3', type: 'features', content: tc.features || {} },
+          { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+          { id: '5', type: 'socialProof', content: tc.socialProof || {} },
+          { id: '6', type: 'offerStack', content: { ...tc.offerStack, ...tc.shipping } },
+          { id: '7', type: 'cta', content: tc.cta || {} },
+        ]
+      : [
+          { id: '1', type: 'hero', content: tc.hero || {} },
+          { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
+          { id: '3', type: 'features', content: tc.features || {} },
+          { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+          { id: '5', type: 'socialProof', content: tc.socialProof || {} },
+          { id: '6', type: 'guarantee', content: tc.guarantee || {} },
+          { id: '7', type: 'howToUse', content: tc.howToUse || {} },
+          { id: '8', type: 'shipping', content: tc.shipping || {} },
+          { id: '9', type: 'offerStack', content: tc.offerStack || {} },
+          { id: '10', type: 'cta', content: tc.cta || {} },
+        ];
 
     // If projectId provided, update the project in the DB (async pattern)
     if (projectId) {

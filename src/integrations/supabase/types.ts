@@ -106,6 +106,39 @@ export type Database = {
         }
         Relationships: []
       }
+      generation_costs: {
+        Row: {
+          block_index: number | null
+          call_type: string
+          created_at: string
+          id: string
+          input_tokens: number | null
+          model: string
+          output_tokens: number | null
+          project_id: string
+        }
+        Insert: {
+          block_index?: number | null
+          call_type?: string
+          created_at?: string
+          id?: string
+          input_tokens?: number | null
+          model: string
+          output_tokens?: number | null
+          project_id: string
+        }
+        Update: {
+          block_index?: number | null
+          call_type?: string
+          created_at?: string
+          id?: string
+          input_tokens?: number | null
+          model?: string
+          output_tokens?: number | null
+          project_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: string

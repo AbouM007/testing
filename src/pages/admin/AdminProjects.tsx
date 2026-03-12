@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info } from 'lucide-react';
+import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info, DollarSign } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
@@ -24,6 +24,7 @@ interface ProjectRow {
   views: number;
   clicks: number;
   orders: number;
+  cost: number;
 }
 
 function normalizeUrl(url: string) {
@@ -207,12 +208,29 @@ export default function AdminProjects() {
         orderCountMap.set(o.project_id, (orderCountMap.get(o.project_id) || 0) + 1);
       });
 
+      // Fetch generation costs
+      const { data: costData } = await supabase
+        .from('generation_costs')
+        .select('project_id, input_tokens, output_tokens, model')
+        .in('project_id', projectIds);
+
+      // Estimate cost per project based on tokens
+      // Flash-image: ~$0.01-0.04 per call, Pro: ~$0.03-0.08 per call
+      const costMap = new Map<string, number>();
+      (costData || []).forEach((c: any) => {
+        const inputCost = (c.input_tokens || 0) / 1_000_000 * 0.15; // ~$0.15/M input tokens
+        const outputCost = (c.output_tokens || 0) / 1_000_000 * 0.60; // ~$0.60/M output tokens (image gen)
+        const callCost = inputCost + outputCost;
+        costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
+      });
+
       setProjects(projData.map((p: any) => ({
         ...p,
         ownerEmail: emailMap.get(p.user_id) || '—',
         views: countMap.get(p.id)?.views || 0,
         clicks: countMap.get(p.id)?.clicks || 0,
         orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
+        cost: costMap.get(p.id) || 0,
       })));
       setLoading(false);
     };
@@ -254,15 +272,18 @@ export default function AdminProjects() {
               <TableHead>
                 <span className="flex items-center gap-1"><ShoppingCart className="w-3.5 h-3.5" /> Orders</span>
               </TableHead>
+              <TableHead>
+                <span className="flex items-center gap-1"><DollarSign className="w-3.5 h-3.5" /> Cost</span>
+              </TableHead>
               <TableHead>Created</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
             ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">No projects found</TableCell></TableRow>
+              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">No projects found</TableCell></TableRow>
             ) : (
               filtered.map((p) => (
                 <TableRow key={p.id}>
@@ -290,6 +311,9 @@ export default function AdminProjects() {
                   <TableCell className="font-medium">{p.views}</TableCell>
                   <TableCell className="font-medium">{p.clicks}</TableCell>
                   <TableCell className="font-medium">{p.orders}</TableCell>
+                  <TableCell className="text-sm font-medium">
+                    {p.cost > 0 ? `$${p.cost.toFixed(3)}` : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(p.created_at).toLocaleDateString()}
                   </TableCell>
