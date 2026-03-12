@@ -42,10 +42,12 @@ interface PixelData {
 
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const { profile } = useAuth();
-  const userPlan = profile?.plan || 'starter';
+  const userPlan = profile?.plan || 'free';
+  const isFree = userPlan === 'free';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const isTeam = ['team', 'studio'].includes(userPlan);
   const canEdit = (profile?.credits ?? 0) >= 1;
+  const canDownload = !isFree;
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
