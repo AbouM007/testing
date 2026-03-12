@@ -42,10 +42,12 @@ interface PixelData {
 
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const { profile } = useAuth();
-  const userPlan = profile?.plan || 'starter';
+  const userPlan = profile?.plan || 'free';
+  const isFree = userPlan === 'free';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
   const isTeam = ['team', 'studio'].includes(userPlan);
   const canEdit = (profile?.credits ?? 0) >= 1;
+  const canDownload = !isFree;
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
@@ -391,19 +393,29 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <span className="hidden sm:inline">View</span>
             </Link>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild disabled={downloadingFormat}>
-                <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
-                  {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  <span className="hidden sm:inline">Save</span>
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center">
-                <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canDownload ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild disabled={downloadingFormat}>
+                  <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
+                    {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                    <span className="hidden sm:inline">Save</span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center">
+                  <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <button
+                onClick={() => toast.error('Download is available on Starter plan and above. Upgrade to unlock!')}
+                className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed text-xs font-medium"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Save</span>
+              </button>
+            )}
 
             <Link
               to={canEdit ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
