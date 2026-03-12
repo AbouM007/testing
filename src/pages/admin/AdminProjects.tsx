@@ -375,6 +375,13 @@ export default function AdminProjects() {
         open={!!selectedProject}
         onClose={() => setSelectedProject(null)}
       />
+
+      <CostBreakdownDialog
+        projectId={costProject?.id || null}
+        projectName={costProject?.name || ''}
+        open={!!costProject}
+        onClose={() => setCostProject(null)}
+      />
     </div>
   );
 }
