@@ -208,7 +208,7 @@ export function LandingPagePreview({
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const BLOCK_COUNT = 10;
+  const BLOCK_COUNT = generatedImages.length || 10;
 
   const BLOCK_LABELS = [
     'Hero', 'Feature Zoom', 'Features Grid', 'Before/After', 'Social Proof',
