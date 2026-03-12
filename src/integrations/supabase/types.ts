@@ -377,6 +377,14 @@ export type Database = {
             Args: { p_project_id?: string; p_user_id: string }
             Returns: boolean
           }
+        | {
+            Args: {
+              p_amount?: number
+              p_project_id?: string
+              p_user_id: string
+            }
+            Returns: boolean
+          }
       deduct_edit_credit:
         | { Args: { p_user_id: string }; Returns: boolean }
         | {
