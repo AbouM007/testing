@@ -170,6 +170,19 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
     const data = JSON.parse(await res.text());
 
+    // Log edit cost
+    if (projectId) {
+      const usage = data?.usage || {};
+      storageClient.from('generation_costs').insert({
+        project_id: projectId,
+        call_type: 'edit',
+        model: 'google/gemini-3-pro-image-preview',
+        block_index: blockIndex ?? null,
+        input_tokens: usage.prompt_tokens || 0,
+        output_tokens: usage.completion_tokens || 0,
+      }).then(({ error }: any) => { if (error) console.error('Edit cost log error:', error); });
+    }
+
     // Extract image URL from response
     const msg = data?.choices?.[0]?.message;
     let newImageUrl = '';

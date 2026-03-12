@@ -211,15 +211,22 @@ export default function AdminProjects() {
       // Fetch generation costs
       const { data: costData } = await supabase
         .from('generation_costs')
-        .select('project_id, input_tokens, output_tokens, model')
+        .select('project_id, input_tokens, output_tokens, model, call_type')
         .in('project_id', projectIds);
 
-      // Estimate cost per project based on tokens
-      // Flash-image: ~$0.01-0.04 per call, Pro: ~$0.03-0.08 per call
+      // Model-specific pricing (per 1M tokens) — approximate Google Cloud rates
+      const MODEL_RATES: Record<string, { input: number; output: number }> = {
+        'google/gemini-2.5-flash':              { input: 0.15,  output: 0.60 },
+        'google/gemini-3.1-flash-image-preview': { input: 0.15,  output: 3.00 },  // image gen has higher output cost
+        'google/gemini-3-pro-image-preview':     { input: 0.315, output: 3.15 },
+      };
+      const DEFAULT_RATE = { input: 0.15, output: 1.00 };
+
       const costMap = new Map<string, number>();
       (costData || []).forEach((c: any) => {
-        const inputCost = (c.input_tokens || 0) / 1_000_000 * 0.15; // ~$0.15/M input tokens
-        const outputCost = (c.output_tokens || 0) / 1_000_000 * 0.60; // ~$0.60/M output tokens (image gen)
+        const rates = MODEL_RATES[c.model] || DEFAULT_RATE;
+        const inputCost = (c.input_tokens || 0) / 1_000_000 * rates.input;
+        const outputCost = (c.output_tokens || 0) / 1_000_000 * rates.output;
         const callCost = inputCost + outputCost;
         costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
       });

@@ -16,8 +16,16 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY is not configured');
     }
 
-    const { url } = await req.json();
+    const { url, projectId } = await req.json();
     if (!url) throw new Error('URL is required');
+
+    const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    let serviceClient: any = null;
+    if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+      const { createClient } = await import("npm:@supabase/supabase-js@2");
+      serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+    }
 
     // Fetch the product page HTML
     let rawHtml = '';
@@ -145,6 +153,19 @@ Return ONLY valid JSON, no markdown, no explanation.`;
 
     const aiData = await aiRes.json();
     const rawContent = aiData.choices?.[0]?.message?.content || '{}';
+
+    // Log cost if projectId provided
+    if (projectId && serviceClient) {
+      const usage = aiData?.usage || {};
+      serviceClient.from('generation_costs').insert({
+        project_id: projectId,
+        call_type: 'url_extract',
+        model: 'google/gemini-2.5-flash',
+        block_index: null,
+        input_tokens: usage.prompt_tokens || 0,
+        output_tokens: usage.completion_tokens || 0,
+      }).then(({ error }: any) => { if (error) console.error('URL extract cost log error:', error); });
+    }
     
     // Clean any markdown code blocks if present
     const cleaned = rawContent.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
