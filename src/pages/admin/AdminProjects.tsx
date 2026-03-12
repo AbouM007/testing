@@ -162,6 +162,7 @@ export default function AdminProjects() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
+  const [costProject, setCostProject] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
     const load = async () => {
