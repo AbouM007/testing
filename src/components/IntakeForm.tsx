@@ -14,7 +14,7 @@ interface IntakeFormProps {
   userCredits?: number;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
   const [step, setStep] = useState(0); // 0 = URL, 1 = Market
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
