@@ -216,20 +216,30 @@ export default function AdminProjects() {
         .select('project_id, input_tokens, output_tokens, model, call_type')
         .in('project_id', projectIds);
 
-      // Model-specific pricing (per 1M tokens) — approximate Google Cloud rates
-      const MODEL_RATES: Record<string, { input: number; output: number }> = {
-        'google/gemini-2.5-flash':              { input: 0.15,  output: 0.60 },
-        'google/gemini-3.1-flash-image-preview': { input: 0.15,  output: 3.00 },  // image gen has higher output cost
-        'google/gemini-3-pro-image-preview':     { input: 0.315, output: 3.15 },
+      // Per-image pricing for image generation models
+      const IMAGE_MODELS = new Set([
+        'google/gemini-3.1-flash-image-preview',
+        'google/gemini-3-pro-image-preview',
+      ]);
+      const PER_IMAGE_RATE: Record<string, number> = {
+        'google/gemini-3.1-flash-image-preview': 0.04,
+        'google/gemini-3-pro-image-preview': 0.08,
       };
-      const DEFAULT_RATE = { input: 0.15, output: 1.00 };
+      const TEXT_RATES: Record<string, { input: number; output: number }> = {
+        'google/gemini-2.5-flash': { input: 0.15, output: 0.60 },
+      };
+      const DEFAULT_TEXT_RATE = { input: 0.15, output: 1.00 };
 
       const costMap = new Map<string, number>();
       (costData || []).forEach((c: any) => {
-        const rates = MODEL_RATES[c.model] || DEFAULT_RATE;
-        const inputCost = (c.input_tokens || 0) / 1_000_000 * rates.input;
-        const outputCost = (c.output_tokens || 0) / 1_000_000 * rates.output;
-        const callCost = inputCost + outputCost;
+        let callCost: number;
+        if (IMAGE_MODELS.has(c.model)) {
+          callCost = PER_IMAGE_RATE[c.model] || 0.04;
+        } else {
+          const rates = TEXT_RATES[c.model] || DEFAULT_TEXT_RATE;
+          callCost = (c.input_tokens || 0) / 1_000_000 * rates.input +
+                     (c.output_tokens || 0) / 1_000_000 * rates.output;
+        }
         costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
       });
 
