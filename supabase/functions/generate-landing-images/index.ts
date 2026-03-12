@@ -355,6 +355,19 @@ Return ONLY valid JSON (no markdown fences):
       const raw = textData.choices?.[0]?.message?.content || '{}';
       const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
       tc = JSON.parse(cleaned);
+
+      // Log text generation cost
+      if (projectId) {
+        const usage = textData?.usage || {};
+        storageClient.from('generation_costs').insert({
+          project_id: projectId,
+          call_type: 'text',
+          model: 'google/gemini-2.5-flash',
+          block_index: null,
+          input_tokens: usage.prompt_tokens || 0,
+          output_tokens: usage.completion_tokens || 0,
+        }).then(({ error }: any) => { if (error) console.error('Text cost log error:', error); });
+      }
     } catch (e) {
       console.error('Text parse error:', e);
       tc = {
