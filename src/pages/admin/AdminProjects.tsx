@@ -272,6 +272,9 @@ export default function AdminProjects() {
               <TableHead>
                 <span className="flex items-center gap-1"><ShoppingCart className="w-3.5 h-3.5" /> Orders</span>
               </TableHead>
+              <TableHead>
+                <span className="flex items-center gap-1"><DollarSign className="w-3.5 h-3.5" /> Cost</span>
+              </TableHead>
               <TableHead>Created</TableHead>
               <TableHead></TableHead>
             </TableRow>
