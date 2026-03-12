@@ -28,12 +28,12 @@ export interface Project {
   updatedAt: string;
 }
 
-export type LandingPageType = 'basic' | 'detailed' | 'simple';
+export type LandingPageType = 'simple' | 'detailed' | 'advanced';
 
-export const LP_TYPES: { value: LandingPageType; label: string; description: string }[] = [
-  { value: 'basic', label: 'Basic', description: 'Balanced layout with strong visuals, clear sections, and effective CTAs.' },
-  { value: 'detailed', label: 'Detailed', description: 'In-depth product info, specs, comparisons, and persuasive long-form copy.' },
-  { value: 'simple', label: 'Simple', description: 'Clean and minimal — straight to the point with simple imagery and text.' },
+export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
+  { value: 'simple', label: 'Simple', description: 'Clean & effective — 6 blocks with all essentials, straight to the point.', blocks: 6, credits: 5 },
+  { value: 'detailed', label: 'Detailed', description: '8 blocks with more details, comparisons, testimonials & trust signals.', blocks: 8, credits: 8 },
+  { value: 'advanced', label: 'Advanced', description: '10 blocks — the complete package with every section and maximum impact.', blocks: 10, credits: 10 },
 ];
 
 export interface IntakeFormData {
