@@ -331,7 +331,17 @@ export default function AdminProjects() {
                   <TableCell className="font-medium">{p.clicks}</TableCell>
                   <TableCell className="font-medium">{p.orders}</TableCell>
                   <TableCell className="text-sm font-medium">
-                    {p.cost > 0 ? `$${p.cost.toFixed(3)}` : <span className="text-muted-foreground">—</span>}
+                    {p.cost > 0 ? (
+                      <button
+                        onClick={() => setCostProject({ id: p.id, name: p.name })}
+                        className="text-primary hover:underline cursor-pointer"
+                        title="View cost breakdown"
+                      >
+                        ${p.cost.toFixed(3)}
+                      </button>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(p.created_at).toLocaleDateString()}
