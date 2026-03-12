@@ -347,7 +347,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <label className="text-sm font-medium text-foreground">Landing Page Style</label>
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((t) => {
-                    const isLocked = userCredits < t.credits;
+                    const isLocked = userCredits > 0 ? userCredits < t.credits : t.value !== 'simple';
                     const isSelected = form.lpType === t.value;
                     return (
                       <button
