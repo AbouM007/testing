@@ -339,10 +339,10 @@ export default function ProjectPreview() {
                   }
                   handleDownload('png');
                 }}
-                disabled={downloading}
+                disabled={downloading || isFree}
                 className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
                   isFree
-                    ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                    ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
