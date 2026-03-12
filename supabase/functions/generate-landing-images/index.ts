@@ -528,7 +528,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
               : prompt,
           }];
 
-          const selectedModel = 'google/gemini-3-pro-image-preview';
+          const selectedModel = 'google/gemini-3.1-flash-image-preview';
 
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
