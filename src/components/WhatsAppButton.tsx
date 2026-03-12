@@ -31,29 +31,32 @@ export function WhatsAppButton() {
   );
 
   return (
-    <a
-      href={`https://wa.me/${number}?text=${message}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="fixed bottom-6 right-6 z-50 flex items-center gap-3 group"
-      aria-label="Contact us on WhatsApp"
-    >
-      <span
-        className={`bg-white text-gray-800 text-sm font-medium px-4 py-2 rounded-full shadow-lg transition-all duration-500 whitespace-nowrap ${
-          showText
-            ? 'opacity-100 translate-x-0 pointer-events-auto'
-            : 'opacity-0 translate-x-4 pointer-events-none invisible'
-        }`}
+    <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3">
+      {showText && (
+        <a
+          href={`https://wa.me/${number}?text=${message}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="bg-white text-gray-800 text-sm font-medium px-4 py-2 rounded-full shadow-lg transition-all duration-300 whitespace-nowrap"
+          aria-label="Contact us now on WhatsApp"
+        >
+          Contact us now 💬
+        </a>
+      )}
+
+      <a
+        href={`https://wa.me/${number}?text=${message}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] shadow-lg hover:scale-110 hover:shadow-xl transition-all duration-200 active:scale-95"
+        aria-label="Contact us on WhatsApp"
       >
-        Contact us now 💬
-      </span>
-      <span className="flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] shadow-lg hover:scale-110 hover:shadow-xl transition-all duration-200 active:scale-95">
         <img
           src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg"
           alt="WhatsApp"
           className="w-8 h-8"
         />
-      </span>
-    </a>
+      </a>
+    </div>
   );
 }
