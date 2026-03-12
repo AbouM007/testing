@@ -208,12 +208,29 @@ export default function AdminProjects() {
         orderCountMap.set(o.project_id, (orderCountMap.get(o.project_id) || 0) + 1);
       });
 
+      // Fetch generation costs
+      const { data: costData } = await supabase
+        .from('generation_costs')
+        .select('project_id, input_tokens, output_tokens, model')
+        .in('project_id', projectIds);
+
+      // Estimate cost per project based on tokens
+      // Flash-image: ~$0.01-0.04 per call, Pro: ~$0.03-0.08 per call
+      const costMap = new Map<string, number>();
+      (costData || []).forEach((c: any) => {
+        const inputCost = (c.input_tokens || 0) / 1_000_000 * 0.15; // ~$0.15/M input tokens
+        const outputCost = (c.output_tokens || 0) / 1_000_000 * 0.60; // ~$0.60/M output tokens (image gen)
+        const callCost = inputCost + outputCost;
+        costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
+      });
+
       setProjects(projData.map((p: any) => ({
         ...p,
         ownerEmail: emailMap.get(p.user_id) || '—',
         views: countMap.get(p.id)?.views || 0,
         clicks: countMap.get(p.id)?.clicks || 0,
         orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
+        cost: costMap.get(p.id) || 0,
       })));
       setLoading(false);
     };
