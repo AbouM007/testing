@@ -616,18 +616,28 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
-    const sections = [
-      { id: '1', type: 'hero', content: tc.hero || {} },
-      { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
-      { id: '3', type: 'features', content: tc.features || {} },
-      { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
-      { id: '5', type: 'socialProof', content: tc.socialProof || {} },
-      { id: '6', type: 'guarantee', content: tc.guarantee || {} },
-      { id: '7', type: 'howToUse', content: tc.howToUse || {} },
-      { id: '8', type: 'shipping', content: tc.shipping || {} },
-      { id: '9', type: 'offerStack', content: tc.offerStack || {} },
-      { id: '10', type: 'cta', content: tc.cta || {} },
-    ];
+    const sections = selectedType === 'simple'
+      ? [
+          { id: '1', type: 'hero', content: tc.hero || {} },
+          { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
+          { id: '3', type: 'features', content: tc.features || {} },
+          { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+          { id: '5', type: 'socialProof', content: tc.socialProof || {} },
+          { id: '6', type: 'offerStack', content: { ...tc.offerStack, ...tc.shipping } },
+          { id: '7', type: 'cta', content: tc.cta || {} },
+        ]
+      : [
+          { id: '1', type: 'hero', content: tc.hero || {} },
+          { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
+          { id: '3', type: 'features', content: tc.features || {} },
+          { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
+          { id: '5', type: 'socialProof', content: tc.socialProof || {} },
+          { id: '6', type: 'guarantee', content: tc.guarantee || {} },
+          { id: '7', type: 'howToUse', content: tc.howToUse || {} },
+          { id: '8', type: 'shipping', content: tc.shipping || {} },
+          { id: '9', type: 'offerStack', content: tc.offerStack || {} },
+          { id: '10', type: 'cta', content: tc.cta || {} },
+        ];
 
     // If projectId provided, update the project in the DB (async pattern)
     if (projectId) {
