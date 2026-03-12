@@ -563,6 +563,20 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
           console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
+
+          // Log cost
+          if (projectId) {
+            const usage = data?.usage || {};
+            storageClient.from('generation_costs').insert({
+              project_id: projectId,
+              call_type: 'image',
+              model: 'google/gemini-3.1-flash-image-preview',
+              block_index: idx,
+              input_tokens: usage.prompt_tokens || 0,
+              output_tokens: usage.completion_tokens || 0,
+            }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
+          }
+
           return imageUrl;
         } catch (e) {
           console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
