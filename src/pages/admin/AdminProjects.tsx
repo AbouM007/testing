@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info, DollarSign } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import CostBreakdownDialog from '@/components/admin/CostBreakdownDialog';
 
 interface ProjectRow {
   id: string;
