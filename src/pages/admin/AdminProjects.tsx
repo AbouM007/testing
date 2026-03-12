@@ -24,6 +24,7 @@ interface ProjectRow {
   views: number;
   clicks: number;
   orders: number;
+  cost: number;
 }
 
 function normalizeUrl(url: string) {
