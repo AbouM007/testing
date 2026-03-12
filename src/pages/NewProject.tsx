@@ -349,8 +349,10 @@ export default function NewProject() {
       return;
     }
 
-    if (freshProfile.credits < 5) {
-      toast.error(`You need at least 5 credits to generate a landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
+    const creditCost = LP_TYPES.find(t => t.value === (data.lpType || 'simple'))?.credits || 5;
+
+    if (freshProfile.credits < creditCost) {
+      toast.error(`You need at least ${creditCost} credits to generate this landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
       generationInProgress.current = false;
       return;
     }
