@@ -543,6 +543,7 @@ export default function NewProject() {
                 onChange={handleFormChange}
                 isGenerating={generating}
                 generationStep={generationStep}
+                userCredits={profile?.credits ?? 0}
               />
             </motion.div>
           </div>
