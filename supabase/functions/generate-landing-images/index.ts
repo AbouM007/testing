@@ -439,8 +439,9 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
     const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed): "${offer}"` : '';
     const deliveryPrompt = delivery ? `\nDELIVERY INFO: "${delivery}"` : '';
 
-    // ── 10 V-Stitch Blocks — 3 LP Types ──
-    const basicPrompts = [
+    // ── V-Stitch Blocks — 3 LP Types ──
+    // Advanced (10 blocks) — the complete package
+    const advancedPrompts = [
       // 1 — Hero
       `${vStitch}\nCINEMATIC HERO for "${productName}". Product center of attention with ${lightingStyle} lighting.\nProduct floating or on sleek surface, dramatic ${hex} rim lighting, volumetric fog, bokeh.\nFeels like an Apple product launch.\nInclude the flag of ${targetCountry} as a small elegant badge or ribbon in the top corner.${offerPrompt}${variantsPrompt}\nTypography baked in:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (light gray, elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n${productRef}`,
       // 2 — Feature Zoom
