@@ -311,6 +311,9 @@ export default function AdminProjects() {
                   <TableCell className="font-medium">{p.views}</TableCell>
                   <TableCell className="font-medium">{p.clicks}</TableCell>
                   <TableCell className="font-medium">{p.orders}</TableCell>
+                  <TableCell className="text-sm font-medium">
+                    {p.cost > 0 ? `$${p.cost.toFixed(3)}` : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {new Date(p.created_at).toLocaleDateString()}
                   </TableCell>
