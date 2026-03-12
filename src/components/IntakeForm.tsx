@@ -346,26 +346,43 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">Landing Page Style</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {LP_TYPES.map((t) => (
-                    <button
-                      key={t.value}
-                      type="button"
-                      onClick={() => update('lpType', t.value)}
-                      className={`p-3 rounded-lg border text-left transition-all ${
-                        form.lpType === t.value
-                          ? 'border-primary bg-primary/10 ring-1 ring-primary'
-                          : 'border-border bg-secondary hover:border-muted-foreground/30'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between mb-0.5">
-                        <p className="text-sm font-semibold text-foreground">{t.label}</p>
-                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
-                          form.lpType === t.value ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                        }`}>{t.credits} credits</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
-                    </button>
-                  ))}
+                  {LP_TYPES.map((t) => {
+                    const isLocked = userCredits < t.credits;
+                    const isSelected = form.lpType === t.value;
+                    return (
+                      <button
+                        key={t.value}
+                        type="button"
+                        onClick={() => {
+                          if (isLocked) {
+                            toast.error(`You need ${t.credits} credits for ${t.label} LP. You have ${userCredits}. Buy more credits to unlock this type.`);
+                            return;
+                          }
+                          update('lpType', t.value);
+                        }}
+                        className={`p-3 rounded-lg border text-left transition-all relative ${
+                          isLocked
+                            ? 'border-border bg-muted/50 opacity-60 cursor-not-allowed'
+                            : isSelected
+                              ? 'border-primary bg-primary/10 ring-1 ring-primary'
+                              : 'border-border bg-secondary hover:border-muted-foreground/30'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-0.5">
+                          <p className={`text-sm font-semibold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>
+                            {t.label}
+                            {isLocked && <Lock className="w-3 h-3 inline ml-1 -mt-0.5" />}
+                          </p>
+                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                            isLocked
+                              ? 'bg-muted text-muted-foreground'
+                              : isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                          }`}>{t.credits} credits</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
