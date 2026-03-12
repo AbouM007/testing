@@ -205,14 +205,17 @@ export default function ProjectPreview() {
     }
     setDownloading(true);
     try {
-      const loadImage = (url: string): Promise<HTMLImageElement> =>
-        new Promise((resolve, reject) => {
+      const loadImage = async (url: string): Promise<HTMLImageElement> => {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        return new Promise((resolve, reject) => {
           const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = reject;
-          img.src = url;
+          img.onload = () => { URL.revokeObjectURL(blobUrl); resolve(img); };
+          img.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('Failed to load image')); };
+          img.src = blobUrl;
         });
+      };
 
       const loadedImages = await Promise.all(images.map(loadImage));
       const width = Math.max(...loadedImages.map(img => img.width));
