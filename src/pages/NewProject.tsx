@@ -242,7 +242,7 @@ export default function NewProject() {
     currency: 'MAD',
     language: 'Arabic (Darija)',
     brandColor: '#7C3AED',
-    lpType: 'basic',
+    lpType: 'simple',
   });
 
   // On mount, check if there's pending form data in sessionStorage (from OAuth redirect)

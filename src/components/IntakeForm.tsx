@@ -355,7 +355,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                           : 'border-border bg-secondary hover:border-muted-foreground/30'
                       }`}
                     >
-                      <p className="text-sm font-semibold text-foreground">{t.label}</p>
+                      <div className="flex items-center justify-between mb-0.5">
+                        <p className="text-sm font-semibold text-foreground">{t.label}</p>
+                        <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+                          form.lpType === t.value ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
+                        }`}>{t.credits} cr</span>
+                      </div>
                       <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
                     </button>
                   ))}
