@@ -409,6 +409,7 @@ export default function NewProject() {
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
       p_user_id: currentUser.id,
       p_project_id: projectId,
+      p_amount: creditCost,
     });
     if (rpcError || !creditOk) {
       console.error('deduct_credit error:', rpcError || 'returned false');
