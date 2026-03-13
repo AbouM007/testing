@@ -201,6 +201,7 @@ export function LandingPagePreview({
   editingBlock,
   showWatermark = false,
 }: LandingPagePreviewProps) {
+  const hex = getPrimaryHex(styleSeed.hex);
   const t = getTranslations(language);
   const isRTL = t.isRTL;
 

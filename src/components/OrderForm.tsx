@@ -14,6 +14,7 @@ interface OrderFormProps {
 }
 
 export function OrderForm({ language, productName, projectId, price, currency, styleSeed }: OrderFormProps) {
+  const hex = getPrimaryHex(styleSeed.hex);
   const t = getTranslations(language);
   const isRTL = t.isRTL;
   const [submitted, setSubmitted] = useState(false);
