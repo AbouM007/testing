@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { getTranslations } from '@/lib/translations';
-import { StyleSeed } from '@/types/project';
+import { StyleSeed, getPrimaryHex } from '@/types/project';
 
 interface OrderFormProps {
   language: string;
