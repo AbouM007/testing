@@ -633,12 +633,10 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 
     const sections = selectedType === 'simple'
       ? [
-          { id: '1', type: 'hero', content: tc.hero || {} },
-          { id: '2', type: 'features', content: tc.features || {} },
-          { id: '3', type: 'beforeAfter', content: tc.beforeAfter || {} },
-          { id: '4', type: 'socialProof', content: tc.socialProof || {} },
-          { id: '5', type: 'shipping', content: { ...tc.shipping, ...tc.guarantee } },
-          { id: '6', type: 'cta', content: { ...tc.cta, ...tc.offerStack } },
+          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
+          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+          { id: '3', type: 'shipping', content: { ...tc.shipping, ...tc.guarantee } },
+          { id: '4', type: 'cta', content: { ...tc.cta, ...tc.offerStack } },
         ]
       : selectedType === 'detailed'
       ? [
