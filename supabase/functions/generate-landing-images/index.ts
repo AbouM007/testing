@@ -450,6 +450,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - If the provided copy below is already in ${language}, use it EXACTLY as given.
 - If any fallback text appears in English, translate it to ${language} before rendering.
 - Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
+${colorPalettePrompt}
 `;
 
     // ── Variants context for image prompts ──
