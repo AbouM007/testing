@@ -375,7 +375,7 @@ export default function NewProject() {
         currency: data.currency,
         language: data.language,
         image_url: data.imageUrl || null,
-        brand_color: data.brandColor || '#7C3AED',
+        brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
         style_seed: seed as any,
         sections: [] as any,
         generated_images: [] as any,
