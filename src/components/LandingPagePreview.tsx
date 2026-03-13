@@ -333,7 +333,7 @@ export function LandingPagePreview({
                     style={{ background: 'rgba(0,0,0,0.7)', lineHeight: 'normal', fontSize: '14px' }}
                   >
                     <div className="flex flex-col items-center gap-3 text-white">
-                      <Loader2 className="w-8 h-8 animate-spin" style={{ color: styleSeed.hex }} />
+                      <Loader2 className="w-8 h-8 animate-spin" style={{ color: hex }} />
                       <span className="font-medium text-sm">Applying edits…</span>
                     </div>
                   </div>
