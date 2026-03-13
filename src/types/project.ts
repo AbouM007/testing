@@ -31,9 +31,9 @@ export interface Project {
 export type LandingPageType = 'simple' | 'detailed' | 'advanced';
 
 export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
-  { value: 'simple', label: 'Simple', description: 'Clean & effective — 4 rich blocks with all essentials, straight to the point.', blocks: 4, credits: 5 },
-  { value: 'detailed', label: 'Detailed', description: '8 blocks with more details, comparisons, testimonials & trust signals.', blocks: 8, credits: 8 },
-  { value: 'advanced', label: 'Advanced', description: '10 blocks — the complete package with every section and maximum impact.', blocks: 10, credits: 10 },
+  { value: 'simple', label: 'Simple', description: 'Clean & effective — 3 rich blocks with all essentials, straight to the point.', blocks: 3, credits: 5 },
+  { value: 'detailed', label: 'Detailed', description: '4 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 4, credits: 8 },
+  { value: 'advanced', label: 'Advanced', description: '5 premium blocks — the complete package with every detail and maximum impact.', blocks: 5, credits: 10 },
 ];
 
 export interface IntakeFormData {

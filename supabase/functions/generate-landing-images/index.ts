@@ -621,33 +621,23 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 
     const sections = selectedType === 'simple'
       ? [
-          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
-          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-          { id: '3', type: 'shipping', content: { ...tc.shipping, ...tc.guarantee } },
-          { id: '4', type: 'cta', content: { ...tc.cta, ...tc.offerStack } },
+          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
+          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
+          { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
         ]
       : selectedType === 'detailed'
       ? [
-          { id: '1', type: 'hero', content: tc.hero || {} },
-          { id: '2', type: 'features', content: tc.features || {} },
-          { id: '3', type: 'beforeAfter', content: tc.beforeAfter || {} },
-          { id: '4', type: 'socialProof', content: tc.socialProof || {} },
-          { id: '5', type: 'comparison', content: {} },
-          { id: '6', type: 'howToUse', content: tc.howToUse || {} },
-          { id: '7', type: 'shipping', content: { ...tc.shipping, ...tc.guarantee } },
-          { id: '8', type: 'cta', content: { ...tc.cta, ...tc.offerStack } },
+          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
+          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+          { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+          { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
         ]
       : [
-          { id: '1', type: 'hero', content: tc.hero || {} },
-          { id: '2', type: 'featureZoom', content: tc.featureZoom || {} },
-          { id: '3', type: 'features', content: tc.features || {} },
-          { id: '4', type: 'beforeAfter', content: tc.beforeAfter || {} },
-          { id: '5', type: 'socialProof', content: tc.socialProof || {} },
-          { id: '6', type: 'guarantee', content: tc.guarantee || {} },
-          { id: '7', type: 'howToUse', content: tc.howToUse || {} },
-          { id: '8', type: 'shipping', content: tc.shipping || {} },
-          { id: '9', type: 'offerStack', content: tc.offerStack || {} },
-          { id: '10', type: 'cta', content: tc.cta || {} },
+          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
+          { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
+          { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
+          { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+          { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
         ];
 
     // If projectId provided, update the project in the DB (async pattern)
