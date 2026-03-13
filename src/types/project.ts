@@ -5,6 +5,12 @@ export interface StyleSeed {
   mood: 'premium' | 'playful' | 'minimal' | 'bold' | 'organic';
 }
 
+/** Get the primary (first) hex color from a StyleSeed */
+export function getPrimaryHex(hex: string | string[]): string {
+  if (Array.isArray(hex)) return hex[0] || '#7C3AED';
+  return hex || '#7C3AED';
+}
+
 export interface LandingSection {
   id: string;
   type: 'hero' | 'comparison' | 'evidence' | 'features' | 'cta';
