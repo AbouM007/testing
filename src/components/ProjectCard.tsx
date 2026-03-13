@@ -296,7 +296,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     <>
       <div className="group relative glass rounded-xl overflow-hidden hover:glow-primary transition-all duration-300">
         {/* Style seed color strip */}
-        <div className="h-1.5 w-full" style={{ background: project.styleSeed.hex }} />
+        <div className="h-1.5 w-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
 
         <div className="p-5">
           <div className="flex items-start justify-between mb-3">
