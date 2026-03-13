@@ -213,7 +213,7 @@ export default function AdminProjects() {
       // Fetch generation costs
       const { data: costData } = await supabase
         .from('generation_costs')
-        .select('project_id, input_tokens, output_tokens, model, call_type')
+        .select('project_id, input_tokens, output_tokens, model, call_type, cost_usd')
         .in('project_id', projectIds);
 
       // Per-image pricing for image generation models
