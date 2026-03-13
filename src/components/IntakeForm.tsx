@@ -472,7 +472,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                    <><Sparkles className="w-4 h-4" /> Generate Landing Page</>
                  )}
                </button>
-            </div>
+             </div>
           )}
         </motion.div>
       </AnimatePresence>
@@ -486,6 +486,9 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
           ← Back to product
         </button>
       )}
+
+      {/* Spacer so floating WhatsApp button doesn't cover the generate button on mobile */}
+      <div className="h-20 lg:h-0" />
     </div>
   );
 }
