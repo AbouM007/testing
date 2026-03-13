@@ -23,6 +23,7 @@ import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import PublicLanding from "./pages/PublicLanding";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
+import { TikTokPixel } from "./components/TikTokPixel";
 
 const queryClient = new QueryClient();
 
@@ -34,6 +35,7 @@ const App = () => (
         
         <Toaster />
         <Sonner />
+        <TikTokPixel />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
