@@ -57,9 +57,9 @@ export function OrderForm({ language, productName, projectId, price, currency, s
         <div className="max-w-md mx-auto">
           <div
             className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
-            style={{ background: styleSeed.hex + '20' }}
+            style={{ background: hex + '20' }}
           >
-            <Check className="w-8 h-8" style={{ color: styleSeed.hex }} />
+            <Check className="w-8 h-8" style={{ color: hex }} />
           </div>
           <h3 className="text-2xl font-bold text-foreground mb-2">{t.orderForm.success}</h3>
           <p className="text-muted-foreground text-sm">{t.orderForm.successDesc}</p>
