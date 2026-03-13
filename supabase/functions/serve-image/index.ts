@@ -44,7 +44,7 @@ function drawText(img: any, text: string, startX: number, startY: number, scale:
                 const er = (existing >> 24) & 0xFF;
                 const eg = (existing >> 16) & 0xFF;
                 const eb = (existing >> 8) & 0xFF;
-                const alpha = 0.55;
+                const alpha = 0.25; // subtle text (was 0.55)
                 const nr = Math.round(er + (255 - er) * alpha);
                 const ng = Math.round(eg + (255 - eg) * alpha);
                 const nb = Math.round(eb + (255 - eb) * alpha);
