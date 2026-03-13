@@ -111,7 +111,31 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     }
   };
 
-  const canGenerate = form.price.length > 0 && (form.productName.length > 0 || form.productDescription.length > 0);
+  const hasProductText = form.productName.trim().length > 0 || form.productDescription.trim().length > 0;
+  const hasProductSource = hasProductText || form.productUrl.trim().length > 0;
+  const canGenerate = form.price.trim().length > 0 && hasProductSource;
+
+  const formatFallbackNameFromUrl = (url: string) => {
+    try {
+      const hostname = new URL(url).hostname.replace(/^www\./, '');
+      const base = hostname.split('.')[0]?.replace(/[-_]/g, ' ').trim();
+      if (!base) return 'Product';
+      return base.replace(/\b\w/g, (char) => char.toUpperCase());
+    } catch {
+      return 'Product';
+    }
+  };
+
+  const buildSubmitPayload = (): IntakeFormData => {
+    const trimmedUrl = form.productUrl.trim();
+    const fallbackName = formatFallbackNameFromUrl(trimmedUrl);
+
+    return {
+      ...form,
+      productName: form.productName.trim() || fallbackName,
+      productDescription: form.productDescription.trim() || (trimmedUrl ? `Generated from ${trimmedUrl}` : 'Generated product landing page'),
+    };
+  };
 
   const slideVariants = {
     enter: { x: 40, opacity: 0 },
