@@ -78,7 +78,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
       <div className="max-w-md mx-auto">
         <h3 className="text-xl font-bold text-foreground text-center mb-2">{t.orderForm.title}</h3>
         {price && currency && (
-          <p className="text-center text-lg font-bold mb-6" style={{ color: styleSeed.hex }}>
+          <p className="text-center text-lg font-bold mb-6" style={{ color: hex }}>
             {price} {currency}
           </p>
         )}
