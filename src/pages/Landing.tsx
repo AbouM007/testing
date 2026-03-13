@@ -243,7 +243,7 @@ export default function Landing() {
           <div className="max-w-2xl mx-auto">
             <h2 className="text-3xl sm:text-4xl font-black text-foreground mb-4 tracking-tight">{t('landing.ctaTitle')}</h2>
             <p className="text-muted-foreground mb-8">{t('landing.ctaDesc')}</p>
-            <Link to="/new" onClick={() => window.fbq?.('track', 'InitiateCheckout')} className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
+            <Link to="/new" onClick={() => { window.fbq?.('track', 'InitiateCheckout'); window.ttq?.track('InitiateCheckout'); }} className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
               <Sparkles className="w-4 h-4" /> {t('landing.ctaButton')}
             </Link>
           </div>
