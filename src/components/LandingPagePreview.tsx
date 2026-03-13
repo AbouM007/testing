@@ -384,7 +384,7 @@ export function LandingPagePreview({
         <button
           onClick={scrollToOrder}
           className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
-          style={{ background: styleSeed.hex }}
+          style={{ background: hex }}
         >
           <ShoppingBag className="w-5 h-5" />
           {t.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
