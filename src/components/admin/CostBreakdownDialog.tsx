@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Badge } from '@/components/ui/badge';
 
 interface CostEntry {
   id: string;
@@ -12,33 +13,34 @@ interface CostEntry {
   input_tokens: number;
   output_tokens: number;
   created_at: string;
+  cost_usd: number | null;
+  raw_usage: Record<string, any> | null;
 }
 
-// Lovable AI Gateway approximate rates
-// Image generation models charge per-image (flat rate), not per-token
+// Fallback estimated rates for old entries without cost_usd
 const IMAGE_MODELS = new Set([
   'google/gemini-3.1-flash-image-preview',
   'google/gemini-3-pro-image-preview',
 ]);
 
-const PER_IMAGE_RATE: Record<string, number> = {
-  'google/gemini-3.1-flash-image-preview': 0.04,   // ~$0.04 per generated image
-  'google/gemini-3-pro-image-preview': 0.08,        // ~$0.08 per generated image
-};
-
-// Text model rates (per 1M tokens) — Lovable gateway approximate
-const TEXT_RATES: Record<string, { input: number; output: number }> = {
-  'google/gemini-2.5-flash': { input: 0.15, output: 0.60 },
-};
-const DEFAULT_TEXT_RATE = { input: 0.15, output: 1.00 };
-
 function estimateCost(entry: CostEntry): number {
-  if (IMAGE_MODELS.has(entry.model)) {
-    return PER_IMAGE_RATE[entry.model] || 0.04;
+  if (entry.model === 'google/gemini-3.1-flash-image-preview') {
+    const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 0.10 + ((entry.output_tokens || 0) / 1_000_000) * 0.40;
+    return tokenCost + 0.0315;
   }
-  const rates = TEXT_RATES[entry.model] || DEFAULT_TEXT_RATE;
-  return (entry.input_tokens / 1_000_000) * rates.input +
-         (entry.output_tokens / 1_000_000) * rates.output;
+  if (entry.model === 'google/gemini-3-pro-image-preview') {
+    const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
+    return tokenCost + 0.0315;
+  }
+  // Text models (gemini-2.5-flash)
+  return ((entry.input_tokens || 0) / 1_000_000) * 0.15 + ((entry.output_tokens || 0) / 1_000_000) * 0.60;
+}
+
+function getCost(entry: CostEntry): { value: number; exact: boolean } {
+  if (entry.cost_usd !== null && entry.cost_usd !== undefined) {
+    return { value: entry.cost_usd, exact: true };
+  }
+  return { value: estimateCost(entry), exact: false };
 }
 
 function callTypeLabel(type: string): string {
@@ -54,6 +56,13 @@ function callTypeLabel(type: string): string {
 function modelShort(model: string): string {
   return model.replace('google/', '').replace('-preview', '');
 }
+
+// Google Gemini pricing table
+const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string }> = {
+  'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
+  'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
+  'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
+};
 
 interface Props {
   projectId: string | null;
@@ -75,26 +84,39 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
       .eq('project_id', projectId)
       .order('created_at', { ascending: true })
       .then(({ data }) => {
-        setEntries((data as CostEntry[]) || []);
+        setEntries((data as unknown as CostEntry[]) || []);
         setLoading(false);
       });
   }, [projectId, open]);
 
-  const totalCost = entries.reduce((sum, e) => sum + estimateCost(e), 0);
+  const costs = entries.map(e => getCost(e));
+  const totalCost = costs.reduce((sum, c) => sum + c.value, 0);
+  const allExact = costs.every(c => c.exact);
+  const hasAnyExact = costs.some(c => c.exact);
 
   // Summary by call type
-  const summary = entries.reduce<Record<string, { count: number; cost: number }>>((acc, e) => {
-    if (!acc[e.call_type]) acc[e.call_type] = { count: 0, cost: 0 };
+  const summary = entries.reduce<Record<string, { count: number; cost: number; exact: boolean }>>((acc, e, i) => {
+    const { value, exact } = costs[i];
+    if (!acc[e.call_type]) acc[e.call_type] = { count: 0, cost: 0, exact: true };
     acc[e.call_type].count++;
-    acc[e.call_type].cost += estimateCost(e);
+    acc[e.call_type].cost += value;
+    if (!exact) acc[e.call_type].exact = false;
     return acc;
   }, {});
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Cost Breakdown</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            Cost Breakdown
+            {allExact && entries.length > 0 && (
+              <Badge variant="default" className="text-[10px]">Exact</Badge>
+            )}
+            {!allExact && hasAnyExact && (
+              <Badge variant="secondary" className="text-[10px]">Partial Exact</Badge>
+            )}
+          </DialogTitle>
           <DialogDescription className="truncate">{projectName}</DialogDescription>
         </DialogHeader>
 
@@ -110,19 +132,37 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
           <>
             {/* Summary cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              {Object.entries(summary).map(([type, { count, cost }]) => (
+              {Object.entries(summary).map(([type, { count, cost, exact }]) => (
                 <div key={type} className="rounded-lg border border-border bg-muted/30 p-3">
                   <p className="text-xs text-muted-foreground mb-1">{callTypeLabel(type)}</p>
                   <p className="text-sm font-semibold">{count} call{count > 1 ? 's' : ''}</p>
-                  <p className="text-xs font-medium text-primary">${cost.toFixed(4)}</p>
+                  <p className="text-xs font-medium text-primary">
+                    {exact ? '' : '~'}${cost.toFixed(4)}
+                  </p>
                 </div>
               ))}
             </div>
 
             {/* Total */}
             <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-4 py-2 mb-3">
-              <span className="text-sm font-medium">Total Estimated Cost</span>
-              <span className="text-base font-bold text-primary">${totalCost.toFixed(4)}</span>
+              <span className="text-sm font-medium">Total Cost</span>
+              <span className="text-base font-bold text-primary">
+                {allExact ? '' : '~'}${totalCost.toFixed(4)}
+              </span>
+            </div>
+
+            {/* Pricing reference */}
+            <div className="rounded-lg border border-border bg-muted/20 p-3 mb-3">
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Google Gemini Pricing Used:</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                {Object.entries(PRICING_TABLE).map(([model, rates]) => (
+                  <div key={model} className="space-y-0.5">
+                    <p className="font-mono font-medium text-foreground">{model.replace('google/', '')}</p>
+                    <p className="text-muted-foreground">In: {rates.input} · Out: {rates.output}</p>
+                    {rates.perImage && <p className="text-muted-foreground">+ {rates.perImage}/image</p>}
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Detail table */}
@@ -139,9 +179,8 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {entries.map((e) => {
-                    const cost = estimateCost(e);
-                    const isImage = IMAGE_MODELS.has(e.model);
+                  {entries.map((e, i) => {
+                    const { value, exact } = costs[i];
                     return (
                       <TableRow key={e.id}>
                         <TableCell className="text-xs">{callTypeLabel(e.call_type)}</TableCell>
@@ -150,13 +189,14 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
                           {e.block_index !== null ? `#${e.block_index}` : '—'}
                         </TableCell>
                         <TableCell className="text-xs tabular-nums">
-                          {isImage ? <span className="text-muted-foreground italic">img</span> : e.input_tokens.toLocaleString()}
+                          {(e.input_tokens || 0).toLocaleString()}
                         </TableCell>
                         <TableCell className="text-xs tabular-nums">
-                          {isImage ? <span className="text-muted-foreground italic">img</span> : e.output_tokens.toLocaleString()}
+                          {(e.output_tokens || 0).toLocaleString()}
                         </TableCell>
                         <TableCell className="text-xs font-medium text-right tabular-nums">
-                          ${cost.toFixed(4)}
+                          {exact ? '' : '~'}${value.toFixed(4)}
+                          {exact && <span className="ml-1 text-green-500">✓</span>}
                         </TableCell>
                       </TableRow>
                     );
@@ -166,7 +206,11 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
             </div>
 
             <p className="text-[10px] text-muted-foreground mt-2">
-              * Estimated costs based on Lovable AI gateway approximate rates. Image generation uses per-image pricing (~$0.04/img flash, ~$0.08/img pro). Text models use per-token pricing.
+              {allExact
+                ? '✓ All costs calculated at generation time using exact token counts and Google Gemini API rates.'
+                : hasAnyExact
+                  ? '✓ = Exact cost (calculated at generation time). ~ = Estimated from logged tokens (older entries before tracking upgrade).'
+                  : '~ All costs are estimates based on logged token counts. New generations will show exact costs.'}
             </p>
           </>
         )}

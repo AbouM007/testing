@@ -110,32 +110,41 @@ export type Database = {
         Row: {
           block_index: number | null
           call_type: string
+          cost_usd: number | null
           created_at: string
           id: string
           input_tokens: number | null
           model: string
           output_tokens: number | null
           project_id: string
+          raw_usage: Json | null
+          response_headers: Json | null
         }
         Insert: {
           block_index?: number | null
           call_type?: string
+          cost_usd?: number | null
           created_at?: string
           id?: string
           input_tokens?: number | null
           model: string
           output_tokens?: number | null
           project_id: string
+          raw_usage?: Json | null
+          response_headers?: Json | null
         }
         Update: {
           block_index?: number | null
           call_type?: string
+          cost_usd?: number | null
           created_at?: string
           id?: string
           input_tokens?: number | null
           model?: string
           output_tokens?: number | null
           project_id?: string
+          raw_usage?: Json | null
+          response_headers?: Json | null
         }
         Relationships: []
       }
