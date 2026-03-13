@@ -360,7 +360,8 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
+    const brandColors = data.brandColor || ['#7C3AED'];
+    const seed = { ...generateStyleSeed(), hex: brandColors };
 
     // Create project with 'generating' status first
     const { data: insertedProject, error: insertError } = await supabase
