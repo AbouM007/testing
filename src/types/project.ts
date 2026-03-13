@@ -46,7 +46,7 @@ export interface IntakeFormData {
   price: string;
   currency: string;
   language: string;
-  brandColor?: string;
+  brandColor?: string[];
   lpType?: LandingPageType;
   // Advanced optional fields
   offer?: string;

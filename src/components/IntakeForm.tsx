@@ -338,8 +338,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               </div>
 
               <ColorHarmonyPicker
-                value={form.brandColor || '#7C3AED'}
-                onChange={(hex) => update('brandColor', hex)}
+                value={form.brandColor || ['#7C3AED']}
+                onChange={(colors) => update('brandColor', colors)}
               />
 
               {/* Landing Page Type */}
