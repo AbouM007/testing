@@ -356,16 +356,25 @@ Return ONLY valid JSON (no markdown fences):
       const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
       tc = JSON.parse(cleaned);
 
-      // Log text generation cost
+      // Log text generation cost with full usage data
       if (projectId) {
         const usage = textData?.usage || {};
+        const inputT = usage.prompt_tokens || 0;
+        const outputT = usage.completion_tokens || 0;
+        // Google Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
+        const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+        const resHeaders: Record<string, string> = {};
+        textRes.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
         storageClient.from('generation_costs').insert({
           project_id: projectId,
           call_type: 'text',
           model: 'google/gemini-2.5-flash',
           block_index: null,
-          input_tokens: usage.prompt_tokens || 0,
-          output_tokens: usage.completion_tokens || 0,
+          input_tokens: inputT,
+          output_tokens: outputT,
+          raw_usage: usage,
+          cost_usd: costUsd,
+          response_headers: resHeaders,
         }).then(({ error }: any) => { if (error) console.error('Text cost log error:', error); });
       }
     } catch (e) {
