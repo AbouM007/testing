@@ -217,28 +217,21 @@ export default function AdminProjects() {
         .in('project_id', projectIds);
 
       // Per-image pricing for image generation models
-      const IMAGE_MODELS = new Set([
-        'google/gemini-3.1-flash-image-preview',
-        'google/gemini-3-pro-image-preview',
-      ]);
-      const PER_IMAGE_RATE: Record<string, number> = {
-        'google/gemini-3.1-flash-image-preview': 0.04,
-        'google/gemini-3-pro-image-preview': 0.08,
-      };
-      const TEXT_RATES: Record<string, { input: number; output: number }> = {
-        'google/gemini-2.5-flash': { input: 0.15, output: 0.60 },
-      };
-      const DEFAULT_TEXT_RATE = { input: 0.15, output: 1.00 };
-
       const costMap = new Map<string, number>();
       (costData || []).forEach((c: any) => {
         let callCost: number;
-        if (IMAGE_MODELS.has(c.model)) {
-          callCost = PER_IMAGE_RATE[c.model] || 0.04;
+        if (c.cost_usd !== null && c.cost_usd !== undefined) {
+          // Exact cost recorded at generation time
+          callCost = c.cost_usd;
+        } else if (c.model === 'google/gemini-3.1-flash-image-preview') {
+          const tokenCost = ((c.input_tokens || 0) / 1_000_000) * 0.10 + ((c.output_tokens || 0) / 1_000_000) * 0.40;
+          callCost = tokenCost + 0.0315;
+        } else if (c.model === 'google/gemini-3-pro-image-preview') {
+          const tokenCost = ((c.input_tokens || 0) / 1_000_000) * 1.25 + ((c.output_tokens || 0) / 1_000_000) * 5.00;
+          callCost = tokenCost + 0.0315;
         } else {
-          const rates = TEXT_RATES[c.model] || DEFAULT_TEXT_RATE;
-          callCost = (c.input_tokens || 0) / 1_000_000 * rates.input +
-                     (c.output_tokens || 0) / 1_000_000 * rates.output;
+          // Text models
+          callCost = ((c.input_tokens || 0) / 1_000_000) * 0.15 + ((c.output_tokens || 0) / 1_000_000) * 0.60;
         }
         costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
       });
