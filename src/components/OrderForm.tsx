@@ -73,7 +73,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
       id="order-form"
       className="py-12 px-6"
       dir={isRTL ? 'rtl' : 'ltr'}
-      style={{ background: `linear-gradient(180deg, transparent, ${styleSeed.hex}15)` }}
+      style={{ background: `linear-gradient(180deg, transparent, ${hex}15)` }}
     >
       <div className="max-w-md mx-auto">
         <h3 className="text-xl font-bold text-foreground text-center mb-2">{t.orderForm.title}</h3>
