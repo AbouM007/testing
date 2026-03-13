@@ -50,7 +50,16 @@ Deno.serve(async (req) => {
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
-    const hex = styleSeed?.hex || '#7C3AED';
+    // Support both legacy single hex string and new array format
+    const rawHex = styleSeed?.hex;
+    const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
+    const hex = hexArray[0] || '#7C3AED';
+    const accentColors = hexArray.slice(1);
+    const colorPalettePrompt = hexArray.length === 0
+      ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
+      : hexArray.length === 1
+        ? `\nCOLOR PALETTE: Primary brand color is ${hex}. Use it for accents, buttons, glow effects, highlights, and key UI elements.`
+        : `\nCOLOR PALETTE: Primary brand color is ${hex}. Accent colors: ${accentColors.join(', ')}. Use the primary for main elements (buttons, headlines, glow) and accents for secondary highlights, badges, and decorative elements.`;
 
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
