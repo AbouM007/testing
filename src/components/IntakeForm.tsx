@@ -485,7 +485,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 </AnimatePresence>
               </div>
                <button
-                 onClick={() => onSubmit(form)}
+                 onClick={() => onSubmit(buildSubmitPayload())}
                  disabled={isGenerating || !canGenerate}
                  className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
                  aria-busy={isGenerating}
