@@ -154,16 +154,25 @@ Return ONLY valid JSON, no markdown, no explanation.`;
     const aiData = await aiRes.json();
     const rawContent = aiData.choices?.[0]?.message?.content || '{}';
 
-    // Log cost if projectId provided
+    // Log cost with full usage data
     if (projectId && serviceClient) {
       const usage = aiData?.usage || {};
+      const inputT = usage.prompt_tokens || 0;
+      const outputT = usage.completion_tokens || 0;
+      // Google Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
+      const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+      const resHeaders: Record<string, string> = {};
+      aiRes.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
       serviceClient.from('generation_costs').insert({
         project_id: projectId,
         call_type: 'url_extract',
         model: 'google/gemini-2.5-flash',
         block_index: null,
-        input_tokens: usage.prompt_tokens || 0,
-        output_tokens: usage.completion_tokens || 0,
+        input_tokens: inputT,
+        output_tokens: outputT,
+        raw_usage: usage,
+        cost_usd: costUsd,
+        response_headers: resHeaders,
       }).then(({ error }: any) => { if (error) console.error('URL extract cost log error:', error); });
     }
     

@@ -170,16 +170,26 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
     const data = JSON.parse(await res.text());
 
-    // Log edit cost
+    // Log edit cost with full usage data
     if (projectId) {
       const usage = data?.usage || {};
+      const inputT = usage.prompt_tokens || 0;
+      const outputT = usage.completion_tokens || 0;
+      // Gemini 3 Pro Image: $1.25/1M input, $5.00/1M output + $0.0315/image
+      const tokenCost = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 5.00;
+      const costUsd = tokenCost + 0.0315;
+      const resHeaders: Record<string, string> = {};
+      res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
       storageClient.from('generation_costs').insert({
         project_id: projectId,
         call_type: 'edit',
         model: 'google/gemini-3-pro-image-preview',
         block_index: blockIndex ?? null,
-        input_tokens: usage.prompt_tokens || 0,
-        output_tokens: usage.completion_tokens || 0,
+        input_tokens: inputT,
+        output_tokens: outputT,
+        raw_usage: usage,
+        cost_usd: costUsd,
+        response_headers: resHeaders,
       }).then(({ error }: any) => { if (error) console.error('Edit cost log error:', error); });
     }
 

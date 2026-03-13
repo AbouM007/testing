@@ -583,16 +583,26 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
 
-          // Log cost
+          // Log cost with full usage data
           if (projectId) {
             const usage = data?.usage || {};
+            const inputT = usage.prompt_tokens || 0;
+            const outputT = usage.completion_tokens || 0;
+            // Gemini 3.1 Flash Image: $0.10/1M input, $0.40/1M output + $0.0315/image
+            const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
+            const costUsd = tokenCost + 0.0315; // per-image charge
+            const resHeaders: Record<string, string> = {};
+            res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
             storageClient.from('generation_costs').insert({
               project_id: projectId,
               call_type: 'image',
               model: 'google/gemini-3.1-flash-image-preview',
               block_index: idx,
-              input_tokens: usage.prompt_tokens || 0,
-              output_tokens: usage.completion_tokens || 0,
+              input_tokens: inputT,
+              output_tokens: outputT,
+              raw_usage: usage,
+              cost_usd: costUsd,
+              response_headers: resHeaders,
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
