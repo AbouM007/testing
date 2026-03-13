@@ -245,7 +245,7 @@ export function LandingPagePreview({
               href="/pricing"
               onClick={(e) => e.stopPropagation()}
               className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
-              style={{ background: styleSeed.hex }}
+              style={{ background: hex }}
             >
               Upgrade Now
             </a>
