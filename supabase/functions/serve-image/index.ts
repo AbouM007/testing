@@ -44,7 +44,7 @@ function drawText(img: any, text: string, startX: number, startY: number, scale:
                 const er = (existing >> 24) & 0xFF;
                 const eg = (existing >> 16) & 0xFF;
                 const eb = (existing >> 8) & 0xFF;
-                const alpha = 0.55;
+                const alpha = 0.25; // subtle text (was 0.55)
                 const nr = Math.round(er + (255 - er) * alpha);
                 const ng = Math.round(eg + (255 - eg) * alpha);
                 const nb = Math.round(eb + (255 - eb) * alpha);
@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Free user — bake watermark into pixels (no font/WASM dependencies)
+    // Free user — bake subtle watermark into pixels (visible but doesn't hide content)
     const imageBytes = new Uint8Array(await imageRes.arrayBuffer());
     const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
     const ISImage = imagescript.Image;
@@ -146,50 +146,30 @@ Deno.serve(async (req) => {
     const w = img.width;
     const h = img.height;
 
-    // 1) Darken by 35%
+    // 1) Very light darken — only 12% (was 35%)
     for (let y = 1; y <= h; y++) {
       for (let x = 1; x <= w; x++) {
         const existing = img.getPixelAt(x, y);
         const er = (existing >> 24) & 0xFF;
         const eg = (existing >> 16) & 0xFF;
         const eb = (existing >> 8) & 0xFF;
-        const nr = Math.round(er * 0.65);
-        const ng = Math.round(eg * 0.65);
-        const nb = Math.round(eb * 0.65);
+        const nr = Math.round(er * 0.88);
+        const ng = Math.round(eg * 0.88);
+        const nb = Math.round(eb * 0.88);
         img.setPixelAt(x, y, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
       }
     }
 
-    // 2) Diagonal crosshatch lines
-    const BAND_WIDTH = Math.max(3, Math.round(w * 0.005));
-    const BAND_SPACING = Math.max(40, Math.round(w * 0.06));
+    // 2) NO diagonal crosshatch lines — removed entirely
 
-    for (let offset = -h; offset < w + h; offset += BAND_SPACING) {
-      for (let b = 0; b < BAND_WIDTH; b++) {
-        for (let y = 1; y <= h; y++) {
-          const x = offset + b + y;
-          if (x >= 1 && x <= w) {
-            const existing = img.getPixelAt(x, y);
-            const er = (existing >> 24) & 0xFF;
-            const eg = (existing >> 16) & 0xFF;
-            const eb = (existing >> 8) & 0xFF;
-            const nr = Math.round(er + (255 - er) * 0.3);
-            const ng = Math.round(eg + (255 - eg) * 0.3);
-            const nb = Math.round(eb + (255 - eb) * 0.3);
-            img.setPixelAt(x, y, (nr << 24) | (ng << 16) | (nb << 8) | 0xFF);
-          }
-        }
-      }
-    }
-
-    // 3) Tile "UPGRADE PLAN" text using bitmap font (no WASM/font dependencies)
+    // 3) Tile "UPGRADE PLAN" / "PageZ.live" text — smaller, more spaced out, lower opacity
     const TEXTS = ["UPGRADE PLAN", "PageZ.live"];
-    const scale = Math.max(3, Math.round(w * 0.008));
+    const scale = Math.max(2, Math.round(w * 0.005)); // smaller text (was 0.008)
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;
     const textBlockH = 7 * scale;
-    const spacingX = textBlockW + Math.round(w * 0.22);
-    const spacingY = textBlockH + Math.round(h * 0.16);
+    const spacingX = textBlockW + Math.round(w * 0.45); // much more horizontal spacing (was 0.22)
+    const spacingY = textBlockH + Math.round(h * 0.28); // much more vertical spacing (was 0.16)
 
     let textIdx = 0;
     for (let row = 0; row * spacingY < h + textBlockH; row++) {
