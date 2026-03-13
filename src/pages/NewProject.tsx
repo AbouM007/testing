@@ -289,7 +289,7 @@ export default function NewProject() {
 
   const styleSeed = {
     ...generateStyleSeed(),
-    hex: liveData.brandColor || '#7C3AED',
+    hex: liveData.brandColor || ['#7C3AED'],
   };
 
   const handleFormChange = (data: IntakeFormData) => {

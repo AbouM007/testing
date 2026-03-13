@@ -1,5 +1,5 @@
 export interface StyleSeed {
-  hex: string;
+  hex: string | string[];
   lightingStyle: 'studio' | 'natural' | 'dramatic' | 'neon' | 'golden-hour';
   cameraAngle: 'front' | 'hero' | '45-degree' | 'top-down' | 'close-up';
   mood: 'premium' | 'playful' | 'minimal' | 'bold' | 'organic';
