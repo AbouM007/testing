@@ -227,7 +227,7 @@ export function LandingPagePreview({
             lineHeight: 'normal',
             fontSize: '14px',
             background: `linear-gradient(135deg, ${hex}25 0%, #111113 100%)`,
-            borderBottom: `1px solid ${styleSeed.hex}30`,
+            borderBottom: `1px solid ${hex}30`,
             padding: '10px 16px',
             backdropFilter: 'blur(12px)',
           }}
