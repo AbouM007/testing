@@ -89,7 +89,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
             onChange={e => setForm(prev => ({ ...prev, fullName: e.target.value }))}
             placeholder={t.orderForm.fullName}
             className="w-full px-4 py-4 rounded-2xl bg-card border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 transition-all text-base touch-manipulation"
-            style={{ ['--tw-ring-color' as any]: styleSeed.hex + '60' }}
+            style={{ ['--tw-ring-color' as any]: hex + '60' }}
             dir={isRTL ? 'rtl' : 'ltr'}
             autoComplete="name"
           />
