@@ -241,7 +241,7 @@ export default function NewProject() {
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
-    brandColor: '#7C3AED',
+    brandColor: ['#7C3AED'],
     lpType: 'simple',
   });
 
