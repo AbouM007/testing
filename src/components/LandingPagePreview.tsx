@@ -349,7 +349,7 @@ export function LandingPagePreview({
               className="w-full animate-pulse"
               style={{
                 aspectRatio: '9/16',
-                background: `linear-gradient(180deg, #0a0a0a 0%, ${styleSeed.hex}15 50%, #0a0a0a 100%)`,
+                background: `linear-gradient(180deg, #0a0a0a 0%, ${hex}15 50%, #0a0a0a 100%)`,
                 margin: 0,
                 padding: 0,
               }}
