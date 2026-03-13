@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Project } from '@/types/project';
+import { Project, getPrimaryHex } from '@/types/project';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList, Lock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
