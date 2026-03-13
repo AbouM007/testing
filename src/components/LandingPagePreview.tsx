@@ -320,7 +320,7 @@ export function LandingPagePreview({
                     style={{ background: 'rgba(0,0,0,0.5)', lineHeight: 'normal', fontSize: '14px' }}
                   >
                     <div className="flex flex-col items-center gap-2 text-white">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: styleSeed.hex }}>
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: hex }}>
                         <Pencil className="w-5 h-5" />
                       </div>
                       <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
