@@ -241,7 +241,7 @@ export default function NewProject() {
     price: '',
     currency: 'MAD',
     language: 'Arabic (Darija)',
-    brandColor: '#7C3AED',
+    brandColor: ['#7C3AED'],
     lpType: 'simple',
   });
 
@@ -289,7 +289,7 @@ export default function NewProject() {
 
   const styleSeed = {
     ...generateStyleSeed(),
-    hex: liveData.brandColor || '#7C3AED',
+    hex: liveData.brandColor || ['#7C3AED'],
   };
 
   const handleFormChange = (data: IntakeFormData) => {
@@ -360,7 +360,8 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    const seed = { ...generateStyleSeed(), hex: data.brandColor || '#7C3AED' };
+    const brandColors = data.brandColor || ['#7C3AED'];
+    const seed = { ...generateStyleSeed(), hex: brandColors };
 
     // Create project with 'generating' status first
     const { data: insertedProject, error: insertError } = await supabase
@@ -374,7 +375,7 @@ export default function NewProject() {
         currency: data.currency,
         language: data.language,
         image_url: data.imageUrl || null,
-        brand_color: data.brandColor || '#7C3AED',
+        brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
         style_seed: seed as any,
         sections: [] as any,
         generated_images: [] as any,

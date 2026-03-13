@@ -1,8 +1,14 @@
 export interface StyleSeed {
-  hex: string;
+  hex: string | string[];
   lightingStyle: 'studio' | 'natural' | 'dramatic' | 'neon' | 'golden-hour';
   cameraAngle: 'front' | 'hero' | '45-degree' | 'top-down' | 'close-up';
   mood: 'premium' | 'playful' | 'minimal' | 'bold' | 'organic';
+}
+
+/** Get the primary (first) hex color from a StyleSeed */
+export function getPrimaryHex(hex: string | string[]): string {
+  if (Array.isArray(hex)) return hex[0] || '#7C3AED';
+  return hex || '#7C3AED';
 }
 
 export interface LandingSection {
@@ -46,7 +52,7 @@ export interface IntakeFormData {
   price: string;
   currency: string;
   language: string;
-  brandColor?: string;
+  brandColor?: string[];
   lpType?: LandingPageType;
   // Advanced optional fields
   offer?: string;

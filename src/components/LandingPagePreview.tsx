@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { StyleSeed } from '@/types/project';
+import { StyleSeed, getPrimaryHex } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
@@ -201,6 +201,7 @@ export function LandingPagePreview({
   editingBlock,
   showWatermark = false,
 }: LandingPagePreviewProps) {
+  const hex = getPrimaryHex(styleSeed.hex);
   const t = getTranslations(language);
   const isRTL = t.isRTL;
 
@@ -225,8 +226,8 @@ export function LandingPagePreview({
             top: '3.5rem',
             lineHeight: 'normal',
             fontSize: '14px',
-            background: `linear-gradient(135deg, ${styleSeed.hex}25 0%, #111113 100%)`,
-            borderBottom: `1px solid ${styleSeed.hex}30`,
+            background: `linear-gradient(135deg, ${hex}25 0%, #111113 100%)`,
+            borderBottom: `1px solid ${hex}30`,
             padding: '10px 16px',
             backdropFilter: 'blur(12px)',
           }}
@@ -244,7 +245,7 @@ export function LandingPagePreview({
               href="/pricing"
               onClick={(e) => e.stopPropagation()}
               className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
-              style={{ background: styleSeed.hex }}
+              style={{ background: hex }}
             >
               Upgrade Now
             </a>
@@ -273,7 +274,7 @@ export function LandingPagePreview({
                     alt={`${productName} block ${i + 1}`}
                     isEditing={isEditing}
                     lazy={i > 2}
-                    brandHex={styleSeed.hex}
+                    brandHex={hex}
                   />
                 ) : projectId && projectId !== 'preview' ? (
                   <ServerWatermarkedImage
@@ -283,7 +284,7 @@ export function LandingPagePreview({
                     alt={`${productName} block ${i + 1}`}
                     isEditing={isEditing}
                     lazy={i > 2}
-                    brandHex={styleSeed.hex}
+                    brandHex={hex}
                   />
                 ) : (
                   <img
@@ -319,7 +320,7 @@ export function LandingPagePreview({
                     style={{ background: 'rgba(0,0,0,0.5)', lineHeight: 'normal', fontSize: '14px' }}
                   >
                     <div className="flex flex-col items-center gap-2 text-white">
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: styleSeed.hex }}>
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: hex }}>
                         <Pencil className="w-5 h-5" />
                       </div>
                       <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
@@ -332,7 +333,7 @@ export function LandingPagePreview({
                     style={{ background: 'rgba(0,0,0,0.7)', lineHeight: 'normal', fontSize: '14px' }}
                   >
                     <div className="flex flex-col items-center gap-3 text-white">
-                      <Loader2 className="w-8 h-8 animate-spin" style={{ color: styleSeed.hex }} />
+                      <Loader2 className="w-8 h-8 animate-spin" style={{ color: hex }} />
                       <span className="font-medium text-sm">Applying edits…</span>
                     </div>
                   </div>
@@ -348,7 +349,7 @@ export function LandingPagePreview({
               className="w-full animate-pulse"
               style={{
                 aspectRatio: '9/16',
-                background: `linear-gradient(180deg, #0a0a0a 0%, ${styleSeed.hex}15 50%, #0a0a0a 100%)`,
+                background: `linear-gradient(180deg, #0a0a0a 0%, ${hex}15 50%, #0a0a0a 100%)`,
                 margin: 0,
                 padding: 0,
               }}
@@ -383,7 +384,7 @@ export function LandingPagePreview({
         <button
           onClick={scrollToOrder}
           className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
-          style={{ background: styleSeed.hex }}
+          style={{ background: hex }}
         >
           <ShoppingBag className="w-5 h-5" />
           {t.buyNow} {price && currency ? `— ${price} ${currency}` : ''}

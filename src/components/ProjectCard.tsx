@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Project } from '@/types/project';
+import { Project, getPrimaryHex } from '@/types/project';
 import { Link } from 'react-router-dom';
 import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList, Lock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -296,7 +296,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     <>
       <div className="group relative glass rounded-xl overflow-hidden hover:glow-primary transition-all duration-300">
         {/* Style seed color strip */}
-        <div className="h-1.5 w-full" style={{ background: project.styleSeed.hex }} />
+        <div className="h-1.5 w-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
 
         <div className="p-5">
           <div className="flex items-start justify-between mb-3">
@@ -359,8 +359,8 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           {/* Style seed preview */}
           <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-full" style={{ background: project.styleSeed.hex }} />
-              <span>{project.styleSeed.hex}</span>
+              <div className="w-3 h-3 rounded-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
+              <span>{getPrimaryHex(project.styleSeed.hex)}</span>
             </div>
             <span>•</span>
             <span className="capitalize">{project.styleSeed.mood}</span>
