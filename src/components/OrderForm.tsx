@@ -123,7 +123,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
           onClick={handleSubmit}
           disabled={!canSubmit || submitting}
           className="w-full mt-5 py-4 rounded-2xl text-base font-bold text-white transition-all active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100 flex items-center justify-center gap-2 touch-manipulation"
-          style={{ background: styleSeed.hex }}
+          style={{ background: hex }}
         >
           {submitting ? (
             <Loader2 className="w-5 h-5 animate-spin" />

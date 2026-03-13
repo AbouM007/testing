@@ -359,8 +359,8 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           {/* Style seed preview */}
           <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
-              <div className="w-3 h-3 rounded-full" style={{ background: project.styleSeed.hex }} />
-              <span>{project.styleSeed.hex}</span>
+              <div className="w-3 h-3 rounded-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
+              <span>{getPrimaryHex(project.styleSeed.hex)}</span>
             </div>
             <span>•</span>
             <span className="capitalize">{project.styleSeed.mood}</span>
