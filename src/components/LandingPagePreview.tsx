@@ -369,7 +369,7 @@ export function LandingPagePreview({
           style={{ background: hex }}
         >
           <ShoppingBag className="w-5 h-5" />
-          {t.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
+          {pageT.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
         </button>
       </div>
     </div>
