@@ -1,0 +1,1 @@
+UPDATE app_settings SET value = '212657426296', updated_at = now() WHERE key = 'whatsapp_number';

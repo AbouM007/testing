@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export function WhatsAppButton() {
-  const [number, setNumber] = useState('212651652855');
+  const [number, setNumber] = useState('212657426296');
   const [showText, setShowText] = useState(false);
   const { lang } = useLanguage();
 

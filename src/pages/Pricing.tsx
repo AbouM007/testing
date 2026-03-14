@@ -27,7 +27,7 @@ export default function Pricing() {
   const { profile } = useAuth();
   const { t } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
-  const [whatsappNumber, setWhatsappNumber] = useState('212651652855');
+  const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
 
   useEffect(() => {
     supabase
