@@ -169,6 +169,15 @@ ${hint}
 
 Return ONLY valid JSON, no markdown, no explanation.`;
 
+    const buildFallbackProduct = (fallbackReason: string = 'metadata_fallback') => ({
+      productName: extractedTitle || 'Product Name Not Found',
+      productDescription:
+        extractedDescription ||
+        'Could not automatically extract full product details from this URL. Please edit manually.',
+      imageUrl: extractedImageUrl || '',
+      fallbackReason,
+    });
+
     // Use AI to extract product info
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -188,7 +197,18 @@ Return ONLY valid JSON, no markdown, no explanation.`;
     });
 
     if (!aiRes.ok) {
-      throw new Error(`AI extraction failed: ${await aiRes.text()}`);
+      const errText = await aiRes.text().catch(() => '');
+      console.error('AI extraction failed:', aiRes.status, errText);
+
+      const fallbackReason = aiRes.status === 402 || /payment_required|Not enough credits/i.test(errText)
+        ? 'ai_payment_required'
+        : aiRes.status === 429
+          ? 'ai_rate_limited'
+          : 'ai_unavailable';
+
+      return new Response(JSON.stringify(buildFallbackProduct(fallbackReason)), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const aiData = await aiRes.json();
@@ -215,15 +235,26 @@ Return ONLY valid JSON, no markdown, no explanation.`;
         response_headers: resHeaders,
       }).then(({ error }: any) => { if (error) console.error('URL extract cost log error:', error); });
     }
-    
+
     // Clean any markdown code blocks if present
     const cleaned = rawContent.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
-    
-    let product: Record<string, string>;
+
+    const product = buildFallbackProduct();
     try {
-      product = JSON.parse(cleaned);
+      const parsed = JSON.parse(cleaned) as Record<string, unknown>;
+
+      if (typeof parsed.productName === 'string' && parsed.productName.trim()) {
+        product.productName = sanitizeText(parsed.productName, 90);
+      }
+      if (typeof parsed.productDescription === 'string' && parsed.productDescription.trim()) {
+        product.productDescription = sanitizeText(parsed.productDescription, 280);
+      }
+      if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
+        product.imageUrl = resolveUrl(parsed.imageUrl.trim()) || product.imageUrl;
+      }
+      product.fallbackReason = 'none';
     } catch {
-      product = { productName: '', productDescription: '', imageUrl: '' };
+      // Keep metadata fallback product
     }
 
     // Prefer deterministic extracted image URL if AI didn't find one
