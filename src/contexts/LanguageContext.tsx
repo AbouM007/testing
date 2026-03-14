@@ -41,7 +41,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.viewProjects': 'View Projects',
     'landing.generationTime': 'Generation time',
     'landing.cinematicBlocks': 'Cinematic blocks',
-    'landing.languages': 'Languages',
+    'landing.countries': 'Countries',
     'landing.products': 'Products',
     'landing.showcaseBadge': 'Real Examples — Generated in Under 60 Seconds',
     'landing.showcaseTitle1': 'From product link to ',
