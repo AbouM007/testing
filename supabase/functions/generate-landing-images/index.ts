@@ -275,8 +275,18 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
-    const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
-Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text in ${language}.
+    const textPrompt = `You are a world-class direct-response copywriter AND native ${language} linguist for e-commerce.
+Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text MUST be in ${language}.
+
+ABSOLUTE LANGUAGE ACCURACY RULES:
+1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
+2. Do NOT mix languages. Zero English words allowed (except the product name "${productName}" if it's a brand name).
+3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
+4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic (unless MSA is specifically requested). Darija is informal and colloquial.
+5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
+6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
+7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
+8. Testimonial names must be culturally appropriate for ${targetCountry}.
 
 CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
 
