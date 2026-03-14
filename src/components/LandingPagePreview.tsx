@@ -4,61 +4,45 @@ import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 /**
  * Fetches an image through the server-side watermark proxy.
  * The original URL is never exposed to the browser — only the edge function knows it.
  */
-const BLOCK_LABELS_LOADING = [
+const BLOCK_LABELS_LOADING_EN = [
   'Hero section', 'Feature zoom', 'Features grid', 'Before & After', 'Social proof',
   'Guarantee', 'How to use', 'Shipping info', 'Offer stack', 'Final CTA',
 ];
+const BLOCK_LABELS_LOADING_AR = [
+  'القسم الرئيسي', 'تكبير الميزة', 'شبكة المميزات', 'قبل وبعد', 'إثبات اجتماعي',
+  'الضمان', 'طريقة الاستخدام', 'معلومات الشحن', 'حزمة العرض', 'الدعوة النهائية',
+];
 
 function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; brandHex?: string }) {
+  const { lang } = useLanguage();
+  const labels = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
   const color = brandHex || '#7C3AED';
   return (
     <div
       className="w-full relative overflow-hidden"
       style={{ aspectRatio: '9/16', background: '#1a1a1d' }}
     >
-      {/* Shimmer effect */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)`,
-        }}
-      />
-      <div
-        className="absolute inset-0 animate-shimmer"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`,
-          backgroundSize: '200% 100%',
-          animation: 'shimmer 2s infinite linear',
-        }}
-      />
-      {/* Content indicator */}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)` }} />
+      <div className="absolute inset-0 animate-shimmer" style={{ background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`, backgroundSize: '200% 100%', animation: 'shimmer 2s infinite linear' }} />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${color}20` }}>
           <Loader2 className="w-5 h-5 animate-spin" style={{ color }} />
         </div>
         <div className="space-y-1 text-center">
           <p className="text-xs font-medium" style={{ color: `${color}CC` }}>
-            Preparing {BLOCK_LABELS_LOADING[blockIndex] || `Block ${blockIndex + 1}`}
+            {lang === 'ar' ? 'جارٍ تحضير' : 'Preparing'} {labels[blockIndex] || (lang === 'ar' ? `بلوك ${blockIndex + 1}` : `Block ${blockIndex + 1}`)}
           </p>
-          <p className="text-[10px] text-white/30">Finalizing in a few seconds…</p>
+          <p className="text-[10px] text-white/30">{lang === 'ar' ? 'جارٍ الإنهاء خلال ثوانٍ…' : 'Finalizing in a few seconds…'}</p>
         </div>
-        {/* Fake progress dots */}
         <div className="flex gap-1.5 mt-1">
           {[0, 1, 2].map(i => (
-            <div
-              key={i}
-              className="w-1.5 h-1.5 rounded-full"
-              style={{
-                background: color,
-                animation: `pulse 1.5s ${i * 0.3}s infinite`,
-                opacity: 0.4,
-              }}
-            />
+            <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: color, animation: `pulse 1.5s ${i * 0.3}s infinite`, opacity: 0.4 }} />
           ))}
         </div>
       </div>
@@ -202,8 +186,9 @@ export function LandingPagePreview({
   showWatermark = false,
 }: LandingPagePreviewProps) {
   const hex = getPrimaryHex(styleSeed.hex);
-  const t = getTranslations(language);
-  const isRTL = t.isRTL;
+  const pageT = getTranslations(language);
+  const { lang } = useLanguage();
+  const isRTL = pageT.isRTL;
 
   const scrollToOrder = () => {
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
@@ -211,10 +196,7 @@ export function LandingPagePreview({
 
   const BLOCK_COUNT = generatedImages.length || 10;
 
-  const BLOCK_LABELS = [
-    'Hero', 'Feature Zoom', 'Features Grid', 'Before/After', 'Social Proof',
-    'Guarantee', 'How to Use', 'Shipping', 'Offer Stack', 'Final CTA',
-  ];
+  const BLOCK_LABELS = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
 
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
@@ -235,10 +217,10 @@ export function LandingPagePreview({
           <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
             <div className="flex-1 min-w-0 text-left">
               <p className="text-white font-semibold text-sm">
-                ✨ Want full-quality, no watermarks?
+                {lang === 'ar' ? '✨ تريد جودة كاملة بدون علامات مائية؟' : '✨ Want full-quality, no watermarks?'}
               </p>
               <p className="text-white/50 text-xs mt-0.5">
-                Remove watermarks, unlock HD downloads
+                {lang === 'ar' ? 'أزل العلامات المائية وافتح تحميلات HD' : 'Remove watermarks, unlock HD downloads'}
               </p>
             </div>
             <a
@@ -247,7 +229,7 @@ export function LandingPagePreview({
               className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
               style={{ background: hex }}
             >
-              Upgrade Now
+              {lang === 'ar' ? 'ترقية الآن' : 'Upgrade Now'}
             </a>
           </div>
         </div>
@@ -323,7 +305,7 @@ export function LandingPagePreview({
                       <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: hex }}>
                         <Pencil className="w-5 h-5" />
                       </div>
-                      <span className="font-medium text-sm">Edit {BLOCK_LABELS[i]}</span>
+                      <span className="font-medium text-sm">{lang === 'ar' ? `تعديل ${BLOCK_LABELS[i]}` : `Edit ${BLOCK_LABELS[i]}`}</span>
                     </div>
                   </div>
                 )}
@@ -334,7 +316,7 @@ export function LandingPagePreview({
                   >
                     <div className="flex flex-col items-center gap-3 text-white">
                       <Loader2 className="w-8 h-8 animate-spin" style={{ color: hex }} />
-                      <span className="font-medium text-sm">Applying edits…</span>
+                      <span className="font-medium text-sm">{lang === 'ar' ? 'جارٍ تطبيق التعديلات…' : 'Applying edits…'}</span>
                     </div>
                   </div>
                 )}
@@ -370,7 +352,7 @@ export function LandingPagePreview({
       {isGenerating && (
         <div className="py-8 flex items-center justify-center gap-2 text-sm" style={{ color: '#999' }}>
           <Loader2 className="w-4 h-4 animate-spin" />
-          Generating V-Stitch visuals…
+          {lang === 'ar' ? 'جارٍ إنشاء الصور…' : 'Generating V-Stitch visuals…'}
         </div>
       )}
 
@@ -387,7 +369,7 @@ export function LandingPagePreview({
           style={{ background: hex }}
         >
           <ShoppingBag className="w-5 h-5" />
-          {t.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
+          {pageT.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
         </button>
       </div>
     </div>
