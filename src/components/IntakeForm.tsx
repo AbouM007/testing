@@ -5,6 +5,7 @@ import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, 
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -15,7 +16,8 @@ interface IntakeFormProps {
 }
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
-  const [step, setStep] = useState(0); // 0 = URL, 1 = Market
+  const { t } = useLanguage();
+  const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -42,7 +44,6 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     onChange?.(updated);
   };
 
-  // Paste image support
   const handleImageFile = useCallback((file: File | null) => {
     if (!file || !file.type.startsWith('image/')) return;
     const url = URL.createObjectURL(file);
@@ -105,7 +106,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       onChange?.(updated);
       setStep(1);
     } catch (err: any) {
-      setFetchError('Could not fetch product info. Please check the URL and try again.');
+      setFetchError(t('intake.fetchError'));
     } finally {
       setFetching(false);
     }
@@ -129,7 +130,6 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const buildSubmitPayload = (): IntakeFormData => {
     const trimmedUrl = form.productUrl.trim();
     const fallbackName = formatFallbackNameFromUrl(trimmedUrl);
-
     return {
       ...form,
       productName: form.productName.trim() || fallbackName,
@@ -143,21 +143,23 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     exit: { x: -40, opacity: 0 },
   };
 
+  const stepLabels = [t('intake.productLink'), t('intake.marketAndPrice')];
+
   return (
     <div className="w-full max-w-lg mx-auto">
       {isGenerating && (
         <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
           <p className="text-xs text-muted-foreground">
-            {generationStep || 'Generating landing page…'}
+            {generationStep || t('intake.generatingLP')}
           </p>
         </div>
       )}
 
       {/* Step indicators */}
       <div className="flex items-center gap-2 mb-8">
-        {['Product Link', 'Market & Price'].map((label, i) => (
-          <div key={label} className="flex-1">
+        {stepLabels.map((label, i) => (
+          <div key={i} className="flex-1">
             <div className={`h-1 rounded-full transition-colors duration-300 ${i <= step ? 'bg-primary' : 'bg-border'}`} />
             <span className={`text-xs mt-1.5 block ${i <= step ? 'text-primary' : 'text-muted-foreground'}`}>{label}</span>
           </div>
@@ -179,10 +181,10 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
             <div className="space-y-5">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Link2 className="w-4 h-4" /> Product Link
+                  <Link2 className="w-4 h-4" /> {t('intake.productLink')}
                 </label>
                 <p className="text-xs text-muted-foreground">
-                  Paste a link from Alibaba, AliExpress, Amazon, Etsy or any product page — we'll extract the details automatically.
+                  {t('intake.productLinkDesc')}
                 </p>
                 <div className="flex gap-2">
                   <input
@@ -198,7 +200,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     className="px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-1.5 whitespace-nowrap"
                   >
                     {fetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-                    {fetching ? 'Fetching…' : 'Start'}
+                    {fetching ? t('intake.fetching') : t('intake.start')}
                   </button>
                 </div>
                 {fetchError && (
@@ -206,7 +208,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 )}
               </div>
 
-              {/* Manual override - collapsible */}
+              {/* Manual override */}
               <div className="border-t border-border pt-3">
                 <button
                   type="button"
@@ -214,8 +216,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-full"
                 >
                   <Settings2 className="w-4 h-4" />
-                  Or enter manually
-                  <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showManual ? 'rotate-180' : ''}`} />
+                  {t('intake.orEnterManually')}
+                  <ChevronDown className={`w-4 h-4 ms-auto transition-transform ${showManual ? 'rotate-180' : ''}`} />
                 </button>
 
                 <AnimatePresence>
@@ -231,33 +233,33 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                         <input
                           value={form.productName}
                           onChange={e => update('productName', e.target.value)}
-                          placeholder="Product name"
+                          placeholder={t('intake.productName')}
                           className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-sm"
                         />
                         <textarea
                           value={form.productDescription}
                           onChange={e => update('productDescription', e.target.value)}
-                          placeholder="Product description (2-3 sentences)..."
+                          placeholder={t('intake.productDescription')}
                           rows={3}
                           className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all resize-none text-sm"
                         />
                         {/* Product image */}
                         <div className="space-y-2">
                           <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                            <ImagePlus className="w-4 h-4" /> Product Image
-                            <span className="text-muted-foreground font-normal text-xs">(optional — paste with Ctrl+V)</span>
+                            <ImagePlus className="w-4 h-4" /> {t('intake.productImage')}
+                            <span className="text-muted-foreground font-normal text-xs">{t('intake.productImageOptional')}</span>
                           </label>
                           {previewUrl ? (
                             <div className="relative rounded-xl overflow-hidden border border-border">
                               <img src={previewUrl} alt="Product" className="w-full h-36 object-cover" />
                               <button
                                 onClick={removeImage}
-                                className="absolute top-2 right-2 p-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-colors"
+                                className="absolute top-2 end-2 p-1.5 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-colors"
                               >
                                 <X className="w-3.5 h-3.5 text-foreground" />
                               </button>
-                              <div className="absolute bottom-2 left-2 px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs text-foreground flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-emerald-500" /> Image added
+                              <div className="absolute bottom-2 start-2 px-2 py-1 rounded-md bg-background/80 backdrop-blur-sm text-xs text-foreground flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-500" /> {t('intake.imageAdded')}
                               </div>
                             </div>
                           ) : (
@@ -278,7 +280,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                               className="border-2 border-dashed border-border rounded-xl p-6 text-center hover:border-primary/50 transition-colors cursor-pointer select-none"
                             >
                               <ImagePlus className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-                              <p className="text-xs text-muted-foreground">Paste <kbd className="px-1 py-0.5 rounded bg-secondary text-foreground text-xs">Ctrl+V</kbd>, drag & drop, or click to upload</p>
+                              <p className="text-xs text-muted-foreground">{t('intake.pasteOrDrop', { key: 'Ctrl+V' })}</p>
                             </div>
                           )}
                         </div>
@@ -287,7 +289,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                           disabled={isGenerating || (!form.productName && !form.productDescription)}
                           className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
                         >
-                          Skip to market settings <ArrowRight className="w-4 h-4" />
+                          {t('intake.skipToMarket')} <ArrowRight className="w-4 h-4" />
                         </button>
                       </div>
                     </motion.div>
@@ -314,7 +316,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Globe className="w-4 h-4" /> Target Country
+                  <Globe className="w-4 h-4" /> {t('intake.targetCountry')}
                 </label>
                 <select
                   value={form.targetCountry}
@@ -328,7 +330,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                    <DollarSign className="w-4 h-4" /> Selling Price
+                    <DollarSign className="w-4 h-4" /> {t('intake.sellingPrice')}
                   </label>
                   <input
                     value={form.price}
@@ -339,7 +341,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Currency</label>
+                  <label className="text-sm font-medium text-foreground">{t('intake.currency')}</label>
                   <select
                     value={form.currency}
                     onChange={e => update('currency', e.target.value)}
@@ -351,7 +353,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Page Language</label>
+                <label className="text-sm font-medium text-foreground">{t('intake.pageLanguage')}</label>
                 <select
                   value={form.language}
                   onChange={e => update('language', e.target.value)}
@@ -368,21 +370,21 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
               {/* Landing Page Type */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Landing Page Style</label>
+                <label className="text-sm font-medium text-foreground">{t('intake.lpStyle')}</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {LP_TYPES.map((t) => {
-                    const isLocked = userCredits > 0 ? userCredits < t.credits : t.value !== 'simple';
-                    const isSelected = form.lpType === t.value;
+                  {LP_TYPES.map((lpType) => {
+                    const isLocked = userCredits > 0 ? userCredits < lpType.credits : lpType.value !== 'simple';
+                    const isSelected = form.lpType === lpType.value;
                     return (
                       <button
-                        key={t.value}
+                        key={lpType.value}
                         type="button"
                         onClick={() => {
                           if (isLocked) {
-                            toast.error(`You need ${t.credits} credits for ${t.label} LP. You have ${userCredits}. Buy more credits to unlock this type.`);
+                            toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(userCredits) }));
                             return;
                           }
-                          update('lpType', t.value);
+                          update('lpType', lpType.value);
                         }}
                         className={`p-3 rounded-lg border text-left transition-all relative ${
                           isLocked
@@ -394,16 +396,16 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                       >
                         <div className="flex items-center justify-between mb-0.5">
                           <p className={`text-sm font-semibold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>
-                            {t.label}
-                            {isLocked && <Lock className="w-3 h-3 inline ml-1 -mt-0.5" />}
+                            {lpType.label}
+                            {isLocked && <Lock className="w-3 h-3 inline ms-1 -mt-0.5" />}
                           </p>
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                             isLocked
                               ? 'bg-muted text-muted-foreground'
                               : isSelected ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                          }`}>{t.credits} credits</span>
+                          }`}>{lpType.credits} {t('intake.credits')}</span>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{t.description}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{lpType.description}</p>
                       </button>
                     );
                   })}
@@ -418,8 +420,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-full"
                 >
                   <Settings2 className="w-4 h-4" />
-                  Advanced Options
-                  <ChevronDown className={`w-4 h-4 ml-auto transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+                  {t('intake.advancedOptions')}
+                  <ChevronDown className={`w-4 h-4 ms-auto transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
                 </button>
 
                 <AnimatePresence>
@@ -433,48 +435,48 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     >
                       <div className="space-y-3 pt-3">
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">Offer</label>
+                          <label className="text-xs font-medium text-foreground">{t('intake.offer')}</label>
                           <input
                             value={form.offer || ''}
                             onChange={e => update('offer', e.target.value)}
-                            placeholder="e.g. Buy 2 for 179 SAR, 50% off today only..."
+                            placeholder={t('intake.offerPlaceholder')}
                             className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">Delivery & Shipping</label>
+                          <label className="text-xs font-medium text-foreground">{t('intake.delivery')}</label>
                           <input
                             value={form.delivery || ''}
                             onChange={e => update('delivery', e.target.value)}
-                            placeholder="e.g. Free shipping, delivery in 2 days..."
+                            placeholder={t('intake.deliveryPlaceholder')}
                             className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">Variants</label>
+                          <label className="text-xs font-medium text-foreground">{t('intake.variants')}</label>
                           <input
                             value={form.variants || ''}
                             onChange={e => update('variants', e.target.value)}
-                            placeholder="e.g. Available in Black, White, Blue / Sizes S, M, L..."
+                            placeholder={t('intake.variantsPlaceholder')}
                             className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">Compare to Price</label>
+                          <label className="text-xs font-medium text-foreground">{t('intake.compareToPrice')}</label>
                           <input
                             value={form.compareToPrice || ''}
                             onChange={e => update('compareToPrice', e.target.value)}
-                            placeholder="e.g. 499 (original/competitor price)"
+                            placeholder={t('intake.compareToPricePlaceholder')}
                             type="number"
                             className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-foreground">Special Request</label>
+                          <label className="text-xs font-medium text-foreground">{t('intake.specialRequest')}</label>
                           <textarea
                             value={form.specialRequest || ''}
                             onChange={e => update('specialRequest', e.target.value)}
-                            placeholder="Any special instructions for how you want the landing page to look or feel..."
+                            placeholder={t('intake.specialRequestPlaceholder')}
                             rows={2}
                             className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm resize-none"
                           />
@@ -491,9 +493,9 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                  aria-busy={isGenerating}
                >
                  {isGenerating ? (
-                   <><Loader2 className="w-4 h-4 animate-spin" /> Generating…</>
+                   <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
                  ) : (
-                   <><Sparkles className="w-4 h-4" /> Generate Landing Page</>
+                   <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
                  )}
                </button>
              </div>
@@ -507,7 +509,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
           onClick={() => setStep(0)}
           className="mt-4 text-xs text-muted-foreground hover:text-foreground transition-colors"
         >
-          ← Back to product
+          {t('intake.backToProduct')}
         </button>
       )}
 

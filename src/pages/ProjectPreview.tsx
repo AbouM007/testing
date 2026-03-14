@@ -7,17 +7,15 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
+  const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const isFree = userPlan === 'free';
@@ -39,14 +37,15 @@ export default function ProjectPreview() {
   const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
   const previewRef = useRef<HTMLDivElement>(null);
 
+  const BLOCK_LABELS = [
+    t('block.hero'), t('block.featureZoom'), t('block.featuresGrid'), t('block.beforeAfter'), t('block.socialProof'),
+    t('block.guarantee'), t('block.howToUse'), t('block.shipping'), t('block.offerStack'), t('block.finalCta'),
+  ];
+
   useEffect(() => {
     if (!id) return;
     const load = async () => {
-      const { data } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('id', id)
-        .single();
+      const { data } = await supabase.from('projects').select('*').eq('id', id).single();
       if (data) {
         setDbProject(data);
         setPublished(data.status === 'published');
@@ -58,14 +57,11 @@ export default function ProjectPreview() {
   }, [id]);
 
   useEffect(() => {
-    if (!canEdit && editMode) {
-      setEditMode(false);
-    }
+    if (!canEdit && editMode) setEditMode(false);
   }, [canEdit, editMode]);
 
   const stateData = location.state as any;
 
-  // Initialize localImages from stateData if available
   useEffect(() => {
     if (stateData?.generatedImages?.length && localImages.length === 0) {
       setLocalImages(stateData.generatedImages);
@@ -73,46 +69,28 @@ export default function ProjectPreview() {
   }, [stateData]);
 
   const project = stateData?.formData ? {
-    id: id || 'new',
-    name: stateData.formData.productName,
-    description: stateData.formData.productDescription,
-    styleSeed: stateData.styleSeed,
-    sections: stateData.sections,
-    status: 'ready' as const,
+    id: id || 'new', name: stateData.formData.productName, description: stateData.formData.productDescription,
+    styleSeed: stateData.styleSeed, sections: stateData.sections, status: 'ready' as const,
     slug: stateData.formData.productName.toLowerCase().replace(/\s+/g, '-'),
-    targetCountry: stateData.formData.targetCountry,
-    price: stateData.formData.price,
-    currency: stateData.formData.currency,
-    language: stateData.formData.language,
+    targetCountry: stateData.formData.targetCountry, price: stateData.formData.price,
+    currency: stateData.formData.currency, language: stateData.formData.language,
   } : dbProject ? {
-    id: dbProject.id,
-    name: dbProject.name,
-    description: dbProject.description,
+    id: dbProject.id, name: dbProject.name, description: dbProject.description,
     styleSeed: dbProject.style_seed || { hex: dbProject.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'hero', mood: 'premium' },
-    sections: dbProject.sections || [],
-    status: dbProject.status,
-    slug: dbProject.slug,
-    targetCountry: dbProject.target_country,
-    price: dbProject.price,
-    currency: dbProject.currency,
-    language: dbProject.language,
+    sections: dbProject.sections || [], status: dbProject.status, slug: dbProject.slug,
+    targetCountry: dbProject.target_country, price: dbProject.price,
+    currency: dbProject.currency, language: dbProject.language,
   } : null;
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
-    if (!canEdit) {
-      toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
-      return;
-    }
+    if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
     setEditDialog({ open: true, blockIndex, imageUrl });
     setEditInstruction('');
   };
 
   const handleSubmitEdit = async () => {
     if (!editInstruction.trim()) return;
-    if (!profile || profile.credits < 1) {
-      toast.error('You need at least 1 credit to edit an image. Please upgrade your plan.');
-      return;
-    }
+    if (!profile || profile.credits < 1) { toast.error(t('preview.editImageNeedCredit')); return; }
     const { blockIndex, imageUrl } = editDialog;
     setEditDialog(prev => ({ ...prev, open: false }));
     setEditingBlock(blockIndex);
@@ -120,19 +98,12 @@ export default function ProjectPreview() {
     try {
       const sectionContent = project.sections?.[blockIndex]?.content || null;
       const productImg = dbProject?.image_url || stateData?.formData?.productImageUrl || '';
-      console.log('Sending edit with productImageUrl:', productImg, 'dbProject?.image_url:', dbProject?.image_url);
 
       const body: Record<string, any> = {
-        imageUrl,
-        editInstruction: editInstruction.trim(),
-        blockIndex,
-        projectId: id,
-        sectionContent,
-        language: project.language || 'English',
+        imageUrl, editInstruction: editInstruction.trim(), blockIndex, projectId: id,
+        sectionContent, language: project.language || 'English',
       };
-      if (productImg) {
-        body.productImageUrl = productImg;
-      }
+      if (productImg) body.productImageUrl = productImg;
 
       const { data, error } = await supabase.functions.invoke('edit-landing-image', { body });
 
@@ -142,38 +113,33 @@ export default function ProjectPreview() {
           const payload = await response.json().catch(() => null);
           if (payload?.error) throw new Error(payload.error);
         }
-        throw new Error(error.message || 'Failed to edit image');
+        throw new Error(error.message || t('preview.editFailed'));
       }
       if (data?.error) throw new Error(data.error);
       if (!data?.imageUrl) throw new Error('No image returned');
 
       await refreshProfile();
-
       const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      // Store version history: initialize with original if first edit
       setBlockHistory(prev => {
         const existing = prev[blockIndex] || [imageUrl];
         return { ...prev, [blockIndex]: [...existing, freshUrl] };
       });
 
-      // Apply immediately but user can switch back via version picker
       const newImages = [...localImages];
       newImages[blockIndex] = freshUrl;
       setLocalImages(newImages);
 
-      // Persist to DB
       if (id) {
-        await supabase
-          .from('projects')
+        await supabase.from('projects')
           .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
           .eq('id', id);
       }
 
-      toast.success(`Block ${blockIndex + 1} updated! Tap the history icon to compare versions.`);
+      toast.success(t('preview.blockUpdated', { index: String(blockIndex + 1) }));
     } catch (err: any) {
       console.error('Edit failed:', err);
-      toast.error(err?.message || 'Failed to edit image');
+      toast.error(err?.message || t('preview.editFailed'));
     } finally {
       setEditingBlock(null);
     }
@@ -182,27 +148,20 @@ export default function ProjectPreview() {
   const handleVersionSelect = async (imageUrl: string) => {
     const { blockIndex } = versionPicker;
     setVersionPicker({ open: false, blockIndex: -1 });
-
     const newImages = [...localImages];
     newImages[blockIndex] = imageUrl;
     setLocalImages(newImages);
-
     if (id) {
-      await supabase
-        .from('projects')
+      await supabase.from('projects')
         .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
         .eq('id', id);
     }
-
-    toast.success(`Block ${blockIndex + 1} version applied!`);
+    toast.success(t('preview.versionApplied', { index: String(blockIndex + 1) }));
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
     const images = localImages.filter(Boolean);
-    if (!images.length) {
-      toast.error('No images to download');
-      return;
-    }
+    if (!images.length) { toast.error(t('preview.noImages')); return; }
     setDownloading(true);
     try {
       const loadImage = async (url: string): Promise<HTMLImageElement> => {
@@ -210,7 +169,7 @@ export default function ProjectPreview() {
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
         return new Promise((resolve, reject) => {
-          const img = new Image();
+          const img = new window.Image();
           img.onload = () => { URL.revokeObjectURL(blobUrl); resolve(img); };
           img.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('Failed to load image')); };
           img.src = blobUrl;
@@ -234,23 +193,21 @@ export default function ProjectPreview() {
       }
 
       const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-      const blob = await new Promise<Blob>((resolve) =>
-        canvas.toBlob((b) => resolve(b!), mimeType, 0.95)
-      );
+      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), mimeType, 0.95));
 
       const link = document.createElement('a');
       link.download = `${project?.name || 'landing-page'}.${format}`;
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
-      toast.success(`Downloaded as ${format.toUpperCase()}`);
+      toast.success(t('preview.downloadedAs', { format: format.toUpperCase() }));
     } catch (err) {
       console.error(err);
-      toast.error('Download failed');
+      toast.error(t('preview.downloadFailed'));
     } finally {
       setDownloading(false);
     }
-  }, [localImages, project?.name]);
+  }, [localImages, project?.name, t]);
 
   const downloadFormat = searchParams.get('download') as 'png' | 'jpeg' | 'webp' | null;
   useEffect(() => {
@@ -258,11 +215,6 @@ export default function ProjectPreview() {
       setTimeout(() => handleDownload(downloadFormat), 3000);
     }
   }, [downloadFormat, loading, handleDownload]);
-
-  const BLOCK_LABELS = [
-    'Hero', 'Feature Zoom', 'Features Grid', 'Before/After', 'Social Proof',
-    'Guarantee', 'How to Use', 'Shipping', 'Offer Stack', 'Final CTA',
-  ];
 
   if (loading) {
     return (
@@ -275,7 +227,7 @@ export default function ProjectPreview() {
   if (!project) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <p className="text-muted-foreground">Project not found</p>
+        <p className="text-muted-foreground">{t('preview.notFound')}</p>
       </div>
     );
   }
@@ -286,7 +238,6 @@ export default function ProjectPreview() {
       <main className="pt-14">
         {/* Toolbar */}
         <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
-          {/* Row 1: Back + Name + Actions */}
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
               <Link to="/dashboard" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0">
@@ -296,109 +247,77 @@ export default function ProjectPreview() {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              {/* Edit toggle */}
               <button
                 onClick={() => {
-                  if (!editMode && !canEdit) {
-                    toast.error('You need at least 1 credit to edit. Please upgrade your plan.');
-                    return;
-                  }
+                  if (!editMode && !canEdit) { toast.error(t('preview.editNeedCredit')); return; }
                   setEditMode(!editMode);
                 }}
                 disabled={!editMode && !canEdit}
                 className={`flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
-                  editMode
-                    ? 'bg-primary text-primary-foreground'
-                    : !canEdit
-                      ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
-                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  editMode ? 'bg-primary text-primary-foreground'
+                    : !canEdit ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                {editMode ? <><Check className="w-3.5 h-3.5" /> Done</> : <><Pencil className="w-3.5 h-3.5" /> Edit</>}
+                {editMode ? <><Check className="w-3.5 h-3.5" /> {t('preview.done')}</> : <><Pencil className="w-3.5 h-3.5" /> {t('preview.edit')}</>}
               </button>
 
-              {/* View toggle */}
               <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
-                <button
-                  onClick={() => setViewMode('mobile')}
-                  className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'mobile' ? 'bg-background shadow-sm' : ''}`}
-                >
+                <button onClick={() => setViewMode('mobile')} className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'mobile' ? 'bg-background shadow-sm' : ''}`}>
                   <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
                 </button>
-                <button
-                  onClick={() => setViewMode('desktop')}
-                  className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'desktop' ? 'bg-background shadow-sm' : ''}`}
-                >
+                <button onClick={() => setViewMode('desktop')} className={`p-1.5 sm:p-2 rounded-md transition-colors ${viewMode === 'desktop' ? 'bg-background shadow-sm' : ''}`}>
                   <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground" />
                 </button>
               </div>
 
-              {/* Download */}
               <button
                 onClick={() => {
-                  if (isFree) {
-                    toast.error('Download is available on Starter plan and above. Upgrade to unlock!');
-                    return;
-                  }
+                  if (isFree) { toast.error(t('preview.downloadStarterToast')); return; }
                   handleDownload('png');
                 }}
                 disabled={downloading || isFree}
                 className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
-                  isFree
-                    ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                  isFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
                 {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                Download
+                {t('preview.download')}
               </button>
 
-              {/* Publish */}
               <button
                 onClick={async () => {
-                  if (!isPro) {
-                    toast.error('Publish is available on Pro plan and above. Upgrade to unlock!');
-                    return;
-                  }
+                  if (!isPro) { toast.error(t('preview.publishProToast')); return; }
                   if (published) return;
                   setPublishing(true);
                   try {
                     const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                    const { error } = await supabase
-                      .from('projects')
-                      .update({ status: 'published', slug })
-                      .eq('id', id);
+                    const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', id);
                     if (error) throw error;
                     setPublished(true);
                     setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
-                    toast.success('Landing page published!');
+                    toast.success(t('preview.publishSuccess'));
                   } catch {
-                    toast.error('Failed to publish');
+                    toast.error(t('preview.publishFailed'));
                   } finally {
                     setPublishing(false);
                   }
                 }}
                 disabled={publishing}
                 className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
-                  !isPro
-                    ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
-                    : published
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                      : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                    : published ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
               >
-                {publishing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : published ? (
-                  <><Globe className="w-3.5 h-3.5" /> Published</>
-                ) : (
-                  <><Share2 className="w-3.5 h-3.5" /> Publish</>
-                )}
+                {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  : published ? <><Globe className="w-3.5 h-3.5" /> {t('preview.published')}</>
+                  : <><Share2 className="w-3.5 h-3.5" /> {t('preview.publish')}</>}
               </button>
             </div>
           </div>
 
-          {/* History row - only when editing with versions */}
           {editMode && Object.keys(blockHistory).length > 0 && (
             <div className="flex items-center gap-1 mt-2 overflow-x-auto">
               {Object.entries(blockHistory).map(([idx, versions]) => (
@@ -422,31 +341,26 @@ export default function ProjectPreview() {
         {published && project.slug && (
           <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center flex items-center justify-center gap-2">
             <span className="text-xs text-emerald-400">
-              🌍 Live at{' '}
-              <a
-                href={`https://pagez.lovable.app/p/${project.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded underline hover:text-emerald-300"
-              >
+              {t('preview.liveAt')}{' '}
+              <a href={`https://pagez.lovable.app/p/${project.slug}`} target="_blank" rel="noopener noreferrer" className="font-mono bg-emerald-500/10 px-2 py-0.5 rounded underline hover:text-emerald-300">
                 pagez.lovable.app/p/{project.slug}
               </a>
             </span>
             <button
               onClick={async () => {
                 await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
-                toast.success('Link copied!');
+                toast.success(t('preview.linkCopied'));
               }}
               className="text-emerald-400 hover:text-emerald-300 text-xs underline"
             >
-              Copy
+              {t('preview.copy')}
             </button>
           </div>
         )}
 
         {editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
-            <span className="text-xs text-primary">✏️ Click on any image block to edit it with AI</span>
+            <span className="text-xs text-primary">{t('preview.clickToEdit')}</span>
           </div>
         )}
 
@@ -454,24 +368,14 @@ export default function ProjectPreview() {
           <div
             ref={previewRef}
             className={`bg-card shadow-2xl overflow-x-hidden overflow-y-auto transition-all duration-500 ${
-              viewMode === 'mobile'
-                ? 'w-full max-w-sm rounded-[2rem] border-4 border-border'
-                : 'w-full max-w-4xl rounded-xl border border-border'
+              viewMode === 'mobile' ? 'w-full max-w-sm rounded-[2rem] border-4 border-border' : 'w-full max-w-4xl rounded-xl border border-border'
             }`}
           >
             <LandingPagePreview
-              sections={project.sections}
-              styleSeed={project.styleSeed}
-              productName={project.name}
-              generatedImages={localImages}
-              language={project.language || 'English'}
-              price={project.price}
-              currency={project.currency}
-              projectId={project.id}
-              editMode={editMode}
-              onEditBlock={handleEditBlock}
-              editingBlock={editingBlock}
-              showWatermark={isFree}
+              sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
+              generatedImages={localImages} language={project.language || 'English'}
+              price={project.price} currency={project.currency} projectId={project.id}
+              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={isFree}
             />
           </div>
         </div>
@@ -483,14 +387,11 @@ export default function ProjectPreview() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pencil className="w-4 h-4 text-primary" />
-              Edit {BLOCK_LABELS[editDialog.blockIndex]} Block
+              {t('preview.editBlock', { label: BLOCK_LABELS[editDialog.blockIndex] || '' })}
             </DialogTitle>
-            <DialogDescription>
-              Describe what you want to change. AI will regenerate this image with your edits.
-            </DialogDescription>
+            <DialogDescription>{t('preview.editDesc')}</DialogDescription>
           </DialogHeader>
 
-          {/* Thumbnail preview */}
           {editDialog.imageUrl && (
             <div className="rounded-lg overflow-hidden border border-border max-h-40">
               <img src={editDialog.imageUrl} alt="Current block" className="w-full h-full object-cover object-top" />
@@ -500,37 +401,24 @@ export default function ProjectPreview() {
           <textarea
             value={editInstruction}
             onChange={e => setEditInstruction(e.target.value)}
-            placeholder="e.g. Change the headline to 'New Amazing Product' or Fix the typo in the price..."
+            placeholder={t('preview.editPlaceholder')}
             rows={3}
             className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none placeholder:text-muted-foreground"
             autoFocus
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmitEdit();
-              }
-            }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSubmitEdit(); } }}
           />
 
           <div className="flex justify-end gap-2">
-            <button
-              onClick={() => setEditDialog(prev => ({ ...prev, open: false }))}
-              className="px-4 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors"
-            >
-              Cancel
+            <button onClick={() => setEditDialog(prev => ({ ...prev, open: false }))} className="px-4 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors">
+              {t('preview.cancel')}
             </button>
-            <button
-              onClick={handleSubmitEdit}
-              disabled={!editInstruction.trim()}
-              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
-            >
-              Apply Edit
+            <button onClick={handleSubmitEdit} disabled={!editInstruction.trim()} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50">
+              {t('preview.applyEdit')}
             </button>
           </div>
         </DialogContent>
       </Dialog>
 
-      {/* Version picker */}
       {versionPicker.blockIndex >= 0 && (
         <BlockVersionPicker
           open={versionPicker.open}

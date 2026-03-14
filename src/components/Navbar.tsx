@@ -83,7 +83,7 @@ export function Navbar() {
             </Link>
           )}
 
-          {/* Language switcher hidden for now */}
+          <LanguageSwitcher />
         </div>
       </div>
     </nav>

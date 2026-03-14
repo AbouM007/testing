@@ -16,7 +16,7 @@ export default function AdminLayout() {
               <img src={adminLogo} alt="PageZ" className="w-6 h-6 rounded object-contain" />
               <span className="text-sm font-bold text-foreground">PageZ Admin</span>
             </div>
-            {/* Language switcher hidden for now */}
+            <LanguageSwitcher />
           </header>
           <main className="flex-1 p-6 overflow-auto">
             <Outlet />

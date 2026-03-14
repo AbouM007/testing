@@ -5,19 +5,12 @@ import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertic
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
 interface ProjectCardProps {
@@ -42,6 +35,7 @@ interface PixelData {
 
 export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
   const { profile } = useAuth();
+  const { t } = useLanguage();
   const userPlan = profile?.plan || 'free';
   const isFree = userPlan === 'free';
   const isPro = ['pro', 'team', 'studio'].includes(userPlan);
@@ -57,38 +51,29 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const [copied, setCopied] = useState(false);
   const [downloadingFormat, setDownloadingFormat] = useState(false);
 
-  // Pixel dialog state
   const [showPixelDialog, setShowPixelDialog] = useState(false);
-  const [pixelData, setPixelData] = useState<PixelData>({
-    pixel_facebook: '',
-    pixel_tiktok: '',
-    pixel_snapchat: '',
-    pixel_google: '',
-  });
+  const [pixelData, setPixelData] = useState<PixelData>({ pixel_facebook: '', pixel_tiktok: '', pixel_snapchat: '', pixel_google: '' });
   const [pixelLoading, setPixelLoading] = useState(false);
   const [pixelSaving, setPixelSaving] = useState(false);
   const [showOrdersDialog, setShowOrdersDialog] = useState(false);
   const [ordersData, setOrdersData] = useState<{ product_name: string; full_name: string; phone: string; address: string; created_at: string }[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
 
+  const statusLabel = t(`status.${project.status}`) || project.status;
+
   const handlePublish = async () => {
     setPublishing(true);
     try {
       const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-      const { error } = await supabase
-        .from('projects')
-        .update({ status: 'published', slug })
-        .eq('id', project.id);
-
+      const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
-
       const url = `https://pagez.lovable.app/p/${slug}`;
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');
-      toast.success('Landing page published!');
+      toast.success(t('preview.publishSuccess'));
     } catch {
-      toast.error('Failed to publish');
+      toast.error(t('preview.publishFailed'));
     } finally {
       setPublishing(false);
     }
@@ -98,24 +83,16 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     if (!publishedUrl) return;
     await navigator.clipboard.writeText(publishedUrl);
     setCopied(true);
-    toast.success('Link copied!');
+    toast.success(t('preview.linkCopied'));
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
     setDownloadingFormat(true);
     try {
-      const { data } = await supabase
-        .from('projects')
-        .select('generated_images')
-        .eq('id', project.id)
-        .single();
-
+      const { data } = await supabase.from('projects').select('generated_images').eq('id', project.id).single();
       const images = (data?.generated_images as string[]) || [];
-      if (!images.length) {
-        toast.error('No images to download');
-        return;
-      }
+      if (!images.length) { toast.error(t('preview.noImages')); return; }
 
       const loadImage = async (url: string): Promise<HTMLImageElement> => {
         const res = await fetch(url);
@@ -146,19 +123,17 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
       }
 
       const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-      const blob = await new Promise<Blob>((resolve) =>
-        canvas.toBlob((b) => resolve(b!), mimeType, 0.95)
-      );
+      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), mimeType, 0.95));
 
       const link = document.createElement('a');
       link.download = `${project.name}.${format}`;
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
-      toast.success(`Downloaded as ${format.toUpperCase()}`);
+      toast.success(t('preview.downloadedAs', { format: format.toUpperCase() }));
     } catch (err) {
       console.error('Download failed:', err);
-      toast.error('Download failed');
+      toast.error(t('preview.downloadFailed'));
     } finally {
       setDownloadingFormat(false);
     }
@@ -168,71 +143,41 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     setShowPixelDialog(true);
     setPixelLoading(true);
     try {
-      const { data } = await supabase
-        .from('projects')
-        .select('pixel_facebook, pixel_tiktok, pixel_snapchat, pixel_google')
-        .eq('id', project.id)
-        .single();
+      const { data } = await supabase.from('projects').select('pixel_facebook, pixel_tiktok, pixel_snapchat, pixel_google').eq('id', project.id).single();
       if (data) {
         setPixelData({
-          pixel_facebook: (data as any).pixel_facebook || '',
-          pixel_tiktok: (data as any).pixel_tiktok || '',
-          pixel_snapchat: (data as any).pixel_snapchat || '',
-          pixel_google: (data as any).pixel_google || '',
+          pixel_facebook: (data as any).pixel_facebook || '', pixel_tiktok: (data as any).pixel_tiktok || '',
+          pixel_snapchat: (data as any).pixel_snapchat || '', pixel_google: (data as any).pixel_google || '',
         });
       }
-    } catch {
-      // use defaults
-    } finally {
-      setPixelLoading(false);
-    }
+    } catch {} finally { setPixelLoading(false); }
   };
 
   const handleSavePixels = async () => {
     setPixelSaving(true);
     try {
-      const { error } = await supabase
-        .from('projects')
-        .update({
-          pixel_facebook: pixelData.pixel_facebook,
-          pixel_tiktok: pixelData.pixel_tiktok,
-          pixel_snapchat: pixelData.pixel_snapchat,
-          pixel_google: pixelData.pixel_google,
-        } as any)
-        .eq('id', project.id);
+      const { error } = await supabase.from('projects').update({
+        pixel_facebook: pixelData.pixel_facebook, pixel_tiktok: pixelData.pixel_tiktok,
+        pixel_snapchat: pixelData.pixel_snapchat, pixel_google: pixelData.pixel_google,
+      } as any).eq('id', project.id);
       if (error) throw error;
-      toast.success('Tracking pixels saved!');
+      toast.success(t('card.pixelsSaved'));
       setShowPixelDialog(false);
     } catch {
-      toast.error('Failed to save pixels');
-    } finally {
-      setPixelSaving(false);
-    }
+      toast.error(t('card.pixelsFailed'));
+    } finally { setPixelSaving(false); }
   };
 
   const buildOrderRows = async () => {
-    const { data, error } = await supabase
-      .from('orders')
+    const { data, error } = await supabase.from('orders')
       .select('full_name, phone, address, product_name, created_at')
-      .eq('project_id', project.id)
-      .order('created_at', { ascending: false });
-
+      .eq('project_id', project.id).order('created_at', { ascending: false });
     if (error) throw error;
     if (!data || data.length === 0) return null;
-
     const headers = ['Product Name', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Price', 'Currency'];
     const rows = data.map(o => {
       const d = new Date(o.created_at);
-      return [
-        o.product_name,
-        d.toLocaleDateString('en-GB'),
-        d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
-        o.full_name,
-        o.phone,
-        o.address,
-        project.price || '',
-        project.currency || '',
-      ];
+      return [o.product_name, d.toLocaleDateString('en-GB'), d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }), o.full_name, o.phone, o.address, project.price || '', project.currency || ''];
     });
     return { headers, rows, count: data.length };
   };
@@ -240,7 +185,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const handleViewOrders = async () => {
     try {
       const result = await buildOrderRows();
-      if (!result) { toast.info('No orders yet for this landing page'); return; }
+      if (!result) { toast.info(t('card.noOrdersForLP')); return; }
       const { headers, rows, count } = result;
       const tsv = [headers, ...rows].map(r => r.map(c => `${(c || '').replace(/\t/g, ' ')}`).join('\t')).join('\r\n');
       const blob = new Blob(['\uFEFF' + 'sep=\t\r\n' + tsv], { type: 'text/tab-separated-values;charset=utf-8;' });
@@ -249,9 +194,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
-      toast.success(`${count} orders exported!`);
+      toast.success(t('card.ordersExported', { count: String(count) }));
     } catch {
-      toast.error('Failed to export orders');
+      toast.error(t('card.exportFailed'));
     }
   };
 
@@ -259,29 +204,25 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     setShowOrdersDialog(true);
     setOrdersLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('orders')
+      const { data, error } = await supabase.from('orders')
         .select('full_name, phone, address, product_name, created_at')
-        .eq('project_id', project.id)
-        .order('created_at', { ascending: false });
+        .eq('project_id', project.id).order('created_at', { ascending: false });
       if (error) throw error;
       setOrdersData(data || []);
     } catch {
-      toast.error('Failed to load orders');
-    } finally {
-      setOrdersLoading(false);
-    }
+      toast.error(t('card.ordersFailed'));
+    } finally { setOrdersLoading(false); }
   };
 
   const handleDelete = async () => {
-    if (!confirm('Are you sure you want to delete this project?')) return;
+    if (!confirm(t('card.deleteConfirm'))) return;
     try {
       const { error } = await supabase.from('projects').delete().eq('id', project.id);
       if (error) throw error;
       onDelete?.(project.id);
-      toast.success('Project deleted');
+      toast.success(t('card.projectDeleted'));
     } catch {
-      toast.error('Failed to delete');
+      toast.error(t('card.deleteFailed'));
     }
   };
 
@@ -295,7 +236,6 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   return (
     <>
       <div className="group relative glass rounded-xl overflow-hidden hover:glow-primary transition-all duration-300">
-        {/* Style seed color strip */}
         <div className="h-1.5 w-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
 
         <div className="p-5">
@@ -304,12 +244,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <h3 className="font-semibold text-foreground text-lg leading-tight truncate">{project.name}</h3>
               <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{project.description}</p>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 ml-3">
+            <div className="flex items-center gap-1.5 shrink-0 ms-3">
               <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_STYLES[project.status]}`}>
-                {project.status}
+                {statusLabel}
               </span>
 
-              {/* 3-dot menu */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="p-1.5 rounded-lg hover:bg-secondary transition-colors text-muted-foreground hover:text-foreground">
@@ -319,44 +258,37 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                 <DropdownMenuContent align="end" className="w-52">
                   {isTeam && (
                     <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
-                      <Crosshair className="w-4 h-4" />
-                      Tracking Pixels
+                      <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')}
                     </DropdownMenuItem>
                   )}
                   {!isTeam && (
                     <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" />
-                      Tracking Pixels (Team+)
+                      <Lock className="w-4 h-4" /> {t('card.trackingTeamToast')}
                     </DropdownMenuItem>
                   )}
                   {isPro ? (
                     <>
                       <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
-                        <ClipboardList className="w-4 h-4" />
-                        Check Orders
+                        <ClipboardList className="w-4 h-4" /> {t('card.checkOrders')}
                       </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleViewOrders} className="gap-2">
-                        <Sheet className="w-4 h-4" />
-                        Export Orders (CSV)
+                        <Sheet className="w-4 h-4" /> {t('card.exportOrders')}
                       </DropdownMenuItem>
                     </>
                   ) : (
                     <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" />
-                      Orders (Pro+)
+                      <Lock className="w-4 h-4" /> {t('card.ordersProToast')}
                     </DropdownMenuItem>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
-                    <Trash2 className="w-4 h-4" />
-                    Delete Project
+                    <Trash2 className="w-4 h-4" /> {t('card.deleteProject')}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           </div>
 
-          {/* Style seed preview */}
           <div className="flex items-center gap-3 mb-4 text-xs text-muted-foreground">
             <div className="flex items-center gap-1.5">
               <div className="w-3 h-3 rounded-full" style={{ background: getPrimaryHex(project.styleSeed.hex) }} />
@@ -366,7 +298,6 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             <span className="capitalize">{project.styleSeed.mood}</span>
           </div>
 
-          {/* Info row */}
           <div className="flex items-center gap-2 text-xs text-muted-foreground mb-4">
             <span>{project.targetCountry}</span>
             <span>•</span>
@@ -375,7 +306,6 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             <span>{project.language}</span>
           </div>
 
-          {/* Published URL */}
           {publishedUrl && (
             <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
               <Globe className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
@@ -386,14 +316,10 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </div>
           )}
 
-          {/* Actions */}
           <div className="grid grid-cols-4 gap-2">
-            <Link
-              to={`/project/${project.id}`}
-              className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-            >
+            <Link to={`/project/${project.id}`} className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
               <ExternalLink className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">View</span>
+              <span className="hidden sm:inline">{t('card.view')}</span>
             </Link>
 
             {canDownload ? (
@@ -401,7 +327,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                 <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                   <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
                     {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                    <span className="hidden sm:inline">Save</span>
+                    <span className="hidden sm:inline">{t('card.save')}</span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center">
@@ -412,11 +338,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               </DropdownMenu>
             ) : (
               <button
-                onClick={() => toast.error('Download is available on Starter plan and above. Upgrade to unlock!')}
+                onClick={() => toast.error(t('card.downloadStarterToast'))}
                 className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed text-xs font-medium"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Save</span>
+                <span className="hidden sm:inline">{t('card.save')}</span>
               </button>
             )}
 
@@ -424,38 +350,28 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               to={canEdit ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
               aria-disabled={!canEdit}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                canEdit
-                  ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                canEdit ? 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                   : 'bg-secondary/50 text-muted-foreground opacity-50 cursor-not-allowed pointer-events-none'
               }`}
             >
               <Pencil className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Edit</span>
+              <span className="hidden sm:inline">{t('card.edit')}</span>
             </Link>
 
             <button
               onClick={() => {
-                if (!isPro) {
-                  toast.error('Publish is available on Pro plan and above. Upgrade to unlock!');
-                  return;
-                }
-                if (project.status === 'published') {
-                  setShowPublishDialog(true);
-                } else {
-                  handlePublish();
-                }
+                if (!isPro) { toast.error(t('card.publishProToast')); return; }
+                if (project.status === 'published') { setShowPublishDialog(true); } else { handlePublish(); }
               }}
               disabled={publishing}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                !isPro
-                  ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
-                  : project.status === 'published'
-                    ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
-                    : 'bg-accent text-accent-foreground hover:bg-accent/80'
+                !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                  : project.status === 'published' ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                  : 'bg-accent text-accent-foreground hover:bg-accent/80'
               }`}
             >
               {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{project.status === 'published' ? 'Live' : 'Publish'}</span>
+              <span className="hidden sm:inline">{project.status === 'published' ? t('card.live') : t('card.publish')}</span>
             </button>
           </div>
         </div>
@@ -465,17 +381,14 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
       <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>🎉 Landing Page Published!</DialogTitle>
-            <DialogDescription>Share this link with your audience</DialogDescription>
+            <DialogTitle>{t('card.publishedDialog')}</DialogTitle>
+            <DialogDescription>{t('card.shareLink')}</DialogDescription>
           </DialogHeader>
           <div className="flex items-center gap-2 mt-4">
             <div className="flex-1 px-3 py-2.5 rounded-lg bg-secondary border border-border">
               <code className="text-sm text-foreground break-all">{publishedUrl}</code>
             </div>
-            <button
-              onClick={handleCopyUrl}
-              className="shrink-0 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
-            >
+            <button onClick={handleCopyUrl} className="shrink-0 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
               {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
             </button>
           </div>
@@ -487,18 +400,13 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Crosshair className="w-5 h-5 text-primary" />
-              Tracking Pixels
+              <Crosshair className="w-5 h-5 text-primary" /> {t('card.trackingPixels')}
             </DialogTitle>
-            <DialogDescription>
-              Add your pixel IDs to track visitors on this landing page. This lets you retarget visitors with ads.
-            </DialogDescription>
+            <DialogDescription>{t('card.trackingDesc')}</DialogDescription>
           </DialogHeader>
 
           {pixelLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            </div>
+            <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
           ) : (
             <div className="space-y-4 mt-2">
               {PIXEL_FIELDS.map(({ key, label, placeholder, icon }) => (
@@ -514,21 +422,13 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   />
                 </div>
               ))}
-
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  onClick={() => setShowPixelDialog(false)}
-                  className="px-4 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors"
-                >
-                  Cancel
+                <button onClick={() => setShowPixelDialog(false)} className="px-4 py-2 rounded-lg bg-secondary text-secondary-foreground text-sm font-medium hover:bg-secondary/80 transition-colors">
+                  {t('preview.cancel')}
                 </button>
-                <button
-                  onClick={handleSavePixels}
-                  disabled={pixelSaving}
-                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2"
-                >
+                <button onClick={handleSavePixels} disabled={pixelSaving} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors flex items-center gap-2">
                   {pixelSaving && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Pixels
+                  {t('card.savePixels')}
                 </button>
               </div>
             </div>
@@ -541,30 +441,25 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
         <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <ClipboardList className="w-5 h-5 text-primary" />
-              Orders ({ordersData.length})
+              <ClipboardList className="w-5 h-5 text-primary" /> {t('card.orders')} ({ordersData.length})
             </DialogTitle>
-            <DialogDescription>
-              All orders for {project.name}
-            </DialogDescription>
+            <DialogDescription>{t('card.allOrdersFor', { name: project.name })}</DialogDescription>
           </DialogHeader>
 
           {ordersLoading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            </div>
+            <div className="flex justify-center py-8"><Loader2 className="w-6 h-6 text-primary animate-spin" /></div>
           ) : ordersData.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">No orders yet</div>
+            <div className="text-center py-8 text-muted-foreground">{t('card.noOrdersYet')}</div>
           ) : (
             <div className="overflow-auto flex-1 -mx-6 px-6">
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-background">
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="pb-2 pr-3 font-medium">#</th>
-                    <th className="pb-2 pr-3 font-medium">Date</th>
-                    <th className="pb-2 pr-3 font-medium">Name</th>
-                    <th className="pb-2 pr-3 font-medium">Phone</th>
-                    <th className="pb-2 pr-3 font-medium">Address</th>
+                  <tr className="border-b border-border text-start text-muted-foreground">
+                    <th className="pb-2 pe-3 font-medium">#</th>
+                    <th className="pb-2 pe-3 font-medium">{t('card.date')}</th>
+                    <th className="pb-2 pe-3 font-medium">{t('card.name')}</th>
+                    <th className="pb-2 pe-3 font-medium">{t('card.phone')}</th>
+                    <th className="pb-2 pe-3 font-medium">{t('card.address')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -572,11 +467,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                     const d = new Date(order.created_at);
                     return (
                       <tr key={i} className="border-b border-border/50 hover:bg-secondary/50">
-                        <td className="py-2.5 pr-3 text-muted-foreground">{i + 1}</td>
-                        <td className="py-2.5 pr-3 whitespace-nowrap">{d.toLocaleDateString('en-GB')} {d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
-                        <td className="py-2.5 pr-3 font-medium">{order.full_name}</td>
-                        <td className="py-2.5 pr-3">{order.phone}</td>
-                        <td className="py-2.5 pr-3 max-w-[200px] truncate">{order.address}</td>
+                        <td className="py-2.5 pe-3 text-muted-foreground">{i + 1}</td>
+                        <td className="py-2.5 pe-3 whitespace-nowrap">{d.toLocaleDateString('en-GB')} {d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</td>
+                        <td className="py-2.5 pe-3 font-medium">{order.full_name}</td>
+                        <td className="py-2.5 pe-3">{order.phone}</td>
+                        <td className="py-2.5 pe-3 max-w-[200px] truncate">{order.address}</td>
                       </tr>
                     );
                   })}
@@ -586,18 +481,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           )}
 
           <div className="flex justify-between items-center pt-3 border-t border-border">
-            <button
-              onClick={handleViewOrders}
-              className="px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors flex items-center gap-1.5"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Export CSV
+            <button onClick={handleViewOrders} className="px-3 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors flex items-center gap-1.5">
+              <Download className="w-3.5 h-3.5" /> {t('card.exportCsv')}
             </button>
-            <button
-              onClick={() => setShowOrdersDialog(false)}
-              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
-            >
-              Close
+            <button onClick={() => setShowOrdersDialog(false)} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
+              {t('card.close')}
             </button>
           </div>
         </DialogContent>
