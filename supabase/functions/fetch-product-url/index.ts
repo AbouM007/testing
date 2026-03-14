@@ -126,6 +126,25 @@ serve(async (req) => {
         if (filtered.length > 0) extractedImageUrl = filtered[0];
       }
 
+      const titleTag = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
+      extractedTitle = sanitizeText(
+        pickMetaContent(rawHtml, [
+          /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          /<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          /<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+        ]) || titleTag,
+        90,
+      );
+
+      extractedDescription = sanitizeText(
+        pickMetaContent(rawHtml, [
+          /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          /<meta[^>]+name=["']twitter:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+        ]),
+        280,
+      );
+
       // Strip scripts/styles to reduce token count, keep only text-heavy tags
       pageContent = rawHtml
         .replace(/<script[\s\S]*?<\/script>/gi, '')
