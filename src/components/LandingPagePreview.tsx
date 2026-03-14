@@ -186,8 +186,9 @@ export function LandingPagePreview({
   showWatermark = false,
 }: LandingPagePreviewProps) {
   const hex = getPrimaryHex(styleSeed.hex);
-  const t = getTranslations(language);
-  const isRTL = t.isRTL;
+  const pageT = getTranslations(language);
+  const { lang } = useLanguage();
+  const isRTL = pageT.isRTL;
 
   const scrollToOrder = () => {
     document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
@@ -195,10 +196,7 @@ export function LandingPagePreview({
 
   const BLOCK_COUNT = generatedImages.length || 10;
 
-  const BLOCK_LABELS = [
-    'Hero', 'Feature Zoom', 'Features Grid', 'Before/After', 'Social Proof',
-    'Guarantee', 'How to Use', 'Shipping', 'Offer Stack', 'Final CTA',
-  ];
+  const BLOCK_LABELS = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
 
   return (
     <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
