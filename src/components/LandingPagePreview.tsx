@@ -20,50 +20,29 @@ const BLOCK_LABELS_LOADING_AR = [
 ];
 
 function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; brandHex?: string }) {
+  const { lang } = useLanguage();
+  const labels = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
   const color = brandHex || '#7C3AED';
   return (
     <div
       className="w-full relative overflow-hidden"
       style={{ aspectRatio: '9/16', background: '#1a1a1d' }}
     >
-      {/* Shimmer effect */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)`,
-        }}
-      />
-      <div
-        className="absolute inset-0 animate-shimmer"
-        style={{
-          background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`,
-          backgroundSize: '200% 100%',
-          animation: 'shimmer 2s infinite linear',
-        }}
-      />
-      {/* Content indicator */}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)` }} />
+      <div className="absolute inset-0 animate-shimmer" style={{ background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`, backgroundSize: '200% 100%', animation: 'shimmer 2s infinite linear' }} />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: `${color}20` }}>
           <Loader2 className="w-5 h-5 animate-spin" style={{ color }} />
         </div>
         <div className="space-y-1 text-center">
           <p className="text-xs font-medium" style={{ color: `${color}CC` }}>
-            Preparing {BLOCK_LABELS_LOADING[blockIndex] || `Block ${blockIndex + 1}`}
+            {lang === 'ar' ? 'جارٍ تحضير' : 'Preparing'} {labels[blockIndex] || (lang === 'ar' ? `بلوك ${blockIndex + 1}` : `Block ${blockIndex + 1}`)}
           </p>
-          <p className="text-[10px] text-white/30">Finalizing in a few seconds…</p>
+          <p className="text-[10px] text-white/30">{lang === 'ar' ? 'جارٍ الإنهاء خلال ثوانٍ…' : 'Finalizing in a few seconds…'}</p>
         </div>
-        {/* Fake progress dots */}
         <div className="flex gap-1.5 mt-1">
           {[0, 1, 2].map(i => (
-            <div
-              key={i}
-              className="w-1.5 h-1.5 rounded-full"
-              style={{
-                background: color,
-                animation: `pulse 1.5s ${i * 0.3}s infinite`,
-                opacity: 0.4,
-              }}
-            />
+            <div key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: color, animation: `pulse 1.5s ${i * 0.3}s infinite`, opacity: 0.4 }} />
           ))}
         </div>
       </div>
