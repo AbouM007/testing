@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function WhatsAppButton() {
   const [number, setNumber] = useState('212651652855');
   const [showText, setShowText] = useState(false);
+  const { lang } = useLanguage();
 
   useEffect(() => {
     supabase
@@ -27,7 +29,9 @@ export function WhatsAppButton() {
   }, []);
 
   const message = encodeURIComponent(
-    "Hey! I'm interested in *PageZ* Landing Page services?"
+    lang === 'ar'
+      ? "مرحبا! أنا مهتم بخدمات صفحات الهبوط من *PageZ*"
+      : "Hey! I'm interested in *PageZ* Landing Page services?"
   );
 
   return (
@@ -40,7 +44,7 @@ export function WhatsAppButton() {
           className="bg-white text-gray-800 text-sm font-medium px-4 py-2 rounded-full shadow-lg transition-all duration-300 whitespace-nowrap"
           aria-label="Contact us now on WhatsApp"
         >
-          Contact us now 💬
+          {lang === 'ar' ? 'تواصل معنا الآن 💬' : 'Contact us now 💬'}
         </a>
       )}
 
