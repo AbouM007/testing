@@ -18,6 +18,7 @@ interface ColorHarmonyPickerProps {
 }
 
 export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps) {
+  const { t } = useLanguage();
   const [customOpen, setCustomOpen] = useState(false);
   const aiMode = value.length === 0;
 
@@ -27,7 +28,6 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
 
   const addColor = (hex: string) => {
     if (aiMode) return;
-    // If already selected, remove it
     if (value.includes(hex)) {
       onChange(value.filter(c => c !== hex));
       return;
@@ -43,7 +43,7 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
   return (
     <div className="space-y-3">
       <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-        <Palette className="w-4 h-4" /> Color Palette
+        <Palette className="w-4 h-4" /> {t('intake.colorPalette')}
       </label>
 
       {/* AI Auto Toggle */}
@@ -51,8 +51,8 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
         <div className="flex items-center gap-2">
           <Sparkles className="w-4 h-4 text-primary" />
           <div>
-            <p className="text-sm font-medium text-foreground">Let AI choose colors</p>
-            <p className="text-xs text-muted-foreground">AI picks the best palette for your product</p>
+            <p className="text-sm font-medium text-foreground">{t('intake.aiChooseColors')}</p>
+            <p className="text-xs text-muted-foreground">{t('intake.aiPicksBest')}</p>
           </div>
         </div>
         <Switch checked={aiMode} onCheckedChange={toggleAiMode} />
@@ -60,9 +60,7 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
 
       {!aiMode && (
         <>
-          <p className="text-xs text-muted-foreground">
-            Pick 1–3 colors. The first one is the <strong>main</strong> color.
-          </p>
+          <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: t('intake.pickColors') }} />
 
           {/* Selected palette chips */}
           {value.length > 0 && (
@@ -70,18 +68,18 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
               {value.map((hex, i) => (
                 <div
                   key={`${hex}-${i}`}
-                  className="flex items-center gap-1.5 pl-1.5 pr-1 py-1 rounded-full border border-border bg-secondary"
+                  className="flex items-center gap-1.5 ps-1.5 pe-1 py-1 rounded-full border border-border bg-secondary"
                 >
                   <div className="w-5 h-5 rounded-full shrink-0" style={{ background: hex }} />
                   <span className="text-xs font-mono text-foreground">{hex}</span>
                   {i === 0 && (
                     <Badge variant="default" className="text-[10px] px-1.5 py-0 h-4">
-                      Main
+                      {t('intake.mainColor')}
                     </Badge>
                   )}
                   {i > 0 && (
                     <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
-                      Accent
+                      {t('intake.accentColor')}
                     </Badge>
                   )}
                   <button
@@ -113,7 +111,6 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
                     borderColor: isSelected ? 'white' : 'transparent',
                     boxShadow: isSelected ? `0 0 0 2px ${hex}, 0 0 12px ${hex}60` : 'none',
                   }}
-                  aria-label={`${isSelected ? 'Remove' : 'Select'} color ${hex}`}
                 />
               );
             })}
@@ -124,7 +121,6 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
                 onClick={() => setCustomOpen(!customOpen)}
                 disabled={value.length >= MAX_COLORS}
                 className="w-8 h-8 rounded-full border-2 border-dashed border-border flex items-center justify-center text-muted-foreground hover:border-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
-                aria-label="Custom color"
               >
                 <span className="text-xs font-bold">#</span>
               </button>
@@ -139,7 +135,7 @@ export function ColorHarmonyPicker({ value, onChange }: ColorHarmonyPickerProps)
                     }
                     setCustomOpen(false);
                   }}
-                  className="absolute top-10 left-0 w-10 h-8 cursor-pointer border-0 p-0 bg-transparent"
+                  className="absolute top-10 start-0 w-10 h-8 cursor-pointer border-0 p-0 bg-transparent"
                 />
               )}
             </div>
