@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES, LP_TYPES, LandingPageType } from '@/types/project';
+import { IntakeFormData, LP_TYPES, LandingPageType } from '@/types/project';
+import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry, getDefaultCurrency, getDefaultLanguage } from '@/lib/country-data';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -16,7 +17,7 @@ interface IntakeFormProps {
 }
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -38,8 +39,24 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   const dropRef = useRef<HTMLDivElement>(null);
 
+  // Derived: available currencies and languages for selected country
+  const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
+  const availableLanguages = useMemo(() => getLanguagesForCountry(form.targetCountry), [form.targetCountry]);
+
   const update = (key: keyof IntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
+
+    // When country changes, auto-update currency and language
+    if (key === 'targetCountry') {
+      const newCurrencies = getCurrenciesForCountry(value);
+      const newLanguages = getLanguagesForCountry(value);
+      updated.currency = newCurrencies[0] || 'USD';
+      // If current language is not available in new country, reset to first available
+      if (!newLanguages.includes(updated.language)) {
+        updated.language = newLanguages[0] || 'English';
+      }
+    }
+
     setForm(updated);
     onChange?.(updated);
   };
@@ -323,7 +340,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   onChange={e => update('targetCountry', e.target.value)}
                   className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                 >
-                  {COUNTRIES.map(c => <option key={c}>{c}</option>)}
+                  {COUNTRY_DATA.map(c => (
+                    <option key={c.name} value={c.name}>
+                      {lang === 'ar' ? c.nameAr : c.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -347,7 +368,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     onChange={e => update('currency', e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                   >
-                    {CURRENCIES.map(c => <option key={c}>{c}</option>)}
+                    {availableCurrencies.map(c => <option key={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
@@ -359,7 +380,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   onChange={e => update('language', e.target.value)}
                   className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                 >
-                  {LANGUAGES.map(l => <option key={l}>{l}</option>)}
+                  {availableLanguages.map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
 
