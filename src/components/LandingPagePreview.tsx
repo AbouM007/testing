@@ -10,9 +10,13 @@ import { useLanguage } from '@/contexts/LanguageContext';
  * Fetches an image through the server-side watermark proxy.
  * The original URL is never exposed to the browser — only the edge function knows it.
  */
-const BLOCK_LABELS_LOADING = [
+const BLOCK_LABELS_LOADING_EN = [
   'Hero section', 'Feature zoom', 'Features grid', 'Before & After', 'Social proof',
   'Guarantee', 'How to use', 'Shipping info', 'Offer stack', 'Final CTA',
+];
+const BLOCK_LABELS_LOADING_AR = [
+  'القسم الرئيسي', 'تكبير الميزة', 'شبكة المميزات', 'قبل وبعد', 'إثبات اجتماعي',
+  'الضمان', 'طريقة الاستخدام', 'معلومات الشحن', 'حزمة العرض', 'الدعوة النهائية',
 ];
 
 function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; brandHex?: string }) {
