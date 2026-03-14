@@ -293,7 +293,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.viewProjects': 'عرض المشاريع',
     'landing.generationTime': 'وقت الإنشاء',
     'landing.cinematicBlocks': 'بلوكات سينمائية',
-    'landing.languages': 'لغات',
+    'landing.countries': 'دولة',
     'landing.products': 'منتجات',
     'landing.showcaseBadge': 'أمثلة حقيقية — تم إنشاؤها في أقل من 60 ثانية',
     'landing.showcaseTitle1': 'من رابط المنتج إلى ',
