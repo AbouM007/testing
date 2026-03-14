@@ -340,7 +340,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   onChange={e => update('targetCountry', e.target.value)}
                   className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                 >
-                  {COUNTRIES.map(c => <option key={c}>{c}</option>)}
+                  {COUNTRY_DATA.map(c => (
+                    <option key={c.name} value={c.name}>
+                      {lang === 'ar' ? c.nameAr : c.name}
+                    </option>
+                  ))}
                 </select>
               </div>
 
