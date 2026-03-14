@@ -39,8 +39,24 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   const dropRef = useRef<HTMLDivElement>(null);
 
+  // Derived: available currencies and languages for selected country
+  const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
+  const availableLanguages = useMemo(() => getLanguagesForCountry(form.targetCountry), [form.targetCountry]);
+
   const update = (key: keyof IntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
+
+    // When country changes, auto-update currency and language
+    if (key === 'targetCountry') {
+      const newCurrencies = getCurrenciesForCountry(value);
+      const newLanguages = getLanguagesForCountry(value);
+      updated.currency = newCurrencies[0] || 'USD';
+      // If current language is not available in new country, reset to first available
+      if (!newLanguages.includes(updated.language)) {
+        updated.language = newLanguages[0] || 'English';
+      }
+    }
+
     setForm(updated);
     onChange?.(updated);
   };
