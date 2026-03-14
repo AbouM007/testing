@@ -380,7 +380,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   onChange={e => update('language', e.target.value)}
                   className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                 >
-                  {LANGUAGES.map(l => <option key={l}>{l}</option>)}
+                  {availableLanguages.map(l => <option key={l}>{l}</option>)}
                 </select>
               </div>
 
