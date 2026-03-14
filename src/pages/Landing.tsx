@@ -112,8 +112,8 @@ export default function Landing() {
 
   const stats = [
     { icon: Timer, value: '<60s', label: t('landing.generationTime') },
-    { icon: MousePointer, value: '10', label: t('landing.cinematicBlocks') },
-    { icon: Globe, value: '12+', label: t('landing.languages') },
+    { icon: MousePointer, value: '3–5', label: t('landing.cinematicBlocks') },
+    { icon: Globe, value: '150+', label: t('landing.countries') },
     { icon: ShoppingCart, value: '∞', label: t('landing.products') },
   ];
 
