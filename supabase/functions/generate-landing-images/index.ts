@@ -275,8 +275,18 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
-    const textPrompt = `You are a world-class direct-response copywriter for e-commerce.
-Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text in ${language}.
+    const textPrompt = `You are a world-class direct-response copywriter AND native ${language} linguist for e-commerce.
+Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text MUST be in ${language}.
+
+ABSOLUTE LANGUAGE ACCURACY RULES:
+1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
+2. Do NOT mix languages. Zero English words allowed (except the product name "${productName}" if it's a brand name).
+3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
+4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic (unless MSA is specifically requested). Darija is informal and colloquial.
+5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
+6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
+7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
+8. Testimonial names must be culturally appropriate for ${targetCountry}.
 
 CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
 
@@ -402,6 +412,66 @@ Return ONLY valid JSON (no markdown fences):
       };
     }
 
+    // ── Step 1b: Proofread and correct the generated copy ──
+    const proofreadPrompt = `You are a native ${language} linguist and proofreader. Your ONLY job is to fix language errors in the JSON below.
+
+RULES:
+1. Fix ALL spelling mistakes, grammar errors, and unnatural phrasing in ${language}.
+2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
+3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
+4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
+5. Remove ANY English words that leaked in (except brand name "${productName}" if applicable).
+6. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
+7. Keep text lengths similar (don't expand short phrases into long sentences).
+8. Do NOT change prices, numbers, currency codes, or person names.
+9. Ensure proper use of punctuation marks for ${language}.
+10. For RTL languages: ensure text direction markers are not needed (clean text only).
+
+Return ONLY the corrected JSON (no markdown fences, no explanations):
+
+${JSON.stringify(tc, null, 2)}`;
+
+    try {
+      const proofRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [{ role: 'user', content: proofreadPrompt }],
+        }),
+      });
+
+      if (proofRes.ok) {
+        const proofData = await proofRes.json();
+        const proofRaw = proofData.choices?.[0]?.message?.content || '';
+        const proofCleaned = proofRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+        const proofed = JSON.parse(proofCleaned);
+        Object.assign(tc, proofed);
+        console.log('Proofreading pass completed successfully');
+
+        if (projectId) {
+          const usage = proofData?.usage || {};
+          const inputT = usage.prompt_tokens || 0;
+          const outputT = usage.completion_tokens || 0;
+          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+          storageClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'proofread',
+            model: 'google/gemini-2.5-flash',
+            block_index: null,
+            input_tokens: inputT,
+            output_tokens: outputT,
+            raw_usage: usage,
+            cost_usd: costUsd,
+          }).then(({ error }: any) => { if (error) console.error('Proofread cost log error:', error); });
+        }
+      } else {
+        console.warn('Proofreading request failed, using original copy:', proofRes.status);
+      }
+    } catch (proofErr) {
+      console.warn('Proofreading error, using original copy:', proofErr);
+    }
+
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
@@ -416,11 +486,14 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
       ? `\n- ARABIC TEXT ACCURACY MODE (MANDATORY):
-- Use EXACT provided Arabic copy verbatim. Never invent characters. Never output pseudo-Arabic glyphs.
+- Use EXACT provided Arabic copy verbatim — it has been professionally proofread. Do NOT modify, rephrase, or re-translate any text.
+- Copy each Arabic word letter-by-letter from the provided typography section. Never invent or guess Arabic characters.
+- Never output pseudo-Arabic glyphs, random Arabic-looking shapes, or placeholder text.
 - Render clearly readable Modern Arabic with proper connected letters and RTL shaping.
 - High legibility only: bold headline, medium body, strong contrast, generous spacing.
 - Avoid decorative/calligraphic distortion, avoid tiny text, avoid warped text on curved surfaces.
-- If a line is too long, wrap it cleanly into 2 lines without changing words.`
+- If a line is too long, wrap it cleanly into 2 lines without changing any words.
+- CRITICAL: The text must be readable and correct — if you cannot render Arabic text accurately, use minimal text with maximum visual impact instead.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
