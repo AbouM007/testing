@@ -300,7 +300,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.showcaseTitle2': 'قصة سينمائية',
     'landing.showcaseDesc': 'كل صفحة هبوط من هذه تم إنشاؤها بواسطة PageZ في أقل من 60 ثانية. بدون مهارات تصميم. بدون قوالب. فقط سحر الذكاء الاصطناعي.',
     'landing.stylesAvailable': '3 أنماط متاحة',
-    'landing.stylesList': 'بسيط · مفصّل · عادي',
+    'landing.stylesList': 'بسيط · مفصّل · متقدم',
     'landing.generatedIn': 'تم الإنشاء في أقل من 60 ثانية',
     'landing.featuresTitle': 'كل ما تحتاجه للسيطرة على سوقك',
     'landing.featuresDesc': 'PageZ يجمع بين كتابة النصوص بالذكاء الاصطناعي وتوليد الصور ونظام تصميم سينمائي في سير عمل واحد.',
