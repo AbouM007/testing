@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const FB_PIXEL_ID = '778537715326114';
+const FB_PIXEL_ID = '4996502340570634';
 
 export function FacebookPixel() {
   useEffect(() => {
