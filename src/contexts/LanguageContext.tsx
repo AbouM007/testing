@@ -48,7 +48,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.showcaseTitle2': 'cinematic story',
     'landing.showcaseDesc': 'Each of these landing pages was created by PageZ in less than 60 seconds. No design skills. No templates. Just AI magic.',
     'landing.stylesAvailable': '3 styles available',
-    'landing.stylesList': 'Basic · Detailed · Simple',
+    'landing.stylesList': 'Simple · Detailed · Advanced',
     'landing.generatedIn': 'Generated in <60 seconds',
     'landing.featuresTitle': 'Everything you need to dominate your market',
     'landing.featuresDesc': 'PageZ combines AI copywriting, image generation, and a cinematic design system into one seamless workflow.',
