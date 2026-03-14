@@ -31,6 +31,8 @@ serve(async (req) => {
     let rawHtml = '';
     let pageContent = '';
     let extractedImageUrl = '';
+    let extractedTitle = '';
+    let extractedDescription = '';
 
     const resolveUrl = (candidate: string) => {
       try {
@@ -44,6 +46,25 @@ serve(async (req) => {
         return '';
       }
     };
+
+    const pickMetaContent = (html: string, patterns: RegExp[]): string => {
+      for (const pattern of patterns) {
+        const match = html.match(pattern);
+        if (match?.[1]) return match[1].trim();
+      }
+      return '';
+    };
+
+    const sanitizeText = (value: string, maxLen: number) =>
+      value
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, maxLen);
 
     try {
       const pageRes = await fetch(url, {
