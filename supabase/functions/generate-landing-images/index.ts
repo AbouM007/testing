@@ -486,11 +486,14 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
       ? `\n- ARABIC TEXT ACCURACY MODE (MANDATORY):
-- Use EXACT provided Arabic copy verbatim. Never invent characters. Never output pseudo-Arabic glyphs.
+- Use EXACT provided Arabic copy verbatim — it has been professionally proofread. Do NOT modify, rephrase, or re-translate any text.
+- Copy each Arabic word letter-by-letter from the provided typography section. Never invent or guess Arabic characters.
+- Never output pseudo-Arabic glyphs, random Arabic-looking shapes, or placeholder text.
 - Render clearly readable Modern Arabic with proper connected letters and RTL shaping.
 - High legibility only: bold headline, medium body, strong contrast, generous spacing.
 - Avoid decorative/calligraphic distortion, avoid tiny text, avoid warped text on curved surfaces.
-- If a line is too long, wrap it cleanly into 2 lines without changing words.`
+- If a line is too long, wrap it cleanly into 2 lines without changing any words.
+- CRITICAL: The text must be readable and correct — if you cannot render Arabic text accurately, use minimal text with maximum visual impact instead.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
