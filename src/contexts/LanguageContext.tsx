@@ -318,7 +318,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.step2Title': 'اختر النمط واللغة',
     'landing.step2Desc': 'اختر لون العلامة التجارية ونوع الصفحة واللغة المستهدفة.',
     'landing.step3Title': 'احصل على صفحة الهبوط',
-    'landing.step3Desc': '10 بلوكات سينمائية تُنشأ في أقل من 60 ثانية.',
+    'landing.step3Desc': '3–5 بلوكات سينمائية تُنشأ في أقل من 60 ثانية.',
     'landing.ctaTitle': 'مستعد لبناء أول قصة سينمائية لك؟',
     'landing.ctaDesc': 'لا تحتاج مهارات تصميم. لا قوالب. فقط نتائج.',
     'landing.ctaButton': 'ابدأ البناء — مجانًا',
