@@ -217,10 +217,10 @@ export function LandingPagePreview({
           <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
             <div className="flex-1 min-w-0 text-left">
               <p className="text-white font-semibold text-sm">
-                ✨ Want full-quality, no watermarks?
+                {lang === 'ar' ? '✨ تريد جودة كاملة بدون علامات مائية؟' : '✨ Want full-quality, no watermarks?'}
               </p>
               <p className="text-white/50 text-xs mt-0.5">
-                Remove watermarks, unlock HD downloads
+                {lang === 'ar' ? 'أزل العلامات المائية وافتح تحميلات HD' : 'Remove watermarks, unlock HD downloads'}
               </p>
             </div>
             <a
@@ -229,7 +229,7 @@ export function LandingPagePreview({
               className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
               style={{ background: hex }}
             >
-              Upgrade Now
+              {lang === 'ar' ? 'ترقية الآن' : 'Upgrade Now'}
             </a>
           </div>
         </div>
