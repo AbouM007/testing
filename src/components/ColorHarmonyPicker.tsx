@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Palette, X, Sparkles } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 
