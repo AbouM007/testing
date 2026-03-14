@@ -4,6 +4,7 @@ import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
 import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 /**
  * Fetches an image through the server-side watermark proxy.
