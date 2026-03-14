@@ -17,7 +17,7 @@ interface IntakeFormProps {
 }
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
