@@ -412,6 +412,66 @@ Return ONLY valid JSON (no markdown fences):
       };
     }
 
+    // ── Step 1b: Proofread and correct the generated copy ──
+    const proofreadPrompt = `You are a native ${language} linguist and proofreader. Your ONLY job is to fix language errors in the JSON below.
+
+RULES:
+1. Fix ALL spelling mistakes, grammar errors, and unnatural phrasing in ${language}.
+2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
+3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
+4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
+5. Remove ANY English words that leaked in (except brand name "${productName}" if applicable).
+6. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
+7. Keep text lengths similar (don't expand short phrases into long sentences).
+8. Do NOT change prices, numbers, currency codes, or person names.
+9. Ensure proper use of punctuation marks for ${language}.
+10. For RTL languages: ensure text direction markers are not needed (clean text only).
+
+Return ONLY the corrected JSON (no markdown fences, no explanations):
+
+${JSON.stringify(tc, null, 2)}`;
+
+    try {
+      const proofRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [{ role: 'user', content: proofreadPrompt }],
+        }),
+      });
+
+      if (proofRes.ok) {
+        const proofData = await proofRes.json();
+        const proofRaw = proofData.choices?.[0]?.message?.content || '';
+        const proofCleaned = proofRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+        const proofed = JSON.parse(proofCleaned);
+        Object.assign(tc, proofed);
+        console.log('Proofreading pass completed successfully');
+
+        if (projectId) {
+          const usage = proofData?.usage || {};
+          const inputT = usage.prompt_tokens || 0;
+          const outputT = usage.completion_tokens || 0;
+          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+          storageClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'proofread',
+            model: 'google/gemini-2.5-flash',
+            block_index: null,
+            input_tokens: inputT,
+            output_tokens: outputT,
+            raw_usage: usage,
+            cost_usd: costUsd,
+          }).then(({ error }: any) => { if (error) console.error('Proofread cost log error:', error); });
+        }
+      } else {
+        console.warn('Proofreading request failed, using original copy:', proofRes.status);
+      }
+    } catch (proofErr) {
+      console.warn('Proofreading error, using original copy:', proofErr);
+    }
+
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
