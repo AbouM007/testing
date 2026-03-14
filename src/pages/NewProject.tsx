@@ -13,36 +13,28 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-const GENERATION_STEPS = [
-  { icon: Wand2, label: 'Analyzing your product…', tip: 'We scan your product details to understand key selling points', duration: 4000 },
-  { icon: Wand2, label: 'Crafting persuasive copy…', tip: 'Writing headlines, features, and CTAs tailored to your audience', duration: 6000 },
-  { icon: Image, label: 'Generating landing page images…', tip: 'Creating 10 high-quality visual blocks with AI', duration: 12000 },
-  { icon: Image, label: 'Rendering high-quality visuals…', tip: 'Polishing colors, typography, and layout for each section', duration: 8000 },
-  { icon: Save, label: 'Finalizing your landing page…', tip: 'Assembling everything into your ready-to-publish page', duration: 5000 },
-];
-
-const FUN_FACTS = [
-  '💡 Did you know? Pages with strong CTAs convert 3x better.',
-  '🚀 Your page will be mobile-optimized automatically.',
-  '🎨 AI designs each block to match your brand color.',
-  '📈 Great landing pages can boost sales by up to 300%.',
-  '⚡ You can edit any section after generation with AI.',
-  '🌍 Your page supports RTL languages like Arabic.',
-  '🔥 Most users publish within 2 minutes of generating.',
-];
-
 function GeneratingOverlay() {
+  const { t } = useLanguage();
+  const GENERATION_STEPS = [
+    { icon: Wand2, label: t('gen.step1'), tip: t('gen.step1tip'), duration: 4000 },
+    { icon: Wand2, label: t('gen.step2'), tip: t('gen.step2tip'), duration: 6000 },
+    { icon: Image, label: t('gen.step3'), tip: t('gen.step3tip'), duration: 12000 },
+    { icon: Image, label: t('gen.step4'), tip: t('gen.step4tip'), duration: 8000 },
+    { icon: Save, label: t('gen.step5'), tip: t('gen.step5tip'), duration: 5000 },
+  ];
+
+  const FUN_FACTS = [
+    t('gen.fact1'), t('gen.fact2'), t('gen.fact3'), t('gen.fact4'),
+    t('gen.fact5'), t('gen.fact6'), t('gen.fact7'),
+  ];
+
   const [stepIndex, setStepIndex] = useState(0);
   const [progress, setProgress] = useState(0);
   const [factIndex, setFactIndex] = useState(0);
   const [particles] = useState(() =>
     Array.from({ length: 20 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 4 + 2,
-      delay: Math.random() * 3,
-      duration: Math.random() * 3 + 2,
+      id: i, x: Math.random() * 100, y: Math.random() * 100,
+      size: Math.random() * 4 + 2, delay: Math.random() * 3, duration: Math.random() * 3 + 2,
     }))
   );
 
@@ -62,7 +54,6 @@ function GeneratingOverlay() {
     return () => clearInterval(interval);
   }, []);
 
-  // Rotate fun facts
   useEffect(() => {
     const interval = setInterval(() => {
       setFactIndex(prev => (prev + 1) % FUN_FACTS.length);
@@ -75,150 +66,79 @@ function GeneratingOverlay() {
 
   return (
     <div className="h-full flex flex-col items-center justify-center gap-5 p-8 text-center relative overflow-hidden">
-      {/* Floating particles */}
       {particles.map(p => (
         <motion.div
           key={p.id}
           className="absolute rounded-full bg-primary/20"
           style={{ width: p.size, height: p.size, left: `${p.x}%`, top: `${p.y}%` }}
-          animate={{
-            y: [0, -30, 0],
-            opacity: [0, 0.6, 0],
-            scale: [0.5, 1, 0.5],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: p.delay,
-            repeat: Infinity,
-            ease: 'easeInOut',
-          }}
+          animate={{ y: [0, -30, 0], opacity: [0, 0.6, 0], scale: [0.5, 1, 0.5] }}
+          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: 'easeInOut' }}
         />
       ))}
 
-      {/* Animated icon with pulsing rings */}
       <div className="relative">
         <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
           <AnimatePresence mode="wait">
-            <motion.div
-              key={stepIndex}
-              initial={{ opacity: 0, scale: 0.5, rotate: -20 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.5, rotate: 20 }}
-              transition={{ duration: 0.3 }}
-            >
+            <motion.div key={stepIndex} initial={{ opacity: 0, scale: 0.5, rotate: -20 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5, rotate: 20 }} transition={{ duration: 0.3 }}>
               <StepIcon className="w-8 h-8 text-primary" />
             </motion.div>
           </AnimatePresence>
         </div>
-        {/* Multiple pulsing rings */}
         {[0, 0.5, 1].map((delay) => (
-          <motion.div
-            key={delay}
-            className="absolute -inset-2 rounded-2xl border-2 border-primary/15"
-            animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0, 0.4] }}
-            transition={{ duration: 2, delay, repeat: Infinity }}
-          />
+          <motion.div key={delay} className="absolute -inset-2 rounded-2xl border-2 border-primary/15" animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0, 0.4] }} transition={{ duration: 2, delay, repeat: Infinity }} />
         ))}
       </div>
 
-      {/* Step label */}
       <div className="space-y-1.5">
         <AnimatePresence mode="wait">
-          <motion.p
-            key={stepIndex}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="text-base font-semibold text-foreground"
-          >
+          <motion.p key={stepIndex} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="text-base font-semibold text-foreground">
             {currentStep.label}
           </motion.p>
         </AnimatePresence>
         <AnimatePresence mode="wait">
-          <motion.p
-            key={`tip-${stepIndex}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="text-xs text-muted-foreground max-w-xs"
-          >
+          <motion.p key={`tip-${stepIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-xs text-muted-foreground max-w-xs">
             {currentStep.tip}
           </motion.p>
         </AnimatePresence>
       </div>
 
-      {/* Progress bar with percentage */}
       <div className="w-72 space-y-1.5">
         <div className="flex justify-between text-[10px] text-muted-foreground font-medium">
-          <span>Step {stepIndex + 1} of {GENERATION_STEPS.length}</span>
+          <span>{t('gen.stepOf', { current: String(stepIndex + 1), total: String(GENERATION_STEPS.length) })}</span>
           <span>{Math.round(progress)}%</span>
         </div>
         <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-          <motion.div
-            className="h-full rounded-full relative overflow-hidden"
-            style={{ background: 'hsl(var(--primary))' }}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.3 }}
-          >
-            {/* Shimmer effect on progress bar */}
-            <motion.div
-              className="absolute inset-0"
-              style={{
-                background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%)',
-              }}
-              animate={{ x: ['-100%', '200%'] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
-            />
+          <motion.div className="h-full rounded-full relative overflow-hidden" style={{ background: 'hsl(var(--primary))' }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }}>
+            <motion.div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%)' }} animate={{ x: ['-100%', '200%'] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }} />
           </motion.div>
         </div>
       </div>
 
-      {/* Step indicators */}
       <div className="flex items-center gap-2">
         {GENERATION_STEPS.map((step, i) => {
           const Icon = step.icon;
           return (
-            <motion.div
-              key={i}
-              className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-300 ${
-                i < stepIndex ? 'bg-primary/20' : i === stepIndex ? 'bg-primary/15 ring-1 ring-primary/30' : 'bg-muted/50'
-              }`}
-              animate={i === stepIndex ? { scale: [1, 1.1, 1] } : {}}
-              transition={{ duration: 1.5, repeat: Infinity }}
-            >
-              <Icon className={`w-3.5 h-3.5 ${
-                i <= stepIndex ? 'text-primary' : 'text-muted-foreground/30'
-              }`} />
+            <motion.div key={i} className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-300 ${i < stepIndex ? 'bg-primary/20' : i === stepIndex ? 'bg-primary/15 ring-1 ring-primary/30' : 'bg-muted/50'}`} animate={i === stepIndex ? { scale: [1, 1.1, 1] } : {}} transition={{ duration: 1.5, repeat: Infinity }}>
+              <Icon className={`w-3.5 h-3.5 ${i <= stepIndex ? 'text-primary' : 'text-muted-foreground/30'}`} />
             </motion.div>
           );
         })}
       </div>
 
-      {/* Fun fact ticker */}
       <div className="h-8 flex items-center">
         <AnimatePresence mode="wait">
-          <motion.p
-            key={factIndex}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.4 }}
-            className="text-xs text-muted-foreground/70"
-          >
+          <motion.p key={factIndex} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.4 }} className="text-xs text-muted-foreground/70">
             {FUN_FACTS[factIndex]}
           </motion.p>
         </AnimatePresence>
       </div>
 
-      {/* Warning */}
       <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/5 border border-destructive/10">
         <AlertTriangle className="w-4 h-4 text-destructive/70 shrink-0" />
-        <p className="text-xs text-destructive/70 font-medium">
-          Please don't leave this page — it may interrupt the generation process.
-        </p>
+        <p className="text-xs text-destructive/70 font-medium">{t('gen.dontLeave')}</p>
       </div>
 
-      <p className="text-xs text-muted-foreground/50">This usually takes 30–60 seconds</p>
+      <p className="text-xs text-muted-foreground/50">{t('gen.usuallyTakes')}</p>
     </div>
   );
 }
@@ -234,31 +154,22 @@ export default function NewProject() {
   const autoGenerateTriggered = useRef(false);
   const generationInProgress = useRef(false);
   const [liveData, setLiveData] = useState<IntakeFormData>({
-    productUrl: '',
-    productName: '',
-    productDescription: '',
-    targetCountry: 'Morocco',
-    price: '',
-    currency: 'MAD',
-    language: 'Arabic (Darija)',
-    brandColor: ['#7C3AED'],
-    lpType: 'simple',
+    productUrl: '', productName: '', productDescription: '',
+    targetCountry: 'Morocco', price: '', currency: 'MAD',
+    language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
 
-  // On mount, check if there's pending form data in sessionStorage (from OAuth redirect)
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
-        // Remove imageFile since it can't be serialized
         pendingFormData.current = parsed;
         setLiveData(parsed);
       } catch {}
     }
   }, []);
 
-  // When user becomes available and there's pending data (from OAuth redirect OR modal auth), auto-generate
   useEffect(() => {
     if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
       const stored = sessionStorage.getItem('pendingGenerationData');
@@ -268,44 +179,28 @@ export default function NewProject() {
         try {
           const data = JSON.parse(stored);
           pendingFormData.current = null;
-          setTimeout(() => {
-            doGenerate(data);
-          }, 1500);
+          setTimeout(() => { doGenerate(data); }, 1500);
         } catch {}
       }
     }
   }, [user, generating]);
 
-  // Warn user before leaving during generation
   useEffect(() => {
     if (!generating) return;
-    const handler = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = '';
-    };
+    const handler = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [generating]);
 
-  const styleSeed = {
-    ...generateStyleSeed(),
-    hex: liveData.brandColor || ['#7C3AED'],
-  };
+  const styleSeed = { ...generateStyleSeed(), hex: liveData.brandColor || ['#7C3AED'] };
 
-  const handleFormChange = (data: IntakeFormData) => {
-    setLiveData(data);
-  };
+  const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
-  const handleAuthSuccess = useCallback(() => {
-    setShowAuthModal(false);
-    // Don't call doGenerate here — the useEffect on [user] will handle it
-    // Just ensure the pendingGenerationData stays in sessionStorage
-  }, []);
+  const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
       pendingFormData.current = data;
-      // Persist to sessionStorage so it survives OAuth redirects
       const { imageFile, ...serializableData } = data;
       sessionStorage.setItem('pendingGenerationData', JSON.stringify(serializableData));
       setShowAuthModal(true);
@@ -315,44 +210,36 @@ export default function NewProject() {
   };
 
   const doGenerate = async (data: IntakeFormData) => {
-    // Prevent double calls
     if (generationInProgress.current) return;
     generationInProgress.current = true;
 
-    // Re-fetch profile to get latest credits (with retry for new accounts)
     let freshProfile: { credits: number } | null = null;
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error('Authentication error. Please try again.');
+      toast.error(t('gen.authError'));
       generationInProgress.current = false;
       return;
     }
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data: profileData, error: profileError } = await supabase
-        .from('profiles')
-        .select('credits')
-        .eq('id', currentUser.id)
-        .maybeSingle();
-      if (profileData) {
-        freshProfile = profileData;
-        break;
-      }
+        .from('profiles').select('credits').eq('id', currentUser.id).maybeSingle();
+      if (profileData) { freshProfile = profileData; break; }
       console.warn(`Profile fetch attempt ${attempt + 1} failed:`, profileError?.message || 'no data');
       await new Promise(r => setTimeout(r, 1500));
     }
 
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
-      toast.error('Could not load your profile. Please refresh and try again.');
+      toast.error(t('gen.profileError'));
       generationInProgress.current = false;
       return;
     }
 
-    const creditCost = LP_TYPES.find(t => t.value === (data.lpType || 'simple'))?.credits || 5;
+    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
     if (freshProfile.credits < creditCost) {
-      toast.error(`You need at least ${creditCost} credits to generate this landing page. You have ${freshProfile.credits}. Buy credits from your dashboard.`);
+      toast.error(t('gen.creditsNeeded', { needed: String(creditCost), have: String(freshProfile.credits) }));
       generationInProgress.current = false;
       return;
     }
@@ -363,42 +250,29 @@ export default function NewProject() {
     const brandColors = data.brandColor || ['#7C3AED'];
     const seed = { ...generateStyleSeed(), hex: brandColors };
 
-    // Create project with 'generating' status first
     const { data: insertedProject, error: insertError } = await supabase
       .from('projects')
       .insert({
-        user_id: currentUser.id,
-        name: data.productName,
-        description: data.productDescription || '',
-        target_country: data.targetCountry,
-        price: data.price,
-        currency: data.currency,
-        language: data.language,
-        image_url: data.imageUrl || null,
+        user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
+        target_country: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, image_url: data.imageUrl || null,
         brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
-        style_seed: seed as any,
-        sections: [] as any,
-        generated_images: [] as any,
+        style_seed: seed as any, sections: [] as any, generated_images: [] as any,
         text_content: {
           intake_inputs: {
-            productUrl: data.productUrl || '',
-            offer: data.offer || '',
-            delivery: data.delivery || '',
-            variants: data.variants || '',
-            compareToPrice: data.compareToPrice || '',
-            specialRequest: data.specialRequest || '',
+            productUrl: data.productUrl || '', offer: data.offer || '',
+            delivery: data.delivery || '', variants: data.variants || '',
+            compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
             lpType: data.lpType || 'basic',
           },
         } as any,
-        is_non_latin: false,
-        status: 'generating',
+        is_non_latin: false, status: 'generating',
       })
-      .select('id')
-      .single();
+      .select('id').single();
 
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
-      toast.error('Failed to start generation. Please try again.');
+      toast.error(t('gen.startError'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -406,24 +280,19 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits with project reference
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id,
-      p_project_id: projectId,
-      p_amount: creditCost,
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
     });
     if (rpcError || !creditOk) {
       console.error('deduct_credit error:', rpcError || 'returned false');
-      // Delete the project since we couldn't deduct
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error('Credit deduction failed. Please try again.');
+      toast.error(t('gen.creditError'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
     }
     await refreshProfile();
 
-    // Fire edge function with projectId — don't await the response
     let productImageBase64: string | undefined;
     if (data.imageFile) {
       productImageBase64 = await new Promise<string>((resolve) => {
@@ -433,32 +302,20 @@ export default function NewProject() {
       });
     }
 
-    // Fire and forget — the edge function will update the project in the DB
     supabase.functions.invoke('generate-landing-images', {
       body: {
-        projectId,
-        productName: data.productName,
-        productDescription: data.productDescription,
-        targetCountry: data.targetCountry,
-        price: data.price,
-        currency: data.currency,
-        language: data.language,
-        styleSeed: seed,
-        productImageBase64,
-        productImageUrl: data.imageUrl,
-        lpType: data.lpType || 'basic',
-        offer: data.offer || '',
-        delivery: data.delivery || '',
-        variants: data.variants || '',
-        compareToPrice: data.compareToPrice || '',
-        specialRequest: data.specialRequest || '',
+        projectId, productName: data.productName, productDescription: data.productDescription,
+        targetCountry: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, styleSeed: seed, productImageBase64,
+        productImageUrl: data.imageUrl, lpType: data.lpType || 'basic',
+        offer: data.offer || '', delivery: data.delivery || '', variants: data.variants || '',
+        compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
       },
     }).catch(err => {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
 
-    // Poll for completion every 3 seconds
-    const maxPolls = 80; // ~4 minutes max
+    const maxPolls = 80;
     let polls = 0;
     const pollInterval = setInterval(async () => {
       polls++;
@@ -466,8 +323,7 @@ export default function NewProject() {
         const { data: project } = await supabase
           .from('projects')
           .select('status, sections, generated_images, text_content, is_non_latin')
-          .eq('id', projectId)
-          .single();
+          .eq('id', projectId).single();
 
         if (!project) return;
 
@@ -478,15 +334,13 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
-          toast.error('Generation failed. Your credits have been refunded.');
+          toast.error(t('gen.failed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
-          toast.error('Generation is taking too long. Check your dashboard for the result.');
+          toast.error(t('gen.tooLong'));
         }
-      } catch {
-        // Ignore poll errors, will retry
-      }
+      } catch {}
     }, 3000);
   };
 
@@ -497,60 +351,36 @@ export default function NewProject() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-
-      {/* Auth Modal */}
       <AuthModal
         open={showAuthModal}
         onClose={() => { setShowAuthModal(false); pendingFormData.current = null; }}
         onAuthenticated={handleAuthSuccess}
       />
-      {/* Full-screen generating overlay */}
       <AnimatePresence>
         {generating && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center"
-          >
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <GeneratingOverlay />
           </motion.div>
         )}
       </AnimatePresence>
 
       <main className="pt-14 h-screen flex overflow-hidden">
-        {/* Left: Form */}
-        <div className="w-full lg:w-1/2 overflow-y-auto border-r border-border">
+        <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
           <div className="p-8 lg:p-12">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5 }}
-            >
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
               <div className="flex items-center gap-2 mb-2">
                 <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
                   <Sparkles className="w-4 h-4 text-primary" />
                 </div>
                 <span className="text-sm font-medium text-primary">{t('new.badge')}</span>
               </div>
-              <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                {t('new.title')}
-              </h1>
-              <p className="text-sm text-muted-foreground mb-10">
-                {t('new.desc')}
-              </p>
-              <IntakeForm
-                onSubmit={handleSubmit}
-                onChange={handleFormChange}
-                isGenerating={generating}
-                generationStep={generationStep}
-                userCredits={profile?.credits ?? 0}
-              />
+              <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">{t('new.title')}</h1>
+              <p className="text-sm text-muted-foreground mb-10">{t('new.desc')}</p>
+              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
             </motion.div>
           </div>
         </div>
 
-        {/* Right: Live Preview */}
         <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
           <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
             <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
@@ -561,14 +391,7 @@ export default function NewProject() {
             </div>
           </div>
           <div className="flex-1 overflow-y-auto">
-            <LandingPagePreview
-              sections={previewSections}
-              styleSeed={styleSeed}
-              productName={liveData.productName || 'Your Product'}
-              language={liveData.language}
-              price={liveData.price}
-              currency={liveData.currency}
-            />
+            <LandingPagePreview sections={previewSections} styleSeed={styleSeed} productName={liveData.productName || 'Your Product'} language={liveData.language} price={liveData.price} currency={liveData.currency} />
           </div>
         </div>
       </main>
