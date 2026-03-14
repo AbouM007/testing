@@ -352,7 +352,7 @@ export function LandingPagePreview({
       {isGenerating && (
         <div className="py-8 flex items-center justify-center gap-2 text-sm" style={{ color: '#999' }}>
           <Loader2 className="w-4 h-4 animate-spin" />
-          Generating V-Stitch visuals…
+          {lang === 'ar' ? 'جارٍ إنشاء الصور…' : 'Generating V-Stitch visuals…'}
         </div>
       )}
 
