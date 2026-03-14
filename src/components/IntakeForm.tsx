@@ -368,7 +368,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     onChange={e => update('currency', e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                   >
-                    {CURRENCIES.map(c => <option key={c}>{c}</option>)}
+                    {availableCurrencies.map(c => <option key={c}>{c}</option>)}
                   </select>
                 </div>
               </div>
