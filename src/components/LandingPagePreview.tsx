@@ -316,7 +316,7 @@ export function LandingPagePreview({
                   >
                     <div className="flex flex-col items-center gap-3 text-white">
                       <Loader2 className="w-8 h-8 animate-spin" style={{ color: hex }} />
-                      <span className="font-medium text-sm">Applying edits…</span>
+                      <span className="font-medium text-sm">{lang === 'ar' ? 'جارٍ تطبيق التعديلات…' : 'Applying edits…'}</span>
                     </div>
                   </div>
                 )}
