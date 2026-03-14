@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IntakeFormData, COUNTRIES, CURRENCIES, LANGUAGES, LP_TYPES, LandingPageType } from '@/types/project';
+import { IntakeFormData, LP_TYPES, LandingPageType } from '@/types/project';
+import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry, getDefaultCurrency, getDefaultLanguage } from '@/lib/country-data';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
