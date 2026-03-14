@@ -66,7 +66,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.step2Title': 'Choose style & language',
     'landing.step2Desc': 'Pick a brand color, LP type, and target language.',
     'landing.step3Title': 'Get your landing page',
-    'landing.step3Desc': '10 cinematic blocks generated in under 60 seconds.',
+    'landing.step3Desc': '3–5 cinematic blocks generated in under 60 seconds.',
     'landing.ctaTitle': 'Ready to build your first cinematic story?',
     'landing.ctaDesc': 'No design skills required. No templates. Just results.',
     'landing.ctaButton': 'Start Building — It\'s Free',
