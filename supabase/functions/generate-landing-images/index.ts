@@ -638,7 +638,7 @@ ${productRef}`,
 - Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
 - Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
 
-ZONE B — DRAMATIC TRANSFORMATION:
+[BOTTOM AREA — before/after transformation]
 - Split into two contrasting scenes that flow naturally from the features section above:
   * LEFT/TOP: labeled with the "before" label from Typography — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
   * RIGHT/BOTTOM: labeled with the "after" label from Typography — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
