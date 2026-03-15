@@ -788,7 +788,7 @@ ${productRef}`,
 - Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
 - The product should look like it costs 10x its actual price — pure luxury presentation.
 
-ZONE B — TECHNICAL SPECIFICATIONS:
+[BOTTOM AREA — technical specifications]
 - Engineering blueprint aesthetic meets premium Apple product page.
 - The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
 - Each spec has a glass-morphism card with icon + title (no long descriptions).
