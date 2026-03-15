@@ -492,7 +492,10 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
-    const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
+    const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
+
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
 You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
