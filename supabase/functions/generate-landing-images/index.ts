@@ -484,7 +484,7 @@ ${JSON.stringify(tc, null, 2)}`;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'proofread',
-            model: 'google/gemini-2.5-flash',
+            model: 'google/gemini-2.5-pro',
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
