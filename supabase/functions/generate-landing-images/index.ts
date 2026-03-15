@@ -313,6 +313,7 @@ Target: ${targetCountry}${advancedPromptBlock}
 
 Return ONLY valid JSON (no markdown fences):
 {
+  "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
     "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
     "subtitle": "<1 sentence benefit, in ${language}>"
