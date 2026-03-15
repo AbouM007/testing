@@ -837,7 +837,7 @@ serve(async (req) => {
       ];
       const imgPatterns = [
         /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl|goods_img_url|primaryImage|coverImage|image_url)"\s*:\s*"([^"]+)"/gi,
-        /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+)/gi,
+        /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?(?:img|aimg)\.kwcdn\.com[^"'\s<>\\]+)/gi,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
