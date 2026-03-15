@@ -210,30 +210,13 @@ export default function AdminProjects() {
         orderCountMap.set(o.project_id, (orderCountMap.get(o.project_id) || 0) + 1);
       });
 
-      // Fetch generation costs
+      // Fetch aggregated generation costs via DB function (avoids 1000-row limit)
       const { data: costData } = await supabase
-        .from('generation_costs')
-        .select('project_id, input_tokens, output_tokens, model, call_type, cost_usd')
-        .in('project_id', projectIds);
+        .rpc('get_project_costs', { p_project_ids: projectIds });
 
-      // Per-image pricing for image generation models
       const costMap = new Map<string, number>();
       (costData || []).forEach((c: any) => {
-        let callCost: number;
-        if (c.cost_usd !== null && c.cost_usd !== undefined) {
-          // Exact cost recorded at generation time
-          callCost = c.cost_usd;
-        } else if (c.model === 'google/gemini-3.1-flash-image-preview') {
-          const tokenCost = ((c.input_tokens || 0) / 1_000_000) * 0.10 + ((c.output_tokens || 0) / 1_000_000) * 0.40;
-          callCost = tokenCost + 0.0315;
-        } else if (c.model === 'google/gemini-3-pro-image-preview') {
-          const tokenCost = ((c.input_tokens || 0) / 1_000_000) * 1.25 + ((c.output_tokens || 0) / 1_000_000) * 5.00;
-          callCost = tokenCost + 0.0315;
-        } else {
-          // Text models
-          callCost = ((c.input_tokens || 0) / 1_000_000) * 0.15 + ((c.output_tokens || 0) / 1_000_000) * 0.60;
-        }
-        costMap.set(c.project_id, (costMap.get(c.project_id) || 0) + callCost);
+        costMap.set(c.project_id, Number(c.total_cost) || 0);
       });
 
       setProjects(projData.map((p: any) => ({
