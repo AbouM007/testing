@@ -213,7 +213,6 @@ export default function NewProject() {
     if (generationInProgress.current) return;
     generationInProgress.current = true;
 
-    let freshProfile: { credits: number } | null = null;
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
       toast.error(t('gen.authError'));
@@ -221,9 +220,11 @@ export default function NewProject() {
       return;
     }
 
+    // Fetch fresh profile
+    let freshProfile: { credits: number; plan: string } | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data: profileData, error: profileError } = await supabase
-        .from('profiles').select('credits').eq('id', currentUser.id).maybeSingle();
+        .from('profiles').select('credits, plan').eq('id', currentUser.id).maybeSingle();
       if (profileData) { freshProfile = profileData; break; }
       console.warn(`Profile fetch attempt ${attempt + 1} failed:`, profileError?.message || 'no data');
       await new Promise(r => setTimeout(r, 1500));
@@ -238,12 +239,82 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
+    // Check if user has credits — if not, save as pending_payment and redirect to choose-plan
     if (freshProfile.credits < creditCost) {
-      toast.error(t('gen.creditsNeeded', { needed: String(creditCost), have: String(freshProfile.credits) }));
+      setGenerating(true);
+      setLiveData(data);
+
+      const brandColors = data.brandColor || ['#7C3AED'];
+      const seed = { ...generateStyleSeed(), hex: brandColors };
+
+      // Upload product image if available
+      let productImageUrl: string | undefined = data.imageUrl;
+      try {
+        let imageBlob: Blob | undefined;
+        if (data.imageFile) {
+          imageBlob = data.imageFile;
+        } else if (data.productImageBase64) {
+          const base64 = data.productImageBase64;
+          const mimeMatch = base64.match(/^data:([^;]+);base64,/);
+          const mime = mimeMatch?.[1] || 'image/png';
+          const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
+          const arr = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          imageBlob = new Blob([arr], { type: mime });
+        }
+
+        // Generate a temp ID for storage path
+        const tempId = crypto.randomUUID();
+        if (imageBlob) {
+          const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
+          const storagePath = `product-inputs/${tempId}/product.${ext}`;
+          const { error: uploadErr } = await supabase.storage
+            .from('landing-images')
+            .upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
+          if (!uploadErr) {
+            const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
+            productImageUrl = urlData.publicUrl;
+          }
+        }
+      } catch (err) {
+        console.warn('Image upload error:', err);
+      }
+
+      const { data: insertedProject, error: insertError } = await supabase
+        .from('projects')
+        .insert({
+          user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
+          target_country: data.targetCountry, price: data.price, currency: data.currency,
+          language: data.language, image_url: productImageUrl || null,
+          brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+          style_seed: seed as any, sections: [] as any, generated_images: [] as any,
+          text_content: {
+            intake_inputs: {
+              productUrl: data.productUrl || '', offer: data.offer || '',
+              delivery: data.delivery || '', variants: data.variants || '',
+              compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
+              lpType: data.lpType || 'simple',
+            },
+          } as any,
+          is_non_latin: false, status: 'pending_payment',
+        })
+        .select('id').single();
+
+      setGenerating(false);
+
+      if (insertError || !insertedProject) {
+        console.error('Failed to create project:', insertError);
+        toast.error(t('gen.startError'));
+        generationInProgress.current = false;
+        return;
+      }
+
       generationInProgress.current = false;
+      navigate('/choose-plan');
       return;
     }
 
+    // User has enough credits — proceed with normal generation flow
     setGenerating(true);
     setLiveData(data);
 
@@ -263,7 +334,7 @@ export default function NewProject() {
             productUrl: data.productUrl || '', offer: data.offer || '',
             delivery: data.delivery || '', variants: data.variants || '',
             compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
-            lpType: data.lpType || 'basic',
+            lpType: data.lpType || 'simple',
           },
         } as any,
         is_non_latin: false, status: 'generating',
@@ -293,7 +364,7 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    // Upload product image to storage first, then pass URL (avoids huge base64 in POST body)
+    // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;
     let productImageBase64ForEdge: string | undefined;
 
@@ -303,7 +374,6 @@ export default function NewProject() {
       if (data.imageFile) {
         imageBlob = data.imageFile;
       } else if (data.productImageBase64) {
-        // Convert base64 to blob
         const base64 = data.productImageBase64;
         const mimeMatch = base64.match(/^data:([^;]+);base64,/);
         const mime = mimeMatch?.[1] || 'image/png';
@@ -323,10 +393,8 @@ export default function NewProject() {
         if (!uploadErr) {
           const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
           productImageUrl = urlData.publicUrl;
-          console.log('Product image uploaded to storage:', productImageUrl);
         } else {
           console.warn('Storage upload failed, falling back to base64:', uploadErr.message);
-          // Fallback: send base64 directly (may timeout for large images)
           if (data.imageFile) {
             productImageBase64ForEdge = await new Promise<string>((resolve) => {
               const reader = new FileReader();
