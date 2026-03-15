@@ -88,8 +88,10 @@ export default function AdminOverview() {
 
   const PLAN_COLORS: Record<string, string> = {
     free: 'bg-secondary text-secondary-foreground',
+    tester: 'bg-muted text-muted-foreground',
     starter: 'bg-muted text-muted-foreground',
     pro: 'bg-primary/15 text-primary',
+    expert: 'bg-accent/15 text-accent-foreground',
     team: 'bg-accent/15 text-accent-foreground',
     studio: 'bg-secondary text-secondary-foreground',
   };

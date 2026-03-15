@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-const ICON_MAP: Record<string, any> = { Starter: Zap, Pro: Crown, Team: Users, Studio: Building2 };
+const ICON_MAP: Record<string, any> = { Tester: Zap, Starter: Zap, Pro: Crown, Expert: Building2, Team: Users, Studio: Building2 };
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
     `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD). Please send me payment details.`
