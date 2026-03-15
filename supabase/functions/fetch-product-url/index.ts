@@ -498,6 +498,7 @@ serve(async (req) => {
     // ── Step 2: Extract metadata ──
     const titleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
     const h1Title = sanitizeText(rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
+    const markdownTitle = sanitizeText(rawMarkdown.match(/^#\s+(.+)$/m)?.[1] || '', 120);
     const { name: jsonLdTitle, description: jsonLdDescription } = extractJsonLdProductText(rawHtml);
 
     const metaTitle = sanitizeText(
