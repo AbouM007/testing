@@ -811,16 +811,16 @@ serve(async (req) => {
       320,
     );
 
-    if (isTemuSite && temuExtracted) {
-      // Temu: prefer SSR-extracted data over unreliable metadata
-      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || '';
+    if (isTemuSite && temuExtracted?.title) {
+      // Temu: only trust SSR metadata when we have a valid product title
+      extractedTitle = temuExtracted.title;
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
-      // Filter out noise titles from metadata too
-      if (/unavailable|not found|out of stock|sold out|security verification|captcha/i.test(extractedTitle)) {
-        extractedTitle = '';
-        extractedDescription = '';
-      }
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isTemuSite) {
+      // Temu often returns geo/captcha UI text in metadata; force AI fallback instead of returning bad values
+      extractedTitle = '';
+      extractedDescription = '';
+      console.log('Temu metadata not reliable, falling back to AI extraction');
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
