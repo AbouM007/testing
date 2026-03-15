@@ -688,9 +688,9 @@ ${colorPalettePrompt}
             content: referenceImageUrl
               ? [
                   // Put the product photo FIRST so the model anchors identity correctly.
-                  { type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (copy this product EXACTLY):' },
+                  { type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (DO NOT ALTER THE PRODUCT ITSELF):' },
                   { type: 'image_url', image_url: { url: referenceImageUrl } },
-                  { type: 'text', text: '🧩 TASK — Generate the landing-page block using the exact same product as IMAGE #1:' },
+                  { type: 'text', text: '🧩 TASK — Build the landing-page block around IMAGE #1 while keeping the product visually identical. If identity cannot be preserved perfectly, keep IMAGE #1 unchanged.' },
                   { type: 'text', text: prompt },
                 ]
               : prompt,
