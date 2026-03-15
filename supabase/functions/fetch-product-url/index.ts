@@ -958,8 +958,8 @@ serve(async (req) => {
 
     if (isTemuSite) {
       const isTemuProductCandidate = (candidate: string) =>
-        /(?:https?:)?\/\/img\.kwcdn\.com/i.test(candidate)
-        && !/aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com|\/web\/pc\/|\/dawn\//i.test(candidate);
+        /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(candidate)
+        && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com|\/web\/pc\/|\/dawn\//i.test(candidate);
 
       nearH1 = nearH1.filter(isTemuProductCandidate);
       productContext = productContext.filter(isTemuProductCandidate);
