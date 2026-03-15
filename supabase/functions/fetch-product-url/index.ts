@@ -867,6 +867,19 @@ serve(async (req) => {
       }
     }
 
+    if (isTemuSite && (isTemuChallengeHtml(rawHtml) || !hasTemuProductSignals(rawHtml))) {
+      return new Response(JSON.stringify({
+        productName: '',
+        productDescription: '',
+        imageUrl: '',
+        productImageBase64: '',
+        fallbackReason: 'captcha_blocked',
+        error: 'Temu blocked automated product extraction for this link. Please upload the product image manually and keep the text fields editable.',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     // ── Temu SSR data extraction ──
     // Temu embeds product data in script tags as JSON; extract before metadata parsing
     let temuExtracted: { title: string; description: string; imageUrl: string } | null = null;
