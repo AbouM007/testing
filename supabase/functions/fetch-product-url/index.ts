@@ -208,22 +208,25 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
 
 /** Check if a URL looks like a banner/header image based on dimension hints in the URL */
 function looksLikeBanner(url: string): boolean {
+  // Amazon UI/site assets — never product images
+  if (/amazon|media-amazon/i.test(url)) {
+    if (/\/omaha\/|flyout|yoda|sprite|navbar|loading|prime[\-_]|gift[\-_]card|topnav|bottomnav|checkout|cart[\-_]|navlogo|button/i.test(url)) return true;
+    // Don't apply generic dimension checks to Amazon product images
+    return false;
+  }
+
   const dimMatch = url.match(/(?:tps-|[-_])(\d+)[-x](\d+)/i);
   if (dimMatch) {
     const w = parseInt(dimMatch[1]);
     const h = parseInt(dimMatch[2]);
     if (w > 0 && h > 0) {
       const ratio = w / h;
-      // E-commerce main product photos are usually close to square.
       if (ratio > 1.5 || ratio < 0.55) return true;
-      // Large marketing/hero creatives often leak into product pages.
       if (w >= 1200 && h >= 700) return true;
-      // Very small images are usually icons.
       if (w < 60 || h < 60) return true;
     }
   }
 
-  // Alibaba imgextra tps assets are often promotional banners/non-product media.
   if (/imgextra\/.*-0-tps-\d+-\d+/i.test(url)) return true;
 
   return false;
