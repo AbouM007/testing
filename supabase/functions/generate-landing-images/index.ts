@@ -600,7 +600,7 @@ ${colorPalettePrompt}
       // 1 — Hero + Feature Zoom
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 1 of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
 
-UPPER SECTION — CINEMATIC HERO:
+ZONE A — PRODUCT HERO:
 - The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
 - Behind/around the product: volumetric fog, floating particles catching light, subtle bokeh circles, and ${hex} light rays emanating from the product.
 - The product should appear to be floating on an invisible surface or emerging from atmospheric mist.
@@ -608,7 +608,7 @@ UPPER SECTION — CINEMATIC HERO:
 - The flag of ${targetCountry} appears as a small, elegant metallic badge or holographic sticker — premium, not cheap-looking.
 - Background: rich dark gradient with subtle geometric patterns or mesh gradients using ${hex} tones.
 
-LOWER SECTION — INTIMATE FEATURE ZOOM:
+ZONE B — INTIMATE FEATURE CLOSE-UP:
 - Seamlessly transitioning from the hero, show 2-3 extreme macro close-up details of the product revealing:
   * Material quality and texture (grain of metal, weave of fabric, precision of components)
   * Key differentiating features with elegant annotation lines pointing to specific areas
