@@ -587,7 +587,12 @@ serve(async (req) => {
         .map((v) => cleanMarketplaceTitle(v || ''))
         .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
 
-      const descriptionCandidates = [jsonLdDescription, extractNearH1Description(rawHtml), metaDescription]
+      const descriptionCandidates = [
+        jsonLdDescription,
+        extractNearH1Description(rawHtml),
+        extractMarketplaceMarkdownDescription(rawMarkdown, titleCandidates[0] || cleanMarketplaceTitle(markdownTitle) || cleanMarketplaceTitle(metaTitle)),
+        metaDescription,
+      ]
         .map((v) => sanitizeText(v || '', 320))
         .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
 
