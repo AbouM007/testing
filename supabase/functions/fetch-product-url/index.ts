@@ -446,12 +446,13 @@ serve(async (req) => {
             waitFor: 5000,
           }),
         });
-        if (fcRes.ok) {
-          const fcData = await fcRes.json();
-          rawHtml = fcData?.data?.html || fcData?.html || '';
-          if (rawHtml.length > 500) {
-            usedFirecrawl = true;
-            console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+          if (fcRes.ok) {
+            const fcData = await fcRes.json();
+            rawHtml = fcData?.data?.html || fcData?.html || '';
+            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+            if (rawHtml.length > 500) {
+              usedFirecrawl = true;
+              console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
           } else {
             console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
           }
