@@ -753,7 +753,7 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings amount displayed in a badge
 
-ZONE B — FINAL ACTION BUTTON:
+[BOTTOM AREA — final CTA button]
 - This is the climax of the entire landing page — MAXIMUM VISUAL DRAMA:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
