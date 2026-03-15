@@ -70,16 +70,31 @@ Deno.serve(async (req) => {
 
     // Verify the caller owns this project
     if (projectId) {
-      const { data: projOwner } = await storageClient
+      const { data: projData } = await storageClient
         .from('projects')
-        .select('user_id')
+        .select('user_id, status')
         .eq('id', projectId)
         .single();
-      if (!projOwner || projOwner.user_id !== callerUserId) {
+      if (!projData || projData.user_id !== callerUserId) {
         return new Response(JSON.stringify({ error: 'Forbidden: you do not own this project' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+
+      // Prevent duplicate concurrent generation for the same project
+      if (projData.status === 'generating') {
+        const { count } = await storageClient
+          .from('generation_costs')
+          .select('id', { count: 'exact', head: true })
+          .eq('project_id', projectId);
+        if (count && count > 0) {
+          console.log('Duplicate generation blocked for project:', projectId);
+          return new Response(JSON.stringify({ error: 'Generation already in progress for this project' }), {
+            status: 409,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
 
@@ -473,15 +488,9 @@ ${JSON.stringify(tc, null, 2)}`;
     }
 
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
-    const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
-The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
-You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
-If the product is "${productName}", every image MUST feature "${productName}" — not a different variant, not a competing product, not a generic version.
-The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.`;
     const productRef = referenceImageUrl
-      ? `${productIdentityBase}
-VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
-      : productIdentityBase;
+      ? `\nA reference photo of the REAL product is attached. The product in every generated image MUST match this reference EXACTLY — same shape, same color, same proportions, same details. Do NOT reimagine or substitute the product. The reference is the absolute source of truth for what "${productName}" looks like.`
+      : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
 
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
@@ -572,7 +581,7 @@ ${colorPalettePrompt}
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that is one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} accents, bokeh, and reflections. The flag of ${targetCountry} appears as a subtle badge. Woven organically into the same visual world, 4 key product benefits with elegant icons and short text surround the product. Extreme close-up details reveal material quality and craftsmanship. No sections, no dividers — one rich vertical journey.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Product name (bold, large): "${productName}"\n- Subtitle: "${tc.hero?.subtitle || ''}"\n- Price badge (${hex}): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"\n- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"\n- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"\n- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"\n- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that is one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} accents, bokeh, and reflections. The flag of ${targetCountry} appears as a subtle badge. Woven organically into the same visual world, 4 key product benefits with elegant icons and short text surround the product. Extreme close-up details reveal material quality and craftsmanship. No sections, no dividers — one rich vertical journey.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (bold, large): "${tc.hero?.headline || productName}"\n- Subtitle: "${tc.hero?.subtitle || ''}"\n- Price badge (${hex}): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"\n- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"\n- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"\n- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"\n- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"\n${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
       `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a transformation story woven with real proof and a practical guide. A before/after narrative where a desaturated problem reality gives way through a ${hex} luminous shift to a warm, vibrant solution scene with the product. Interwoven naturally, 3 customer testimonials with editorial portraits of people from ${targetCountry} and glass-morphism quote cards. Organically integrated, a 3-step usage guide shows the product in action with numbered steps. One continuous visual flow.\n\nTypography:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded) / "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n- How to use: "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"\n- Step 2: "${tc.howToUse?.step2 || 'Use'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
