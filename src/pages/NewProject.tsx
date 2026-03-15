@@ -206,6 +206,35 @@ export default function NewProject() {
       setShowAuthModal(true);
       return;
     }
+
+    // If user has 0 credits, check if they already have a pending_payment project
+    if ((profile?.credits ?? 0) <= 0) {
+      const { data: existingPending } = await supabase
+        .from('projects')
+        .select('id')
+        .eq('user_id', user.id)
+        .eq('status', 'pending_payment')
+        .limit(1);
+
+      if (existingPending && existingPending.length > 0) {
+        toast.error(t('gen.alreadyPending') || 'You already have a free LP pending. Please choose a plan first.');
+        navigate('/choose-plan');
+        return;
+      }
+
+      // Also check if they already used their free LP (have any project at all)
+      const { count } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+
+      if ((count ?? 0) > 0) {
+        toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
+        navigate('/choose-plan');
+        return;
+      }
+    }
+
     await doGenerate(data);
   };
 
