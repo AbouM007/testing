@@ -58,8 +58,18 @@ Deno.serve(async (req) => {
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
-        ? `\nCOLOR PALETTE: Primary brand color is ${hex}. Use it for accents, buttons, glow effects, highlights, and key UI elements.`
-        : `\nCOLOR PALETTE: Primary brand color is ${hex}. Accent colors: ${accentColors.join(', ')}. Use the primary for main elements (buttons, headlines, glow) and accents for secondary highlights, badges, and decorative elements.`;
+        ? `\nCOLOR PALETTE (MANDATORY — STRICT ENFORCEMENT):
+- Primary brand color: ${hex}. This is the ONLY accent color allowed.
+- Use ${hex} for ALL: buttons, glow effects, highlights, rim lights, badges, CTA elements, text accents, decorative elements, light spills, and particle effects.
+- DO NOT introduce any other accent color. No random blues, purples, greens, or oranges unless they are ${hex}.
+- Neutral colors (black, white, grey) are allowed for backgrounds and text only.
+- Every colored element in the image must derive from ${hex} (lighter tints, darker shades, or the exact color).`
+        : `\nCOLOR PALETTE (MANDATORY — STRICT ENFORCEMENT):
+- Primary brand color: ${hex}. Accent colors: ${accentColors.join(', ')}.
+- Use the primary ${hex} for main elements: buttons, headlines, glow effects, CTA, rim lights, primary badges.
+- Use accent colors (${accentColors.join(', ')}) for secondary highlights, decorative elements, badges, and supporting visuals.
+- DO NOT introduce any color outside this palette. Every colored element must use one of these exact colors or their tints/shades.
+- Neutral colors (black, white, grey) are allowed for backgrounds and text only.`;
 
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
@@ -398,17 +408,19 @@ Return ONLY valid JSON (no markdown fences):
       }
     } catch (e) {
       console.error('Text parse error:', e);
+      // Fallback: use product name/description as-is (already in user's language context)
+      // Leave all other fields empty so the image prompt won't inject English text
       tc = {
         hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
-        featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
-        features: { title: 'Key Features', f1: 'Fast and efficient', f2: 'Precise performance', f3: 'Safe use', f4: 'Premium build' },
-        beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
-        socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
-        guarantee: { title: 'Our Promise', line1: 'Free shipping', line2: '30-day money back', line3: 'Secure payment' },
-        howToUse: { title: 'How to Use', step1: 'Charge the device', step2: 'Turn on and glide', step3: 'Enjoy smooth skin' },
-        shipping: { title: `Ships to ${targetCountry}`, line1: 'Fast delivery 3-5 days', line2: 'Cash on delivery available' },
-        offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
-        cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
+        featureZoom: { headline: '', subtitle: '' },
+        features: { title: '', f1: '', f2: '', f3: '', f4: '' },
+        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
+        socialProof: { quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '' },
+        guarantee: { title: '', line1: '', line2: '', line3: '' },
+        howToUse: { title: '', step1: '', step2: '', step3: '' },
+        shipping: { title: '', line1: '', line2: '' },
+        offerStack: { headline: '', bonus1: '', bonus2: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '' },
+        cta: { headline: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
       };
     }
 
@@ -547,12 +559,14 @@ MOOD & STYLE:
 - Color temperature: Warm highlights on product, cool shadows in background for depth contrast.
 
 ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
-- EVERY single piece of visible text in this image MUST be written in ${language}. 
-- This includes headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions — ALL of it.
-- Do NOT use English or any other language. ONLY ${language}.
-- If the provided copy below is already in ${language}, use it EXACTLY as given — do not modify or rephrase.
-- If any fallback text appears in English, translate it to ${language} before rendering.
-- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
+- EVERY single piece of visible text in this image MUST be written in ${language}. ZERO English allowed.
+- This includes: headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions, comparison table headers, trust badge labels — ALL visible text.
+- The ONLY exception: the product brand name "${productName}" MAY remain in its original language if it is an untranslatable brand name.
+- Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
+- If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
+- ALL decorative text, watermarks, labels, icons with text, badges, and UI elements in the image must also be in ${language}.
+- If you need text not provided below (e.g., comparison table headers, chart labels), write it in ${language} yourself.
+- Zero tolerance: if even ONE word (other than the brand name) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -591,7 +605,7 @@ Typography (render ALL text in ${language}):
 - Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || productName}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
-- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
 - Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
 ${productRef}`,
 
@@ -616,15 +630,15 @@ LOWER SECTION — DRAMATIC BEFORE/AFTER TRANSFORMATION:
 VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Features title (bold, centered): "${tc.features?.title || 'Key Features'}"
-- Feature 1 (glass card): "${tc.features?.f1 || 'Fast and efficient'}"
-- Feature 2 (glass card): "${tc.features?.f2 || 'Precise performance'}"
-- Feature 3 (glass card): "${tc.features?.f3 || 'Safe use'}"
-- Feature 4 (glass card): "${tc.features?.f4 || 'Premium build'}"
-- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem statement (muted text): "${tc.beforeAfter?.problemLine || 'The old way'}"
-- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || 'The new way'}"
+- Features title (bold, centered): "${tc.features?.title || ''}"
+- Feature 1 (glass card): "${tc.features?.f1 || ''}"
+- Feature 2 (glass card): "${tc.features?.f2 || ''}"
+- Feature 3 (glass card): "${tc.features?.f3 || ''}"
+- Feature 4 (glass card): "${tc.features?.f4 || ''}"
+- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || ''}"
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
@@ -652,9 +666,9 @@ LOWER SECTION — COMPETITIVE COMPARISON CHART:
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 Typography (render ALL text in ${language}):
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
@@ -684,16 +698,16 @@ LOWER SECTION — TRUST & GUARANTEE:
 - Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title (bold): "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery info: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
-- Payment info: "${tc.shipping?.line2 || 'Cash on delivery'}"
-- Trust badge 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust badge 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust badge 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+- How to use title (bold): "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery info: "${delivery || tc.shipping?.line1 || ''}"
+- Payment info: "${tc.shipping?.line2 || ''}"
+- Trust badge 1: "${tc.guarantee?.line1 || ''}"
+- Trust badge 2: "${tc.guarantee?.line2 || ''}"
+- Trust badge 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
@@ -720,15 +734,15 @@ LOWER SECTION — ULTIMATE CALL-TO-ACTION:
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
+- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings badge: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || 'Order Now'}"
-- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings badge: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
+- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -756,11 +770,11 @@ Typography (render ALL text in ${language}):
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || productName}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Features title: "${tc.features?.title || 'Built Different'}"
-- Spec 1: "${tc.features?.f1 || 'Premium materials'}"
-- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"
-- Spec 3: "${tc.features?.f3 || 'Durable construction'}"
-- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"
+- Features title: "${tc.features?.title || ''}"
+- Spec 1: "${tc.features?.f1 || ''}"
+- Spec 2: "${tc.features?.f2 || ''}"
+- Spec 3: "${tc.features?.f3 || ''}"
+- Spec 4: "${tc.features?.f4 || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
@@ -783,13 +797,13 @@ LOWER SECTION — COMPARISON CHART:
 - Premium glass-morphism table styling.
 
 Typography (render ALL text in ${language}):
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem: "${tc.beforeAfter?.problemLine || 'The struggle'}"
-- Solution: "${tc.beforeAfter?.solutionLine || 'The solution'}"
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
@@ -811,16 +825,16 @@ LOWER SECTION — TRUST BADGES:
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title: "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Unbox and prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use the product'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy the results'}"
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
-- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"
-- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+- How to use title: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
@@ -839,15 +853,15 @@ LOWER SECTION — EXPLOSIVE CTA:
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
+- Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
-- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -878,11 +892,11 @@ Typography (render ALL text in ${language}):
 - Product name (bold, LARGE): "${productName}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"
-- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"
-- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"
-- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"
-- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Benefit 1: "${tc.features?.f1 || ''}"
+- Benefit 2: "${tc.features?.f2 || ''}"
+- Benefit 3: "${tc.features?.f3 || ''}"
+- Benefit 4: "${tc.features?.f4 || ''}"
+- Feature detail headline: "${tc.featureZoom?.headline || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
@@ -906,17 +920,17 @@ LOWER SECTION — 3-STEP USAGE GUIDE:
 - Warm, inviting photography in a ${targetCountry} home setting.
 
 Typography (render ALL text in ${language}):
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"
-- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-- How to use: "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- How to use: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
@@ -943,19 +957,19 @@ LOWER SECTION — EXPLOSIVE CTA:
 - The feeling: "BUY NOW OR REGRET FOREVER" — movie poster meets luxury ad.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery: "${delivery || tc.shipping?.line1 || 'Delivered in 3-5 days'}"
-- Payment: "${tc.shipping?.line2 || 'Pay on delivery'}"
-- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
-- Offer headline: "${tc.offerStack?.headline || 'Special Offer'}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
-- Urgency (amber): "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Urgency (amber): "${tc.cta?.urgency || ''}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
