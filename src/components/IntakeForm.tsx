@@ -98,7 +98,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const removeImage = () => {
     setPreviewUrl(null);
     setForm(prev => {
-      const updated = { ...prev, imageFile: undefined };
+      const updated = { ...prev, imageFile: undefined, productImageBase64: undefined, imageUrl: undefined };
       onChange?.(updated);
       return updated;
     });
