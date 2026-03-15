@@ -201,7 +201,7 @@ export default function NewProject() {
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
       pendingFormData.current = data;
-      const { imageFile, ...serializableData } = data;
+      const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingGenerationData', JSON.stringify(serializableData));
       setShowAuthModal(true);
       return;
