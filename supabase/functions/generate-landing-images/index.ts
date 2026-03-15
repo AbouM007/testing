@@ -842,9 +842,9 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3 of a detailed landing page.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
 
-ZONE A — STEP-BY-STEP USAGE:
+[TOP AREA — step-by-step usage]
 - Display the usage guide title (from Typography below) prominently.
 - Three numbered steps flowing vertically, each with:
   * Large circled number (1, 2, 3) with ${hex} gradient fill
