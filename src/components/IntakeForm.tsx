@@ -360,12 +360,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
           {step === 1 && (
             <div className="space-y-4">
               {form.productName && (
-                <div className="flex items-center gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20">
-                  <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">{form.productName}</p>
+                <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20">
+                  {previewUrl && (
+                    <img src={previewUrl} alt="Product" className="w-14 h-14 rounded-lg object-cover border border-border shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                      <p className="text-sm font-medium text-foreground truncate">{form.productName}</p>
+                    </div>
                     {form.productDescription && (
-                      <p className="text-xs text-muted-foreground line-clamp-1">{form.productDescription}</p>
+                      <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">{form.productDescription}</p>
                     )}
                   </div>
                 </div>
