@@ -277,7 +277,7 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
   const collectTemuImages = (htmlChunk: string) => {
     const normalizeTemuUrl = (value: string) =>
       value
-        .replace(/\u002F/g, '/')
+        .replace(/\\u002F/g, '/')
         .replace(/\\\//g, '/')
         .replace(/^"|"$/g, '')
         .replace(/^'|'$/g, '')
