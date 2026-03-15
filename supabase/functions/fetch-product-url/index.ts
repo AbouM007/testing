@@ -36,6 +36,12 @@ const sanitizeText = (value: string, maxLen: number) =>
     .trim()
     .slice(0, maxLen);
 
+const isTemuChallengeHtml = (html: string) =>
+  /Security Verification|captcha|verify.*human|challenge.*required|id=["']imageSemantics["']|\bverifyDialog\b|Click on the corresponding images/i.test(html);
+
+const hasTemuProductSignals = (html: string) =>
+  /"goodsName"|"goods_name"|"goodsTitle"|"goods_title"|"goods_gallery_url"|window\.__rawData__|window\.rawData|og:image|twitter:image|(?:https?:)?\\?\/\\?\/(?:img|aimg)\.kwcdn\.com/i.test(html);
+
 const cleanMarketplaceTitle = (value: string) =>
   value
     .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
@@ -269,20 +275,42 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
   };
 
   const collectTemuImages = (htmlChunk: string) => {
-    // Temu CDN images (img.kwcdn.com)
-    const temuImages = htmlChunk.match(/["'](https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-    for (const match of temuImages) {
-      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-      // Upgrade to high-res: remove dimension suffixes like _120x120 or .thumb
-      const upgraded = url.replace(/[._]\d+x\d+/g, '').replace(/\.thumb/g, '');
-      add(upgraded !== url ? upgraded : url);
-    }
-    // Also catch temu-img CDN patterns
-    const temuImg2 = htmlChunk.match(/["'](https?:\/\/[^"'\s]*(?:kwcdn|kwimgs|temu)[^"'\s]*\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-    for (const match of temuImg2) {
-      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-      if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(url)) continue;
-      add(url);
+    const normalizeTemuUrl = (value: string) =>
+      value
+        .replace(/\\u002F/g, '/')
+        .replace(/\\\//g, '/')
+        .replace(/^"|"$/g, '')
+        .replace(/^'|'$/g, '')
+        .replace(/&amp;/g, '&');
+
+    const isLikelyTemuProductImage = (value: string) => {
+      const normalized = normalizeTemuUrl(value);
+      return /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(normalized)
+        && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+    };
+
+    // Temu CDN images (allow avif, extensionless and escaped URLs)
+    const temuImageRegexes = [
+      /["']((?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com\/[^"'\s<>]+)["']/gi,
+      /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?(?:img|aimg)\.kwcdn\.com[^"'\s<>\\]+)/gi,
+    ];
+
+    for (const pattern of temuImageRegexes) {
+      for (const match of htmlChunk.matchAll(pattern)) {
+        const raw = match[1] || match[0] || '';
+        const url = normalizeTemuUrl(raw);
+        if (!url || !isLikelyTemuProductImage(url)) continue;
+
+        // Upgrade to high-res: remove common thumbnail hints
+        const upgraded = url
+          .replace(/[._]\d+x\d+(?=\.|\?|$)/g, '')
+          .replace(/\.thumb(?=\.|\?|$)/g, '')
+          .replace(/([?&])imageView2\/2\/w\/\d+(?=&|$)/g, '$1')
+          .replace(/\?&/, '?')
+          .replace(/[?&]$/, '');
+
+        add(upgraded || url);
+      }
     }
   };
 
@@ -542,9 +570,16 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   }
 
   // 4) Optional broad fallback (kept as last resort)
-  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp|avif)(?:\?[^"'\s>]*)?/gi;
   for (const match of rawHtml.matchAll(urlRegex)) {
     addTo(otherImages, match[0]);
+  }
+
+  // Temu often stores image URLs without extensions in escaped JSON blobs
+  const temuLooseRegex = /(?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?(?:img|aimg)\.kwcdn\.com[^"'\s<>\\]+/gi;
+  for (const match of rawHtml.matchAll(temuLooseRegex)) {
+    const candidate = (match[0] || '').replace(/\\u002F/g, '/').replace(/\\\//g, '/');
+    addTo(otherImages, candidate);
   }
 
   return {
@@ -641,6 +676,102 @@ serve(async (req) => {
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
 
+    const tryTemuFirecrawlRecovery = async (reason: string): Promise<boolean> => {
+      if (!isTemuSite || usedFirecrawl || !FIRECRAWL_API_KEY) return false;
+
+      try {
+        console.log(`Retrying Temu with Firecrawl (${reason})...`);
+        const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            url,
+            formats: ['html', 'markdown'],
+            onlyMainContent: false,
+            waitFor: 12000,
+          }),
+        });
+
+        if (!fcRes.ok) {
+          console.warn('Temu Firecrawl recovery failed:', fcRes.status, await fcRes.text().catch(() => ''));
+          return false;
+        }
+
+        const fcData = await fcRes.json();
+        const fcHtml = fcData?.data?.html || fcData?.html || '';
+        const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+
+        if (fcHtml.length <= 500) {
+          console.warn('Temu Firecrawl recovery returned insufficient HTML');
+          return false;
+        }
+
+        rawHtml = fcHtml;
+        rawMarkdown = fcMarkdown;
+        usedFirecrawl = true;
+
+        if (projectId && serviceClient) {
+          serviceClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'scrape',
+            model: 'firecrawl/scrape',
+            block_index: null,
+            input_tokens: 0,
+            output_tokens: 0,
+            raw_usage: { note: `Temu Firecrawl recovery: ${reason}`, url },
+            cost_usd: 0.0063,
+          }).then(({ error }: any) => {
+            if (error) console.error('Scrape cost log error:', error);
+          });
+        }
+
+        console.log(`Temu Firecrawl recovery returned ${rawHtml.length} chars of HTML`);
+        return !isTemuChallengeHtml(rawHtml);
+      } catch (e) {
+        console.warn('Temu Firecrawl recovery threw an error:', e);
+        return false;
+      }
+    };
+
+    const tryTemuCrawlerUaRecovery = async (): Promise<boolean> => {
+      if (!isTemuSite || usedFirecrawl) return false;
+
+      const crawlerUserAgents = [
+        'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      ];
+
+      for (const userAgent of crawlerUserAgents) {
+        try {
+          const response = await fetch(url, {
+            headers: {
+              'User-Agent': userAgent,
+              'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
+              'Accept-Language': 'en-US,en;q=0.9',
+            },
+          });
+
+          if (!response.ok) continue;
+          const html = await response.text();
+          if (html.length <= 500 || isTemuChallengeHtml(html)) continue;
+
+          if (hasTemuProductSignals(html)) {
+            rawHtml = html;
+            rawMarkdown = '';
+            console.log(`Temu crawler-UA recovery succeeded with ${userAgent}`);
+            return true;
+          }
+        } catch {
+          // keep trying next crawler UA
+        }
+      }
+
+      return false;
+    };
+
     if (needsFirecrawl && FIRECRAWL_API_KEY) {
       // Use Firecrawl for JS-rendered sites
       try {
@@ -658,22 +789,22 @@ serve(async (req) => {
             waitFor: isAmazonSite ? 8000 : 5000,
           }),
         });
-          if (fcRes.ok) {
-            const fcData = await fcRes.json();
-            rawHtml = fcData?.data?.html || fcData?.html || '';
-            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
-            if (rawHtml.length > 500) {
-              usedFirecrawl = true;
-              console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
-              // Log Firecrawl scrape cost
-              if (projectId && serviceClient) {
-                serviceClient.from('generation_costs').insert({
-                  project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
-                  block_index: null, input_tokens: 0, output_tokens: 0,
-                  raw_usage: { note: 'Firecrawl web scrape', url },
-                  cost_usd: 0.0063,
-                }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
-              }
+        if (fcRes.ok) {
+          const fcData = await fcRes.json();
+          rawHtml = fcData?.data?.html || fcData?.html || '';
+          rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+          if (rawHtml.length > 500) {
+            usedFirecrawl = true;
+            console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+            // Log Firecrawl scrape cost
+            if (projectId && serviceClient) {
+              serviceClient.from('generation_costs').insert({
+                project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
+                block_index: null, input_tokens: 0, output_tokens: 0,
+                raw_usage: { note: 'Firecrawl web scrape', url },
+                cost_usd: 0.0063,
+              }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
+            }
           } else {
             console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
           }
@@ -716,36 +847,37 @@ serve(async (req) => {
       }
     }
 
-    // ── CAPTCHA detection ──
-    const isCaptchaPage = /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml) && rawHtml.length < 200_000;
+    // ── CAPTCHA / anti-bot detection ──
+    const isCaptchaPage = isTemuChallengeHtml(rawHtml) || /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml);
     if (isCaptchaPage) {
-      console.warn('Page returned a CAPTCHA challenge, cannot extract product data');
-      // For Temu, try Firecrawl as fallback if we used direct fetch
-      if (isTemuSite && !usedFirecrawl && FIRECRAWL_API_KEY) {
-        try {
-          console.log('Retrying Temu with Firecrawl after CAPTCHA...');
-          const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ url, formats: ['html', 'markdown'], waitFor: 8000 }),
-          });
-          if (fcRes.ok) {
-            const fcData = await fcRes.json();
-            const fcHtml = fcData?.data?.html || fcData?.html || '';
-            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
-            if (fcHtml.length > 500 && !/Security Verification|captcha/i.test(fcHtml)) {
-              rawHtml = fcHtml;
-              usedFirecrawl = true;
-              console.log(`Firecrawl retry returned ${rawHtml.length} chars of HTML`);
-            }
-          }
-        } catch (e) {
-          console.warn('Firecrawl retry failed:', e);
-        }
+      console.warn('Page returned an anti-bot challenge, attempting recovery');
+      const recoveredWithCrawlerUa = await tryTemuCrawlerUaRecovery();
+      if (!recoveredWithCrawlerUa) {
+        await tryTemuFirecrawlRecovery('captcha-challenge');
       }
+    }
+
+    // Temu-specific: if HTML has no product signals, try crawler UA first, then Firecrawl.
+    if (isTemuSite && !hasTemuProductSignals(rawHtml)) {
+      console.warn('Temu HTML missing product signals, attempting crawler-UA recovery');
+      const recoveredWithCrawlerUa = await tryTemuCrawlerUaRecovery();
+      if (!recoveredWithCrawlerUa) {
+        console.warn('Crawler-UA recovery failed, attempting Firecrawl recovery');
+        await tryTemuFirecrawlRecovery('missing-product-signals');
+      }
+    }
+
+    if (isTemuSite && (isTemuChallengeHtml(rawHtml) || !hasTemuProductSignals(rawHtml))) {
+      return new Response(JSON.stringify({
+        productName: '',
+        productDescription: '',
+        imageUrl: '',
+        productImageBase64: '',
+        fallbackReason: 'captcha_blocked',
+        error: 'Temu blocked automated product extraction for this link. Please upload the product image manually and keep the text fields editable.',
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     // ── Temu SSR data extraction ──
@@ -760,8 +892,8 @@ serve(async (req) => {
         /"goods_title"\s*:\s*"([^"]{5,180})"/i,
       ];
       const imgPatterns = [
-        /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
-        /(https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s]*)?)/i,
+        /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl|goods_img_url|primaryImage|coverImage|image_url)"\s*:\s*"([^"]+)"/gi,
+        /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?(?:img|aimg)\.kwcdn\.com[^"'\s<>\\]+)/gi,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
@@ -771,11 +903,22 @@ serve(async (req) => {
       let temuImage = '';
       let temuDesc = '';
 
+      const normalizeTemuImageUrl = (value: string) =>
+        value
+          .replace(/\\u002F/g, '/')
+          .replace(/\\\//g, '/')
+          .replace(/^"|"$/g, '')
+          .replace(/^'|'$/g, '')
+          .replace(/&amp;/g, '&');
+
       const isTemuNoiseTitle = (v: string) =>
         /unavailable|not found|out of stock|sold out|security verification|captcha|adjust|share|save|home|login/i.test(v);
 
-      const isTemuLikelyProductImage = (u: string) =>
-        /img\.kwcdn\.com/i.test(u) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(u);
+      const isTemuLikelyProductImage = (u: string) => {
+        const normalized = normalizeTemuImageUrl(u);
+        return /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(normalized)
+          && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+      };
 
       for (const p of ssrPatterns) {
         const m = rawHtml.match(p);
@@ -784,16 +927,19 @@ serve(async (req) => {
           if (!isTemuNoiseTitle(candidate)) { temuTitle = candidate; break; }
         }
       }
+
       for (const p of imgPatterns) {
-        const m = rawHtml.match(p);
-        if (m?.[1]) {
-          const candidate = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/');
+        for (const m of rawHtml.matchAll(p)) {
+          const rawCandidate = m?.[1] || m?.[0] || '';
+          const candidate = normalizeTemuImageUrl(rawCandidate);
           if (isTemuLikelyProductImage(candidate)) {
             temuImage = candidate;
             break;
           }
         }
+        if (temuImage) break;
       }
+
       for (const p of descPatterns) {
         const m = rawHtml.match(p);
         if (m?.[1]) { temuDesc = sanitizeText(m[1], 320); break; }
@@ -868,7 +1014,8 @@ serve(async (req) => {
 
     if (isTemuSite) {
       const isTemuProductCandidate = (candidate: string) =>
-        /img\.kwcdn\.com/i.test(candidate) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com/i.test(candidate);
+        /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(candidate)
+        && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com|\/web\/pc\/|\/dawn\//i.test(candidate);
 
       nearH1 = nearH1.filter(isTemuProductCandidate);
       productContext = productContext.filter(isTemuProductCandidate);
@@ -1051,7 +1198,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       // If AI found a better image URL, try downloading it too
       if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
         const aiImgUrl = resolveUrl(parsed.imageUrl.trim(), url);
-        const isTemuUiAsset = isTemuSite && /aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(aiImgUrl || '');
+        const isTemuUiAsset = isTemuSite && /upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(aiImgUrl || '');
         if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
