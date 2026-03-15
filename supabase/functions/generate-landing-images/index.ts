@@ -804,12 +804,12 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings amount displayed in a badge
 
-[BOTTOM AREA — final CTA button]
-- This is the climax of the entire landing page — MAXIMUM VISUAL DRAMA:
+[BOTTOM AREA — action button]
+- This is the climax of the entire landing page — extreme visual intensity:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
   * The product appears to radiate power and desirability
-- A MASSIVE CTA button: large rounded pill, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
+- A very large action button: rounded pill shape, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
 - Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
