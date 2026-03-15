@@ -743,7 +743,8 @@ ${productRef}`,
       // 5 — Offer Stack + Final CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 5, the GRAND FINALE of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
 
-UPPER SECTION — IRRESISTIBLE OFFER STACK:
+ZONE A — EXCLUSIVE OFFER:
+- Display the offer headline (from Typography below) prominently at the top.
 - The product displayed at its most glamorous angle, surrounded by bonus items/accessories floating in ${hex}-tinted glow.
 - Each bonus/perk listed as a floating glass-morphism card with a green checkmark (✓) and short text.
 - The entire offer zone has an exclusive, VIP, limited-edition feel — golden/premium particles, subtle sparkle effects.
@@ -751,16 +752,15 @@ UPPER SECTION — IRRESISTIBLE OFFER STACK:
   * Original price: large, with a bold red/dark strikethrough line crossing it out
   * Arrow or transition effect pointing down to the final price
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
-  * Savings amount displayed in a badge: "You save X!"
+  * Savings amount displayed in a badge
 
-LOWER SECTION — ULTIMATE CALL-TO-ACTION:
+ZONE B — FINAL ACTION BUTTON:
 - This is the climax of the entire landing page — MAXIMUM VISUAL DRAMA:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
   * The product appears to radiate power and desirability
 - A MASSIVE CTA button: large rounded pill, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
-- Urgency indicators: countdown-style element, "limited stock" badge with warning icon, fire/hot emoji-style visual elements.
-- The overall feeling should be: "If I don't buy this RIGHT NOW, I'll regret it forever."
+- Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
