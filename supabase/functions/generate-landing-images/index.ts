@@ -336,12 +336,16 @@ Return ONLY valid JSON (no markdown fences):
     "solutionLine": "<short solution statement in ${language}>"
   },
   "socialProof": {
+    "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
     "quote1": "<short testimonial in ${language}, max 12 words>",
     "name1": "<local name>",
     "quote2": "<short testimonial in ${language}, max 12 words>",
     "name2": "<local name>",
     "quote3": "<short testimonial in ${language}, max 12 words>",
     "name3": "<local name>"
+  },
+  "comparison": {
+    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>"
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
