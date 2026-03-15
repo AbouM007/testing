@@ -781,7 +781,7 @@ ${productRef}`,
 - Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
 - Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
