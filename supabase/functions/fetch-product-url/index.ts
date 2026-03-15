@@ -412,42 +412,57 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: use PRIORITY ORDER (main gallery first) and pick the first good-quality match.
-    const imageCandidates = extractImageCandidates(rawHtml, url);
-    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 8));
+    // Strategy: prefer gallery candidates around product section; fallback only if none are valid.
+    const { gallery: galleryCandidates, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    const totalCandidates = galleryCandidates.length + fallbackCandidates.length;
+    console.log(`Found ${totalCandidates} image candidates`, galleryCandidates.slice(0, 8));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    let fallbackSmallImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MAX_CANDIDATES_TO_TRY = 20;
+    let fallbackGalleryImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackAnyImage: { base64: string; size: number; mime: string; url: string } | null = null;
+
+    const MAX_GALLERY_CANDIDATES = 24;
+    const MAX_FALLBACK_CANDIDATES = 12;
     const MIN_ACCEPT_SIZE = 12_000;
-    let tried = 0;
 
-    candidateLoop:
-    for (const candidateUrl of imageCandidates) {
-      if (tried >= MAX_CANDIDATES_TO_TRY) break;
-      tried++;
+    const tryBucket = async (candidateList: string[], maxCandidates: number, bucketName: string): Promise<boolean> => {
+      let tried = 0;
+      for (const candidateUrl of candidateList) {
+        if (tried >= maxCandidates) break;
+        tried++;
 
-      const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
-      for (const tryUrl of urlsToTry) {
-        const result = await downloadImage(tryUrl, url);
-        if (!result) continue;
+        const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
+        for (const tryUrl of urlsToTry) {
+          const result = await downloadImage(tryUrl, url);
+          if (!result) continue;
 
-        const image = { ...result, url: tryUrl };
-        if (!fallbackSmallImage || image.size > fallbackSmallImage.size) {
-          fallbackSmallImage = image;
-        }
+          const image = { ...result, url: tryUrl };
+          if (bucketName === 'gallery') {
+            if (!fallbackGalleryImage || image.size > fallbackGalleryImage.size) fallbackGalleryImage = image;
+          }
+          if (!fallbackAnyImage || image.size > fallbackAnyImage.size) fallbackAnyImage = image;
 
-        // First strong candidate wins (preserves intended main product image ordering)
-        if (image.size >= MIN_ACCEPT_SIZE) {
-          bestImage = image;
-          console.log(`Selected prioritized product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
-          break candidateLoop;
+          // first valid high-quality image wins in this bucket
+          if (image.size >= MIN_ACCEPT_SIZE) {
+            bestImage = image;
+            console.log(`Selected prioritized ${bucketName} product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
+            return true;
+          }
         }
       }
+      return false;
+    };
+
+    const foundInGallery = await tryBucket(galleryCandidates, MAX_GALLERY_CANDIDATES, 'gallery');
+    if (!foundInGallery) {
+      await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
     }
 
-    if (!bestImage && fallbackSmallImage) {
-      bestImage = fallbackSmallImage;
+    if (!bestImage && fallbackGalleryImage) {
+      bestImage = fallbackGalleryImage;
+      console.log(`Using fallback gallery image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    } else if (!bestImage && fallbackAnyImage) {
+      bestImage = fallbackAnyImage;
       console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     }
 
