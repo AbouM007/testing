@@ -414,6 +414,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'intake.backToProduct': '→ العودة للمنتج',
     'intake.marketAndPrice': 'السوق والسعر',
     'intake.fetchError': 'تعذر جلب معلومات المنتج. يرجى التحقق من الرابط والمحاولة مرة أخرى.',
+    'intake.invalidUrl': 'يرجى إدخال رابط صحيح (مثل https://example.com/product)',
+    'intake.extractionFailed': 'تعذر استخراج معلومات المنتج من هذا الرابط. جرب رابطًا آخر أو أدخل التفاصيل يدويًا أدناه.',
     'intake.creditsNeeded': 'تحتاج {needed} اعتماد لـ {label}. لديك {have}. اشترِ المزيد من الاعتمادات.',
     'intake.generatingLP': 'جارٍ إنشاء صفحة الهبوط…',
 
