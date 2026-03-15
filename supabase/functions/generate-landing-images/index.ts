@@ -414,7 +414,9 @@ Return ONLY valid JSON (no markdown fences):
     } catch (e) {
       console.error('Text parse error:', e);
       tc = {
-        hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
+        // Keep hero copy EMPTY here so we never fall back to the scraped listing title.
+        // We will generate/repair hero copy in Step 1c below.
+        hero: { headline: '', subtitle: '' },
         featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
         features: { title: 'Key Features', f1: 'Fast and efficient', f2: 'Precise performance', f3: 'Safe use', f4: 'Premium build' },
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },

@@ -19,6 +19,9 @@ serve(async (req) => {
     const { url, projectId } = await req.json();
     if (!url) throw new Error('URL is required');
 
+    // Use the *final resolved URL* (after redirects/short-links) as the base for resolving relative assets.
+    let baseUrlForResolve = url;
+
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     let serviceClient: any = null;
