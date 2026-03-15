@@ -936,9 +936,9 @@ ${productRef}`,
 - Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
 - Savings badge prominently displayed.
 
-[BOTTOM AREA — final CTA button]
-- MAXIMUM VISUAL DRAMA: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
-- MASSIVE CTA button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
+[BOTTOM AREA — action button]
+- Extreme visual intensity: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
+- Very large action button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
 - Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
