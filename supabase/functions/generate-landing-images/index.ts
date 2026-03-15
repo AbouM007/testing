@@ -956,7 +956,7 @@ ${productRef}`,
 - Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
 - Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
 
-ZONE C — STEP-BY-STEP USAGE:
+[BOTTOM AREA — step-by-step usage]
 - Display the usage guide title (from Typography below).
 - Three numbered steps arranged vertically with connecting flow lines.
 - Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
