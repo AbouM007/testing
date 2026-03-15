@@ -892,11 +892,11 @@ Typography (render ALL text in ${language}):
 - Product name (bold, LARGE): "${productName}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"
-- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"
-- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"
-- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"
-- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Benefit 1: "${tc.features?.f1 || ''}"
+- Benefit 2: "${tc.features?.f2 || ''}"
+- Benefit 3: "${tc.features?.f3 || ''}"
+- Benefit 4: "${tc.features?.f4 || ''}"
+- Feature detail headline: "${tc.featureZoom?.headline || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
