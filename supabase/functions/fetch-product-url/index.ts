@@ -109,12 +109,27 @@ function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[]
     candidates.push(resolved);
   };
 
-  // Alibaba product gallery images are usually /kf/... on s.alicdn.com
-  const kfImages = rawHtml.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-  for (const match of kfImages) {
-    const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-    const upgraded = url.replace(/_\d+x\d+(\.\w+)/, '_960x960$1');
-    add(upgraded !== url ? upgraded : url);
+  const collectKfFromHtml = (htmlChunk: string) => {
+    const kfImages = htmlChunk.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of kfImages) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      const upgraded = url.replace(/_\d+x\d+(\.\w+)/, '_960x960$1');
+      add(upgraded !== url ? upgraded : url);
+    }
+  };
+
+  // Prioritize Alibaba images from the product area around H1
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index >= 0) {
+    const sectionStart = Math.max(0, h1Index - 30_000);
+    const sectionEnd = Math.min(rawHtml.length, h1Index + 40_000);
+    collectKfFromHtml(rawHtml.slice(sectionStart, sectionEnd));
+  }
+
+  // Fallback to full-page scan only if focused scan found nothing
+  if (candidates.length === 0) {
+    collectKfFromHtml(rawHtml);
   }
 
   return candidates;
