@@ -345,15 +345,16 @@ function extractAmazonGalleryImages(rawHtml: string, pageUrl: string): string[] 
 
 /** Extract image candidates specifically from the main product section around the H1 */
 function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
-  const candidates: string[] = [];
+  const imgTagCandidates: string[] = [];
+  const urlStringCandidates: string[] = [];
   const seen = new Set<string>();
-  const add = (u: string) => {
+  const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
     if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
     seen.add(resolved);
-    candidates.push(resolved);
+    list.push(resolved);
   };
 
   const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
@@ -371,30 +372,33 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
       // Keep filtering strict for known non-product assets
       if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
 
+      // Boost priority for images inside gallery/slider containers
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
       const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
       const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
 
-      if (dataSrc) add(dataSrc);
-      if (src && !src.startsWith('data:')) add(src);
+      if (dataSrc) addTo(imgTagCandidates, dataSrc);
+      if (src && !src.startsWith('data:')) addTo(imgTagCandidates, src);
       if (srcset) {
         const parts = srcset.split(',').map((s) => s.trim().split(/\s+/));
         parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
-        for (const [u] of parts) if (u) add(u);
+        for (const [u] of parts) if (u) addTo(imgTagCandidates, u);
       }
     }
   };
 
   const collectFromUrlStrings = (html: string) => {
     const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
-    for (const match of html.matchAll(urlRegex)) add(match[0]);
+    for (const match of html.matchAll(urlRegex)) addTo(urlStringCandidates, match[0]);
   };
 
   collectFromTags(preSection);
   collectFromTags(postSection);
   collectFromUrlStrings(preSection);
   collectFromUrlStrings(postSection);
-  return candidates;
+  
+  // Prioritize actual <img> tag images over bare URL string matches
+  return [...imgTagCandidates, ...urlStringCandidates];
 }
 
 /** Extract ALL candidate product image URLs grouped by priority */
