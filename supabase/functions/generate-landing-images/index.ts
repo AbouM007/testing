@@ -666,9 +666,9 @@ LOWER SECTION — COMPETITIVE COMPARISON CHART:
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 Typography (render ALL text in ${language}):
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
