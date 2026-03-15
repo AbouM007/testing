@@ -418,6 +418,7 @@ serve(async (req) => {
     }
 
     let rawHtml = '';
+    let rawMarkdown = '';
     let extractedTitle = '';
     let extractedDescription = '';
 
