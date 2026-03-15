@@ -953,8 +953,10 @@ serve(async (req) => {
       fallbackReason,
     });
 
-    // For JS-heavy marketplaces (Alibaba family) and Temu, metadata is more reliable than full-page AI extraction.
-    if ((isJsHeavySite || isTemuSite) && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
+    // For JS-heavy marketplaces, metadata around H1/JSON-LD is reliable enough to skip AI.
+    // For Temu, only skip AI if we have a trusted SSR title.
+    const shouldReturnFromMetadata = isJsHeavySite || (isTemuSite && !!temuExtracted?.title);
+    if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
       return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
