@@ -885,7 +885,7 @@ ${productRef}`,
 - Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
 - Savings badge prominently displayed.
 
-ZONE B — FINAL ACTION BUTTON:
+[BOTTOM AREA — final CTA button]
 - MAXIMUM VISUAL DRAMA: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
 - MASSIVE CTA button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
 - Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
