@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
 
     storageClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
-    // Verify the caller owns this project
+    // Verify the caller owns this project or is an admin
     if (projectId) {
       const { data: projOwner } = await storageClient
         .from('projects')
@@ -86,10 +86,19 @@ Deno.serve(async (req) => {
         .eq('id', projectId)
         .single();
       if (!projOwner || projOwner.user_id !== callerUserId) {
-        return new Response(JSON.stringify({ error: 'Forbidden: you do not own this project' }), {
-          status: 403,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+        // Check if caller is an admin
+        const { data: adminRole } = await storageClient
+          .from('user_roles')
+          .select('id')
+          .eq('user_id', callerUserId)
+          .eq('role', 'admin')
+          .maybeSingle();
+        if (!adminRole) {
+          return new Response(JSON.stringify({ error: 'Forbidden: you do not own this project' }), {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
 
