@@ -280,6 +280,69 @@ function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[]
   return candidates;
 }
 
+
+/** Extract Amazon product gallery images specifically */
+function extractAmazonGalleryImages(rawHtml: string, pageUrl: string): string[] {
+  if (!/amazon\.|media-amazon\.com/i.test(pageUrl)) return [];
+
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const add = (u: string) => {
+    const resolved = resolveUrl(u, pageUrl);
+    if (!resolved || seen.has(resolved)) return;
+    if (looksLikeBanner(resolved)) return;
+    if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
+    seen.add(resolved);
+    candidates.push(resolved);
+  };
+
+  const upgradeAmazonUrl = (url: string): string =>
+    url.replace(/\._[A-Z][A-Z0-9_,]+_\./, '.');
+
+  // 1) colorImages JSON in scripts
+  const colorImagesMatch = rawHtml.match(/'colorImages'\s*:\s*\{[^}]*'initial'\s*:\s*(\[[\s\S]*?\])\s*\}/);
+  if (colorImagesMatch) {
+    try {
+      const images = JSON.parse(colorImagesMatch[1].replace(/'/g, '"'));
+      for (const img of images) {
+        const hiRes = img.hiRes || img.large || img.main?.url;
+        if (typeof hiRes === 'string') add(hiRes);
+      }
+    } catch { /* ignore */ }
+  }
+
+  // 2) data-old-hires attributes
+  const landingImgs = rawHtml.match(/data-old-hires=["']([^"']+)["']/gi) || [];
+  for (const match of landingImgs) {
+    const url = match.match(/=["']([^"']+)["']/)?.[1];
+    if (url) add(upgradeAmazonUrl(url));
+  }
+
+  // 3) m.media-amazon.com product images near the H1
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index >= 0) {
+    const section = rawHtml.slice(Math.max(0, h1Index - 30_000), Math.min(rawHtml.length, h1Index + 15_000));
+    const amazonImgPattern = /["'](https?:\/\/m\.media-amazon\.com\/images\/I\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi;
+    for (const match of section.matchAll(amazonImgPattern)) {
+      const url = match[1].replace(/&amp;/g, '&');
+      add(upgradeAmazonUrl(url));
+    }
+  }
+
+  // 4) Full-page scan fallback
+  if (candidates.length === 0) {
+    const amazonImgPattern = /["'](https?:\/\/m\.media-amazon\.com\/images\/I\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi;
+    for (const match of rawHtml.matchAll(amazonImgPattern)) {
+      const url = match[1].replace(/&amp;/g, '&');
+      add(upgradeAmazonUrl(url));
+      if (candidates.length >= 10) break;
+    }
+  }
+
+  return candidates;
+}
+
 /** Extract image candidates specifically from the main product section around the H1 */
 function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const candidates: string[] = [];
