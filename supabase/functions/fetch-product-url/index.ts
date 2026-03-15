@@ -345,6 +345,7 @@ function extractAmazonGalleryImages(rawHtml: string, pageUrl: string): string[] 
 
 /** Extract image candidates specifically from the main product section around the H1 */
 function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
+  const galleryCandidates: string[] = [];  // images inside gallery/slider/carousel containers
   const imgTagCandidates: string[] = [];
   const urlStringCandidates: string[] = [];
   const seen = new Set<string>();
@@ -352,7 +353,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo|payment|category/i.test(resolved)) return;
     seen.add(resolved);
     list.push(resolved);
   };
@@ -365,6 +366,34 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const preStart = Math.max(0, h1Index - 20_000);
   const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
   const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
+
+  // First pass: find images inside gallery/slider/carousel containers
+  const collectGalleryImages = (html: string) => {
+    // Match gallery container blocks (swiper, slider, carousel, gallery, lightbox)
+    const galleryBlocks = html.match(/<(?:div|section|ul)[^>]*class=["'][^"']*(?:swiper-wrapper|gallery|slider|carousel|product-image|lightbox|image-viewer|magnifier)[^"']*["'][^>]*>[\s\S]*?<\/(?:div|section|ul)>/gi) || [];
+    for (const block of galleryBlocks) {
+      const imgTags = block.match(/<img[^>]+>/gi) || [];
+      for (const tag of imgTags) {
+        if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
+        const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
+        const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+        if (dataSrc) addTo(galleryCandidates, dataSrc);
+        if (src && !src.startsWith('data:')) addTo(galleryCandidates, src);
+      }
+    }
+    // Also match individual slide items with images
+    const slideImgs = html.match(/<(?:div|li)[^>]*class=["'][^"']*(?:swiper-slide|slide|gallery-item|product-thumb)[^"']*["'][^>]*>[\s\S]*?<img[^>]+>[\s\S]*?<\/(?:div|li)>/gi) || [];
+    for (const slideBlock of slideImgs) {
+      const imgTags = slideBlock.match(/<img[^>]+>/gi) || [];
+      for (const tag of imgTags) {
+        if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
+        const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
+        const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+        if (dataSrc) addTo(galleryCandidates, dataSrc);
+        if (src && !src.startsWith('data:')) addTo(galleryCandidates, src);
+      }
+    }
+  };
 
   const collectFromTags = (html: string) => {
     const imgTags = html.match(/<img[^>]+>/gi) || [];
@@ -392,13 +421,15 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
     for (const match of html.matchAll(urlRegex)) addTo(urlStringCandidates, match[0]);
   };
 
+  collectGalleryImages(preSection);
+  collectGalleryImages(postSection);
   collectFromTags(preSection);
   collectFromTags(postSection);
   collectFromUrlStrings(preSection);
   collectFromUrlStrings(postSection);
   
-  // Prioritize actual <img> tag images over bare URL string matches
-  return [...imgTagCandidates, ...urlStringCandidates];
+  // Priority: gallery images first, then other <img> tags, then bare URL strings
+  return [...galleryCandidates, ...imgTagCandidates, ...urlStringCandidates];
 }
 
 /** Extract ALL candidate product image URLs grouped by priority */
