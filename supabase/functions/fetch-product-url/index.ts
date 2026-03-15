@@ -140,12 +140,26 @@ serve(async (req) => {
       pageContent = `URL provided: ${url}`;
     }
 
-    // Step 2: If normal fetch yielded no useful data, try Firecrawl as fallback
-    const hasUsefulData = extractedTitle || extractedDescription || extractedImageUrl;
+    // Step 2: If normal fetch yielded no useful product data, try Firecrawl as fallback
+    // A generic site title (e.g. "Alibaba.com") does NOT count as useful product data
+    const isGenericTitle = (t: string) => {
+      if (!t) return true;
+      const lower = t.toLowerCase().trim();
+      if (lower.length < 4) return true;
+      // Just a domain name or brand name without product info
+      if (/^[a-z0-9.-]+\.(com|net|org|co|io|dev|cn)$/i.test(lower)) return true;
+      // Common generic titles from JS-heavy sites that block scraping
+      const genericPatterns = ['alibaba', 'aliexpress', 'sign in', 'login', 'error', 'page not found', '403', '404', 'access denied', 'just a moment'];
+      if (genericPatterns.some(p => lower.includes(p) && lower.length < 60)) return true;
+      return false;
+    };
+    const hasUsefulData = (!isGenericTitle(extractedTitle) && extractedTitle.length > 5) || 
+                          (extractedDescription && extractedDescription.length > 20) || 
+                          extractedImageUrl;
     if (!hasUsefulData) {
       const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
       if (FIRECRAWL_API_KEY) {
-        console.log('Normal fetch found no data, trying Firecrawl for:', url);
+        console.log('Normal fetch found no useful product data, trying Firecrawl for:', url);
         try {
           const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
             method: 'POST',
@@ -157,7 +171,7 @@ serve(async (req) => {
               url,
               formats: ['html', 'markdown'],
               onlyMainContent: false,
-              waitFor: 3000,
+              waitFor: 5000,
             }),
           });
           if (fcRes.ok) {
