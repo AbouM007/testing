@@ -106,6 +106,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   const fetchProductFromUrl = async () => {
     if (!form.productUrl.trim()) return;
+
+    // Block Temu links early — they always block automated extraction
+    if (/temu\.com/i.test(form.productUrl.trim())) {
+      const temuMsg = lang === 'ar'
+        ? 'تيمو يمنع استخراج المنتجات تلقائيًا. يرجى رفع صورة المنتج وكتابة الاسم يدويًا.'
+        : 'Temu blocked automated product extraction. Please upload the product image and title.';
+      setFetchError(temuMsg);
+      setShowManual(true);
+      return;
+    }
+
     setFetching(true);
     setFetchError('');
     try {
