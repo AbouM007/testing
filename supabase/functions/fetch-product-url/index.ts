@@ -411,7 +411,9 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo|flyout|yoda|omaha|navbar|topnav|bottomnav|checkout|cart[\-_]|navlogo|button|gift[\-_]card|prime[\-_]/i.test(resolved)) return;
+    // Skip Amazon non-product images (site UI assets served from images-na)
+    if (/images-na\.ssl-images-amazon\.com\/images\/(?:G|S)\//i.test(resolved)) return;
     seen.add(resolved);
     list.push(resolved);
   };
