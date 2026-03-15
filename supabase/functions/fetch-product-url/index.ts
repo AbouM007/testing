@@ -125,6 +125,15 @@ serve(async (req) => {
         }
       }
 
+      // Alibaba-specific: prefer main alicdn product images when present (more reliable than generic og:image).
+      const isAlibaba = /(^|\.)alibaba\.com/i.test(baseUrlForResolve);
+      if (isAlibaba) {
+        const bestAlibaba = pickBestImageCandidate(
+          findAlibabaImageCandidates(html).map(resolveUrl).filter(Boolean)
+        );
+        if (bestAlibaba) extractedImageUrl = bestAlibaba;
+      }
+
       if (!extractedImageUrl) {
         const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
         const candidates = Array.from(html.matchAll(urlRegex)).map(m => m[0]);
