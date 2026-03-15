@@ -208,22 +208,25 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
 
 /** Check if a URL looks like a banner/header image based on dimension hints in the URL */
 function looksLikeBanner(url: string): boolean {
+  // Amazon UI/site assets — never product images
+  if (/amazon|media-amazon/i.test(url)) {
+    if (/\/omaha\/|flyout|yoda|sprite|navbar|loading|prime[\-_]|gift[\-_]card|topnav|bottomnav|checkout|cart[\-_]|navlogo|button/i.test(url)) return true;
+    // Don't apply generic dimension checks to Amazon product images
+    return false;
+  }
+
   const dimMatch = url.match(/(?:tps-|[-_])(\d+)[-x](\d+)/i);
   if (dimMatch) {
     const w = parseInt(dimMatch[1]);
     const h = parseInt(dimMatch[2]);
     if (w > 0 && h > 0) {
       const ratio = w / h;
-      // E-commerce main product photos are usually close to square.
       if (ratio > 1.5 || ratio < 0.55) return true;
-      // Large marketing/hero creatives often leak into product pages.
       if (w >= 1200 && h >= 700) return true;
-      // Very small images are usually icons.
       if (w < 60 || h < 60) return true;
     }
   }
 
-  // Alibaba imgextra tps assets are often promotional banners/non-product media.
   if (/imgextra\/.*-0-tps-\d+-\d+/i.test(url)) return true;
 
   return false;
@@ -272,6 +275,69 @@ function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[]
   // Fallback to full-page scan only if focused scan found nothing
   if (candidates.length === 0) {
     collectKfFromHtml(rawHtml);
+  }
+
+  return candidates;
+}
+
+
+/** Extract Amazon product gallery images specifically */
+function extractAmazonGalleryImages(rawHtml: string, pageUrl: string): string[] {
+  if (!/amazon\.|media-amazon\.com/i.test(pageUrl)) return [];
+
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const add = (u: string) => {
+    const resolved = resolveUrl(u, pageUrl);
+    if (!resolved || seen.has(resolved)) return;
+    if (looksLikeBanner(resolved)) return;
+    if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
+    seen.add(resolved);
+    candidates.push(resolved);
+  };
+
+  const upgradeAmazonUrl = (url: string): string =>
+    url.replace(/\._[A-Z][A-Z0-9_,]+_\./, '.');
+
+  // 1) colorImages JSON in scripts
+  const colorImagesMatch = rawHtml.match(/'colorImages'\s*:\s*\{[^}]*'initial'\s*:\s*(\[[\s\S]*?\])\s*\}/);
+  if (colorImagesMatch) {
+    try {
+      const images = JSON.parse(colorImagesMatch[1].replace(/'/g, '"'));
+      for (const img of images) {
+        const hiRes = img.hiRes || img.large || img.main?.url;
+        if (typeof hiRes === 'string') add(hiRes);
+      }
+    } catch { /* ignore */ }
+  }
+
+  // 2) data-old-hires attributes
+  const landingImgs = rawHtml.match(/data-old-hires=["']([^"']+)["']/gi) || [];
+  for (const match of landingImgs) {
+    const url = match.match(/=["']([^"']+)["']/)?.[1];
+    if (url) add(upgradeAmazonUrl(url));
+  }
+
+  // 3) m.media-amazon.com product images near the H1
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index >= 0) {
+    const section = rawHtml.slice(Math.max(0, h1Index - 30_000), Math.min(rawHtml.length, h1Index + 15_000));
+    const amazonImgPattern = /["'](https?:\/\/m\.media-amazon\.com\/images\/I\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi;
+    for (const match of section.matchAll(amazonImgPattern)) {
+      const url = match[1].replace(/&amp;/g, '&');
+      add(upgradeAmazonUrl(url));
+    }
+  }
+
+  // 4) Full-page scan fallback
+  if (candidates.length === 0) {
+    const amazonImgPattern = /["'](https?:\/\/m\.media-amazon\.com\/images\/I\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi;
+    for (const match of rawHtml.matchAll(amazonImgPattern)) {
+      const url = match[1].replace(/&amp;/g, '&');
+      add(upgradeAmazonUrl(url));
+      if (candidates.length >= 10) break;
+    }
   }
 
   return candidates;
@@ -335,16 +401,19 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
 function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
   const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
+  const amazonGallery: string[] = extractAmazonGalleryImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
-  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery]);
+  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery, ...amazonGallery]);
 
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo|flyout|yoda|omaha|navbar|topnav|bottomnav|checkout|cart[\-_]|navlogo|button|gift[\-_]card|prime[\-_]/i.test(resolved)) return;
+    // Skip Amazon non-product images (site UI assets served from images-na)
+    if (/images-na\.ssl-images-amazon\.com\/images\/(?:G|S)\//i.test(resolved)) return;
     seen.add(resolved);
     list.push(resolved);
   };
@@ -418,7 +487,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   }
 
   return {
-    nearH1: mainSectionImages,
+    nearH1: [...amazonGallery, ...mainSectionImages],
     productContext: [...alibabaGallery, ...productImages],
     metaPriority: metaImages,
     fallback: otherImages,
@@ -437,9 +506,9 @@ function tryUpgradeUrl(url: string): string[] {
     if (original !== url) upgrades.push(original);
   }
 
-  // Amazon: remove size params
+  // Amazon: remove ALL size/format suffixes like ._AC_UL116_SR116,116_. or ._AC_SL1500_.
   if (/amazon|media-amazon/i.test(url)) {
-    const upgraded = url.replace(/\._[A-Z]{2}\d+_/, '');
+    const upgraded = url.replace(/\._[A-Z][A-Z0-9_,]+_\./, '.');
     if (upgraded !== url) upgrades.push(upgraded);
   }
 
@@ -485,14 +554,16 @@ serve(async (req) => {
     let extractedTitle = '';
     let extractedDescription = '';
 
-    // Detect JS-heavy sites that need Firecrawl
+    // Detect sites that need Firecrawl (block bots or are JS-heavy)
     const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
+    const needsFirecrawl = isJsHeavySite; // Amazon works better with direct fetch
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
 
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
 
-    if (isJsHeavySite && FIRECRAWL_API_KEY) {
+    if (needsFirecrawl && FIRECRAWL_API_KEY) {
       // Use Firecrawl for JS-rendered sites
       try {
         console.log('Using Firecrawl for JS-heavy site:', url);
@@ -505,8 +576,8 @@ serve(async (req) => {
           body: JSON.stringify({
             url,
             formats: ['html', 'markdown'],
-            onlyMainContent: true,
-            waitFor: 5000,
+            onlyMainContent: !isAmazonSite,
+            waitFor: isAmazonSite ? 8000 : 5000,
           }),
         });
           if (fcRes.ok) {
