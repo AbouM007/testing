@@ -527,7 +527,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
 - MANDATORY TEXT PRESENCE: Do NOT omit Arabic text. Every image MUST contain visible Arabic text from the Typography list.
 - MINIMUM COVERAGE: Render at least 5 non-empty Typography lines per image (or all non-empty lines if fewer than 5).
-- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.`
+- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.
+- NO MICRO-CAPTIONS: Do NOT add tiny helper captions, texture tags, or extra labels (e.g., "metal texture", "premium", "before/after") unless they are EXACTLY present in Typography.
+- NO EXTRA TEXT POLICY: If a label is not in Typography, do not render it at all.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
