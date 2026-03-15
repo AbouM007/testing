@@ -503,7 +503,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
         if (aiImgUrl) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
-          if (!bestImage || bestImage.size < MIN_GOOD_SIZE) {
+          if (!bestImage || bestImage.size < MIN_ACCEPT_SIZE) {
             const aiImg = await downloadImage(aiImgUrl, url);
             if (aiImg && (!bestImage || aiImg.size > bestImage.size)) {
               bestImage = { ...aiImg, url: aiImgUrl };
