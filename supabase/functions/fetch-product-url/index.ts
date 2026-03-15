@@ -797,7 +797,12 @@ serve(async (req) => {
       320,
     );
 
-    if (isJsHeavySite) {
+    if (isTemuSite && temuExtracted) {
+      // Temu: prefer SSR-extracted data over unreliable metadata
+      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || 'Product Name Not Found';
+      extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
+      console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
         .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
@@ -818,7 +823,7 @@ serve(async (req) => {
       extractedDescription = sanitizeText(metaDescription, 280);
     }
 
-    if (isJsHeavySite) {
+    if (isJsHeavySite || isTemuSite) {
       console.log(`Marketplace metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     }
 
