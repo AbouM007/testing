@@ -116,27 +116,36 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
       // Validate that extraction actually worked — block bad/generic results
       const name = (data.productName || '').trim();
-      const isBadName = !name || /^product name not found$/i.test(name) || /^product$/i.test(name);
+      const desc = (data.productDescription || '').trim();
+      const isBadName = !name
+        || /product\s*name\s*not\s*found/i.test(name)
+        || /no\s*product\s*name/i.test(name)
+        || /^product$/i.test(name)
+        || /not\s*found/i.test(name);
+      const isBadDesc = !desc
+        || /could not automatically extract/i.test(desc)
+        || /couldn.*find.*description/i.test(desc)
+        || /check back lat/i.test(desc);
       const hasNoImage = !data.imageUrl && !data.productImageBase64;
 
-      if (isBadName && hasNoImage) {
-        setFetchError(t('intake.fetchError') + ' — Could not extract product data from this link. Please enter details manually.');
+      if (isBadName && (hasNoImage || isBadDesc)) {
+        setFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
+        setShowManual(true);
         return;
       }
 
       const updated: IntakeFormData = {
         ...form,
         productName: isBadName ? '' : name,
-        productDescription: data.productDescription || '',
+        productDescription: isBadDesc ? '' : desc,
         imageUrl: data.imageUrl || '',
-        // Store the base64 image so it can be passed to generation
         productImageBase64: data.productImageBase64 || '',
       };
       setForm(updated);
       onChange?.(updated);
 
       if (isBadName) {
-        // Name extraction failed but we have an image — show manual fields
+        // Image found but name failed — stay on step 0 with manual fields open
         setShowManual(true);
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
       } else {
