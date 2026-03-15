@@ -326,7 +326,7 @@ export default function AdminUsers() {
             <DialogTitle>Grant Plan — {grantPlanDialog.user?.email}</DialogTitle>
             <DialogDescription>
               Select a plan to grant. This adds the plan credits and updates the user's tier.
-              If the user has pending landing pages, they will be auto-generated (first one free).
+              For a first pending LP, the user must click “Generate the free LP now” from their dashboard.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
