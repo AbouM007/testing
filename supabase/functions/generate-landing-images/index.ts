@@ -668,12 +668,12 @@ UPPER SECTION — CUSTOMER TESTIMONIALS (SOCIAL PROOF):
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
 LOWER SECTION — COMPETITIVE COMPARISON CHART:
-- A sleek, modern comparison table showing "${productName}" vs 2-3 generic competitors.
-- The "${productName}" column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
+- A sleek, modern comparison table showing this product vs 2-3 generic competitors.
+- The product column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
 - Competitor columns are greyed out, muted, with red X marks (✗) for features they lack.
 - 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty.
 - The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
-- "${productName}" clearly WINS every comparison point — visual dominance through color and layout.
+- The product clearly WINS every comparison point — visual dominance through color and layout.
 
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
