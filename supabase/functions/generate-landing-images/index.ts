@@ -717,7 +717,7 @@ ${productRef}`,
 - Timeline graphic showing delivery speed with dates.
 - Cash on delivery or payment method icons styled as premium glass badges.
 
-ZONE C — TRUST BADGES:
+[BOTTOM AREA — trust badges]
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 trust badges in a horizontal row, each with:
   * A premium icon (shield for security, truck for shipping, circular arrow for guarantee)
