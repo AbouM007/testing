@@ -163,29 +163,21 @@ export default function AdminUsers() {
       const selectedPlan = plan.name.toLowerCase();
       const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
 
-      const result = await updateUser({
+      await updateUser({
         userId: grantPlanDialog.user.id,
         plan: selectedPlan,
         creditsDelta: isSamePlan ? 0 : plan.credits,
-        type: isSamePlan ? 'pending_generation_trigger' : 'plan_purchase',
+        type: isSamePlan ? 'plan_refresh' : 'plan_purchase',
         description: isSamePlan
-          ? 'Retry pending LP generation without adding credits'
+          ? `${plan.name} plan refreshed`
           : `${plan.name} plan — ${plan.credits} credits`,
-        triggerPendingGeneration: true,
       });
 
-      const pendingTriggered = Number(result?.pendingTriggered ?? 0);
-      const pendingFailed = Number(result?.pendingFailed ?? 0);
-
-      if (pendingTriggered > 0) {
-        toast.success(`${plan.name} granted and ${pendingTriggered} pending LP(s) started`);
-      } else {
-        toast.success(`${plan.name} granted successfully`);
-      }
-
-      if (pendingFailed > 0) {
-        toast.error(`${pendingFailed} pending LP(s) could not be started`);
-      }
+      toast.success(
+        isSamePlan
+          ? `${plan.name} already active`
+          : `${plan.name} granted successfully`
+      );
 
       setGrantPlanDialog({ open: false, user: null });
       await fetchUsers();
