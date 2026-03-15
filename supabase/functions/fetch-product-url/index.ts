@@ -74,18 +74,66 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
   }
 }
 
+/** Extract image candidates specifically from the main product section around the H1 */
+function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const add = (u: string) => {
+    const resolved = resolveUrl(u, pageUrl);
+    if (!resolved || seen.has(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner/i.test(resolved)) return;
+    seen.add(resolved);
+    candidates.push(resolved);
+  };
+
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index < 0) return [];
+
+  // Product gallery is often just before H1 on e-commerce templates
+  const start = Math.max(0, h1Index - 120_000);
+  const end = Math.min(rawHtml.length, h1Index + 30_000);
+  const section = rawHtml.slice(start, end);
+
+  const imgTags = section.match(/<img[^>]+>/gi) || [];
+  for (const tag of imgTags) {
+    const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
+    const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+    const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
+
+    if (dataSrc) add(dataSrc);
+    if (src && !src.startsWith('data:')) add(src);
+    if (srcset) {
+      const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
+      parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
+      for (const [u] of parts) {
+        if (u) add(u);
+      }
+    }
+  }
+
+  // Extra fallback: direct image URL scan inside the main section
+  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+  for (const match of section.matchAll(urlRegex)) {
+    add(match[0]);
+  }
+
+  return candidates;
+}
+
 /** Extract ALL candidate product image URLs from HTML, ordered by likely quality */
 function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
-  const productImages: string[] = []; // High priority: from product-specific contexts
-  const metaImages: string[] = []; // Medium: og:image etc
-  const otherImages: string[] = []; // Low: general img tags
-  const seen = new Set<string>();
+  const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl); // Highest priority
+  const productImages: string[] = []; // High priority
+  const metaImages: string[] = []; // Medium
+  const otherImages: string[] = []; // Low
+  const seen = new Set<string>(mainSectionImages);
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
-    if (resolved && !seen.has(resolved) && !/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|header-img|footer/i.test(resolved)) {
-      seen.add(resolved);
-      list.push(resolved);
-    }
+    if (!resolved || seen.has(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner/i.test(resolved)) return;
+    seen.add(resolved);
+    list.push(resolved);
   };
 
   // 1. og:image / twitter:image
@@ -102,7 +150,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     }
   }
 
-  // 2. JSON-LD images (high quality product images — these are the BEST source)
+  // 2. JSON-LD images (Product schema first)
   const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
   for (const s of scripts) {
     const jsonText = s.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
@@ -110,7 +158,6 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
       const parsed = JSON.parse(jsonText);
       const items = Array.isArray(parsed) ? parsed : [parsed];
       for (const item of items) {
-        // Only use images from Product schema (not Organization/Website which have logos)
         const isProduct = item?.['@type'] === 'Product' || item?.['@type']?.includes?.('Product');
         const targetList = isProduct ? productImages : metaImages;
         const images = item?.image;
@@ -129,9 +176,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     } catch { /* ignore */ }
   }
 
-  // 3. <img> tags — check context for product-specific containers
-  const imgTagRegex = /<img[^>]+>/gi;
-  const imgTags = rawHtml.match(imgTagRegex) || [];
+  // 3. Generic <img> extraction
+  const imgTags = rawHtml.match(/<img[^>]+>/gi) || [];
   for (const tag of imgTags) {
     const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider/i.test(tag);
     const targetList = isProductContext ? productImages : otherImages;
@@ -163,8 +209,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     addTo(otherImages, match[0]);
   }
 
-  // Return prioritized: product-specific first, then meta, then others
-  return [...productImages, ...metaImages, ...otherImages];
+  // Priority: main product section > product schema/context > meta > general
+  return [...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
