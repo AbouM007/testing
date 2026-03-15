@@ -572,12 +572,12 @@ MOOD & STYLE:
 ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - EVERY single piece of visible text in this image MUST be written in ${language}. ZERO English allowed.
 - This includes: headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions, comparison table headers, trust badge labels — ALL visible text.
-- The ONLY exception: the product brand name "${productName}" MAY remain in its original language if it is an untranslatable brand name.
+- The ONLY exception: a truly global brand token (e.g., iPhone, Samsung, Nike) may remain unchanged.
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
-- ALL decorative text, watermarks, labels, icons with text, badges, and UI elements in the image must also be in ${language}.
-- If you need text not provided below (e.g., comparison table headers, chart labels), write it in ${language} yourself.
-- Zero tolerance: if even ONE word (other than the brand name) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
+- DO NOT render any instruction/meta words from this prompt (examples: "UPPER SECTION", "CTA", "CUSTOMER TESTIMONIALS", "BEFORE/AFTER"). These are scaffold instructions only, never visible text.
+- Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, or filler text.
+- Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
