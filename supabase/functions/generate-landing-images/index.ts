@@ -820,9 +820,9 @@ Typography (render ALL text in ${language}):
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge: "${tc.offerStack?.savings || ''}"
-- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold, gradient ${hex}): "${tc.cta?.headline || ''}"
 - Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
-- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
+- Action button text (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
