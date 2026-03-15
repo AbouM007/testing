@@ -950,7 +950,7 @@ ${productRef}`,
 - The transition is a dramatic ${hex} luminous sweep between the two halves.
 - Editorial photography quality — cinematic lighting in both scenes.
 
-ZONE B — REVIEWS:
+[MIDDLE AREA — customer reviews]
 - Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
 - Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
