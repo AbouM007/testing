@@ -676,6 +676,66 @@ serve(async (req) => {
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
 
+    const tryTemuFirecrawlRecovery = async (reason: string): Promise<boolean> => {
+      if (!isTemuSite || usedFirecrawl || !FIRECRAWL_API_KEY) return false;
+
+      try {
+        console.log(`Retrying Temu with Firecrawl (${reason})...`);
+        const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            url,
+            formats: ['html', 'markdown'],
+            onlyMainContent: false,
+            waitFor: 12000,
+          }),
+        });
+
+        if (!fcRes.ok) {
+          console.warn('Temu Firecrawl recovery failed:', fcRes.status, await fcRes.text().catch(() => ''));
+          return false;
+        }
+
+        const fcData = await fcRes.json();
+        const fcHtml = fcData?.data?.html || fcData?.html || '';
+        const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+
+        if (fcHtml.length <= 500) {
+          console.warn('Temu Firecrawl recovery returned insufficient HTML');
+          return false;
+        }
+
+        rawHtml = fcHtml;
+        rawMarkdown = fcMarkdown;
+        usedFirecrawl = true;
+
+        if (projectId && serviceClient) {
+          serviceClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'scrape',
+            model: 'firecrawl/scrape',
+            block_index: null,
+            input_tokens: 0,
+            output_tokens: 0,
+            raw_usage: { note: `Temu Firecrawl recovery: ${reason}`, url },
+            cost_usd: 0.0063,
+          }).then(({ error }: any) => {
+            if (error) console.error('Scrape cost log error:', error);
+          });
+        }
+
+        console.log(`Temu Firecrawl recovery returned ${rawHtml.length} chars of HTML`);
+        return !isTemuChallengeHtml(rawHtml);
+      } catch (e) {
+        console.warn('Temu Firecrawl recovery threw an error:', e);
+        return false;
+      }
+    };
+
     if (needsFirecrawl && FIRECRAWL_API_KEY) {
       // Use Firecrawl for JS-rendered sites
       try {
@@ -693,22 +753,22 @@ serve(async (req) => {
             waitFor: isAmazonSite ? 8000 : 5000,
           }),
         });
-          if (fcRes.ok) {
-            const fcData = await fcRes.json();
-            rawHtml = fcData?.data?.html || fcData?.html || '';
-            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
-            if (rawHtml.length > 500) {
-              usedFirecrawl = true;
-              console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
-              // Log Firecrawl scrape cost
-              if (projectId && serviceClient) {
-                serviceClient.from('generation_costs').insert({
-                  project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
-                  block_index: null, input_tokens: 0, output_tokens: 0,
-                  raw_usage: { note: 'Firecrawl web scrape', url },
-                  cost_usd: 0.0063,
-                }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
-              }
+        if (fcRes.ok) {
+          const fcData = await fcRes.json();
+          rawHtml = fcData?.data?.html || fcData?.html || '';
+          rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+          if (rawHtml.length > 500) {
+            usedFirecrawl = true;
+            console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+            // Log Firecrawl scrape cost
+            if (projectId && serviceClient) {
+              serviceClient.from('generation_costs').insert({
+                project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
+                block_index: null, input_tokens: 0, output_tokens: 0,
+                raw_usage: { note: 'Firecrawl web scrape', url },
+                cost_usd: 0.0063,
+              }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
+            }
           } else {
             console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
           }
@@ -751,36 +811,17 @@ serve(async (req) => {
       }
     }
 
-    // ── CAPTCHA detection ──
-    const isCaptchaPage = /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml) && rawHtml.length < 200_000;
+    // ── CAPTCHA / anti-bot detection ──
+    const isCaptchaPage = isTemuChallengeHtml(rawHtml) || /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml);
     if (isCaptchaPage) {
-      console.warn('Page returned a CAPTCHA challenge, cannot extract product data');
-      // For Temu, try Firecrawl as fallback if we used direct fetch
-      if (isTemuSite && !usedFirecrawl && FIRECRAWL_API_KEY) {
-        try {
-          console.log('Retrying Temu with Firecrawl after CAPTCHA...');
-          const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
-            method: 'POST',
-            headers: {
-              'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ url, formats: ['html', 'markdown'], waitFor: 8000 }),
-          });
-          if (fcRes.ok) {
-            const fcData = await fcRes.json();
-            const fcHtml = fcData?.data?.html || fcData?.html || '';
-            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
-            if (fcHtml.length > 500 && !/Security Verification|captcha/i.test(fcHtml)) {
-              rawHtml = fcHtml;
-              usedFirecrawl = true;
-              console.log(`Firecrawl retry returned ${rawHtml.length} chars of HTML`);
-            }
-          }
-        } catch (e) {
-          console.warn('Firecrawl retry failed:', e);
-        }
-      }
+      console.warn('Page returned an anti-bot challenge, attempting recovery');
+      await tryTemuFirecrawlRecovery('captcha-challenge');
+    }
+
+    // Temu-specific: if HTML has no product signals, force Firecrawl recovery.
+    if (isTemuSite && !hasTemuProductSignals(rawHtml)) {
+      console.warn('Temu HTML missing product signals, attempting Firecrawl recovery');
+      await tryTemuFirecrawlRecovery('missing-product-signals');
     }
 
     // ── Temu SSR data extraction ──
