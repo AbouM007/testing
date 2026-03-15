@@ -41,6 +41,8 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
     .replace(/\s*[|–-]\s*Alibaba\.?com\s*$/i, '')
     .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*Temu\s*.*$/i, '')
+    .replace(/^Temu\s*[:|–-]\s*/i, '')
     .trim();
 
 const isMarketplaceNoiseText = (value: string) => {
