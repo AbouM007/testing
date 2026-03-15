@@ -879,16 +879,17 @@ ${productRef}`,
       // 4 — Offer Stack + Final CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 4, the GRAND FINALE.
 
-UPPER SECTION — OFFER STACK:
+ZONE A — EXCLUSIVE OFFER:
+- Display the offer headline (from Typography below) prominently.
 - Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
 - Each bonus as a glass card with green checkmark.
 - Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
 - Savings badge prominently displayed.
 
-LOWER SECTION — EXPLOSIVE CTA:
+ZONE B — FINAL ACTION BUTTON:
 - MAXIMUM VISUAL DRAMA: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
 - MASSIVE CTA button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
-- Urgency: countdown-style element, "limited stock" badge, warning/fire visuals.
+- Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
