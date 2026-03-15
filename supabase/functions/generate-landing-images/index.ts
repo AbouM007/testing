@@ -981,13 +981,15 @@ ${productRef}`,
       // 3 — Shipping + Trust + Offer + CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3, the GRAND FINALE. This must be the most visually explosive and conversion-driving image of the set.
 
-UPPER SECTION — SHIPPING & TRUST:
+ZONE A — DELIVERY & TRUST:
 - The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
 - Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
+- Display the guarantee section title (from Typography below) above the badges.
 - 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
 - Each badge in a glass-morphism card with ${hex} icon color.
 
-MIDDLE SECTION — IRRESISTIBLE OFFER:
+ZONE B — EXCLUSIVE OFFER:
+- Display the offer headline (from Typography below) prominently.
 - The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
 - Each bonus listed as a floating glass card with green checkmark ✓.
 - Dramatic price comparison:
@@ -995,16 +997,16 @@ MIDDLE SECTION — IRRESISTIBLE OFFER:
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings badge displayed prominently
 
-LOWER SECTION — EXPLOSIVE CTA:
+ZONE C — FINAL ACTION BUTTON:
 - MAXIMUM DRAMA: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
 - MASSIVE CTA button: large ${hex} pill, bold white text, 3D depth with shadow.
-- Urgency: "limited stock" badge, countdown-style element, fire/warning visuals.
-- The feeling: "BUY NOW OR REGRET FOREVER" — movie poster meets luxury ad.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+- Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
+- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
