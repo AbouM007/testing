@@ -630,15 +630,15 @@ LOWER SECTION — DRAMATIC BEFORE/AFTER TRANSFORMATION:
 VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Features title (bold, centered): "${tc.features?.title || 'Key Features'}"
-- Feature 1 (glass card): "${tc.features?.f1 || 'Fast and efficient'}"
-- Feature 2 (glass card): "${tc.features?.f2 || 'Precise performance'}"
-- Feature 3 (glass card): "${tc.features?.f3 || 'Safe use'}"
-- Feature 4 (glass card): "${tc.features?.f4 || 'Premium build'}"
-- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem statement (muted text): "${tc.beforeAfter?.problemLine || 'The old way'}"
-- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || 'The new way'}"
+- Features title (bold, centered): "${tc.features?.title || ''}"
+- Feature 1 (glass card): "${tc.features?.f1 || ''}"
+- Feature 2 (glass card): "${tc.features?.f2 || ''}"
+- Feature 3 (glass card): "${tc.features?.f3 || ''}"
+- Feature 4 (glass card): "${tc.features?.f4 || ''}"
+- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || ''}"
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
