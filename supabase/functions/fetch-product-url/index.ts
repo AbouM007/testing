@@ -331,30 +331,43 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: download the top candidates and pick the LARGEST one
-    // (product photos are almost always bigger than logos/icons)
+    // Strategy: use PRIORITY ORDER (main gallery first) and pick the first good-quality match.
     const imageCandidates = extractImageCandidates(rawHtml, url);
-    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 6));
+    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 8));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MAX_CANDIDATES_TO_TRY = 20; // Try more candidates to avoid selecting logos/badges
+    let fallbackSmallImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    const MAX_CANDIDATES_TO_TRY = 20;
+    const MIN_ACCEPT_SIZE = 12_000;
     let tried = 0;
 
+    candidateLoop:
     for (const candidateUrl of imageCandidates) {
       if (tried >= MAX_CANDIDATES_TO_TRY) break;
       tried++;
 
-      // Try upgraded URLs first (higher resolution)
       const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
-
       for (const tryUrl of urlsToTry) {
         const result = await downloadImage(tryUrl, url);
-        if (result && (!bestImage || result.size > bestImage.size)) {
-          bestImage = { ...result, url: tryUrl };
-          console.log(`Better image found: ${result.size} bytes from ${tryUrl.substring(0, 100)}`);
-          break; // Got the best version of this candidate, move to next candidate
+        if (!result) continue;
+
+        const image = { ...result, url: tryUrl };
+        if (!fallbackSmallImage || image.size > fallbackSmallImage.size) {
+          fallbackSmallImage = image;
+        }
+
+        // First strong candidate wins (preserves intended main product image ordering)
+        if (image.size >= MIN_ACCEPT_SIZE) {
+          bestImage = image;
+          console.log(`Selected prioritized product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
+          break candidateLoop;
         }
       }
+    }
+
+    if (!bestImage && fallbackSmallImage) {
+      bestImage = fallbackSmallImage;
+      console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     }
 
     if (bestImage) {
