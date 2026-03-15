@@ -504,9 +504,9 @@ function tryUpgradeUrl(url: string): string[] {
     if (original !== url) upgrades.push(original);
   }
 
-  // Amazon: remove size params
+  // Amazon: remove ALL size/format suffixes like ._AC_UL116_SR116,116_. or ._AC_SL1500_.
   if (/amazon|media-amazon/i.test(url)) {
-    const upgraded = url.replace(/\._[A-Z]{2}\d+_/, '');
+    const upgraded = url.replace(/\._[A-Z][A-Z0-9_,]+_\./, '.');
     if (upgraded !== url) upgrades.push(upgraded);
   }
 
