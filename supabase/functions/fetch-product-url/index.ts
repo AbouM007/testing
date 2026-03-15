@@ -101,6 +101,9 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
       if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) {
         continue;
       }
+      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) {
+        continue;
+      }
 
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
       const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
