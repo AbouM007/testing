@@ -201,7 +201,7 @@ export default function NewProject() {
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
       pendingFormData.current = data;
-      const { imageFile, ...serializableData } = data;
+      const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingGenerationData', JSON.stringify(serializableData));
       setShowAuthModal(true);
       return;
@@ -300,6 +300,9 @@ export default function NewProject() {
         reader.onloadend = () => resolve(reader.result as string);
         reader.readAsDataURL(data.imageFile!);
       });
+    } else if (data.productImageBase64) {
+      // Use the base64 image downloaded during URL extraction
+      productImageBase64 = data.productImageBase64;
     }
 
     supabase.functions.invoke('generate-landing-images', {

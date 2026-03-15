@@ -262,7 +262,50 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       product.imageUrl = extractedImageUrl;
     }
 
-    return new Response(JSON.stringify(product), {
+    // Download the product image and convert to base64 so the AI generation
+    // can receive the actual pixel data (many product URLs are not directly
+    // accessible by external AI services due to CORS/auth/CDN restrictions).
+    let productImageBase64 = '';
+    if (product.imageUrl) {
+      try {
+        const imgRes = await fetch(product.imageUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+            'Referer': url,
+          },
+        });
+        if (imgRes.ok) {
+          const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+          const arrayBuf = await imgRes.arrayBuffer();
+          const bytes = new Uint8Array(arrayBuf);
+          // Only encode if image is under 4MB to avoid bloating the response
+          if (bytes.length < 4 * 1024 * 1024) {
+            // Manual base64 encoding for Deno
+            const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+            let b64 = '';
+            for (let i = 0; i < bytes.length; i += 3) {
+              const b0 = bytes[i], b1 = bytes[i + 1] ?? 0, b2 = bytes[i + 2] ?? 0;
+              b64 += CHARS[b0 >> 2];
+              b64 += CHARS[((b0 & 3) << 4) | (b1 >> 4)];
+              b64 += i + 1 < bytes.length ? CHARS[((b1 & 15) << 2) | (b2 >> 6)] : '=';
+              b64 += i + 2 < bytes.length ? CHARS[b2 & 63] : '=';
+            }
+            const mime = contentType.split(';')[0].trim();
+            productImageBase64 = `data:${mime};base64,${b64}`;
+            console.log(`Product image downloaded: ${bytes.length} bytes, mime=${mime}`);
+          } else {
+            console.warn('Product image too large to encode:', bytes.length);
+          }
+        } else {
+          console.warn('Failed to download product image:', imgRes.status);
+        }
+      } catch (imgErr) {
+        console.warn('Image download error:', imgErr);
+      }
+    }
+
+    return new Response(JSON.stringify({ ...product, productImageBase64 }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {

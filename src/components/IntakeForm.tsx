@@ -113,15 +113,35 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
         body: { url: form.productUrl.trim() },
       });
       if (error) throw error;
+
+      // Validate that extraction actually worked — block bad/generic results
+      const name = (data.productName || '').trim();
+      const isBadName = !name || /^product name not found$/i.test(name) || /^product$/i.test(name);
+      const hasNoImage = !data.imageUrl && !data.productImageBase64;
+
+      if (isBadName && hasNoImage) {
+        setFetchError(t('intake.fetchError') + ' — Could not extract product data from this link. Please enter details manually.');
+        return;
+      }
+
       const updated: IntakeFormData = {
         ...form,
-        productName: data.productName || '',
+        productName: isBadName ? '' : name,
         productDescription: data.productDescription || '',
         imageUrl: data.imageUrl || '',
+        // Store the base64 image so it can be passed to generation
+        productImageBase64: data.productImageBase64 || '',
       };
       setForm(updated);
       onChange?.(updated);
-      setStep(1);
+
+      if (isBadName) {
+        // Name extraction failed but we have an image — show manual fields
+        setShowManual(true);
+        toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
+      } else {
+        setStep(1);
+      }
     } catch (err: any) {
       setFetchError(t('intake.fetchError'));
     } finally {
