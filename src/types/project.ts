@@ -28,7 +28,7 @@ export interface Project {
   imageUrl?: string;
   styleSeed: StyleSeed;
   sections: LandingSection[];
-  status: 'draft' | 'generating' | 'ready' | 'published';
+  status: 'draft' | 'generating' | 'ready' | 'published' | 'pending_payment';
   slug?: string;
   createdAt: string;
   updatedAt: string;

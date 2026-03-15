@@ -263,6 +263,18 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.generating': 'generating',
     'status.ready': 'ready',
     'status.published': 'published',
+    'status.pending_payment': 'waiting for payment',
+
+    // ChoosePlan
+    'choosePlan.freeBanner': '🎁 Your first landing page is FREE!',
+    'choosePlan.title': 'Choose Your Plan',
+    'choosePlan.desc': 'Pick a plan to get started. Your first landing page will be generated for free once your plan is activated.',
+    'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
+    'choosePlan.footer': 'After contacting us via WhatsApp, we will activate your plan and your first landing page will be generated automatically.',
+
+    // Dashboard pending
+    'dashboard.pendingPayment': 'Waiting for payment',
+    'dashboard.choosePlan': 'Choose Plan',
   },
   ar: {
     // Navbar
@@ -515,6 +527,18 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.generating': 'قيد الإنشاء',
     'status.ready': 'جاهز',
     'status.published': 'منشور',
+    'status.pending_payment': 'بانتظار الدفع',
+
+    // ChoosePlan
+    'choosePlan.freeBanner': '🎁 صفحة الهبوط الأولى مجانية!',
+    'choosePlan.title': 'اختر خطتك',
+    'choosePlan.desc': 'اختر خطة للبدء. سيتم إنشاء صفحة الهبوط الأولى مجانًا بمجرد تفعيل خطتك.',
+    'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
+    'choosePlan.footer': 'بعد التواصل معنا عبر واتساب، سنقوم بتفعيل خطتك وسيتم إنشاء صفحة الهبوط الأولى تلقائيًا.',
+
+    // Dashboard pending
+    'dashboard.pendingPayment': 'بانتظار الدفع',
+    'dashboard.choosePlan': 'اختر خطة',
   },
 };
 

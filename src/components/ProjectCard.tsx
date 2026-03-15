@@ -24,6 +24,7 @@ const STATUS_STYLES: Record<Project['status'], string> = {
   generating: 'bg-accent/20 text-accent',
   ready: 'bg-primary/15 text-primary',
   published: 'bg-emerald-500/15 text-emerald-400',
+  pending_payment: 'bg-amber-500/15 text-amber-500',
 };
 
 interface PixelData {
