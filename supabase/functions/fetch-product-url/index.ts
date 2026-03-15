@@ -41,6 +41,8 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
     .replace(/\s*[|–-]\s*Alibaba\.?com\s*$/i, '')
     .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*Temu\s*.*$/i, '')
+    .replace(/^Temu\s*[:|–-]\s*/i, '')
     .trim();
 
 const isMarketplaceNoiseText = (value: string) => {
@@ -239,9 +241,11 @@ type ImageCandidateBuckets = {
   fallback: string[];
 };
 
-/** Extract Alibaba/AliExpress product gallery images specifically */
-function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[] {
-  if (!/alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl)) return [];
+/** Extract Alibaba/AliExpress/Temu product gallery images specifically */
+function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): string[] {
+  const isAlibaba = /alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl);
+  const isTemu = /temu\.com/i.test(pageUrl);
+  if (!isAlibaba && !isTemu) return [];
 
   const candidates: string[] = [];
   const seen = new Set<string>();
@@ -255,6 +259,7 @@ function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[]
   };
 
   const collectKfFromHtml = (htmlChunk: string) => {
+    // Alibaba CDN images (s.alicdn.com/@sc*/kf/...)
     const kfImages = htmlChunk.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
     for (const match of kfImages) {
       const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
@@ -263,18 +268,39 @@ function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[]
     }
   };
 
-  // Prioritize Alibaba images from the product area around H1
+  const collectTemuImages = (htmlChunk: string) => {
+    // Temu CDN images (img.kwcdn.com)
+    const temuImages = htmlChunk.match(/["'](https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of temuImages) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      // Upgrade to high-res: remove dimension suffixes like _120x120 or .thumb
+      const upgraded = url.replace(/[._]\d+x\d+/g, '').replace(/\.thumb/g, '');
+      add(upgraded !== url ? upgraded : url);
+    }
+    // Also catch temu-img CDN patterns
+    const temuImg2 = htmlChunk.match(/["'](https?:\/\/[^"'\s]*(?:kwcdn|kwimgs|temu)[^"'\s]*\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of temuImg2) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(url)) continue;
+      add(url);
+    }
+  };
+
+  // Prioritize images from the product area around H1
   const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
   const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
   if (h1Index >= 0) {
     const sectionStart = Math.max(0, h1Index - 30_000);
     const sectionEnd = Math.min(rawHtml.length, h1Index + 40_000);
-    collectKfFromHtml(rawHtml.slice(sectionStart, sectionEnd));
+    const section = rawHtml.slice(sectionStart, sectionEnd);
+    if (isAlibaba) collectKfFromHtml(section);
+    if (isTemu) collectTemuImages(section);
   }
 
   // Fallback to full-page scan only if focused scan found nothing
   if (candidates.length === 0) {
-    collectKfFromHtml(rawHtml);
+    if (isAlibaba) collectKfFromHtml(rawHtml);
+    if (isTemu) collectTemuImages(rawHtml);
   }
 
   return candidates;
@@ -435,12 +461,12 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
 /** Extract ALL candidate product image URLs grouped by priority */
 function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
-  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
+  const marketplaceGallery: string[] = extractMarketplaceGalleryImages(rawHtml, pageUrl);
   const amazonGallery: string[] = extractAmazonGalleryImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
-  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery, ...amazonGallery]);
+  const seen = new Set<string>([...mainSectionImages, ...marketplaceGallery, ...amazonGallery]);
 
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
@@ -523,7 +549,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
 
   return {
     nearH1: [...amazonGallery, ...mainSectionImages],
-    productContext: [...alibabaGallery, ...productImages],
+    productContext: [...marketplaceGallery, ...productImages],
     metaPriority: metaImages,
     fallback: otherImages,
   };
@@ -590,7 +616,7 @@ serve(async (req) => {
     let extractedDescription = '';
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
-    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com|temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
     const needsFirecrawl = isJsHeavySite; // Amazon works better with direct fetch
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
