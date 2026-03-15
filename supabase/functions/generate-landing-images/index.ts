@@ -808,9 +808,9 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 2 of a detailed landing page.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
 
-ZONE A — TRANSFORMATION:
+[TOP AREA — before/after transformation]
 - A dramatic split showing the problem vs. solution:
   * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
   * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
