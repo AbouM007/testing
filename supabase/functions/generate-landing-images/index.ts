@@ -660,7 +660,7 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 3 of a premium landing page.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
 
 ZONE A — REVIEWS / TESTIMONIALS:
 - Display a section title (from Typography below) prominently at the top of this zone.
