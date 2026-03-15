@@ -576,8 +576,8 @@ serve(async (req) => {
           body: JSON.stringify({
             url,
             formats: ['html', 'markdown'],
-            onlyMainContent: true,
-            waitFor: 5000,
+            onlyMainContent: !isAmazonSite,
+            waitFor: isAmazonSite ? 8000 : 5000,
           }),
         });
           if (fcRes.ok) {
