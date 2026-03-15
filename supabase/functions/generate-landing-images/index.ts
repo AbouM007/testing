@@ -734,15 +734,15 @@ LOWER SECTION — ULTIMATE CALL-TO-ACTION:
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
+- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings badge: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || 'Order Now'}"
-- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings badge: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
+- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
