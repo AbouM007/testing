@@ -978,9 +978,9 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3, the GRAND FINALE. This must be the most visually explosive and conversion-driving image of the set.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
 
-ZONE A — DELIVERY & TRUST:
+[TOP AREA — delivery and trust]
 - The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
 - Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
 - Display the guarantee section title (from Typography below) above the badges.
