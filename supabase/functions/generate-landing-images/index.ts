@@ -451,6 +451,8 @@ RULES:
 9. Do NOT change prices, numbers, currency codes, or person names.
 10. Ensure proper use of punctuation marks for ${language}.
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
+12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
+13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
@@ -461,7 +463,7 @@ ${JSON.stringify(tc, null, 2)}`;
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: 'google/gemini-2.5-pro',
           messages: [{ role: 'user', content: proofreadPrompt }],
         }),
       });
@@ -482,7 +484,7 @@ ${JSON.stringify(tc, null, 2)}`;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'proofread',
-            model: 'google/gemini-2.5-flash',
+            model: 'google/gemini-2.5-pro',
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
@@ -525,7 +527,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
 - MANDATORY TEXT PRESENCE: Do NOT omit Arabic text. Every image MUST contain visible Arabic text from the Typography list.
 - MINIMUM COVERAGE: Render at least 5 non-empty Typography lines per image (or all non-empty lines if fewer than 5).
-- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.`
+- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.
+- NO MICRO-CAPTIONS: Do NOT add tiny helper captions, texture tags, or extra labels (e.g., "metal texture", "premium", "before/after") unless they are EXACTLY present in Typography.
+- NO EXTRA TEXT POLICY: If a label is not in Typography, do not render it at all.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
@@ -1044,20 +1048,138 @@ ${productRef}`,
       return '';
     };
 
+    const safeJsonParseObject = (raw: string) => {
+      const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+      try {
+        return JSON.parse(cleaned);
+      } catch {
+        const match = cleaned.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        try {
+          return JSON.parse(match[0]);
+        } catch {
+          return null;
+        }
+      }
+    };
+
+    const extractExpectedTypographyFromPrompt = (prompt: string): string[] => {
+      const marker = 'Typography (render ALL text in';
+      const start = prompt.indexOf(marker);
+      const section = start >= 0 ? prompt.slice(start) : prompt;
+      return Array.from(section.matchAll(/"([^"]+)"/g))
+        .map((m) => m[1].trim())
+        .filter((s) => s.length > 0)
+        .slice(0, 24);
+    };
+
+    type ArabicTextQa = {
+      pass: boolean;
+      reasons: string[];
+      latin_samples: string[];
+      typo_samples: string[];
+      extra_text_samples: string[];
+      notes?: string;
+    };
+
+    const validateArabicImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
+      if (!isRTL) {
+        return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [] };
+      }
+
+      const expectedList = expectedTypography.length
+        ? expectedTypography.map((line) => `- ${line}`).join('\n')
+        : '- (no expected typography provided)';
+
+      const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
+Inspect the attached image and validate visible text quality.
+
+MANDATORY RULES:
+1) Visible text must be ${language} only.
+2) FAIL if avoidable Latin-script words appear (e.g., "metal texture", "premium", "before", "after").
+3) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
+4) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
+5) PASS only when text is clean, readable, and native.
+
+EXPECTED TYPOGRAPHY:
+${expectedList}
+
+Return ONLY JSON:
+{
+  "pass": boolean,
+  "reasons": string[],
+  "latin_samples": string[],
+  "typo_samples": string[],
+  "extra_text_samples": string[],
+  "notes": string
+}`;
+
+      try {
+        const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-pro',
+            messages: [{
+              role: 'user',
+              content: [
+                { type: 'text', text: qaPrompt },
+                { type: 'image_url', image_url: { url: imageUrl } },
+              ],
+            }],
+          }),
+        });
+
+        if (!qaRes.ok) {
+          const qaErr = await qaRes.text().catch(() => '');
+          console.warn(`Block ${idx + 1} OCR QA unavailable:`, qaRes.status, qaErr.slice(0, 250));
+          return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_unavailable' };
+        }
+
+        const qaData = await qaRes.json();
+        const qaRaw = qaData?.choices?.[0]?.message?.content || '{}';
+        const qaParsed = safeJsonParseObject(typeof qaRaw === 'string' ? qaRaw : JSON.stringify(qaRaw));
+
+        if (!qaParsed || typeof qaParsed.pass !== 'boolean') {
+          console.warn(`Block ${idx + 1} OCR QA parse failed; allowing image`);
+          return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_parse_failed' };
+        }
+
+        return {
+          pass: Boolean(qaParsed.pass),
+          reasons: Array.isArray(qaParsed.reasons) ? qaParsed.reasons.map((r: any) => String(r)) : [],
+          latin_samples: Array.isArray(qaParsed.latin_samples) ? qaParsed.latin_samples.map((r: any) => String(r)) : [],
+          typo_samples: Array.isArray(qaParsed.typo_samples) ? qaParsed.typo_samples.map((r: any) => String(r)) : [],
+          extra_text_samples: Array.isArray(qaParsed.extra_text_samples) ? qaParsed.extra_text_samples.map((r: any) => String(r)) : [],
+          notes: typeof qaParsed.notes === 'string' ? qaParsed.notes : '',
+        };
+      } catch (e) {
+        console.warn(`Block ${idx + 1} OCR QA error; allowing image:`, e);
+        return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_error' };
+      }
+    };
+
     const generateOne = async (prompt: string, idx: number) => {
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      const expectedTypography = extractExpectedTypographyFromPrompt(prompt);
+      let retryGuidance = '';
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
+
+          const promptForAttempt = retryGuidance
+            ? `${prompt}\n\nREGENERATION FEEDBACK (MANDATORY):\n${retryGuidance}\nUse ONLY expected Typography text. Remove every extra label or Latin micro-caption.`
+            : prompt;
 
           const messages: any[] = [{
             role: 'user',
             content: referenceImageUrl
               ? [
-                  { type: 'text', text: prompt },
+                  { type: 'text', text: promptForAttempt },
                   { type: 'image_url', image_url: { url: referenceImageUrl } },
                 ]
-              : prompt,
+              : promptForAttempt,
           }];
 
           const selectedModel = 'google/gemini-3.1-flash-image-preview';
@@ -1084,7 +1206,13 @@ ${productRef}`,
 
           const raw = await res.text();
           let data;
-          try { data = JSON.parse(raw); } catch { console.error(`Block ${idx+1} JSON parse failed, raw:`, raw.slice(0, 500)); continue; }
+          try {
+            data = JSON.parse(raw);
+          } catch {
+            console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+            continue;
+          }
+
           let imageUrl = extractImageUrl(data);
           if (!imageUrl) {
             console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}). Keys:`, JSON.stringify(Object.keys(data?.choices?.[0]?.message || {})));
@@ -1092,6 +1220,7 @@ ${productRef}`,
             await sleep(1000 * attempt);
             continue;
           }
+
           console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
@@ -1117,6 +1246,21 @@ ${productRef}`,
               cost_usd: costUsd,
               response_headers: resHeaders,
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
+          }
+
+          if (isRTL) {
+            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
+            if (!qa.pass) {
+              retryGuidance = [
+                qa.reasons.length ? `Reasons: ${qa.reasons.join(', ')}` : '',
+                qa.latin_samples.length ? `Remove Latin text: ${qa.latin_samples.join(' | ')}` : '',
+                qa.typo_samples.length ? `Fix Arabic wording: ${qa.typo_samples.join(' | ')}` : '',
+                qa.extra_text_samples.length ? `Remove extra labels: ${qa.extra_text_samples.join(' | ')}` : '',
+              ].filter(Boolean).join('\n');
+              console.warn(`Block ${idx + 1} rejected by OCR QA (attempt=${attempt}).`, retryGuidance || qa.notes || 'No details');
+              await sleep(1200 * attempt);
+              continue;
+            }
           }
 
           return imageUrl;
