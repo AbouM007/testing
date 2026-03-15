@@ -49,6 +49,7 @@ function callTypeLabel(type: string): string {
     case 'image': return '🖼️ Image Generation';
     case 'edit': return '✏️ Image Edit';
     case 'url_extract': return '🔗 URL Extraction';
+    case 'firecrawl_scrape': return '🔥 Firecrawl Scrape';
     default: return type;
   }
 }
