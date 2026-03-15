@@ -44,7 +44,7 @@ serve(async (req) => {
         if (candidate.startsWith('//')) return `https:${candidate}`;
         if (candidate.startsWith('http://') || candidate.startsWith('https://')) return candidate;
         // relative
-        return new URL(candidate, url).toString();
+        return new URL(candidate, baseUrlForResolve).toString();
       } catch {
         return '';
       }

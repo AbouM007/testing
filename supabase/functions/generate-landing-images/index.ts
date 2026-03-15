@@ -489,9 +489,72 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
+    // ── Step 1c: Ensure hero copy is short + localized (never use the raw long listing title) ──
+    const needsHeroFix = (() => {
+      const headline = String(tc?.hero?.headline || '').trim();
+      const subtitle = String(tc?.hero?.subtitle || '').trim();
+      const isEnglishLP = language.toLowerCase().includes('english');
+      const hasLatin = /[A-Za-z]/.test(headline + ' ' + subtitle);
+      const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+      if (!headline) return true;
+      if (headline.length > 50) return true;
+      if (wordCount(headline) > 7) return true;
+      if (!isEnglishLP && hasLatin) return true;
+      return false;
+    })();
+
+    if (needsHeroFix) {
+      try {
+        const heroFixPrompt = `You are a native ${language} direct-response copywriter for ${targetCountry}.
+Create a SHORT hero headline and subtitle for an e-commerce landing page.
+
+RULES:
+- ALL text MUST be in ${language} (no English at all).
+- Headline: max 6 words.
+- Subtitle: max 12 words.
+- Do NOT copy or reuse the scraped listing title.
+- Do NOT include a long product name; keep it punchy and marketing-focused.
+
+Product context:
+- Product name (may be messy/long): ${productName}
+- Description: ${productDescription}
+- Price: ${price} ${currency}
+
+Return ONLY valid JSON:
+{"headline":"...","subtitle":"..."}`;
+
+        const heroRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash',
+            messages: [{ role: 'user', content: heroFixPrompt }],
+          }),
+        });
+
+        if (heroRes.ok) {
+          const heroData = await heroRes.json();
+          const raw = heroData.choices?.[0]?.message?.content || '{}';
+          const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (typeof parsed.headline === 'string' && parsed.headline.trim()) {
+            tc.hero = tc.hero || {};
+            tc.hero.headline = parsed.headline.trim();
+          }
+          if (typeof parsed.subtitle === 'string' && parsed.subtitle.trim()) {
+            tc.hero = tc.hero || {};
+            tc.hero.subtitle = parsed.subtitle.trim();
+          }
+        }
+      } catch (e) {
+        console.warn('Hero copy fix failed, continuing with existing copy:', e);
+      }
+    }
+
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productRef = referenceImageUrl
-      ? `\nA reference photo of the REAL product is attached. The product in every generated image MUST match this reference EXACTLY — same shape, same color, same proportions, same details. Do NOT reimagine or substitute the product. The reference is the absolute source of truth for what "${productName}" looks like.`
+      ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY LOCK:\nA reference photo of the REAL product is attached.\n- The product in EVERY generated image MUST be IDENTICAL to the reference photo: same shape, colors, materials, details.\n- Do NOT guess, redesign, or substitute a similar product.\n- The product name/title is ONLY for text overlay; the VISUAL truth is the reference photo.`
       : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
 
     // ── V-Stitch Design System ──
