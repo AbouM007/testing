@@ -280,34 +280,76 @@ serve(async (req) => {
     let extractedTitle = '';
     let extractedDescription = '';
 
+    // Detect JS-heavy sites that need Firecrawl
+    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
+
     // ── Step 1: Fetch the page HTML ──
-    try {
-      const pageRes = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': 'text/html,application/xhtml+xml',
-          'Accept-Language': 'en-US,en;q=0.9',
-        },
-      });
-      if (!pageRes.ok) {
-        throw new Error(`Page returned HTTP ${pageRes.status}`);
+    let usedFirecrawl = false;
+
+    if (isJsHeavySite && FIRECRAWL_API_KEY) {
+      // Use Firecrawl for JS-rendered sites
+      try {
+        console.log('Using Firecrawl for JS-heavy site:', url);
+        const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            url,
+            formats: ['html'],
+            onlyMainContent: false,
+            waitFor: 3000,
+          }),
+        });
+        if (fcRes.ok) {
+          const fcData = await fcRes.json();
+          rawHtml = fcData?.data?.html || fcData?.html || '';
+          if (rawHtml.length > 500) {
+            usedFirecrawl = true;
+            console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+          } else {
+            console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
+          }
+        } else {
+          console.warn('Firecrawl failed:', fcRes.status, await fcRes.text().catch(() => ''));
+        }
+      } catch (fcErr) {
+        console.warn('Firecrawl error, falling back to direct fetch:', fcErr);
       }
-      rawHtml = await pageRes.text();
-      if (rawHtml.length < 200) {
-        throw new Error('Page returned very little content');
+    }
+
+    if (!usedFirecrawl) {
+      try {
+        const pageRes = await fetch(url, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'text/html,application/xhtml+xml',
+            'Accept-Language': 'en-US,en;q=0.9',
+          },
+        });
+        if (!pageRes.ok) {
+          throw new Error(`Page returned HTTP ${pageRes.status}`);
+        }
+        rawHtml = await pageRes.text();
+        if (rawHtml.length < 200) {
+          throw new Error('Page returned very little content');
+        }
+      } catch (fetchErr) {
+        console.error('Page fetch failed:', fetchErr);
+        return new Response(JSON.stringify({
+          productName: '',
+          productDescription: '',
+          imageUrl: '',
+          productImageBase64: '',
+          fallbackReason: 'url_unreachable',
+          error: `Could not access this URL: ${(fetchErr as Error).message}`,
+        }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
-    } catch (fetchErr) {
-      console.error('Page fetch failed:', fetchErr);
-      return new Response(JSON.stringify({
-        productName: '',
-        productDescription: '',
-        imageUrl: '',
-        productImageBase64: '',
-        fallbackReason: 'url_unreachable',
-        error: `Could not access this URL: ${(fetchErr as Error).message}`,
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
     }
 
     // ── Step 2: Extract metadata ──
