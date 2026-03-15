@@ -587,6 +587,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
 - CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
+- HARD FORBIDDEN TOKENS: NEVER render these exact strings anywhere: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
 - Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.
 - NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).
 - Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
