@@ -825,16 +825,16 @@ LOWER SECTION — TRUST BADGES:
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title: "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Unbox and prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use the product'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy the results'}"
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
-- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"
-- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+- How to use title: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
