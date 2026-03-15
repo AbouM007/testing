@@ -130,6 +130,44 @@ const extractNearH1Description = (rawHtml: string): string => {
   return '';
 };
 
+const extractMarketplaceMarkdownDescription = (markdown: string, title: string): string => {
+  if (!markdown) return '';
+
+  const lines = markdown
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const attrStart = lines.findIndex((line) => /^##\s+Attributes/i.test(line));
+  if (attrStart >= 0) {
+    const attrs: string[] = [];
+    for (let i = attrStart + 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^##\s+/.test(line)) break;
+      if (line.startsWith('![') || line.startsWith('[')) continue;
+      if (/^previous slide|next slide$/i.test(line)) continue;
+
+      const formatted = sanitizeText(
+        line
+          .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .replace(/:+/g, ': '),
+        80,
+      );
+      if (formatted.length < 4) continue;
+      if (isMarketplaceNoiseText(formatted)) continue;
+      attrs.push(formatted);
+      if (attrs.length >= 3) break;
+    }
+
+    if (attrs.length > 0) {
+      const summary = `${title}. Key details: ${attrs.join(', ')}.`;
+      return sanitizeText(summary, 320);
+    }
+  }
+
+  return '';
+};
+
 const toBase64 = (bytes: Uint8Array): string => {
   const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let b64 = '';
