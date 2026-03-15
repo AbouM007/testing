@@ -451,6 +451,8 @@ RULES:
 9. Do NOT change prices, numbers, currency codes, or person names.
 10. Ensure proper use of punctuation marks for ${language}.
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
+12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
+13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
