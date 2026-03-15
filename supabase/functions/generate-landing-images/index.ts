@@ -630,7 +630,8 @@ ${productRef}`,
       // 2 — Features Grid + Before/After
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 2 of a premium landing page.
 
-UPPER SECTION — FEATURES SHOWCASE:
+ZONE A — PRODUCT FEATURES SHOWCASE:
+- Display the features section title (from Typography below) prominently at the top.
 - The product centered with 4 key features radiating outward as elegant callout cards.
 - Each feature has: a minimal line/icon, short bold title, and the product shown at an angle that highlights that specific feature.
 - Use thin elegant annotation lines connecting from the product to each feature card (like Apple's product pages).
@@ -638,10 +639,10 @@ UPPER SECTION — FEATURES SHOWCASE:
 - Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
 - Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
 
-LOWER SECTION — DRAMATIC BEFORE/AFTER TRANSFORMATION:
+ZONE B — DRAMATIC TRANSFORMATION:
 - Split into two contrasting scenes that flow naturally from the features section above:
-  * LEFT/TOP: "Before" — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
-  * RIGHT/BOTTOM: "After" — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
+  * LEFT/TOP: labeled with the "before" label from Typography — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
+  * RIGHT/BOTTOM: labeled with the "after" label from Typography — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
 - The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
 - Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
 
