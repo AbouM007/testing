@@ -326,9 +326,9 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       if (typeof parsed.productDescription === 'string' && parsed.productDescription.trim()) {
         product.productDescription = sanitizeText(parsed.productDescription, 280);
       }
-      if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
-        product.imageUrl = resolveUrl(parsed.imageUrl.trim()) || product.imageUrl;
-      }
+      // IMPORTANT: Do NOT let the AI override the deterministic image URL
+      // we extracted from HTML metadata / Firecrawl. This keeps the visual
+      // product aligned with the actual page instead of a guessed variant.
       product.fallbackReason = 'none';
     } catch {
       // Keep metadata fallback product
