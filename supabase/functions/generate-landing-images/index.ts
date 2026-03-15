@@ -698,16 +698,16 @@ LOWER SECTION — TRUST & GUARANTEE:
 - Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title (bold): "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery info: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
-- Payment info: "${tc.shipping?.line2 || 'Cash on delivery'}"
-- Trust badge 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust badge 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust badge 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+- How to use title (bold): "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery info: "${delivery || tc.shipping?.line1 || ''}"
+- Payment info: "${tc.shipping?.line2 || ''}"
+- Trust badge 1: "${tc.guarantee?.line1 || ''}"
+- Trust badge 2: "${tc.guarantee?.line2 || ''}"
+- Trust badge 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
