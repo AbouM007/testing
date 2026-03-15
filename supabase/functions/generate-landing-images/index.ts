@@ -557,12 +557,14 @@ MOOD & STYLE:
 - Color temperature: Warm highlights on product, cool shadows in background for depth contrast.
 
 ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
-- EVERY single piece of visible text in this image MUST be written in ${language}. 
-- This includes headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions — ALL of it.
-- Do NOT use English or any other language. ONLY ${language}.
-- If the provided copy below is already in ${language}, use it EXACTLY as given — do not modify or rephrase.
-- If any fallback text appears in English, translate it to ${language} before rendering.
-- Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
+- EVERY single piece of visible text in this image MUST be written in ${language}. ZERO English allowed.
+- This includes: headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions, comparison table headers, trust badge labels — ALL visible text.
+- The ONLY exception: the product brand name "${productName}" MAY remain in its original language if it is an untranslatable brand name.
+- Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
+- If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
+- ALL decorative text, watermarks, labels, icons with text, badges, and UI elements in the image must also be in ${language}.
+- If you need text not provided below (e.g., comparison table headers, chart labels), write it in ${language} yourself.
+- Zero tolerance: if even ONE word (other than the brand name) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
