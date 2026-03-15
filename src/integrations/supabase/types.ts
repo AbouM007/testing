@@ -400,6 +400,14 @@ export type Database = {
             Args: { p_project_id?: string; p_user_id: string }
             Returns: boolean
           }
+      get_project_costs: {
+        Args: { p_project_ids: string[] }
+        Returns: {
+          cost_count: number
+          project_id: string
+          total_cost: number
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
