@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock } from 'lucide-react';
+import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,23 +25,49 @@ interface ProjectRow {
 }
 
 export default function Dashboard() {
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
+  const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
+
     const fetchProjects = async () => {
       setLoading(true);
-      const { data } = await supabase
-        .from('projects')
-        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
-        .order('created_at', { ascending: false });
-      setProjects((data as ProjectRow[]) || []);
+
+      const [{ data: projectsData, error: projectsError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('credit_transactions')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('type', 'first_lp_bonus')
+          .limit(1),
+      ]);
+
+      if (projectsError) {
+        console.error('Failed to load projects', projectsError);
+        setProjects([]);
+      } else {
+        setProjects((projectsData as ProjectRow[]) || []);
+      }
+
+      if (freeLpBonusError) {
+        console.error('Failed to load free LP usage state', freeLpBonusError);
+      } else {
+        setHasUsedFreeLp((freeLpBonusData?.length ?? 0) > 0);
+      }
+
       setLoading(false);
     };
+
     fetchProjects();
 
     // Realtime subscription for project status changes
@@ -62,6 +89,30 @@ export default function Dashboard() {
 
     return () => { supabase.removeChannel(channel); };
   }, [user]);
+
+  const handleStartFreeLp = async (projectId: string) => {
+    if (!user || activatingProjectId) return;
+
+    setActivatingProjectId(projectId);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('activate-free-lp', {
+        body: { projectId },
+      });
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
+      setHasUsedFreeLp(true);
+      await refreshProfile();
+      toast.success(t('dashboard.freeLpStarted'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('dashboard.freeLpStartFailed'));
+    } finally {
+      setActivatingProjectId(null);
+    }
+  };
 
   const filtered = projects.filter(
     p =>
@@ -137,6 +188,9 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(project => {
               const isPending = project.status === 'pending_payment';
+              const canStartFreeLp = isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free';
+              const showChoosePlanCta = isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
+
               return (
                 <div key={project.id} className="relative">
                   {isPending && (
@@ -169,10 +223,28 @@ export default function Dashboard() {
                       setProjects(prev => prev.filter(p => p.id !== id));
                     }}
                   />
-                  {isPending && (
+                  {canStartFreeLp && (
+                    <button
+                      onClick={() => handleStartFreeLp(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-70 disabled:pointer-events-none"
+                    >
+                      {activatingProjectId === project.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          {t('dashboard.generatingFreeLp')}
+                        </>
+                      ) : (
+                        <>
+                          {t('dashboard.generateFreeLpNow')} <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {showChoosePlanCta && (
                     <Link
                       to="/choose-plan"
-                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
+                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-colors"
                     >
                       {t('dashboard.choosePlan')} <ArrowRight className="w-3.5 h-3.5" />
                     </Link>

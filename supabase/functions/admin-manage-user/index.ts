@@ -136,8 +136,7 @@ async function handleUpdate(
 
   const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
   const hasPlanUpdate = !!requestedPlan;
-  const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true || hasPlanUpdate;
-
+  const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true;
   if (!hasCreditsUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
     return json({ error: 'Missing update payload' }, 400);
   }
