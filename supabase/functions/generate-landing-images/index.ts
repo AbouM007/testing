@@ -744,7 +744,7 @@ ${productRef}`,
   * Glass-morphism card styling with ${hex} icon color
 - Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
