@@ -441,7 +441,7 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             url,
-            formats: ['html'],
+            formats: ['html', 'markdown'],
             onlyMainContent: true,
             waitFor: 5000,
           }),
