@@ -674,7 +674,7 @@ ${productRef}`,
 - Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
-ZONE B — PRODUCT COMPARISON TABLE:
+[BOTTOM AREA — comparison table]
 - Display the comparison section title (from Typography below) above the table.
 - A sleek, modern comparison table showing this product vs 2 generic competitors.
 - CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead:
