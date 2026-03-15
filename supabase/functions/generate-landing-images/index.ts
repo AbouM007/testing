@@ -605,7 +605,7 @@ Typography (render ALL text in ${language}):
 - Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || productName}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
-- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
 - Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
 ${productRef}`,
 
