@@ -128,7 +128,9 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
         || /product\s*name\s*not\s*found/i.test(name)
         || /no\s*product\s*name/i.test(name)
         || /^product$/i.test(name)
-        || /not\s*found/i.test(name);
+        || /not\s*found/i.test(name)
+        || /^(adjust|share|save|home|login|signup|register|temu)$/i.test(name)
+        || /unavailable|out\s*of\s*stock|security\s*verification|captcha/i.test(name);
       const isBadDesc = !desc
         || /could not automatically extract/i.test(desc)
         || /couldn.*find.*description/i.test(desc)

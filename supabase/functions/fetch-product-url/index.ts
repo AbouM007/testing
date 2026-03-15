@@ -599,8 +599,24 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
-    const { url, projectId } = await req.json();
+    const body = await req.json();
+    let url = (body?.url || '').trim();
+    const projectId = body?.projectId;
     if (!url) throw new Error('URL is required');
+
+    // Normalize Temu tracking links to a stable canonical goods URL
+    if (/temu\.com/i.test(url)) {
+      try {
+        const parsed = new URL(url);
+        const goodsId = parsed.searchParams.get('goods_id');
+        if (goodsId) {
+          url = `https://www.temu.com/goods.html?goods_id=${goodsId}`;
+          console.log('Normalized Temu URL to canonical goods URL:', url);
+        }
+      } catch {
+        // keep original url
+      }
+    }
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
@@ -738,14 +754,14 @@ serve(async (req) => {
     if (isTemuSite) {
       // Try to find product data in SSR scripts (window.__rawData__, window.rawData, etc.)
       const ssrPatterns = [
-        /"goodsName"\s*:\s*"([^"]{5,120})"/i,
-        /"goods_name"\s*:\s*"([^"]{5,120})"/i,
-        /"title"\s*:\s*"([^"]{5,120})"/i,
+        /"goodsName"\s*:\s*"([^"]{5,180})"/i,
+        /"goods_name"\s*:\s*"([^"]{5,180})"/i,
+        /"goodsTitle"\s*:\s*"([^"]{5,180})"/i,
+        /"goods_title"\s*:\s*"([^"]{5,180})"/i,
       ];
       const imgPatterns = [
-        /"(?:goods_gallery_url|image|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
-        /"(?:url)"\s*:\s*"(https?:\/\/img\.kwcdn\.com[^"]+)"/i,
-        /(https?:\/\/img\.kwcdn\.com\/product\/[^"'\s]+\.(?:jpg|jpeg|png|webp))/i,
+        /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
+        /(https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s]*)?)/i,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
@@ -756,7 +772,10 @@ serve(async (req) => {
       let temuDesc = '';
 
       const isTemuNoiseTitle = (v: string) =>
-        /unavailable|not found|out of stock|sold out|security verification|captcha/i.test(v);
+        /unavailable|not found|out of stock|sold out|security verification|captcha|adjust|share|save|home|login/i.test(v);
+
+      const isTemuLikelyProductImage = (u: string) =>
+        /img\.kwcdn\.com/i.test(u) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(u);
 
       for (const p of ssrPatterns) {
         const m = rawHtml.match(p);
@@ -767,7 +786,13 @@ serve(async (req) => {
       }
       for (const p of imgPatterns) {
         const m = rawHtml.match(p);
-        if (m?.[1]) { temuImage = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/'); break; }
+        if (m?.[1]) {
+          const candidate = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/');
+          if (isTemuLikelyProductImage(candidate)) {
+            temuImage = candidate;
+            break;
+          }
+        }
       }
       for (const p of descPatterns) {
         const m = rawHtml.match(p);
@@ -802,16 +827,16 @@ serve(async (req) => {
       320,
     );
 
-    if (isTemuSite && temuExtracted) {
-      // Temu: prefer SSR-extracted data over unreliable metadata
-      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || '';
+    if (isTemuSite && temuExtracted?.title) {
+      // Temu: only trust SSR metadata when we have a valid product title
+      extractedTitle = temuExtracted.title;
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
-      // Filter out noise titles from metadata too
-      if (/unavailable|not found|out of stock|sold out|security verification|captcha/i.test(extractedTitle)) {
-        extractedTitle = '';
-        extractedDescription = '';
-      }
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isTemuSite) {
+      // Temu often returns geo/captcha UI text in metadata; force AI fallback instead of returning bad values
+      extractedTitle = '';
+      extractedDescription = '';
+      console.log('Temu metadata not reliable, falling back to AI extraction');
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
@@ -839,7 +864,17 @@ serve(async (req) => {
 
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
-    const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    let { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+
+    if (isTemuSite) {
+      const isTemuProductCandidate = (candidate: string) =>
+        /img\.kwcdn\.com/i.test(candidate) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com/i.test(candidate);
+
+      nearH1 = nearH1.filter(isTemuProductCandidate);
+      productContext = productContext.filter(isTemuProductCandidate);
+      metaPriority = metaPriority.filter(isTemuProductCandidate);
+      fallbackCandidates = fallbackCandidates.filter(isTemuProductCandidate);
+    }
 
     // For Temu, inject SSR-extracted image as top priority
     if (isTemuSite && temuExtracted?.imageUrl) {
@@ -934,8 +969,10 @@ serve(async (req) => {
       fallbackReason,
     });
 
-    // For JS-heavy marketplaces (Alibaba family) and Temu, metadata is more reliable than full-page AI extraction.
-    if ((isJsHeavySite || isTemuSite) && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
+    // For JS-heavy marketplaces, metadata around H1/JSON-LD is reliable enough to skip AI.
+    // For Temu, only skip AI if we have a trusted SSR title.
+    const shouldReturnFromMetadata = isJsHeavySite || (isTemuSite && !!temuExtracted?.title);
+    if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
       return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -1014,7 +1051,8 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       // If AI found a better image URL, try downloading it too
       if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
         const aiImgUrl = resolveUrl(parsed.imageUrl.trim(), url);
-        if (aiImgUrl) {
+        const isTemuUiAsset = isTemuSite && /aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(aiImgUrl || '');
+        if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
           if (!bestImage || bestImage.size < MIN_ACCEPT_SIZE) {
