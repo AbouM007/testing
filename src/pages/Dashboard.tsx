@@ -224,22 +224,24 @@ export default function Dashboard() {
                     }}
                   />
                   {canStartFreeLp && (
-                    <button
-                      onClick={() => handleStartFreeLp(project.id)}
-                      disabled={activatingProjectId === project.id}
-                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-70 disabled:pointer-events-none"
-                    >
-                      {activatingProjectId === project.id ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          {t('dashboard.generatingFreeLp')}
-                        </>
-                      ) : (
-                        <>
-                          {t('dashboard.generateFreeLpNow')} <ArrowRight className="w-3.5 h-3.5" />
-                        </>
-                      )}
-                    </button>
+                    <div className="absolute inset-0 z-20 flex items-center justify-center px-4 pointer-events-none">
+                      <button
+                        onClick={() => handleStartFreeLp(project.id)}
+                        disabled={activatingProjectId === project.id}
+                        className="pointer-events-auto flex items-center justify-center gap-2 w-full max-w-xs py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg disabled:opacity-70 disabled:pointer-events-none"
+                      >
+                        {activatingProjectId === project.id ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            {t('dashboard.generatingFreeLp')}
+                          </>
+                        ) : (
+                          <>
+                            {t('dashboard.generateFreeLpNow')} <ArrowRight className="w-3.5 h-3.5" />
+                          </>
+                        )}
+                      </button>
+                    </div>
                   )}
                   {showChoosePlanCta && (
                     <Link

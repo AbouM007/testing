@@ -113,6 +113,7 @@ Deno.serve(async (req) => {
       p_amount: creditCost,
       p_type: 'first_lp_bonus',
       p_description: 'Free first landing page bonus',
+      p_performed_by: requester.id,
     });
 
     if (bonusError) throw bonusError;
