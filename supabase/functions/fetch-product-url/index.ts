@@ -90,33 +90,37 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
   if (h1Index < 0) return [];
 
-  // Product gallery is often just before H1 on e-commerce templates
-  const start = Math.max(0, h1Index - 120_000);
-  const end = Math.min(rawHtml.length, h1Index + 30_000);
-  const section = rawHtml.slice(start, end);
+  // Product gallery is often before H1; related/seller blocks are usually far after H1
+  const preStart = Math.max(0, h1Index - 120_000);
+  const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
+  const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
 
-  const imgTags = section.match(/<img[^>]+>/gi) || [];
-  for (const tag of imgTags) {
-    const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
-    const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
-    const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
+  const collectFromTags = (html: string, strictContext: boolean) => {
+    const imgTags = html.match(/<img[^>]+>/gi) || [];
+    for (const tag of imgTags) {
+      if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) {
+        continue;
+      }
 
-    if (dataSrc) add(dataSrc);
-    if (src && !src.startsWith('data:')) add(src);
-    if (srcset) {
-      const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
-      parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
-      for (const [u] of parts) {
-        if (u) add(u);
+      const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
+      const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+      const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
+
+      if (dataSrc) add(dataSrc);
+      if (src && !src.startsWith('data:')) add(src);
+      if (srcset) {
+        const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
+        parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
+        for (const [u] of parts) {
+          if (u) add(u);
+        }
       }
     }
-  }
+  };
 
-  // Extra fallback: direct image URL scan inside the main section
-  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
-  for (const match of section.matchAll(urlRegex)) {
-    add(match[0]);
-  }
+  // Before H1: collect broadly (usually gallery). After H1: collect only strict product-context tags.
+  collectFromTags(preSection, false);
+  collectFromTags(postSection, true);
 
   return candidates;
 }
