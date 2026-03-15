@@ -830,6 +830,12 @@ serve(async (req) => {
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
     const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+
+    // For Temu, inject SSR-extracted image as top priority
+    if (isTemuSite && temuExtracted?.imageUrl) {
+      nearH1.unshift(temuExtracted.imageUrl);
+    }
+
     const totalCandidates = nearH1.length + productContext.length + metaPriority.length + fallbackCandidates.length;
     console.log(`Found ${totalCandidates} image candidates`, nearH1.slice(0, 8).length ? nearH1.slice(0, 8) : (metaPriority.slice(0, 8).length ? metaPriority.slice(0, 8) : productContext.slice(0, 8)));
 
