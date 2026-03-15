@@ -42,6 +42,25 @@ export default function Dashboard() {
       setLoading(false);
     };
     fetchProjects();
+
+    // Realtime subscription for project status changes
+    const channel = supabase
+      .channel('dashboard-projects')
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'projects', filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const updated = payload.new as any;
+          setProjects(prev => prev.map(p =>
+            p.id === updated.id
+              ? { ...p, status: updated.status, slug: updated.slug, updated_at: updated.updated_at }
+              : p
+          ));
+        }
+      )
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
   }, [user]);
 
   const filtered = projects.filter(
