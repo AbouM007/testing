@@ -36,6 +36,75 @@ const sanitizeText = (value: string, maxLen: number) =>
     .trim()
     .slice(0, maxLen);
 
+const cleanMarketplaceTitle = (value: string) =>
+  value
+    .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
+    .replace(/\s*[|–-]\s*Alibaba\.?com\s*$/i, '')
+    .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
+    .trim();
+
+const isMarketplaceNoiseText = (value: string) => {
+  const v = value.toLowerCase();
+  if (!v) return true;
+  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us/.test(v);
+};
+
+const extractJsonLdProductText = (rawHtml: string): { name: string; description: string } => {
+  const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+  const result = { name: '', description: '' };
+
+  const flattenNodes = (node: any): any[] => {
+    if (!node) return [];
+    if (Array.isArray(node)) return node.flatMap(flattenNodes);
+    if (typeof node !== 'object') return [];
+    const graph = Array.isArray(node['@graph']) ? node['@graph'] : [];
+    const mainEntity = node.mainEntity ? flattenNodes(node.mainEntity) : [];
+    return [node, ...graph.flatMap(flattenNodes), ...mainEntity];
+  };
+
+  for (const script of scripts) {
+    const jsonText = script.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
+    try {
+      const parsed = JSON.parse(jsonText);
+      const nodes = flattenNodes(parsed);
+      for (const node of nodes) {
+        const nodeTypeRaw = node?.['@type'];
+        const nodeType = Array.isArray(nodeTypeRaw) ? nodeTypeRaw.join(' ') : String(nodeTypeRaw || '');
+        if (!/product/i.test(nodeType)) continue;
+
+        if (!result.name && typeof node?.name === 'string') {
+          result.name = sanitizeText(node.name, 120);
+        }
+        if (!result.description && typeof node?.description === 'string') {
+          result.description = sanitizeText(node.description, 400);
+        }
+        if (result.name && result.description) return result;
+      }
+    } catch {
+      // ignore malformed JSON-LD
+    }
+  }
+
+  return result;
+};
+
+const extractNearH1Description = (rawHtml: string): string => {
+  const h1Match = rawHtml.match(/<h1[^>]*>[\s\S]{1,600}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Match ? rawHtml.indexOf(h1Match) : -1;
+  if (h1Index < 0) return '';
+
+  const section = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 30_000));
+  const pTags = section.match(/<p[^>]*>[\s\S]{20,900}?<\/p>/gi) || [];
+  for (const p of pTags) {
+    const text = sanitizeText(p, 320);
+    if (text.length < 40) continue;
+    if (isMarketplaceNoiseText(text)) continue;
+    return text;
+  }
+
+  return '';
+};
+
 const toBase64 = (bytes: Uint8Array): string => {
   const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let b64 = '';
