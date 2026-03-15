@@ -1313,13 +1313,20 @@ Return ONLY JSON:
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
+    let fatalImageError = false; // If true, skip remaining blocks
 
     // Concurrency of 4 for speed
     await Promise.all(
       Array.from({ length: 4 }).map(async () => {
-        while (nextIndex < imagePrompts.length) {
+        while (nextIndex < imagePrompts.length && !fatalImageError) {
           const i = nextIndex++;
-          generatedImages[i] = await generateOne(imagePrompts[i], i);
+          const result = await generateOne(imagePrompts[i], i);
+          if (result === '__FATAL_IMAGE_ERROR__') {
+            fatalImageError = true;
+            console.error('Fatal image format error detected — aborting remaining blocks to save cost');
+            break;
+          }
+          generatedImages[i] = result;
           await sleep(300);
         }
       })
