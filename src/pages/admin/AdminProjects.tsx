@@ -229,6 +229,8 @@ export default function AdminProjects() {
         } else if (c.model === 'google/gemini-3-pro-image-preview') {
           const tokenCost = ((c.input_tokens || 0) / 1_000_000) * 1.25 + ((c.output_tokens || 0) / 1_000_000) * 5.00;
           callCost = tokenCost + 0.0315;
+        } else if (c.model === 'firecrawl/v1-scrape') {
+          callCost = 0.0063;
         } else {
           // Text models
           callCost = ((c.input_tokens || 0) / 1_000_000) * 0.15 + ((c.output_tokens || 0) / 1_000_000) * 0.60;
