@@ -804,8 +804,13 @@ serve(async (req) => {
 
     if (isTemuSite && temuExtracted) {
       // Temu: prefer SSR-extracted data over unreliable metadata
-      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || 'Product Name Not Found';
+      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || '';
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
+      // Filter out noise titles from metadata too
+      if (/unavailable|not found|out of stock|sold out|security verification|captcha/i.test(extractedTitle)) {
+        extractedTitle = '';
+        extractedDescription = '';
+      }
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
