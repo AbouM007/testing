@@ -268,13 +268,17 @@ const translations: Record<Lang, Record<string, string>> = {
     // ChoosePlan
     'choosePlan.freeBanner': '🎁 Your first landing page is FREE!',
     'choosePlan.title': 'Choose Your Plan',
-    'choosePlan.desc': 'Pick a plan to get started. Your first landing page will be generated for free once your plan is activated.',
+    'choosePlan.desc': 'Pick a plan to get started. After activation, go to your project and click “Generate the free LP now”.',
     'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
-    'choosePlan.footer': 'After contacting us via WhatsApp, we will activate your plan and your first landing page will be generated automatically.',
+    'choosePlan.footer': 'After contacting us via WhatsApp, we will activate your plan and you can launch your first free landing page from the dashboard.',
 
     // Dashboard pending
     'dashboard.pendingPayment': 'Waiting for payment',
     'dashboard.choosePlan': 'Choose Plan',
+    'dashboard.generateFreeLpNow': 'Generate the free LP now',
+    'dashboard.generatingFreeLp': 'Starting free LP...',
+    'dashboard.freeLpStarted': 'Free LP generation started',
+    'dashboard.freeLpStartFailed': 'Could not start the free LP',
   },
   ar: {
     // Navbar
