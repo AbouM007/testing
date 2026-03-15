@@ -957,19 +957,19 @@ LOWER SECTION — EXPLOSIVE CTA:
 - The feeling: "BUY NOW OR REGRET FOREVER" — movie poster meets luxury ad.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
-- Delivery: "${delivery || tc.shipping?.line1 || 'Delivered in 3-5 days'}"
-- Payment: "${tc.shipping?.line2 || 'Pay on delivery'}"
-- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
-- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
-- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
-- Offer headline: "${tc.offerStack?.headline || 'Special Offer'}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
-- Urgency (amber): "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Urgency (amber): "${tc.cta?.urgency || ''}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
