@@ -100,6 +100,7 @@ function looksLikeBanner(url: string): boolean {
 type ImageCandidateBuckets = {
   nearH1: string[];
   productContext: string[];
+  metaPriority: string[];
   fallback: string[];
 };
 
