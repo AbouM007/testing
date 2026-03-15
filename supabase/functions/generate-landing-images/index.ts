@@ -627,7 +627,7 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 2 of a premium landing page.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
 
 ZONE A — PRODUCT FEATURES SHOWCASE:
 - Display the features section title (from Typography below) prominently at the top.
