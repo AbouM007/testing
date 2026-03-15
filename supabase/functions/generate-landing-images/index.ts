@@ -1064,9 +1064,9 @@ Typography (render ALL text in ${language}):
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold): "${tc.cta?.headline || ''}"
 - Urgency (amber): "${tc.cta?.urgency || ''}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
+- Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
