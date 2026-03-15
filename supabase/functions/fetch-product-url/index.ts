@@ -1051,13 +1051,18 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       // If AI found a better image URL, try downloading it too
       if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
         const aiImgUrl = resolveUrl(parsed.imageUrl.trim(), url);
-        if (aiImgUrl) {
+        const isTemuUiAsset = isTemuSite && /aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(aiImgUrl || '');
+        if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
           if (!bestImage || bestImage.size < MIN_ACCEPT_SIZE) {
             const aiImg = await downloadImage(aiImgUrl, url);
             if (aiImg && (!bestImage || aiImg.size > bestImage.size)) {
               bestImage = { ...aiImg, url: aiImgUrl };
+              console.log(`AI-suggested image is better: ${aiImg.size} bytes`);
+            }
+          }
+        }
               console.log(`AI-suggested image is better: ${aiImg.size} bytes`);
             }
           }
