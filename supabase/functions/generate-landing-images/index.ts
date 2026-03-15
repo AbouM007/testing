@@ -662,7 +662,8 @@ ${productRef}`,
       // 3 — Social Proof + Comparison Chart
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 3 of a premium landing page.
 
-UPPER SECTION — CUSTOMER TESTIMONIALS (SOCIAL PROOF):
+ZONE A — REVIEWS / TESTIMONIALS:
+- Display a section title (from Typography below) prominently at the top of this zone.
 - 3 customer testimonial cards arranged in an elegant editorial layout (staggered, slightly overlapping for depth).
 - Each testimonial card features:
   * A realistic portrait photo of a person from ${targetCountry} (diverse ages, natural expressions of satisfaction)
@@ -673,20 +674,27 @@ UPPER SECTION — CUSTOMER TESTIMONIALS (SOCIAL PROOF):
 - Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
-LOWER SECTION — COMPETITIVE COMPARISON CHART:
-- A sleek, modern comparison table showing this product vs 2-3 generic competitors.
+ZONE B — PRODUCT COMPARISON TABLE:
+- Display the comparison section title (from Typography below) above the table.
+- A sleek, modern comparison table showing this product vs 2 generic competitors.
+- CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead:
+  * Show competitors as dark silhouettes, blurred outlines, or question mark placeholders.
+  * Or show generic unbranded products in the same category but with clearly different, inferior designs.
+  * The competitors must look anonymous and inferior — they should NOT be recognizable as the same product.
 - The product column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
 - Competitor columns are greyed out, muted, with red X marks (✗) for features they lack.
-- 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty.
+- 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty. All comparison row labels must be in ${language}.
 - The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
 - The product clearly WINS every comparison point — visual dominance through color and layout.
 
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 Typography (render ALL text in ${language}):
+- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- Comparison section title (bold): "${tc.comparison?.title || ''}"
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
