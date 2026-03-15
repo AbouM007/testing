@@ -116,10 +116,15 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const isExtractionSuccessful = (data: any): boolean => {
     const name = (data?.productName || '').trim().toLowerCase();
     const desc = (data?.productDescription || '').trim().toLowerCase();
-    const failNames = ['product name not found', 'product not found', ''];
-    const failDescs = ['could not automatically extract', ''];
-    if (failNames.includes(name) && failDescs.some(f => desc.startsWith(f) || desc === '')) return false;
-    if (!name || name.length < 2) return false;
+    const failNames = ['product name not found', 'product not found', 'no product name found', 'not found', ''];
+    const failDescs = ['could not automatically extract', 'could not extract', ''];
+    // Check exact fail matches
+    if (failNames.includes(name)) return false;
+    if (failDescs.some(f => f && desc.startsWith(f))) return false;
+    // Reject very short or generic names (just a domain name)
+    if (!name || name.length < 3) return false;
+    // Reject names that are just a website domain
+    if (/^[a-z0-9-]+\.(com|net|org|co|io|dev)$/i.test(name)) return false;
     return true;
   };
 
