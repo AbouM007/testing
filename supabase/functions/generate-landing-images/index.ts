@@ -876,9 +876,9 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 4, the GRAND FINALE.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
 
-ZONE A — EXCLUSIVE OFFER:
+[TOP AREA — exclusive offer]
 - Display the offer headline (from Typography below) prominently.
 - Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
 - Each bonus as a glass card with green checkmark.
