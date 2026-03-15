@@ -179,7 +179,24 @@ export default function NewProject() {
         try {
           const data = JSON.parse(stored);
           pendingFormData.current = null;
-          setTimeout(() => { doGenerate(data); }, 1500);
+
+          // Check if user already has projects (not their first) and has 0 credits
+          const checkAndGenerate = async () => {
+            const { count } = await supabase
+              .from('projects')
+              .select('id', { count: 'exact', head: true })
+              .eq('user_id', user.id);
+
+            const credits = profile?.credits ?? 0;
+            if (credits <= 0 && (count ?? 0) > 0) {
+              toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
+              navigate('/choose-plan');
+              return;
+            }
+
+            setTimeout(() => { doGenerate(data); }, 1500);
+          };
+          checkAndGenerate();
         } catch {}
       }
     }
