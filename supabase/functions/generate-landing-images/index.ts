@@ -1098,9 +1098,10 @@ Inspect the attached image and validate visible text quality.
 MANDATORY RULES:
 1) Visible text must be ${language} only.
 2) FAIL if avoidable Latin-script words appear (e.g., "metal texture", "premium", "before", "after").
-3) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-4) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
-5) PASS only when text is clean, readable, and native.
+3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
+4) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
+5) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
+6) PASS only when text is clean, readable, and native.
 
 EXPECTED TYPOGRAPHY:
 ${expectedList}
