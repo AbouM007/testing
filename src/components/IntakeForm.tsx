@@ -104,58 +104,15 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     });
   };
 
-  const isValidUrl = (value: string): boolean => {
-    try {
-      const u = new URL(value);
-      return u.protocol === 'http:' || u.protocol === 'https:';
-    } catch {
-      return false;
-    }
-  };
-
-  const isExtractionSuccessful = (data: any): boolean => {
-    const name = (data?.productName || '').trim().toLowerCase();
-    const desc = (data?.productDescription || '').trim().toLowerCase();
-    const failNames = ['product name not found', 'product not found', ''];
-    const failDescs = ['could not automatically extract', ''];
-    if (failNames.includes(name) && failDescs.some(f => desc.startsWith(f) || desc === '')) return false;
-    if (!name || name.length < 2) return false;
-    return true;
-  };
-
   const fetchProductFromUrl = async () => {
-    const trimmedUrl = form.productUrl.trim();
-    if (!trimmedUrl) return;
-
-    // Validate URL format
-    if (!isValidUrl(trimmedUrl)) {
-      setFetchError(t('intake.invalidUrl') || 'Please enter a valid URL (e.g. https://example.com/product)');
-      return;
-    }
-
+    if (!form.productUrl.trim()) return;
     setFetching(true);
     setFetchError('');
     try {
       const { data, error } = await supabase.functions.invoke('fetch-product-url', {
-        body: { url: trimmedUrl },
+        body: { url: form.productUrl.trim() },
       });
       if (error) throw error;
-
-      if (!isExtractionSuccessful(data)) {
-        setFetchError(t('intake.extractionFailed') || 'Could not extract product info from this link. Try a different link or enter details manually below.');
-        // Still populate whatever we got so manual editing is easier
-        const updated: IntakeFormData = {
-          ...form,
-          productName: data?.productName !== 'Product Name Not Found' ? (data?.productName || '') : '',
-          productDescription: data?.productDescription?.includes('Could not automatically extract') ? '' : (data?.productDescription || ''),
-          imageUrl: data?.imageUrl || '',
-        };
-        setForm(updated);
-        onChange?.(updated);
-        setShowManual(true);
-        return;
-      }
-
       const updated: IntakeFormData = {
         ...form,
         productName: data.productName || '',
