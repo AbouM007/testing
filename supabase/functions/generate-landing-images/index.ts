@@ -500,7 +500,40 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
-const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
+    // (Supabase storage URLs sometimes cause issues with Gemini's URL fetcher)
+    let referenceImageUrl: string | undefined = productImageBase64;
+    if (!referenceImageUrl && productImageUrl) {
+      try {
+        console.log('Downloading product image for base64 conversion:', productImageUrl.slice(0, 100));
+        const imgRes = await fetch(productImageUrl);
+        if (imgRes.ok) {
+          const imgBuffer = await imgRes.arrayBuffer();
+          const imgBytes = new Uint8Array(imgBuffer);
+          // Detect actual content type from magic bytes
+          let detectedMime = 'image/png';
+          if (imgBytes[0] === 0xFF && imgBytes[1] === 0xD8) detectedMime = 'image/jpeg';
+          else if (imgBytes[0] === 0x89 && imgBytes[1] === 0x50) detectedMime = 'image/png';
+          else if (imgBytes[0] === 0x52 && imgBytes[1] === 0x49) detectedMime = 'image/webp'; // RIFF
+          else if (imgBytes[8] === 0x57 && imgBytes[9] === 0x45 && imgBytes[10] === 0x42 && imgBytes[11] === 0x50) detectedMime = 'image/webp';
+          else if (imgBytes[0] === 0x47 && imgBytes[1] === 0x49) detectedMime = 'image/gif';
+          
+          // Convert to base64 data URL
+          let binary = '';
+          for (let i = 0; i < imgBytes.length; i++) {
+            binary += String.fromCharCode(imgBytes[i]);
+          }
+          referenceImageUrl = `data:${detectedMime};base64,${btoa(binary)}`;
+          console.log(`Product image converted to base64 data URL (${detectedMime}, ${imgBytes.length} bytes)`);
+        } else {
+          console.warn('Failed to download product image:', imgRes.status);
+          referenceImageUrl = productImageUrl; // fallback to URL
+        }
+      } catch (dlErr) {
+        console.warn('Product image download error, using URL fallback:', dlErr);
+        referenceImageUrl = productImageUrl; // fallback to URL
+      }
+    }
     const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
     const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
 
@@ -1205,7 +1238,11 @@ Return ONLY JSON:
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
             console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
-            // Log failed attempt cost (API still charges tokens)
+            
+            // Detect fatal image format errors — no point retrying with same image
+            const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+            
+            // Log failed attempt cost (API may still charge)
             if (projectId) {
               storageClient.from('generation_costs').insert({
                 project_id: projectId,
@@ -1214,9 +1251,13 @@ Return ONLY JSON:
                 block_index: idx,
                 input_tokens: 0,
                 output_tokens: 0,
-                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status },
-                cost_usd: 0.0315, // Minimum image generation charge
+                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status, fatal: isFatalImageError },
+                cost_usd: isFatalImageError ? 0 : 0.0315, // No charge for format rejection
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
+            }
+            
+            if (isFatalImageError) {
+              return '__FATAL_IMAGE_ERROR__';
             }
             await sleep(1000 * attempt);
             continue;
@@ -1280,13 +1321,20 @@ Return ONLY JSON:
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
+    let fatalImageError = false; // If true, skip remaining blocks
 
     // Concurrency of 4 for speed
     await Promise.all(
       Array.from({ length: 4 }).map(async () => {
-        while (nextIndex < imagePrompts.length) {
+        while (nextIndex < imagePrompts.length && !fatalImageError) {
           const i = nextIndex++;
-          generatedImages[i] = await generateOne(imagePrompts[i], i);
+          const result = await generateOne(imagePrompts[i], i);
+          if (result === '__FATAL_IMAGE_ERROR__') {
+            fatalImageError = true;
+            console.error('Fatal image format error detected — aborting remaining blocks to save cost');
+            break;
+          }
+          generatedImages[i] = result;
           await sleep(300);
         }
       })
