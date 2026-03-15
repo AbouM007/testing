@@ -81,7 +81,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const add = (u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner/i.test(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
     seen.add(resolved);
     candidates.push(resolved);
   };
