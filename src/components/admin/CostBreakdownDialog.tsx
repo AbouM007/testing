@@ -50,9 +50,11 @@ function callTypeLabel(type: string): string {
   switch (type) {
     case 'text': return '📝 Text Generation';
     case 'image': return '🖼️ Image Generation';
+    case 'image_refine': return '🎯 Product Refinement';
     case 'edit': return '✏️ Image Edit';
     case 'url_extract': return '🔗 URL Extraction';
     case 'firecrawl_scrape': return '🔥 Firecrawl Scrape';
+    case 'proofread': return '📖 Proofreading';
     default: return type;
   }
 }

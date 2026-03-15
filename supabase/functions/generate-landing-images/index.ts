@@ -495,7 +495,17 @@ If the product is "${productName}", every image MUST feature "${productName}" �
 The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.`;
     const productRef = referenceImageUrl
       ? `${productIdentityBase}
-VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
+
+VISUAL REFERENCE — THIS IS THE MOST IMPORTANT INSTRUCTION:
+A reference photo of the REAL product is attached. This photo is the ABSOLUTE source of truth.
+1. COPY the product EXACTLY as it appears in the reference photo — same shape, same proportions, same color, same materials, same design details, same buttons/switches/labels, same texture.
+2. Do NOT reimagine, stylize, or "improve" the product's appearance. The product must look IDENTICAL to the reference.
+3. If the reference shows a specific color (e.g., black, white, pink), the product in your output MUST be that EXACT color.
+4. If the reference shows specific features (handles, logos, displays, nozzles, etc.), ALL of them must appear in your output.
+5. The product should be PHOTOGRAPHICALLY REALISTIC — as if the real product was placed in your scene and photographed.
+6. Scale the product appropriately — it should be the dominant visual element, large and clearly visible.
+7. NEVER substitute with a generic, similar-looking, or competing product. If you cannot faithfully reproduce this specific product, show it smaller rather than wrong.
+8. Think of it as a PHOTO COMPOSITE: take the exact product from the reference and place it into your designed scene.`
       : productIdentityBase;
 
     // ── V-Stitch Design System ──
@@ -718,6 +728,113 @@ ${colorPalettePrompt}
     );
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
+
+    // ── Product photo refinement pass on hero block (block 0) ──
+    // If we have a reference product image, refine the hero to match the real product more closely
+    if (referenceImageUrl && generatedImages[0]) {
+      try {
+        console.log('Starting product refinement pass on hero block...');
+        const heroImageUrl = generatedImages[0];
+
+        const refinementPrompt = `You are an expert photo compositor. Your ONLY job is to fix the product appearance in this landing page image.
+
+INSTRUCTIONS:
+1. The FIRST image is the generated landing page hero block — keep ALL of its design, typography, layout, colors, lighting, and background EXACTLY as they are.
+2. The SECOND image is the REAL product photo — this is what the product ACTUALLY looks like.
+3. REPLACE the product shown in the hero image with the EXACT product from the real photo.
+4. Match the real product's shape, color, proportions, details, texture, and features PRECISELY.
+5. Blend the real product naturally into the scene — match the lighting, shadows, reflections, and perspective of the hero image.
+6. Do NOT change ANY text, typography, layout, background, or decorative elements in the hero image.
+7. Do NOT crop, resize, or change the aspect ratio of the image.
+8. The output should look like the original hero image but with the CORRECT product composited in.
+
+Keep EVERYTHING else identical — only fix the product appearance to match the reference photo.`;
+
+        const refineMessages = [{
+          role: 'user',
+          content: [
+            { type: 'text', text: refinementPrompt },
+            { type: 'image_url', image_url: { url: heroImageUrl } },
+            { type: 'image_url', image_url: { url: referenceImageUrl } },
+          ],
+        }];
+
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 90_000);
+
+        const refRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: 'google/gemini-3.1-flash-image-preview',
+            messages: refineMessages,
+            modalities: ['image', 'text'],
+          }),
+        });
+
+        clearTimeout(t);
+
+        if (refRes.ok) {
+          const refData = await refRes.json();
+          let refinedUrl = extractImageUrl(refData);
+          if (refinedUrl) {
+            // Upload the refined image (use a different index to avoid overwriting)
+            const comma = refinedUrl.indexOf(',');
+            if (refinedUrl.startsWith('data:image/')) {
+              const header = refinedUrl.slice(0, comma);
+              const b64 = refinedUrl.slice(comma + 1).replace(/[\s\r\n]/g, '');
+              const mimeMatch = header.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64$/);
+              const contentType = mimeMatch?.[1] || 'image/png';
+              const ext = contentType.includes('jpeg') ? 'jpg' : contentType.split('/')[1] || 'png';
+              const binaryStr = atob(b64);
+              const len = binaryStr.length;
+              let bytes = new Uint8Array(len);
+              for (let j = 0; j < len; j++) { bytes[j] = binaryStr.charCodeAt(j); }
+              bytes = await fixBlackBars(bytes, 0);
+              const path = `runs/${runId}/section-1-refined.${ext}`;
+              const { error: upErr } = await storageClient.storage.from('landing-images').upload(path, bytes.buffer, {
+                contentType, upsert: true, cacheControl: '3600',
+              });
+              if (!upErr) {
+                const { data: pubData } = storageClient.storage.from('landing-images').getPublicUrl(path);
+                generatedImages[0] = pubData.publicUrl;
+                console.log('Hero block refined successfully with real product photo');
+              } else {
+                console.warn('Refined image upload failed:', upErr);
+              }
+            } else {
+              generatedImages[0] = refinedUrl;
+              console.log('Hero block refined (URL)');
+            }
+
+            // Log refinement cost
+            if (projectId) {
+              const usage = refData?.usage || {};
+              const inputT = usage.prompt_tokens || 0;
+              const outputT = usage.completion_tokens || 0;
+              const costUsd = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40 + 0.0315;
+              storageClient.from('generation_costs').insert({
+                project_id: projectId,
+                call_type: 'image_refine',
+                model: 'google/gemini-3.1-flash-image-preview',
+                block_index: 0,
+                input_tokens: inputT,
+                output_tokens: outputT,
+                raw_usage: usage,
+                cost_usd: costUsd,
+              }).then(({ error }: any) => { if (error) console.error('Refine cost log error:', error); });
+            }
+          } else {
+            console.warn('Refinement pass returned no image, keeping original hero');
+          }
+        } else {
+          console.warn('Refinement pass failed:', refRes.status, await refRes.text().catch(() => ''));
+        }
+      } catch (refErr) {
+        console.warn('Refinement pass error, keeping original hero:', refErr);
+      }
+    }
 
     const sections = selectedType === 'simple'
       ? [
