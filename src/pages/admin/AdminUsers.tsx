@@ -160,12 +160,17 @@ export default function AdminUsers() {
 
     setSavingPlanId(plan.id);
     try {
+      const selectedPlan = plan.name.toLowerCase();
+      const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
+
       const result = await updateUser({
         userId: grantPlanDialog.user.id,
-        plan: plan.name.toLowerCase(),
-        creditsDelta: plan.credits,
-        type: 'plan_purchase',
-        description: `${plan.name} plan — ${plan.credits} credits`,
+        plan: selectedPlan,
+        creditsDelta: isSamePlan ? 0 : plan.credits,
+        type: isSamePlan ? 'pending_generation_trigger' : 'plan_purchase',
+        description: isSamePlan
+          ? 'Retry pending LP generation without adding credits'
+          : `${plan.name} plan — ${plan.credits} credits`,
         triggerPendingGeneration: true,
       });
 
