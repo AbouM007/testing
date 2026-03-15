@@ -16,6 +16,7 @@ type ManageUserPayload = {
   creditsDelta?: number;
   type?: string;
   description?: string;
+  triggerPendingGeneration?: boolean;
 };
 
 const json = (body: unknown, status = 200) =>
