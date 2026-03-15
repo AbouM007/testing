@@ -563,7 +563,7 @@ serve(async (req) => {
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
 
-    if (isJsHeavySite && FIRECRAWL_API_KEY) {
+    if (needsFirecrawl && FIRECRAWL_API_KEY) {
       // Use Firecrawl for JS-rendered sites
       try {
         console.log('Using Firecrawl for JS-heavy site:', url);
