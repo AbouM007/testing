@@ -781,7 +781,7 @@ ${productRef}`,
       // 1 — Hero + Technical Specs
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 1 of a detailed landing page.
 
-UPPER SECTION — MAGAZINE-COVER HERO:
+ZONE A — PRODUCT HERO:
 - The product as the undeniable hero — magazine-cover quality editorial photography.
 - ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
 - Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
@@ -789,7 +789,7 @@ UPPER SECTION — MAGAZINE-COVER HERO:
 - Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
 - The product should look like it costs 10x its actual price — pure luxury presentation.
 
-LOWER SECTION — TECHNICAL SPECIFICATIONS:
+ZONE B — TECHNICAL SPECIFICATIONS:
 - Engineering blueprint aesthetic meets premium Apple product page.
 - The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
 - Each spec has a glass-morphism card with icon + title (no long descriptions).
