@@ -186,6 +186,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
   // 3. Generic <img> extraction
   const imgTags = rawHtml.match(/<img[^>]+>/gi) || [];
   for (const tag of imgTags) {
+    if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) continue;
     const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider/i.test(tag);
     const targetList = isProductContext ? productImages : otherImages;
 
