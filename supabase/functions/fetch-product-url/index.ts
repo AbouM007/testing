@@ -90,7 +90,8 @@ function looksLikeBanner(url: string): boolean {
 }
 
 type ImageCandidateBuckets = {
-  gallery: string[];
+  nearH1: string[];
+  productContext: string[];
   fallback: string[];
 };
 
