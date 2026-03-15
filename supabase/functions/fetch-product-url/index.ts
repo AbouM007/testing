@@ -91,7 +91,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   if (h1Index < 0) return [];
 
   // Product gallery is often before H1; related/seller blocks are usually far after H1
-  const preStart = Math.max(0, h1Index - 120_000);
+  const preStart = Math.max(0, h1Index - 20_000);
   const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
   const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
 
