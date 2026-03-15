@@ -461,7 +461,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
 /** Extract ALL candidate product image URLs grouped by priority */
 function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
-  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
+  const marketplaceGallery: string[] = extractMarketplaceGalleryImages(rawHtml, pageUrl);
   const amazonGallery: string[] = extractAmazonGalleryImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
