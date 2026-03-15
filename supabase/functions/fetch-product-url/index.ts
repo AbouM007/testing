@@ -849,7 +849,7 @@ serve(async (req) => {
 
       const normalizeTemuImageUrl = (value: string) =>
         value
-          .replace(/\u002F/g, '/')
+          .replace(/\\u002F/g, '/')
           .replace(/\\\//g, '/')
           .replace(/^"|"$/g, '')
           .replace(/^'|'$/g, '')
