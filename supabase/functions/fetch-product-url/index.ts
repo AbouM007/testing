@@ -616,7 +616,7 @@ serve(async (req) => {
     let extractedDescription = '';
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
-    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com|temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
     const needsFirecrawl = isJsHeavySite; // Amazon works better with direct fetch
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
