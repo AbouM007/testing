@@ -69,6 +69,33 @@ serve(async (req) => {
         .trim()
         .slice(0, maxLen);
 
+    const pickBestImageCandidate = (urls: string[]) => {
+      const cleaned = urls
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .filter((u) => !/favicon|sprite|logo|icon|svg/i.test(u));
+      if (cleaned.length === 0) return '';
+
+      // Prefer original (no _WxH) then largest _WxH, then longest URL.
+      const score = (u: string) => {
+        const sizeMatch = u.match(/_(\d{2,4})x(\d{2,4})\./);
+        if (!sizeMatch) return 10_000_000_000; // treat as original/highest
+        const w = Number(sizeMatch[1]) || 0;
+        const h = Number(sizeMatch[2]) || 0;
+        return w * h;
+      };
+
+      return cleaned.sort((a, b) => score(b) - score(a) || b.length - a.length)[0];
+    };
+
+    const findAlibabaImageCandidates = (html: string) => {
+      // Alibaba product pages commonly host main images on alicdn.com/kf/
+      const re = /(https?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)|(?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)/gi;
+      const matches = Array.from(html.matchAll(re)).map((m) => m[0]);
+      // Resolve protocol-relative URLs
+      return matches.map((m) => (m.startsWith('//') ? `https:${m}` : m));
+    };
+
     const extractFromHtml = (html: string) => {
       const metaMatches = [
         html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/i),
