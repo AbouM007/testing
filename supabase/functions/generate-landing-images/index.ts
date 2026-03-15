@@ -463,7 +463,7 @@ ${JSON.stringify(tc, null, 2)}`;
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: 'google/gemini-2.5-pro',
           messages: [{ role: 'user', content: proofreadPrompt }],
         }),
       });
