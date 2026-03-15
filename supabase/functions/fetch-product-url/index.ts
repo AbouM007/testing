@@ -1142,7 +1142,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       // If AI found a better image URL, try downloading it too
       if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
         const aiImgUrl = resolveUrl(parsed.imageUrl.trim(), url);
-        const isTemuUiAsset = isTemuSite && /aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(aiImgUrl || '');
+        const isTemuUiAsset = isTemuSite && /aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(aiImgUrl || '');
         if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
