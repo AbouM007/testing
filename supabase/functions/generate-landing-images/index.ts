@@ -554,7 +554,7 @@ Return ONLY valid JSON:
 
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productRef = referenceImageUrl
-      ? `\n\n⚠️ ABSOLUTE PRODUCT IDENTITY LOCK (NON-NEGOTIABLE):\nA reference photo of the REAL product is attached.\n- Copy the EXACT SAME product from the reference photo: identical silhouette, proportions, colors, materials, logos, and details.\n- NEVER redesign, stylize, invent, simplify, or swap to a similar product variant.\n- If uncertain, keep the product unchanged from the reference photo instead of guessing.\n- Product title is only for copy/typography context; the attached photo is the visual source of truth.`
+      ? `\n\n⚠️ ABSOLUTE PRODUCT IDENTITY LOCK (NON-NEGOTIABLE):\nA reference photo of the REAL product is attached as IMAGE #1.\n- The product shown in this generated image MUST be a PIXEL-PERFECT visual match of the reference photo.\n- Same exact shape, silhouette, color scheme, materials, textures, logos, laces, soles — every single detail.\n- Do NOT redesign, stylize, simplify, recolor, or swap to a "similar-looking" product.\n- Do NOT invent new features, change proportions, or alter the product in any way.\n- If you cannot reproduce the product exactly, paste the reference photo directly into the composition instead of drawing a new version.\n- The product name/title is ONLY for text overlays; the VISUAL truth is the attached reference photo.`
       : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
 
     // ── V-Stitch Design System ──
@@ -688,9 +688,9 @@ ${colorPalettePrompt}
             content: referenceImageUrl
               ? [
                   // Put the product photo FIRST so the model anchors identity correctly.
-                  { type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (DO NOT ALTER THE PRODUCT ITSELF):' },
+                  { type: 'text', text: '📸 IMAGE #1 — THIS IS THE REAL PRODUCT. Every product visual in the generated image MUST look exactly like this photo — same shape, colors, materials, logos. Do NOT alter or substitute.' },
                   { type: 'image_url', image_url: { url: referenceImageUrl } },
-                  { type: 'text', text: '🧩 TASK — Build the landing-page block around IMAGE #1 while keeping the product visually identical. If identity cannot be preserved perfectly, keep IMAGE #1 unchanged.' },
+                  { type: 'text', text: '🧩 TASK — Create a premium landing-page block featuring the EXACT product from IMAGE #1 above. Place it in a cinematic scene with typography, but the product itself must be visually identical to IMAGE #1:' },
                   { type: 'text', text: prompt },
                 ]
               : prompt,
@@ -780,19 +780,6 @@ ${colorPalettePrompt}
     );
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
-
-    // Final hard lock: hero block must use the exact source product image (no AI redraw drift).
-    if (referenceImageUrl) {
-      try {
-        const lockedHeroImage = await uploadIfDataUrl(referenceImageUrl, 0);
-        if (lockedHeroImage) {
-          generatedImages[0] = lockedHeroImage;
-          console.log('Hero identity lock applied from source image');
-        }
-      } catch (e) {
-        console.warn('Hero identity lock failed, keeping generated hero:', e);
-      }
-    }
 
     const sections = selectedType === 'simple'
       ? [
