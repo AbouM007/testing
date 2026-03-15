@@ -415,10 +415,10 @@ Return ONLY valid JSON (no markdown fences):
       }
     } catch (e) {
       console.error('Text parse error:', e);
-      // Fallback: use product name/description as-is (already in user's language context)
-      // Leave all other fields empty so the image prompt won't inject English text
+// Fallback: leave text empty to avoid leaking English into generated visuals
       tc = {
-        hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
+        productLabel: '',
+        hero: { headline: '', subtitle: '' },
         featureZoom: { headline: '', subtitle: '' },
         features: { title: '', f1: '', f2: '', f3: '', f4: '' },
         beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
