@@ -613,7 +613,8 @@ LOWER SECTION — INTIMATE FEATURE ZOOM:
 VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || productName}"
+- Product label (short, localized): "${productTextLabel || ''}"
+- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
 - Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
