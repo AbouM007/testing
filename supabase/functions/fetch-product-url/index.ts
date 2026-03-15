@@ -326,7 +326,7 @@ serve(async (req) => {
     // Strategy: download the top candidates and pick the LARGEST one
     // (product photos are almost always bigger than logos/icons)
     const imageCandidates = extractImageCandidates(rawHtml, url);
-    console.log(`Found ${imageCandidates.length} image candidates`);
+    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 6));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
     const MAX_CANDIDATES_TO_TRY = 20; // Try more candidates to avoid selecting logos/badges
