@@ -160,6 +160,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'intake.backToProduct': '← Back to product',
     'intake.marketAndPrice': 'Market & Price',
     'intake.fetchError': 'Could not fetch product info. Please check the URL and try again.',
+    'intake.invalidUrl': 'Please enter a valid URL (e.g. https://example.com/product)',
+    'intake.extractionFailed': 'Could not extract product info from this link. Try a different link or enter details manually below.',
     'intake.creditsNeeded': 'You need {needed} credits for {label} LP. You have {have}. Buy more credits to unlock this type.',
     'intake.generatingLP': 'Generating landing page…',
 
