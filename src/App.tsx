@@ -21,6 +21,7 @@ import AdminProjects from "./pages/admin/AdminProjects";
 import AdminPlans from "./pages/admin/AdminPlans";
 import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import PublicLanding from "./pages/PublicLanding";
+import ChoosePlan from "./pages/ChoosePlan";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
