@@ -910,19 +910,20 @@ ${productRef}`,
       // 1 — Hero + Benefits + Feature Zoom
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 1 of a clean, high-converting landing page.
 
-UPPER SECTION — CINEMATIC PRODUCT HERO:
+ZONE A — PRODUCT HERO:
 - The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
 - This must look like a professional product photoshoot — Apple keynote presentation quality.
 - The flag of ${targetCountry} as an elegant small metallic badge.
 - The product should look irresistible, premium, and worth every penny.
 
-MIDDLE SECTION — 4 KEY BENEFITS:
+ZONE B — 4 KEY BENEFITS:
+- Display the features section title (from Typography below) if provided.
 - Four benefit callouts arranged elegantly around or below the product.
 - Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
 - Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
 - The benefits should feel like they're orbiting the product — part of its aura.
 
-LOWER SECTION — FEATURE CLOSE-UP:
+ZONE C — FEATURE CLOSE-UP:
 - Extreme macro close-up of the product's key differentiating feature.
 - Show material quality, texture detail, precision craftsmanship.
 - Glass-morphism info card highlighting the feature name.
@@ -932,6 +933,7 @@ Typography (render ALL text in ${language}):
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Features title: "${tc.features?.title || ''}"
 - Benefit 1: "${tc.features?.f1 || ''}"
 - Benefit 2: "${tc.features?.f2 || ''}"
 - Benefit 3: "${tc.features?.f3 || ''}"
@@ -942,19 +944,21 @@ ${productRef}`,
       // 2 — Before/After + Social Proof + How to Use
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 2 of a clean landing page.
 
-UPPER SECTION — BEFORE/AFTER TRANSFORMATION:
+ZONE A — TRANSFORMATION:
 - Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
-- Before: a person struggling without the product — muted, frustrating, lifeless.
-- After: same person thriving with the product — warm, happy, glowing.
+- Before (use the before label from Typography): a person struggling without the product — muted, frustrating, lifeless.
+- After (use the after label from Typography): same person thriving with the product — warm, happy, glowing.
 - The transition is a dramatic ${hex} luminous sweep between the two halves.
 - Editorial photography quality — cinematic lighting in both scenes.
 
-MIDDLE SECTION — 3 CUSTOMER TESTIMONIALS:
+ZONE B — REVIEWS:
+- Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
 - Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
 - Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
 
-LOWER SECTION — 3-STEP USAGE GUIDE:
+ZONE C — STEP-BY-STEP USAGE:
+- Display the usage guide title (from Typography below).
 - Three numbered steps arranged vertically with connecting flow lines.
 - Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
 - Warm, inviting photography in a ${targetCountry} home setting.
@@ -964,10 +968,11 @@ Typography (render ALL text in ${language}):
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Testimonials section title (bold): "${tc.socialProof?.title || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
-- How to use: "${tc.howToUse?.title || ''}"
+- Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
