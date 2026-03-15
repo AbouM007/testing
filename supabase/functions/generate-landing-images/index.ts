@@ -698,7 +698,7 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 4 of a premium landing page.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
 
 ZONE A — STEP-BY-STEP USAGE GUIDE:
 - Display the usage guide title (from Typography below) prominently.
