@@ -241,9 +241,11 @@ type ImageCandidateBuckets = {
   fallback: string[];
 };
 
-/** Extract Alibaba/AliExpress product gallery images specifically */
-function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[] {
-  if (!/alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl)) return [];
+/** Extract Alibaba/AliExpress/Temu product gallery images specifically */
+function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): string[] {
+  const isAlibaba = /alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl);
+  const isTemu = /temu\.com/i.test(pageUrl);
+  if (!isAlibaba && !isTemu) return [];
 
   const candidates: string[] = [];
   const seen = new Set<string>();
