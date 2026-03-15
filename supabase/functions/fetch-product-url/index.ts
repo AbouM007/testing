@@ -463,7 +463,7 @@ serve(async (req) => {
     const tryBucket = async (
       candidateList: string[],
       maxCandidates: number,
-      bucketName: 'near-h1' | 'product-context' | 'fallback',
+      bucketName: 'near-h1' | 'product-context' | 'meta-priority' | 'fallback',
     ): Promise<boolean> => {
       let tried = 0;
       for (const candidateUrl of candidateList) {
@@ -477,7 +477,7 @@ serve(async (req) => {
 
           const image = { ...result, url: tryUrl };
           if (bucketName === 'near-h1' && (!fallbackNearH1Image || image.size > fallbackNearH1Image.size)) fallbackNearH1Image = image;
-          if ((bucketName === 'near-h1' || bucketName === 'product-context') && (!fallbackProductImage || image.size > fallbackProductImage.size)) fallbackProductImage = image;
+          if ((bucketName === 'near-h1' || bucketName === 'product-context' || bucketName === 'meta-priority') && (!fallbackProductImage || image.size > fallbackProductImage.size)) fallbackProductImage = image;
           if (!fallbackAnyImage || image.size > fallbackAnyImage.size) fallbackAnyImage = image;
 
           // first valid high-quality image wins in each priority bucket
@@ -493,9 +493,18 @@ serve(async (req) => {
 
     const foundInNearH1 = await tryBucket(nearH1, MAX_NEAR_H1_CANDIDATES, 'near-h1');
     if (!foundInNearH1) {
-      const foundInProductContext = await tryBucket(productContext, MAX_PRODUCT_CANDIDATES, 'product-context');
-      if (!foundInProductContext) {
-        await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+      // For JS-heavy marketplaces, metadata image is often the canonical main product image.
+      const firstSecondaryBucket = isJsHeavySite ? 'meta-priority' : 'product-context';
+      const firstSecondaryCandidates = isJsHeavySite ? metaPriority : productContext;
+      const secondSecondaryBucket = isJsHeavySite ? 'product-context' : 'meta-priority';
+      const secondSecondaryCandidates = isJsHeavySite ? productContext : metaPriority;
+
+      const foundInFirstSecondary = await tryBucket(firstSecondaryCandidates, MAX_PRODUCT_CANDIDATES, firstSecondaryBucket as 'meta-priority' | 'product-context');
+      if (!foundInFirstSecondary) {
+        const foundInSecondSecondary = await tryBucket(secondSecondaryCandidates, MAX_PRODUCT_CANDIDATES, secondSecondaryBucket as 'meta-priority' | 'product-context');
+        if (!foundInSecondSecondary) {
+          await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+        }
       }
     }
 
