@@ -329,7 +329,7 @@ serve(async (req) => {
     console.log(`Found ${imageCandidates.length} image candidates`);
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MAX_CANDIDATES_TO_TRY = 8; // Try up to 8 candidates to find the best
+    const MAX_CANDIDATES_TO_TRY = 20; // Try more candidates to avoid selecting logos/badges
     let tried = 0;
 
     for (const candidateUrl of imageCandidates) {
