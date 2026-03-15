@@ -614,11 +614,28 @@ serve(async (req) => {
     }
 
     // ── Step 4: AI extraction for product name/description ──
-    const pageContent = rawHtml
+    const buildFallbackProduct = (fallbackReason: string = 'metadata_fallback') => ({
+      productName: extractedTitle || 'Product Name Not Found',
+      productDescription:
+        extractedDescription ||
+        'Could not automatically extract full product details from this URL. Please edit manually.',
+      imageUrl: bestImage?.url || '',
+      fallbackReason,
+    });
+
+    // For JS-heavy marketplaces (Alibaba family), metadata around H1/JSON-LD is more reliable than full-page AI extraction.
+    if (isJsHeavySite && extractedTitle && extractedDescription) {
+      const product = buildFallbackProduct('none');
+      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const plainHtml = rawHtml
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/\s+/g, ' ')
-      .substring(0, 12000);
+      .replace(/\s+/g, ' ');
+    const pageContent = isJsHeavySite ? plainHtml.substring(0, 6000) : plainHtml.substring(0, 12000);
 
     const hint = bestImage ? `\nKnown main image URL: ${bestImage.url}` : '';
     const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
@@ -631,15 +648,6 @@ ${pageContent}
 ${hint}
 
 Return ONLY valid JSON, no markdown, no explanation.`;
-
-    const buildFallbackProduct = (fallbackReason: string = 'metadata_fallback') => ({
-      productName: extractedTitle || 'Product Name Not Found',
-      productDescription:
-        extractedDescription ||
-        'Could not automatically extract full product details from this URL. Please edit manually.',
-      imageUrl: bestImage?.url || '',
-      fallbackReason,
-    });
 
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
