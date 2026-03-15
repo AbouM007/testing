@@ -507,78 +507,456 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - Use elegant text effects where appropriate: subtle gradients on text, glass-morphism text containers, or neon glow on key words.`;
 
     const vStitch = `
-DESIGN RULES — PREMIUM E-COMMERCE CAMPAIGN IMAGE:
-- Portrait orientation (taller than wide).
-- Fill the entire canvas edge-to-edge with content. No black bars, no empty margins, no letterboxing.
-- Dark areas should have visible texture (gradient, grain, particles, glow) — avoid flat solid black.
-- HIGH-END direct-response e-commerce visual — cinematic product photography with layered depth, reflections, textures, particles, light beams.
-- Art-directed composition: asymmetry, strong hierarchy, premium magazine-ad quality.
-- Lighting: Cinematic ${lightingStyle}, dramatic rim lights, ${hex}-tinted highlights, soft haze.
-- Mood: ${mood} — ultra-premium, conversion-focused.
-- TYPOGRAPHY: Baked directly into image, high contrast, big readable sizes, clean spacing.
-- Photoreal quality with premium post-production look.
+DESIGN RULES — ULTRA-PREMIUM E-COMMERCE CAMPAIGN IMAGE (WORLD-CLASS QUALITY):
+You are generating an image for a HIGH-CONVERTING e-commerce landing page. This must look like it was designed by a top-tier creative agency (Wieden+Kennedy, BBDO, Droga5 level).
+
+CANVAS & COMPOSITION:
+- Portrait orientation (taller than wide). Fill the ENTIRE canvas edge-to-edge — ZERO black bars, ZERO empty margins, ZERO letterboxing anywhere.
+- Every pixel must contain intentional design. Dark areas MUST have visible texture: subtle gradients, film grain, particle dust, ambient light glow, or geometric patterns. NEVER flat solid black.
+- Use a layered depth approach: foreground elements (product, text), mid-ground (supporting visuals, floating elements), background (atmospheric effects, gradients, textures).
+- Apply the rule of thirds for key focal points. Create visual flow that guides the eye from top to bottom naturally.
+
+PHOTOGRAPHY & LIGHTING:
+- Cinematic product photography quality — this should look like a real photoshoot with post-production retouching.
+- Lighting: ${lightingStyle} as primary, with dramatic rim/edge lights creating product separation from background.
+- Add ${hex}-tinted colored light spills, volumetric god rays, soft atmospheric haze, and subtle lens flares for depth.
+- Product surfaces should show realistic reflections, specular highlights, and material textures (metal sheen, plastic gloss, fabric weave, etc.).
+- Shadows must be soft and realistic — no harsh cutout shadows. Use ambient occlusion-style shadow contact.
+
+VISUAL EFFECTS & ATMOSPHERE:
+- Floating micro-particles, dust motes catching light, subtle bokeh circles in background.
+- Glass-morphism panels for text containers: frosted glass effect with subtle border, backdrop blur, soft inner glow.
+- Gradient meshes and organic color blobs in background for depth and richness.
+- Subtle vignette darkening at edges to focus attention on center content.
+- Use ${hex} as the dominant accent color for all glow effects, highlights, buttons, badges, and decorative elements.
+
+TYPOGRAPHY RULES:
+- ALL text is baked directly into the image as part of the design — this is NOT a wireframe or template.
+- Text must be HIGH CONTRAST and IMMEDIATELY READABLE at any size.
+- Headlines: Massive, bold, commanding — they should be the first thing you see.
+- Price displays: Large, prominent, with the brand color. Original prices use strikethrough styling.
+- CTA buttons: Rounded pill shape, solid ${hex} background, bold white text, subtle shadow for depth.
+- Badges/labels: Small glass-morphism pills with icon + text for trust signals, features, etc.
+- Clean spacing between text elements — never cramped, never overlapping with product photography.
+- Photoreal quality with premium post-production feel — think Apple.com product pages meets Instagram ad perfection.
+
+MOOD & STYLE:
+- Overall mood: ${mood} — every element should reinforce this feeling.
+- The image should trigger an immediate "I WANT THIS" emotional response in the viewer.
+- Premium without being pretentious — aspirational but accessible to ${targetCountry} consumers.
+- Color temperature: Warm highlights on product, cool shadows in background for depth contrast.
 
 ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - EVERY single piece of visible text in this image MUST be written in ${language}. 
 - This includes headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions — ALL of it.
 - Do NOT use English or any other language. ONLY ${language}.
-- If the provided copy below is already in ${language}, use it EXACTLY as given.
+- If the provided copy below is already in ${language}, use it EXACTLY as given — do not modify or rephrase.
 - If any fallback text appears in English, translate it to ${language} before rendering.
 - Zero tolerance: if even ONE word is in the wrong language, the image is rejected.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
     // ── Variants context for image prompts ──
-    const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually where appropriate.` : '';
-    const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed): "${offer}"` : '';
-    const deliveryPrompt = delivery ? `\nDELIVERY INFO: "${delivery}"` : '';
+    const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually (e.g., color swatches, size options, or multiple product angles showing each variant).` : '';
+    const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed in a highlighted banner or badge): "${offer}"` : '';
+    const deliveryPrompt = delivery ? `\nDELIVERY INFO (display with a delivery truck or package icon): "${delivery}"` : '';
 
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
-    const TALL_RATIO = `\nIMPORTANT: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide). Fill the ENTIRE tall canvas edge-to-edge with rich content. No empty space, no padding at top/bottom.`;
+    const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
       // 1 — Hero + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that feels like one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} rim lights, volumetric fog, bokeh, and lens flares. Apple product launch quality. The flag of ${targetCountry} appears as an elegant badge. Woven organically into the same scene, extreme macro close-ups reveal material quality, texture details, and premium craftsmanship. The entire image is one unified visual narrative — no sections, no dividers, just a rich vertical journey from hero drama to intimate detail.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Feature headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 1 of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
+
+UPPER SECTION — CINEMATIC HERO:
+- The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
+- Behind/around the product: volumetric fog, floating particles catching light, subtle bokeh circles, and ${hex} light rays emanating from the product.
+- The product should appear to be floating on an invisible surface or emerging from atmospheric mist.
+- Add realistic reflections below the product on a glossy surface.
+- The flag of ${targetCountry} appears as a small, elegant metallic badge or holographic sticker — premium, not cheap-looking.
+- Background: rich dark gradient with subtle geometric patterns or mesh gradients using ${hex} tones.
+
+LOWER SECTION — INTIMATE FEATURE ZOOM:
+- Seamlessly transitioning from the hero, show 2-3 extreme macro close-up details of the product revealing:
+  * Material quality and texture (grain of metal, weave of fabric, precision of components)
+  * Key differentiating features with elegant annotation lines pointing to specific areas
+  * Premium craftsmanship details that justify the price
+- These close-ups should feel like they're part of the same visual world — connected through shared lighting, particles, and ${hex} accent glow.
+- Between close-ups, use glass-morphism info cards with feature callouts.
+
+VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || productName}"
+- Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
+- Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
+- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || 'Premium Quality'}"
+- Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
+${productRef}`,
 
       // 2 — Features Grid + Before/After
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a technical showcase merging seamlessly with a transformation story. The product sits at the heart of an engineering-inspired layout with 4 key features as elegant callouts with icons, detailed annotations, and exploded/X-ray views revealing internal quality. This same visual world organically evolves into a dramatic transformation narrative — a desaturated problem reality giving way through a ${hex} luminous shift to a warm, vibrant solution scene where the product shines. One continuous visual flow, no boundaries.${variantsPrompt}\n\nTypography:\n- Features title: "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 2 of a premium landing page.
+
+UPPER SECTION — FEATURES SHOWCASE:
+- The product centered with 4 key features radiating outward as elegant callout cards.
+- Each feature has: a minimal line/icon, short bold title, and the product shown at an angle that highlights that specific feature.
+- Use thin elegant annotation lines connecting from the product to each feature card (like Apple's product pages).
+- Feature cards use glass-morphism styling: frosted glass background, subtle ${hex} border, rounded corners, soft shadow.
+- Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
+- Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
+
+LOWER SECTION — DRAMATIC BEFORE/AFTER TRANSFORMATION:
+- Split into two contrasting scenes that flow naturally from the features section above:
+  * LEFT/TOP: "Before" — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
+  * RIGHT/BOTTOM: "After" — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
+- The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
+- Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
+
+VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Features title (bold, centered): "${tc.features?.title || 'Key Features'}"
+- Feature 1 (glass card): "${tc.features?.f1 || 'Fast and efficient'}"
+- Feature 2 (glass card): "${tc.features?.f2 || 'Precise performance'}"
+- Feature 3 (glass card): "${tc.features?.f3 || 'Safe use'}"
+- Feature 4 (glass card): "${tc.features?.f4 || 'Premium build'}"
+- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || 'Before'}"
+- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || 'After'}"
+- Problem statement (muted text): "${tc.beforeAfter?.problemLine || 'The old way'}"
+- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || 'The new way'}"
+${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a trust-building visual narrative combining real customer stories with competitive proof. Editorial-quality lifestyle photography of real people in ${targetCountry} using the product — shallow DoF, ${hex} color grading, glass-morphism quote cards with testimonials. Interwoven naturally, a sleek comparison chart positions "${productName}" against competitors — the product column glows in ${hex} with checkmarks while competitors are greyed with X marks. 5-6 comparison points. One organic scene, no separation.\n\nTypography:\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 3 of a premium landing page.
+
+UPPER SECTION — CUSTOMER TESTIMONIALS (SOCIAL PROOF):
+- 3 customer testimonial cards arranged in an elegant editorial layout (staggered, slightly overlapping for depth).
+- Each testimonial card features:
+  * A realistic portrait photo of a person from ${targetCountry} (diverse ages, natural expressions of satisfaction)
+  * Glass-morphism card with frosted background, subtle ${hex} border glow
+  * Star rating (5 gold/yellow stars)
+  * Quote text in elegant typography
+  * Customer name below the quote
+- Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
+- Background: warm, inviting gradient with floating particles and soft ${hex} glow.
+
+LOWER SECTION — COMPETITIVE COMPARISON CHART:
+- A sleek, modern comparison table showing "${productName}" vs 2-3 generic competitors.
+- The "${productName}" column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
+- Competitor columns are greyed out, muted, with red X marks (✗) for features they lack.
+- 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty.
+- The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
+- "${productName}" clearly WINS every comparison point — visual dominance through color and layout.
+
+VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
+
+Typography (render ALL text in ${language}):
+- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
+- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
+- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a practical guide woven together with delivery confidence and trust signals. Three numbered usage steps with lifestyle photography of the product in action, each with a title and description. Organically integrated, shipping and delivery visuals feature the flag of ${targetCountry} prominently, package imagery, and a delivery timeline. Premium trust badges, shield icons, and guarantee seals complete the scene. Everything exists in one continuous visual world.${deliveryPrompt}\n\nTypography:\n- How to use title: "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"\n- Step 2: "${tc.howToUse?.step2 || 'Use'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"\n- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Delivery: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"\n- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"\n- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"\n- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 4 of a premium landing page.
+
+UPPER SECTION — HOW TO USE (3-STEP GUIDE):
+- Three numbered steps arranged vertically, each step in its own visual zone but flowing as one continuous scene.
+- Each step features:
+  * A large circled number (1, 2, 3) with ${hex} gradient fill and subtle glow
+  * A lifestyle photograph showing a real person using the product at that step
+  * A glass-morphism info card with the step title
+  * Subtle connecting lines or gradient flow between steps showing progression
+- The photography should be warm, inviting, and show the product in a real-life ${targetCountry} home/environment.
+- Steps flow naturally top-to-bottom — the person/setting evolves from preparation to enjoyment.
+
+MIDDLE SECTION — SHIPPING & DELIVERY:
+- The flag of ${targetCountry} displayed prominently — a beautiful, realistic waving flag or elegant badge.
+- A premium delivery visualization: sleek package box with ${hex} branding, delivery route animation/illustration.
+- Timeline graphic showing delivery speed (e.g., "Order → Process → Ship → Deliver" with dates).
+- Cash on delivery or payment method icons styled as premium glass badges.
+
+LOWER SECTION — TRUST & GUARANTEE:
+- 3 trust badges in a horizontal row, each with:
+  * A premium icon (shield for security, truck for shipping, circular arrow for guarantee)
+  * Short bold text below
+  * Glass-morphism card styling with ${hex} icon color
+- Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
+
+Typography (render ALL text in ${language}):
+- How to use title (bold): "${tc.howToUse?.title || 'How to Use'}"
+- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
+- Step 2: "${tc.howToUse?.step2 || 'Use'}"
+- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
+- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
+- Delivery info: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
+- Payment info: "${tc.shipping?.line2 || 'Cash on delivery'}"
+- Trust badge 1: "${tc.guarantee?.line1 || 'Free shipping'}"
+- Trust badge 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
+- Trust badge 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+${productRef}`,
 
       // 5 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — the most visually spectacular image of the entire landing page. An irresistible offer presentation with the product surrounded by bonus items in ${hex} glow, floating particles, dramatic price comparison with crossed-out original and huge final price. This same explosive scene builds to a cinematic climax — ${hex} light rays, particles, lens flares, volumetric glow. Movie poster meets luxury ad. Maximum drama, maximum urgency, one continuous showstopper.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"\n- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"\n- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"\n- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n- CTA headline (MASSIVE, ${hex} gradient): "${tc.cta?.headline || 'Order Now'}"\n- Urgency (amber): "${tc.cta?.urgency || 'Limited stock!'}"\n- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 5, the GRAND FINALE of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
+
+UPPER SECTION — IRRESISTIBLE OFFER STACK:
+- The product displayed at its most glamorous angle, surrounded by bonus items/accessories floating in ${hex}-tinted glow.
+- Each bonus/perk listed as a floating glass-morphism card with a green checkmark (✓) and short text.
+- The entire offer zone has an exclusive, VIP, limited-edition feel — golden/premium particles, subtle sparkle effects.
+- A dramatic price comparison display:
+  * Original price: large, with a bold red/dark strikethrough line crossing it out
+  * Arrow or transition effect pointing down to the final price
+  * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
+  * Savings amount displayed in a badge: "You save X!"
+
+LOWER SECTION — ULTIMATE CALL-TO-ACTION:
+- This is the climax of the entire landing page — MAXIMUM VISUAL DRAMA:
+  * Intense ${hex} light rays bursting from behind/around the product
+  * Floating particles, lens flares, volumetric light beams, energy effects
+  * The product appears to radiate power and desirability
+- A MASSIVE CTA button: large rounded pill, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
+- Urgency indicators: countdown-style element, "limited stock" badge with warning icon, fire/hot emoji-style visual elements.
+- The overall feeling should be: "If I don't buy this RIGHT NOW, I'll regret it forever."
+- Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || 'Special Offer'}"
+- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || 'Free carrying case'}"
+- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings badge: "${tc.offerStack?.savings || 'Save big!'}"
+- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || 'Order Now'}"
+- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || 'Limited stock!'}"
+- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || 'Buy Now'}"
+${productRef}`,
     ];
 
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a magazine-cover quality editorial scene. The product commands the frame with cinematic ${lightingStyle} lighting, dramatic shadows, reflections, and ${hex} color accents. The flag of ${targetCountry} appears subtly. Woven into the same visual world, technical specifications emerge as engineering-blueprint-style callouts with premium finish — exploded views or X-ray details revealing internal quality and craftsmanship. One continuous editorial narrative.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, bold): "${tc.hero?.headline || productName}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price (${hex} pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Features title: "${tc.features?.title || 'Built Different'}"\n- Spec 1: "${tc.features?.f1 || 'Premium materials'}"\n- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"\n- Spec 3: "${tc.features?.f3 || 'Durable construction'}"\n- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 1 of a detailed landing page.
+
+UPPER SECTION — MAGAZINE-COVER HERO:
+- The product as the undeniable hero — magazine-cover quality editorial photography.
+- ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
+- Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
+- The flag of ${targetCountry} as a small elegant metallic badge.
+- Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
+- The product should look like it costs 10x its actual price — pure luxury presentation.
+
+LOWER SECTION — TECHNICAL SPECIFICATIONS:
+- Engineering blueprint aesthetic meets premium Apple product page.
+- The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
+- Each spec has a glass-morphism card with icon + title (no long descriptions).
+- Subtle X-ray/cutaway hints revealing internal quality and precision engineering.
+- Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || productName}"
+- Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
+- Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Features title: "${tc.features?.title || 'Built Different'}"
+- Spec 1: "${tc.features?.f1 || 'Premium materials'}"
+- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"
+- Spec 3: "${tc.features?.f3 || 'Durable construction'}"
+- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"
+${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a transformation story enriched with real proof and competitive advantage. A before/after narrative where a desaturated problem scene gives way through a ${hex} luminous transition to a warm solution scene with the product. Woven into the same visual world, 3 customer testimonials with editorial portraits of people from ${targetCountry}, glass-morphism quote cards, star ratings. Organically integrated, a comparison chart positions "${productName}" (${hex}-highlighted with checkmarks) against greyed-out competitors with X marks. One continuous scene.\n\nTypography:\n- Problem: "${tc.beforeAfter?.problemLine || 'The struggle'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The solution'}"\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 2 of a detailed landing page.
+
+UPPER SECTION — BEFORE/AFTER TRANSFORMATION:
+- A dramatic split showing the problem vs. solution:
+  * Before zone: desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
+  * After zone: vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
+- The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
+
+MIDDLE SECTION — CUSTOMER TESTIMONIALS:
+- 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
+- Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
+- Warm, authentic feel — these should look like real satisfied customers.
+
+LOWER SECTION — COMPARISON CHART:
+- Sleek table: "${productName}" column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
+- 5-6 comparison points. "${productName}" clearly dominates every row.
+- Premium glass-morphism table styling.
+
+Typography (render ALL text in ${language}):
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
+- Problem: "${tc.beforeAfter?.problemLine || 'The struggle'}"
+- Solution: "${tc.beforeAfter?.solutionLine || 'The solution'}"
+- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
+- Quote 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'}
+- Quote 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a practical guide merged with delivery confidence and trust signals. Three numbered usage steps with lifestyle photography of the product in action, each with title and instruction. Organically integrated, shipping and delivery visuals feature the flag of ${targetCountry}, delivery timeline, and package visualization. Premium trust badges, shield icons, and guarantee seals complete the unified scene.${deliveryPrompt}\n\nTypography:\n- How to use title: "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Unbox and prepare'}"\n- Step 2: "${tc.howToUse?.step2 || 'Use the product'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy the results'}"\n- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Delivery: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"\n- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"\n- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"\n- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"\n- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3 of a detailed landing page.
+
+UPPER SECTION — 3-STEP USAGE GUIDE:
+- Three numbered steps flowing vertically, each with:
+  * Large circled number (1, 2, 3) with ${hex} gradient fill
+  * Lifestyle photo of a real person using the product at that step (warm, inviting, ${targetCountry} setting)
+  * Glass-morphism card with step instruction
+  * Connecting lines/gradient flow between steps
+
+MIDDLE SECTION — SHIPPING & DELIVERY:
+- ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
+- Delivery visualization: sleek package, route illustration, timeline graphic.
+- Payment method icons as glass badges.
+
+LOWER SECTION — TRUST BADGES:
+- 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
+
+Typography (render ALL text in ${language}):
+- How to use title: "${tc.howToUse?.title || 'How to Use'}"
+- Step 1: "${tc.howToUse?.step1 || 'Unbox and prepare'}"
+- Step 2: "${tc.howToUse?.step2 || 'Use the product'}"
+- Step 3: "${tc.howToUse?.step3 || 'Enjoy the results'}"
+- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
+- Delivery: "${delivery || tc.shipping?.line1 || 'Fast delivery 3-5 days'}"
+- Payment: "${tc.shipping?.line2 || 'Cash on delivery'}"
+- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
+- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
+- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — an irresistible finale. The product with bonus items in ${hex} glow, floating particles, dramatic price comparison (original crossed out, final price huge). This same explosive world builds to a massive, urgent call-to-action — ${hex} light rays, particles, lens flares, maximum drama. One continuous showstopper scene.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"\n- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"\n- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"\n- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"\n- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"\n- CTA button (${hex}): "${tc.cta?.buttonText || 'Buy Now'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 4, the GRAND FINALE.
+
+UPPER SECTION — OFFER STACK:
+- Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
+- Each bonus as a glass card with green checkmark.
+- Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
+- Savings badge prominently displayed.
+
+LOWER SECTION — EXPLOSIVE CTA:
+- MAXIMUM VISUAL DRAMA: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
+- MASSIVE CTA button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
+- Urgency: countdown-style element, "limited stock" badge, warning/fire visuals.
+- Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
+- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
+- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || 'Save big!'}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
+- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+${productRef}`,
     ];
 
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that is one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} accents, bokeh, and reflections. The flag of ${targetCountry} appears as a subtle badge. Woven organically into the same visual world, 4 key product benefits with elegant icons and short text surround the product. Extreme close-up details reveal material quality and craftsmanship. No sections, no dividers — one rich vertical journey.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Product name (bold, large): "${productName}"\n- Subtitle: "${tc.hero?.subtitle || ''}"\n- Price badge (${hex}): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"\n- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"\n- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"\n- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"\n- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 1 of a clean, high-converting landing page.
+
+UPPER SECTION — CINEMATIC PRODUCT HERO:
+- The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
+- This must look like a professional product photoshoot — Apple keynote presentation quality.
+- The flag of ${targetCountry} as an elegant small metallic badge.
+- The product should look irresistible, premium, and worth every penny.
+
+MIDDLE SECTION — 4 KEY BENEFITS:
+- Four benefit callouts arranged elegantly around or below the product.
+- Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
+- Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
+- The benefits should feel like they're orbiting the product — part of its aura.
+
+LOWER SECTION — FEATURE CLOSE-UP:
+- Extreme macro close-up of the product's key differentiating feature.
+- Show material quality, texture detail, precision craftsmanship.
+- Glass-morphism info card highlighting the feature name.
+- Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Product name (bold, LARGE): "${productName}"
+- Subtitle (elegant): "${tc.hero?.subtitle || ''}"
+- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"
+- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"
+- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"
+- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"
+- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"
+${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a transformation story woven with real proof and a practical guide. A before/after narrative where a desaturated problem reality gives way through a ${hex} luminous shift to a warm, vibrant solution scene with the product. Interwoven naturally, 3 customer testimonials with editorial portraits of people from ${targetCountry} and glass-morphism quote cards. Organically integrated, a 3-step usage guide shows the product in action with numbered steps. One continuous visual flow.\n\nTypography:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded) / "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n- How to use: "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"\n- Step 2: "${tc.howToUse?.step2 || 'Use'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 2 of a clean landing page.
+
+UPPER SECTION — BEFORE/AFTER TRANSFORMATION:
+- Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
+- Before: a person struggling without the product — muted, frustrating, lifeless.
+- After: same person thriving with the product — warm, happy, glowing.
+- The transition is a dramatic ${hex} luminous sweep between the two halves.
+- Editorial photography quality — cinematic lighting in both scenes.
+
+MIDDLE SECTION — 3 CUSTOMER TESTIMONIALS:
+- Three glass-morphism testimonial cards staggered for depth.
+- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
+- Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
+
+LOWER SECTION — 3-STEP USAGE GUIDE:
+- Three numbered steps arranged vertically with connecting flow lines.
+- Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
+- Warm, inviting photography in a ${targetCountry} home setting.
+
+Typography (render ALL text in ${language}):
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
+- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"
+- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"
+- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
+- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
+- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+- How to use: "${tc.howToUse?.title || 'How to Use'}"
+- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
+- Step 2: "${tc.howToUse?.step2 || 'Use'}"
+- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
+${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — the grand finale combining trust, value, and urgency in one continuous scene. Shipping and delivery visuals for ${targetCountry} with the flag prominently featured, package imagery, and delivery timeline. Premium trust badges, shield icons, and guarantee seals. An irresistible offer breakdown with the product, bonuses, and dramatic price comparison. The scene climaxes with an explosive call-to-action — ${hex} light rays, particles, urgency, bold CTA button. One unified showstopper.${deliveryPrompt}${offerPrompt}${variantsPrompt}\n\nTypography:\n- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"\n- Delivery: "${delivery || tc.shipping?.line1 || 'Delivered in 3-5 days'}"\n- Payment: "${tc.shipping?.line2 || 'Pay on delivery'}"\n- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"\n- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"\n- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"\n- Offer headline: "${tc.offerStack?.headline || 'Special Offer'}"\n- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"\n- Final price (HUGE, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"\n- Savings: "${tc.offerStack?.savings || 'Save big!'}"\n- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"\n- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"\n- CTA button (${hex}): "${tc.cta?.buttonText || 'Buy Now'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3, the GRAND FINALE. This must be the most visually explosive and conversion-driving image of the set.
+
+UPPER SECTION — SHIPPING & TRUST:
+- The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
+- Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
+- 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
+- Each badge in a glass-morphism card with ${hex} icon color.
+
+MIDDLE SECTION — IRRESISTIBLE OFFER:
+- The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
+- Each bonus listed as a floating glass card with green checkmark ✓.
+- Dramatic price comparison:
+  * Original price: large with bold red strikethrough
+  * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
+  * Savings badge displayed prominently
+
+LOWER SECTION — EXPLOSIVE CTA:
+- MAXIMUM DRAMA: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
+- MASSIVE CTA button: large ${hex} pill, bold white text, 3D depth with shadow.
+- Urgency: "limited stock" badge, countdown-style element, fire/warning visuals.
+- The feeling: "BUY NOW OR REGRET FOREVER" — movie poster meets luxury ad.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+
+Typography (render ALL text in ${language}):
+- Shipping title: "${tc.shipping?.title || 'Ships to ' + targetCountry}"
+- Delivery: "${delivery || tc.shipping?.line1 || 'Delivered in 3-5 days'}"
+- Payment: "${tc.shipping?.line2 || 'Pay on delivery'}"
+- Trust 1: "${tc.guarantee?.line1 || 'Free shipping'}"
+- Trust 2: "${tc.guarantee?.line2 || 'Money-back guarantee'}"
+- Trust 3: "${tc.guarantee?.line3 || 'Secure payment'}"
+- Offer headline: "${tc.offerStack?.headline || 'Special Offer'}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || 'Save big!'}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
+- Urgency (amber): "${tc.cta?.urgency || 'Limited stock!'}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
