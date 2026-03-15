@@ -666,7 +666,7 @@ ${productRef}`,
 
 VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Features title (bold, centered): "${tc.features?.title || ''}"
 - Feature 1 (glass card): "${tc.features?.f1 || ''}"
 - Feature 2 (glass card): "${tc.features?.f2 || ''}"
