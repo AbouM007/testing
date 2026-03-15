@@ -57,7 +57,7 @@ export default function AdminOverview() {
       });
 
       const allPlans = Array.from(new Set([...Object.keys(planCounts), ...Object.keys(priceMap)]));
-      const ordered = ['free', 'starter', 'pro', 'team', 'studio'].filter((p) => allPlans.includes(p));
+      const ordered = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'].filter((p) => allPlans.includes(p));
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
       let revenue = 0;
@@ -88,8 +88,10 @@ export default function AdminOverview() {
 
   const PLAN_COLORS: Record<string, string> = {
     free: 'bg-secondary text-secondary-foreground',
+    tester: 'bg-muted text-muted-foreground',
     starter: 'bg-muted text-muted-foreground',
     pro: 'bg-primary/15 text-primary',
+    expert: 'bg-accent/15 text-accent-foreground',
     team: 'bg-accent/15 text-accent-foreground',
     studio: 'bg-secondary text-secondary-foreground',
   };
