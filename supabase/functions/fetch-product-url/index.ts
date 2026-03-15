@@ -860,8 +860,8 @@ serve(async (req) => {
 
       const isTemuLikelyProductImage = (u: string) => {
         const normalized = normalizeTemuImageUrl(u);
-        return /(?:https?:)?\/\/img\.kwcdn\.com/i.test(normalized)
-          && !/aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+        return /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(normalized)
+          && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
       };
 
       for (const p of ssrPatterns) {
