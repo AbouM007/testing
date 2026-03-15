@@ -32,9 +32,6 @@ function estimateCost(entry: CostEntry): number {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
     return tokenCost + 0.0315;
   }
-  if (entry.model === 'firecrawl/v1-scrape') {
-    return 0.0063;
-  }
   // Text models (gemini-2.5-flash)
   return ((entry.input_tokens || 0) / 1_000_000) * 0.15 + ((entry.output_tokens || 0) / 1_000_000) * 0.60;
 }
@@ -50,11 +47,8 @@ function callTypeLabel(type: string): string {
   switch (type) {
     case 'text': return '📝 Text Generation';
     case 'image': return '🖼️ Image Generation';
-    case 'image_refine': return '🎯 Product Refinement';
     case 'edit': return '✏️ Image Edit';
     case 'url_extract': return '🔗 URL Extraction';
-    case 'firecrawl_scrape': return '🔥 Firecrawl Scrape';
-    case 'proofread': return '📖 Proofreading';
     default: return type;
   }
 }
@@ -64,11 +58,10 @@ function modelShort(model: string): string {
 }
 
 // Google Gemini pricing table
-const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string; perScrape?: string }> = {
+const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string }> = {
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
   'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
-  'firecrawl/v1-scrape': { input: '—', output: '—', perScrape: '$0.0063' },
 };
 
 interface Props {
@@ -167,7 +160,6 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
                     <p className="font-mono font-medium text-foreground">{model.replace('google/', '')}</p>
                     <p className="text-muted-foreground">In: {rates.input} · Out: {rates.output}</p>
                     {rates.perImage && <p className="text-muted-foreground">+ {rates.perImage}/image</p>}
-                    {rates.perScrape && <p className="text-muted-foreground">{rates.perScrape}/scrape</p>}
                   </div>
                 ))}
               </div>

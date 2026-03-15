@@ -19,9 +19,6 @@ serve(async (req) => {
     const { url, projectId } = await req.json();
     if (!url) throw new Error('URL is required');
 
-    // Use the *final resolved URL* (after redirects/short-links) as the base for resolving relative assets.
-    let baseUrlForResolve = url;
-
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     let serviceClient: any = null;
@@ -44,7 +41,7 @@ serve(async (req) => {
         if (candidate.startsWith('//')) return `https:${candidate}`;
         if (candidate.startsWith('http://') || candidate.startsWith('https://')) return candidate;
         // relative
-        return new URL(candidate, baseUrlForResolve).toString();
+        return new URL(candidate, url).toString();
       } catch {
         return '';
       }
@@ -68,57 +65,6 @@ serve(async (req) => {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, maxLen);
-
-    const pickBestImageCandidate = (urls: string[]) => {
-      const cleaned = urls
-        .map((u) => u.trim())
-        .filter(Boolean)
-        .filter((u) => !/favicon|sprite|logo|icon|svg/i.test(u));
-      if (cleaned.length === 0) return '';
-
-      // Prefer original (no _WxH) then largest _WxH, then longest URL.
-      const score = (u: string) => {
-        const sizeMatch = u.match(/_(\d{2,4})x(\d{2,4})\./);
-        if (!sizeMatch) return 10_000_000_000; // treat as original/highest
-        const w = Number(sizeMatch[1]) || 0;
-        const h = Number(sizeMatch[2]) || 0;
-        return w * h;
-      };
-
-      return cleaned.sort((a, b) => score(b) - score(a) || b.length - a.length)[0];
-    };
-
-    const findAlibabaImageCandidates = (html: string) => {
-      // Alibaba product pages commonly host product/gallery images on alicdn.com/kf/ and s.alicdn.com/@scxx/kf/
-      const re = /(https?:\/\/(?:[^"'\s>]*alicdn\.com\/(?:@sc\d+\/)?kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?))|(?:\/\/(?:[^"'\s>]*alicdn\.com\/(?:@sc\d+\/)?kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?))/gi;
-      const matches = Array.from(html.matchAll(re)).map((m) => m[0]);
-      return matches.map((m) => (m.startsWith('//') ? `https:${m}` : m));
-    };
-
-    const findMarkdownImageCandidates = (markdown: string) => {
-      const re = /!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/gi;
-      return Array.from(markdown.matchAll(re)).map((m) => m[1]);
-    };
-
-    const pickAlibabaMainImageFromMarkdown = (markdown: string) => {
-      if (!markdown) return '';
-
-      const lines = markdown.split('\n');
-      const firstBoundary = lines.findIndex((line) => /^(##\s+attributes|##\s+other recommendations)/i.test(line.trim()));
-      const primaryZone = firstBoundary > 0 ? lines.slice(0, firstBoundary).join('\n') : markdown;
-
-      const candidates = findMarkdownImageCandidates(primaryZone)
-        .map((u) => u.trim())
-        .filter(Boolean)
-        .map(resolveUrl)
-        .filter(Boolean)
-        .filter((u) => /alicdn\.com/i.test(u))
-        .filter((u) => !/logo|icon|flag|avatar|company|_80x80|\.svg/i.test(u));
-
-      // Firecrawl markdown preserves the product gallery order.
-      // We intentionally take the first valid gallery image to lock the selected variant.
-      return candidates[0] || '';
-    };
 
     const extractFromHtml = (html: string) => {
       const metaMatches = [
@@ -147,15 +93,6 @@ serve(async (req) => {
           } catch { /* ignore */ }
           if (extractedImageUrl) break;
         }
-      }
-
-      // Alibaba-specific: prefer main alicdn product images when present (more reliable than generic og:image).
-      const isAlibaba = /(^|\.)alibaba\.com/i.test(baseUrlForResolve);
-      if (isAlibaba) {
-        const bestAlibaba = pickBestImageCandidate(
-          findAlibabaImageCandidates(html).map(resolveUrl).filter(Boolean)
-        );
-        if (bestAlibaba) extractedImageUrl = bestAlibaba;
       }
 
       if (!extractedImageUrl) {
@@ -196,8 +133,6 @@ serve(async (req) => {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       });
-      // Followed redirects? Use the final URL for resolving relative assets.
-      baseUrlForResolve = (pageRes as any)?.url || baseUrlForResolve;
       rawHtml = await pageRes.text();
       pageContent = extractFromHtml(rawHtml);
     } catch (fetchErr) {
@@ -205,31 +140,12 @@ serve(async (req) => {
       pageContent = `URL provided: ${url}`;
     }
 
-    // Step 2: If normal fetch yielded no useful product data, try Firecrawl as fallback
-    // A generic site title (e.g. "Alibaba.com") does NOT count as useful product data
-    const isGenericTitle = (t: string) => {
-      if (!t) return true;
-      const lower = t.toLowerCase().trim();
-      if (lower.length < 4) return true;
-      // Just a domain name or brand name without product info
-      if (/^[a-z0-9.-]+\.(com|net|org|co|io|dev|cn)$/i.test(lower)) return true;
-      // Common generic titles from JS-heavy sites that block scraping
-      const genericPatterns = ['alibaba', 'aliexpress', 'sign in', 'login', 'error', 'page not found', '403', '404', 'access denied', 'just a moment', 'weblite'];
-      if (genericPatterns.some(p => lower.includes(p) && lower.length < 60)) return true;
-      return false;
-    };
-    // Image URL alone is NOT enough — we need actual text content to confirm it's a real product page
-    const hasUsefulData = (!isGenericTitle(extractedTitle) && extractedTitle.length > 5) || 
-                          (extractedDescription && extractedDescription.length > 20);
+    // Step 2: If normal fetch yielded no useful data, try Firecrawl as fallback
+    const hasUsefulData = extractedTitle || extractedDescription || extractedImageUrl;
     if (!hasUsefulData) {
       const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
       if (FIRECRAWL_API_KEY) {
-        console.log('Normal fetch found no useful product data, trying Firecrawl for:', url);
-        
-        // Detect JS-heavy e-commerce sites that need longer wait times
-        const isHeavySite = /alibaba|aliexpress|amazon|jumia|temu|shein/i.test(url);
-        const waitTime = isHeavySite ? 10000 : 5000;
-        
+        console.log('Normal fetch found no data, trying Firecrawl for:', url);
         try {
           const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
             method: 'POST',
@@ -240,8 +156,8 @@ serve(async (req) => {
             body: JSON.stringify({
               url,
               formats: ['html', 'markdown'],
-              onlyMainContent: true,
-              waitFor: waitTime,
+              onlyMainContent: false,
+              waitFor: 3000,
             }),
           });
           if (fcRes.ok) {
@@ -250,54 +166,22 @@ serve(async (req) => {
             const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
             const fcMeta = fcData?.data?.metadata || fcData?.metadata || {};
 
-            const fcSource = fcMeta?.sourceURL || fcMeta?.sourceUrl || fcMeta?.url;
-            if (fcSource && typeof fcSource === 'string') baseUrlForResolve = fcSource;
-
-            console.log('Firecrawl response - meta title:', fcMeta.title, ', markdown length:', fcMarkdown.length, ', html length:', fcHtml.length);
-
             if (fcHtml) {
               extractFromHtml(fcHtml);
             }
 
-            // Alibaba-specific hard lock: use the FIRST main gallery image from Firecrawl markdown.
-            // This avoids picking recommendation/related-product images from raw HTML.
-            if (fcMarkdown && /(^|\.)alibaba\.com/i.test(baseUrlForResolve)) {
-              const markdownMainImage = pickAlibabaMainImageFromMarkdown(fcMarkdown);
-              if (markdownMainImage) {
-                extractedImageUrl = markdownMainImage;
-                console.log('Alibaba markdown main image selected:', extractedImageUrl);
-              }
-            }
-
             // Use Firecrawl metadata if we still have nothing
-            if ((!extractedTitle || isGenericTitle(extractedTitle)) && fcMeta.title && !isGenericTitle(fcMeta.title)) {
-              extractedTitle = sanitizeText(fcMeta.title, 90);
-            }
+            if (!extractedTitle && fcMeta.title) extractedTitle = sanitizeText(fcMeta.title, 90);
             if (!extractedDescription && fcMeta.description) extractedDescription = sanitizeText(fcMeta.description, 280);
             if (!extractedImageUrl && fcMeta.ogImage) extractedImageUrl = resolveUrl(fcMeta.ogImage);
 
             // Use markdown for AI if available (much richer than stripped HTML)
-            if (fcMarkdown && fcMarkdown.length > 100) {
-              pageContent = fcMarkdown.substring(0, 15000);
+            if (fcMarkdown) {
+              pageContent = fcMarkdown.substring(0, 12000);
             } else if (fcHtml) {
-              pageContent = fcHtml.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/\s+/g, ' ').substring(0, 15000);
+              pageContent = fcHtml.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/\s+/g, ' ').substring(0, 12000);
             }
-            console.log('Firecrawl fallback succeeded, title:', extractedTitle, ', pageContent length:', pageContent.length);
-
-            // Log Firecrawl cost (~$0.0063 per scrape based on standard plan $19/3000 credits)
-            if (projectId && serviceClient) {
-              serviceClient.from('generation_costs').insert({
-                project_id: projectId,
-                call_type: 'firecrawl_scrape',
-                model: 'firecrawl/v1-scrape',
-                block_index: null,
-                input_tokens: 0,
-                output_tokens: 0,
-                raw_usage: { url, credits_used: 1 },
-                cost_usd: 0.0063,
-                response_headers: {},
-              }).then(({ error }: any) => { if (error) console.error('Firecrawl cost log error:', error); });
-            }
+            console.log('Firecrawl fallback succeeded, title:', extractedTitle);
           } else {
             console.error('Firecrawl failed:', fcRes.status, await fcRes.text().catch(() => ''));
           }
@@ -311,12 +195,10 @@ serve(async (req) => {
 
     // Provide AI a small meta/image hint so it can return a better imageUrl
     const hint = extractedImageUrl ? `\nKnown main image candidate URL: ${extractedImageUrl}` : '';
-    const aiPrompt = `You are a product data extraction expert. Extract the MAIN PRODUCT information from this e-commerce page.
-
-Return ONLY a JSON object with these fields:
-- productName: string (the main product title, max 90 chars)
+    const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
+- productName: string (the product name, max 60 chars)
 - productDescription: string (a compelling 2-3 sentence product description)
-- imageUrl: string (the main product image URL, or empty string)
+- imageUrl: string (the main product image URL if you can find an absolute URL, else empty string)
 
 Page content:
 ${pageContent}
@@ -404,9 +286,9 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       if (typeof parsed.productDescription === 'string' && parsed.productDescription.trim()) {
         product.productDescription = sanitizeText(parsed.productDescription, 280);
       }
-      // IMPORTANT: Do NOT let the AI override the deterministic image URL
-      // we extracted from HTML metadata / Firecrawl. This keeps the visual
-      // product aligned with the actual page instead of a guessed variant.
+      if (typeof parsed.imageUrl === 'string' && parsed.imageUrl.trim()) {
+        product.imageUrl = resolveUrl(parsed.imageUrl.trim()) || product.imageUrl;
+      }
       product.fallbackReason = 'none';
     } catch {
       // Keep metadata fallback product
