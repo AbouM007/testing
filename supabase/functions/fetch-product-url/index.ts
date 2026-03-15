@@ -372,8 +372,8 @@ serve(async (req) => {
           body: JSON.stringify({
             url,
             formats: ['html'],
-            onlyMainContent: false,
-            waitFor: 3000,
+            onlyMainContent: true,
+            waitFor: 5000,
           }),
         });
         if (fcRes.ok) {
