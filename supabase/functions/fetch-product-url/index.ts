@@ -36,6 +36,138 @@ const sanitizeText = (value: string, maxLen: number) =>
     .trim()
     .slice(0, maxLen);
 
+const cleanMarketplaceTitle = (value: string) =>
+  value
+    .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
+    .replace(/\s*[|–-]\s*Alibaba\.?com\s*$/i, '')
+    .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
+    .trim();
+
+const isMarketplaceNoiseText = (value: string) => {
+  const v = value.toLowerCase();
+  if (!v) return true;
+  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us/.test(v);
+};
+
+const extractJsonLdProductText = (rawHtml: string): { name: string; description: string } => {
+  const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
+  const result = { name: '', description: '' };
+
+  const flattenNodes = (node: any): any[] => {
+    if (!node) return [];
+    if (Array.isArray(node)) return node.flatMap(flattenNodes);
+    if (typeof node !== 'object') return [];
+    const graph = Array.isArray(node['@graph']) ? node['@graph'] : [];
+    const mainEntity = node.mainEntity ? flattenNodes(node.mainEntity) : [];
+    return [node, ...graph.flatMap(flattenNodes), ...mainEntity];
+  };
+
+  for (const script of scripts) {
+    const jsonText = script.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
+    try {
+      const parsed = JSON.parse(jsonText);
+      const nodes = flattenNodes(parsed);
+      for (const node of nodes) {
+        const nodeTypeRaw = node?.['@type'];
+        const nodeType = Array.isArray(nodeTypeRaw) ? nodeTypeRaw.join(' ') : String(nodeTypeRaw || '');
+        if (!/product/i.test(nodeType)) continue;
+
+        if (!result.name && typeof node?.name === 'string') {
+          result.name = sanitizeText(node.name, 120);
+        }
+        if (!result.description && typeof node?.description === 'string') {
+          result.description = sanitizeText(node.description, 400);
+        }
+        if (result.name && result.description) return result;
+      }
+    } catch {
+      // ignore malformed JSON-LD
+    }
+  }
+
+  return result;
+};
+
+const extractNearH1Description = (rawHtml: string): string => {
+  const h1Match = rawHtml.match(/<h1[^>]*>[\s\S]{1,600}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Match ? rawHtml.indexOf(h1Match) : -1;
+  if (h1Index < 0) return '';
+
+  const section = rawHtml.slice(Math.max(0, h1Index - 10_000), Math.min(rawHtml.length, h1Index + 35_000));
+
+  const pTags = section.match(/<p[^>]*>[\s\S]{20,900}?<\/p>/gi) || [];
+  for (const p of pTags) {
+    const text = sanitizeText(p, 320);
+    if (text.length < 40) continue;
+    if (isMarketplaceNoiseText(text)) continue;
+    return text;
+  }
+
+  const jsonLikePatterns = [
+    /"description"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"productDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"shortDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"seoDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+  ];
+
+  for (const pattern of jsonLikePatterns) {
+    for (const match of section.matchAll(pattern)) {
+      const decoded = sanitizeText(
+        match[1]
+          .replace(/\\u0026/g, '&')
+          .replace(/\\u003c/gi, '<')
+          .replace(/\\u003e/gi, '>')
+          .replace(/\\\//g, '/')
+          .replace(/\\"/g, '"'),
+        320,
+      );
+      if (decoded.length < 40) continue;
+      if (isMarketplaceNoiseText(decoded)) continue;
+      return decoded;
+    }
+  }
+
+  return '';
+};
+
+const extractMarketplaceMarkdownDescription = (markdown: string, title: string): string => {
+  if (!markdown) return '';
+
+  const lines = markdown
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const attrStart = lines.findIndex((line) => /^##\s+Attributes/i.test(line));
+  if (attrStart >= 0) {
+    const attrs: string[] = [];
+    for (let i = attrStart + 1; i < lines.length; i++) {
+      const line = lines[i];
+      if (/^##\s+/.test(line)) break;
+      if (line.startsWith('![') || line.startsWith('[')) continue;
+      if (/^previous slide|next slide$/i.test(line)) continue;
+
+      const formatted = sanitizeText(
+        line
+          .replace(/([a-z])([A-Z])/g, '$1 $2')
+          .replace(/:+/g, ': '),
+        80,
+      );
+      if (formatted.length < 4) continue;
+      if (isMarketplaceNoiseText(formatted)) continue;
+      attrs.push(formatted);
+      if (attrs.length >= 3) break;
+    }
+
+    if (attrs.length > 0) {
+      const summary = `${title}. Key details: ${attrs.join(', ')}.`;
+      return sanitizeText(summary, 320);
+    }
+  }
+
+  return '';
+};
+
 const toBase64 = (bytes: Uint8Array): string => {
   const CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   let b64 = '';
@@ -349,6 +481,7 @@ serve(async (req) => {
     }
 
     let rawHtml = '';
+    let rawMarkdown = '';
     let extractedTitle = '';
     let extractedDescription = '';
 
@@ -371,17 +504,18 @@ serve(async (req) => {
           },
           body: JSON.stringify({
             url,
-            formats: ['html'],
+            formats: ['html', 'markdown'],
             onlyMainContent: true,
             waitFor: 5000,
           }),
         });
-        if (fcRes.ok) {
-          const fcData = await fcRes.json();
-          rawHtml = fcData?.data?.html || fcData?.html || '';
-          if (rawHtml.length > 500) {
-            usedFirecrawl = true;
-            console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+          if (fcRes.ok) {
+            const fcData = await fcRes.json();
+            rawHtml = fcData?.data?.html || fcData?.html || '';
+            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+            if (rawHtml.length > 500) {
+              usedFirecrawl = true;
+              console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
           } else {
             console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
           }
@@ -425,24 +559,53 @@ serve(async (req) => {
     }
 
     // ── Step 2: Extract metadata ──
-    const titleTag = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
-    extractedTitle = sanitizeText(
+    const titleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
+    const h1Title = sanitizeText(rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
+    const markdownTitle = sanitizeText(rawMarkdown.match(/^#\s+(.+)$/m)?.[1] || '', 120);
+    const { name: jsonLdTitle, description: jsonLdDescription } = extractJsonLdProductText(rawHtml);
+
+    const metaTitle = sanitizeText(
       pickMetaContent(rawHtml, [
         /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
       ]) || titleTag,
-      90,
+      120,
     );
 
-    extractedDescription = sanitizeText(
+    const metaDescription = sanitizeText(
       pickMetaContent(rawHtml, [
         /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']twitter:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
       ]),
-      280,
+      320,
     );
+
+    if (isJsHeavySite) {
+      const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
+        .map((v) => cleanMarketplaceTitle(v || ''))
+        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
+
+      const descriptionCandidates = [
+        jsonLdDescription,
+        extractNearH1Description(rawHtml),
+        extractMarketplaceMarkdownDescription(rawMarkdown, titleCandidates[0] || cleanMarketplaceTitle(markdownTitle) || cleanMarketplaceTitle(metaTitle)),
+        metaDescription,
+      ]
+        .map((v) => sanitizeText(v || '', 320))
+        .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
+
+      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(markdownTitle) || 'Product Name Not Found';
+      extractedDescription = descriptionCandidates[0] || metaDescription || extractedTitle;
+    } else {
+      extractedTitle = sanitizeText(metaTitle || titleTag, 90);
+      extractedDescription = sanitizeText(metaDescription, 280);
+    }
+
+    if (isJsHeavySite) {
+      console.log(`Marketplace metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    }
 
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
@@ -526,11 +689,28 @@ serve(async (req) => {
     }
 
     // ── Step 4: AI extraction for product name/description ──
-    const pageContent = rawHtml
+    const buildFallbackProduct = (fallbackReason: string = 'metadata_fallback') => ({
+      productName: extractedTitle || 'Product Name Not Found',
+      productDescription:
+        extractedDescription ||
+        'Could not automatically extract full product details from this URL. Please edit manually.',
+      imageUrl: bestImage?.url || '',
+      fallbackReason,
+    });
+
+    // For JS-heavy marketplaces (Alibaba family), metadata around H1/JSON-LD is more reliable than full-page AI extraction.
+    if (isJsHeavySite && extractedTitle && extractedDescription) {
+      const product = buildFallbackProduct('none');
+      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const plainHtml = rawHtml
       .replace(/<script[\s\S]*?<\/script>/gi, '')
       .replace(/<style[\s\S]*?<\/style>/gi, '')
-      .replace(/\s+/g, ' ')
-      .substring(0, 12000);
+      .replace(/\s+/g, ' ');
+    const pageContent = isJsHeavySite ? plainHtml.substring(0, 6000) : plainHtml.substring(0, 12000);
 
     const hint = bestImage ? `\nKnown main image URL: ${bestImage.url}` : '';
     const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
@@ -543,15 +723,6 @@ ${pageContent}
 ${hint}
 
 Return ONLY valid JSON, no markdown, no explanation.`;
-
-    const buildFallbackProduct = (fallbackReason: string = 'metadata_fallback') => ({
-      productName: extractedTitle || 'Product Name Not Found',
-      productDescription:
-        extractedDescription ||
-        'Could not automatically extract full product details from this URL. Please edit manually.',
-      imageUrl: bestImage?.url || '',
-      fallbackReason,
-    });
 
     const aiRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
