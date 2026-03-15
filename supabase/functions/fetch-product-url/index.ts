@@ -285,8 +285,8 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
 
     const isLikelyTemuProductImage = (value: string) => {
       const normalized = normalizeTemuUrl(value);
-      return /(?:https?:)?\/\/img\.kwcdn\.com/i.test(normalized)
-        && !/aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+      return /(?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com/i.test(normalized)
+        && !/upload_aimg(?:_b)?\/web\/|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
     };
 
     // Temu CDN images (allow avif, extensionless and escaped URLs)
