@@ -740,7 +740,7 @@ Typography (render ALL text in ${language}):
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 5, the GRAND FINALE of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
+      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
 
 ZONE A — EXCLUSIVE OFFER:
 - Display the offer headline (from Typography below) prominently at the top.
