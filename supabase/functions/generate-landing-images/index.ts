@@ -512,32 +512,18 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : productIdentityBase;
 
     // ── V-Stitch Design System ──
-    // For Arabic: drastically reduce text to only what the model can render accurately
-    // Image gen models cannot reliably render Arabic script — they produce gibberish glyphs
     const rtlTypo = isRTL
       ? `\n- ARABIC / RTL TEXT RENDERING — CRITICAL MANDATORY RULES:
-
-⚠️ IMPORTANT LIMITATION: AI image generation models CANNOT reliably render Arabic script. Arabic text often comes out as random, unreadable letter-like shapes. Therefore:
-
-1. ABSOLUTE MINIMUM TEXT RULE: Include as LITTLE Arabic text as possible. The image should communicate VISUALLY through photography, icons, colors, layouts, and visual storytelling — NOT through text.
-2. ALLOWED TEXT (only these, nothing else):
-   - Numbers and prices (e.g., "199 MAD") — these render correctly since they use Latin/universal numerals.
-   - Star ratings (★★★★★) — universal symbols.
-   - Checkmarks (✓) and X marks (✗) — universal symbols.
-   - Emoji-style icons and symbols.
-   - The product price displayed prominently.
-3. FORBIDDEN — DO NOT RENDER ANY ARABIC TEXT: Do NOT attempt to render Arabic headlines, subtitles, feature descriptions, testimonial quotes, step instructions, button text, badge labels, section titles, or ANY Arabic words/phrases. They WILL come out as unreadable gibberish.
-4. WHAT TO DO INSTEAD OF TEXT:
-   - Replace text sections with VISUAL storytelling: expressive photography, icons, infographics, visual metaphors.
-   - For features: use ICONS (not text) with visual demonstrations of each feature.
-   - For testimonials: show happy customer PHOTOS with star ratings only (no quote text).
-   - For comparison tables: use ✓ and ✗ symbols with product images only (no text labels).
-   - For before/after: use VISUAL contrast only (desaturated vs vibrant imagery) — no labels needed.
-   - For steps/how-to: use numbered circles (1, 2, 3) with photos showing the action — no text descriptions.
-   - For trust badges: use universally recognized ICONS (shield, truck, guarantee seal) — no text.
-   - For CTA: use a button shape with the price number only — no Arabic text on the button.
-5. The Typography section below lists Arabic texts for REFERENCE ONLY — they describe what each section is ABOUT so you understand the content. Do NOT render these texts in the image. Use them only to understand what visual content to create.
-6. LAYOUT: Right-to-left visual flow. Product imagery and key visual elements should lean toward the right side.`
+- TEXT SOURCE: Use ONLY the exact Arabic text provided in the "Typography" section below. These texts have been professionally proofread. Do NOT rephrase, re-translate, simplify, or modify ANY word.
+- CHARACTER ACCURACY: Copy each Arabic word exactly letter-by-letter. Arabic letters MUST be properly connected (e.g., ب + ا + ب = باب). Never output disconnected Arabic letters, reversed text, or meaningless character sequences.
+- FORBIDDEN: Never generate pseudo-Arabic (random squiggles that look like Arabic but aren't real words). Never use placeholder Arabic text. Never mix Arabic with Latin characters in the same word.
+- TEXT RENDERING APPROACH: Use LARGE, BOLD, SIMPLE Arabic text. Prefer Noto Sans Arabic, Tajawal, or Cairo-style clean modern Arabic fonts. Minimum font size equivalent to 48pt for headlines, 24pt for body text.
+- LAYOUT: Arabic text flows RIGHT-TO-LEFT. Align all Arabic text to the right side. Numbers can remain in Western format (123) or Eastern (١٢٣).
+- MINIMIZE TEXT: For Arabic, use FEWER words with BIGGER sizes. Short phrases (2-4 words max per line) render much more accurately than long sentences. If a phrase is longer than 4 words, split it across multiple lines.
+- LEGIBILITY: White or very light text on dark backgrounds, or dark text on light backgrounds. Minimum contrast ratio of 7:1. No text on busy/textured backgrounds without a solid or semi-transparent backing panel.
+- NO DECORATIVE TEXT: No calligraphic styles, no curved text paths, no text on angles, no warped text, no text with heavy effects that reduce readability.
+- GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
+- FALLBACK: If you cannot render a specific Arabic phrase accurately, OMIT it entirely rather than rendering it incorrectly. A beautiful image with less text is better than an image with garbled text.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
@@ -594,10 +580,8 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - The ONLY exception: a truly global brand token (e.g., iPhone, Samsung, Nike) may remain unchanged.
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
-- CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image.
-${isRTL
-  ? `- FOR THIS ARABIC/RTL IMAGE: Do NOT render any Arabic text at all. Use ONLY numbers (prices), symbols (✓ ✗ ★), and icons. The Typography section below is for CONTENT REFERENCE ONLY — it tells you what each section is about so you can create the right visuals, but DO NOT render any of those Arabic strings as text in the image. Communicate everything through photography, icons, infographics, and visual storytelling.`
-  : `- Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.`}
+- CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
+- Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.
 - Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
@@ -606,9 +590,6 @@ ${colorPalettePrompt}
     const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually (e.g., color swatches, size options, or multiple product angles showing each variant).` : '';
     const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed in a highlighted banner or badge): "${offer}"` : '';
     const deliveryPrompt = delivery ? `\nDELIVERY INFO (display with a delivery truck or package icon): "${delivery}"` : '';
-    const typoHeader = isRTL
-      ? `Content reference (DO NOT render as text — use for visual context only, show ONLY prices/numbers/symbols):`
-      : `Typography (render ALL text in ${language}):`;
 
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
@@ -636,7 +617,7 @@ ${colorPalettePrompt}
 
 VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
@@ -666,7 +647,7 @@ ${productRef}`,
 
 VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Features title (bold, centered): "${tc.features?.title || ''}"
 - Feature 1 (glass card): "${tc.features?.f1 || ''}"
 - Feature 2 (glass card): "${tc.features?.f2 || ''}"
@@ -708,7 +689,7 @@ ${productRef}`,
 
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
@@ -744,7 +725,7 @@ ${productRef}`,
   * Glass-morphism card styling with ${hex} icon color
 - Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
@@ -781,7 +762,7 @@ ${productRef}`,
 - Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
 - Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
@@ -814,7 +795,7 @@ ${productRef}`,
 - Subtle X-ray/cutaway hints revealing internal quality and precision engineering.
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
@@ -848,7 +829,7 @@ ${productRef}`,
 - 5-6 comparison points. All row labels must be in ${language}. The product clearly dominates every row.
 - Premium glass-morphism table styling.
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
@@ -880,7 +861,7 @@ ${productRef}`,
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
@@ -910,7 +891,7 @@ ${productRef}`,
 - Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
@@ -947,7 +928,7 @@ ${productRef}`,
 - Glass-morphism info card highlighting the feature name.
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
@@ -981,7 +962,7 @@ ${productRef}`,
 - Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
 - Warm, inviting photography in a ${targetCountry} home setting.
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
@@ -1020,7 +1001,7 @@ ${productRef}`,
 - MASSIVE CTA button: large ${hex} pill, bold white text, 3D depth with shadow.
 - Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
-${typoHeader}
+Typography (render ALL text in ${language}):
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
