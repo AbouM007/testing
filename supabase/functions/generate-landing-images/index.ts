@@ -480,7 +480,8 @@ ${JSON.stringify(tc, null, 2)}`;
           const usage = proofData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+          // Gemini 2.5 Pro: $1.25/1M input, $5.00/1M output
+          const costUsd = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 5.00;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'proofread',
@@ -1204,6 +1205,19 @@ Return ONLY JSON:
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
             console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
+            // Log failed attempt cost (API still charges tokens)
+            if (projectId) {
+              storageClient.from('generation_costs').insert({
+                project_id: projectId,
+                call_type: 'image',
+                model: 'google/gemini-3.1-flash-image-preview',
+                block_index: idx,
+                input_tokens: 0,
+                output_tokens: 0,
+                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status },
+                cost_usd: 0.0315, // Minimum image generation charge
+              }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
+            }
             await sleep(1000 * attempt);
             continue;
           }
@@ -1311,36 +1325,8 @@ Return ONLY JSON:
         .single();
       const existingIntake = existingProject?.text_content?.intake_inputs || {};
 
-      // Log Firecrawl scrape cost if a product URL was used (scraped during intake)
-      const intakeUrl = existingIntake?.productUrl || existingIntake?.productURL || existingIntake?.product_link || '';
-      if (intakeUrl) {
-        const isJsHeavy = /alibaba\.com|aliexpress\.com|1688\.com/i.test(intakeUrl);
-        const scrapeCost = isJsHeavy ? 0.0063 : 0; // Firecrawl cost per scrape
-        // Log URL extraction cost (AI call during fetch-product-url)
-        storageClient.from('generation_costs').insert({
-          project_id: projectId,
-          call_type: 'url_extract',
-          model: 'google/gemini-2.5-flash',
-          block_index: null,
-          input_tokens: 0,
-          output_tokens: 0,
-          raw_usage: { note: 'Retroactive: AI extraction during intake' },
-          cost_usd: 0.0008, // Avg URL extraction cost
-        }).then(({ error }: any) => { if (error) console.error('URL extract cost log error:', error); });
-
-        if (scrapeCost > 0) {
-          storageClient.from('generation_costs').insert({
-            project_id: projectId,
-            call_type: 'scrape',
-            model: 'firecrawl/scrape',
-            block_index: null,
-            input_tokens: 0,
-            output_tokens: 0,
-            raw_usage: { note: 'Firecrawl web scrape', url: intakeUrl },
-            cost_usd: scrapeCost,
-          }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
-        }
-      }
+      // URL extraction & scrape costs are now logged directly by fetch-product-url edge function
+      // No retroactive logging needed here (avoids double-counting on regenerations)
 
       const hasImages = generatedImages.some(img => !!img);
       const updateData: any = {

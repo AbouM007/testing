@@ -622,6 +622,15 @@ serve(async (req) => {
             if (rawHtml.length > 500) {
               usedFirecrawl = true;
               console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
+              // Log Firecrawl scrape cost
+              if (projectId && serviceClient) {
+                serviceClient.from('generation_costs').insert({
+                  project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
+                  block_index: null, input_tokens: 0, output_tokens: 0,
+                  raw_usage: { note: 'Firecrawl web scrape', url },
+                  cost_usd: 0.0063,
+                }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
+              }
           } else {
             console.warn('Firecrawl returned insufficient HTML, falling back to direct fetch');
           }
