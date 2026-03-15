@@ -76,13 +76,15 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
 
 /** Extract ALL candidate product image URLs from HTML, ordered by likely quality */
 function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
-  const candidates: string[] = [];
+  const productImages: string[] = []; // High priority: from product-specific contexts
+  const metaImages: string[] = []; // Medium: og:image etc
+  const otherImages: string[] = []; // Low: general img tags
   const seen = new Set<string>();
-  const add = (u: string) => {
+  const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
-    if (resolved && !seen.has(resolved) && !/favicon|sprite|logo|icon|svg|pixel|spacer|blank|tracking/i.test(resolved)) {
+    if (resolved && !seen.has(resolved) && !/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|header-img|footer/i.test(resolved)) {
       seen.add(resolved);
-      candidates.push(resolved);
+      list.push(resolved);
     }
   };
 
