@@ -500,7 +500,40 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
-const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
+    // (Supabase storage URLs sometimes cause issues with Gemini's URL fetcher)
+    let referenceImageUrl: string | undefined = productImageBase64;
+    if (!referenceImageUrl && productImageUrl) {
+      try {
+        console.log('Downloading product image for base64 conversion:', productImageUrl.slice(0, 100));
+        const imgRes = await fetch(productImageUrl);
+        if (imgRes.ok) {
+          const imgBuffer = await imgRes.arrayBuffer();
+          const imgBytes = new Uint8Array(imgBuffer);
+          // Detect actual content type from magic bytes
+          let detectedMime = 'image/png';
+          if (imgBytes[0] === 0xFF && imgBytes[1] === 0xD8) detectedMime = 'image/jpeg';
+          else if (imgBytes[0] === 0x89 && imgBytes[1] === 0x50) detectedMime = 'image/png';
+          else if (imgBytes[0] === 0x52 && imgBytes[1] === 0x49) detectedMime = 'image/webp'; // RIFF
+          else if (imgBytes[8] === 0x57 && imgBytes[9] === 0x45 && imgBytes[10] === 0x42 && imgBytes[11] === 0x50) detectedMime = 'image/webp';
+          else if (imgBytes[0] === 0x47 && imgBytes[1] === 0x49) detectedMime = 'image/gif';
+          
+          // Convert to base64 data URL
+          let binary = '';
+          for (let i = 0; i < imgBytes.length; i++) {
+            binary += String.fromCharCode(imgBytes[i]);
+          }
+          referenceImageUrl = `data:${detectedMime};base64,${btoa(binary)}`;
+          console.log(`Product image converted to base64 data URL (${detectedMime}, ${imgBytes.length} bytes)`);
+        } else {
+          console.warn('Failed to download product image:', imgRes.status);
+          referenceImageUrl = productImageUrl; // fallback to URL
+        }
+      } catch (dlErr) {
+        console.warn('Product image download error, using URL fallback:', dlErr);
+        referenceImageUrl = productImageUrl; // fallback to URL
+      }
+    }
     const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
     const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
 
