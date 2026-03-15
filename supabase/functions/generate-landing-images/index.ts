@@ -495,7 +495,17 @@ If the product is "${productName}", every image MUST feature "${productName}" �
 The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.`;
     const productRef = referenceImageUrl
       ? `${productIdentityBase}
-VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
+
+VISUAL REFERENCE — THIS IS THE MOST IMPORTANT INSTRUCTION:
+A reference photo of the REAL product is attached. This photo is the ABSOLUTE source of truth.
+1. COPY the product EXACTLY as it appears in the reference photo — same shape, same proportions, same color, same materials, same design details, same buttons/switches/labels, same texture.
+2. Do NOT reimagine, stylize, or "improve" the product's appearance. The product must look IDENTICAL to the reference.
+3. If the reference shows a specific color (e.g., black, white, pink), the product in your output MUST be that EXACT color.
+4. If the reference shows specific features (handles, logos, displays, nozzles, etc.), ALL of them must appear in your output.
+5. The product should be PHOTOGRAPHICALLY REALISTIC — as if the real product was placed in your scene and photographed.
+6. Scale the product appropriately — it should be the dominant visual element, large and clearly visible.
+7. NEVER substitute with a generic, similar-looking, or competing product. If you cannot faithfully reproduce this specific product, show it smaller rather than wrong.
+8. Think of it as a PHOTO COMPOSITE: take the exact product from the reference and place it into your designed scene.`
       : productIdentityBase;
 
     // ── V-Stitch Design System ──
