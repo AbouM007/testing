@@ -96,7 +96,8 @@ Deno.serve(async (req) => {
       .from('credit_transactions')
       .select('id')
       .eq('user_id', requester.id)
-      .eq('type', 'first_lp_bonus')
+      .eq('type', 'admin_gift')
+      .eq('description', 'Free first landing page bonus')
       .limit(1);
 
     if (existingBonusError) throw existingBonusError;
@@ -111,7 +112,7 @@ Deno.serve(async (req) => {
     const { error: bonusError } = await adminClient.rpc('add_credits', {
       p_user_id: requester.id,
       p_amount: creditCost,
-      p_type: 'first_lp_bonus',
+      p_type: 'admin_gift',
       p_description: 'Free first landing page bonus',
       p_performed_by: requester.id,
     });

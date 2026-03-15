@@ -48,7 +48,8 @@ export default function Dashboard() {
           .from('credit_transactions')
           .select('id')
           .eq('user_id', user.id)
-          .eq('type', 'first_lp_bonus')
+          .eq('type', 'admin_gift')
+          .eq('description', 'Free first landing page bonus')
           .limit(1),
       ]);
 
