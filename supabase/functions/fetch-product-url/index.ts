@@ -291,8 +291,8 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
 
     // Temu CDN images (allow avif, extensionless and escaped URLs)
     const temuImageRegexes = [
-      /["']((?:https?:)?\/\/img\.kwcdn\.com\/[^"'\s<>]+)["']/gi,
-      /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+)/gi,
+      /["']((?:https?:)?\/\/(?:img|aimg)\.kwcdn\.com\/[^"'\s<>]+)["']/gi,
+      /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?(?:img|aimg)\.kwcdn\.com[^"'\s<>\\]+)/gi,
     ];
 
     for (const pattern of temuImageRegexes) {
