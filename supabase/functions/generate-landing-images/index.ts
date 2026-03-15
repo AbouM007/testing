@@ -915,7 +915,7 @@ ${productRef}`,
 - The flag of ${targetCountry} as an elegant small metallic badge.
 - The product should look irresistible, premium, and worth every penny.
 
-ZONE B — 4 KEY BENEFITS:
+[MIDDLE AREA — 4 key benefits]
 - Display the features section title (from Typography below) if provided.
 - Four benefit callouts arranged elegantly around or below the product.
 - Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
