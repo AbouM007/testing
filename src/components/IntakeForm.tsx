@@ -116,7 +116,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const isExtractionSuccessful = (data: any): boolean => {
     const name = (data?.productName || '').trim().toLowerCase();
     const desc = (data?.productDescription || '').trim().toLowerCase();
-    const failNames = ['product name not found', 'product not found', 'no product name found', 'not found', ''];
+    const failNames = ['product name not found', 'product not found', 'no product name found', 'no product information found', 'not found', ''];
     const failDescs = ['could not automatically extract', 'could not extract', ''];
     // Check exact fail matches
     if (failNames.includes(name)) return false;

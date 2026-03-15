@@ -153,9 +153,9 @@ serve(async (req) => {
       if (genericPatterns.some(p => lower.includes(p) && lower.length < 60)) return true;
       return false;
     };
+    // Image URL alone is NOT enough — we need actual text content to confirm it's a real product page
     const hasUsefulData = (!isGenericTitle(extractedTitle) && extractedTitle.length > 5) || 
-                          (extractedDescription && extractedDescription.length > 20) || 
-                          extractedImageUrl;
+                          (extractedDescription && extractedDescription.length > 20);
     if (!hasUsefulData) {
       const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
       if (FIRECRAWL_API_KEY) {
