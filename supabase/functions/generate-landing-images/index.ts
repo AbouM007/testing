@@ -781,19 +781,6 @@ ${colorPalettePrompt}
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
-    // Final hard lock: hero block must use the exact source product image (no AI redraw drift).
-    if (referenceImageUrl) {
-      try {
-        const lockedHeroImage = await uploadIfDataUrl(referenceImageUrl, 0);
-        if (lockedHeroImage) {
-          generatedImages[0] = lockedHeroImage;
-          console.log('Hero identity lock applied from source image');
-        }
-      } catch (e) {
-        console.warn('Hero identity lock failed, keeping generated hero:', e);
-      }
-    }
-
     const sections = selectedType === 'simple'
       ? [
           { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
