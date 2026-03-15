@@ -494,24 +494,43 @@ serve(async (req) => {
     }
 
     // ── Step 2: Extract metadata ──
-    const titleTag = rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '';
-    extractedTitle = sanitizeText(
+    const titleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
+    const h1Title = sanitizeText(rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
+    const { name: jsonLdTitle, description: jsonLdDescription } = extractJsonLdProductText(rawHtml);
+
+    const metaTitle = sanitizeText(
       pickMetaContent(rawHtml, [
         /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']twitter:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
       ]) || titleTag,
-      90,
+      120,
     );
 
-    extractedDescription = sanitizeText(
+    const metaDescription = sanitizeText(
       pickMetaContent(rawHtml, [
         /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
         /<meta[^>]+name=["']twitter:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
       ]),
-      280,
+      320,
     );
+
+    if (isJsHeavySite) {
+      const titleCandidates = [jsonLdTitle, h1Title, metaTitle, titleTag]
+        .map((v) => cleanMarketplaceTitle(v || ''))
+        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
+
+      const descriptionCandidates = [jsonLdDescription, extractNearH1Description(rawHtml), metaDescription]
+        .map((v) => sanitizeText(v || '', 320))
+        .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
+
+      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || 'Product Name Not Found';
+      extractedDescription = descriptionCandidates[0] || metaDescription;
+    } else {
+      extractedTitle = sanitizeText(metaTitle || titleTag, 90);
+      extractedDescription = sanitizeText(metaDescription, 280);
+    }
 
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
