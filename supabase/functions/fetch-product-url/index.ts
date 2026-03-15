@@ -554,8 +554,10 @@ serve(async (req) => {
     let extractedTitle = '';
     let extractedDescription = '';
 
-    // Detect JS-heavy sites that need Firecrawl
+    // Detect sites that need Firecrawl (block bots or are JS-heavy)
     const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
+    const needsFirecrawl = isJsHeavySite || isAmazonSite;
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
 
     // ── Step 1: Fetch the page HTML ──
