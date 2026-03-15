@@ -700,7 +700,80 @@ serve(async (req) => {
       }
     }
 
-    // ── Step 2: Extract metadata ──
+    // ── CAPTCHA detection ──
+    const isCaptchaPage = /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml) && rawHtml.length < 200_000;
+    if (isCaptchaPage) {
+      console.warn('Page returned a CAPTCHA challenge, cannot extract product data');
+      // For Temu, try Firecrawl as fallback if we used direct fetch
+      if (isTemuSite && !usedFirecrawl && FIRECRAWL_API_KEY) {
+        try {
+          console.log('Retrying Temu with Firecrawl after CAPTCHA...');
+          const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ url, formats: ['html', 'markdown'], waitFor: 8000 }),
+          });
+          if (fcRes.ok) {
+            const fcData = await fcRes.json();
+            const fcHtml = fcData?.data?.html || fcData?.html || '';
+            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+            if (fcHtml.length > 500 && !/Security Verification|captcha/i.test(fcHtml)) {
+              rawHtml = fcHtml;
+              usedFirecrawl = true;
+              console.log(`Firecrawl retry returned ${rawHtml.length} chars of HTML`);
+            }
+          }
+        } catch (e) {
+          console.warn('Firecrawl retry failed:', e);
+        }
+      }
+    }
+
+    // ── Temu SSR data extraction ──
+    // Temu embeds product data in script tags as JSON; extract before metadata parsing
+    let temuExtracted: { title: string; description: string; imageUrl: string } | null = null;
+    if (isTemuSite) {
+      // Try to find product data in SSR scripts (window.__rawData__, window.rawData, etc.)
+      const ssrPatterns = [
+        /"goodsName"\s*:\s*"([^"]{5,120})"/i,
+        /"goods_name"\s*:\s*"([^"]{5,120})"/i,
+        /"title"\s*:\s*"([^"]{5,120})"/i,
+      ];
+      const imgPatterns = [
+        /"(?:goods_gallery_url|image|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
+        /"(?:url)"\s*:\s*"(https?:\/\/img\.kwcdn\.com[^"]+)"/i,
+        /(https?:\/\/img\.kwcdn\.com\/product\/[^"'\s]+\.(?:jpg|jpeg|png|webp))/i,
+        /(https?:\/\/aimg\.kwcdn\.com\/upload_aimg\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/i,
+      ];
+      const descPatterns = [
+        /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
+      ];
+
+      let temuTitle = '';
+      let temuImage = '';
+      let temuDesc = '';
+
+      for (const p of ssrPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuTitle = sanitizeText(m[1], 120); break; }
+      }
+      for (const p of imgPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuImage = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/'); break; }
+      }
+      for (const p of descPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuDesc = sanitizeText(m[1], 320); break; }
+      }
+
+      if (temuTitle || temuImage) {
+        temuExtracted = { title: temuTitle, description: temuDesc, imageUrl: temuImage };
+        console.log(`Temu SSR extraction: title="${temuTitle}" image=${temuImage ? 'found' : 'none'}`);
+      }
+    }
     const titleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
     const h1Title = sanitizeText(rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
     const markdownTitle = sanitizeText(rawMarkdown.match(/^#\s+(.+)$/m)?.[1] || '', 120);
