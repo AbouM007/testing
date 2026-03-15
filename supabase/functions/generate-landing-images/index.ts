@@ -1238,7 +1238,11 @@ Return ONLY JSON:
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
             console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
-            // Log failed attempt cost (API still charges tokens)
+            
+            // Detect fatal image format errors — no point retrying with same image
+            const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+            
+            // Log failed attempt cost (API may still charge)
             if (projectId) {
               storageClient.from('generation_costs').insert({
                 project_id: projectId,
@@ -1247,9 +1251,13 @@ Return ONLY JSON:
                 block_index: idx,
                 input_tokens: 0,
                 output_tokens: 0,
-                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status },
-                cost_usd: 0.0315, // Minimum image generation charge
+                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status, fatal: isFatalImageError },
+                cost_usd: isFatalImageError ? 0 : 0.0315, // No charge for format rejection
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
+            }
+            
+            if (isFatalImageError) {
+              return '__FATAL_IMAGE_ERROR__';
             }
             await sleep(1000 * attempt);
             continue;
