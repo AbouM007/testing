@@ -701,7 +701,8 @@ ${productRef}`,
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is BLOCK 4 of a premium landing page.
 
-UPPER SECTION — HOW TO USE (3-STEP GUIDE):
+ZONE A — STEP-BY-STEP USAGE GUIDE:
+- Display the usage guide title (from Typography below) prominently.
 - Three numbered steps arranged vertically, each step in its own visual zone but flowing as one continuous scene.
 - Each step features:
   * A large circled number (1, 2, 3) with ${hex} gradient fill and subtle glow
@@ -711,13 +712,14 @@ UPPER SECTION — HOW TO USE (3-STEP GUIDE):
 - The photography should be warm, inviting, and show the product in a real-life ${targetCountry} home/environment.
 - Steps flow naturally top-to-bottom — the person/setting evolves from preparation to enjoyment.
 
-MIDDLE SECTION — SHIPPING & DELIVERY:
+ZONE B — DELIVERY INFO:
 - The flag of ${targetCountry} displayed prominently — a beautiful, realistic waving flag or elegant badge.
 - A premium delivery visualization: sleek package box with ${hex} branding, delivery route animation/illustration.
-- Timeline graphic showing delivery speed (e.g., "Order → Process → Ship → Deliver" with dates).
+- Timeline graphic showing delivery speed with dates.
 - Cash on delivery or payment method icons styled as premium glass badges.
 
-LOWER SECTION — TRUST & GUARANTEE:
+ZONE C — TRUST BADGES:
+- Display the guarantee section title (from Typography below) above the badges.
 - 3 trust badges in a horizontal row, each with:
   * A premium icon (shield for security, truck for shipping, circular arrow for guarantee)
   * Short bold text below
@@ -725,13 +727,14 @@ LOWER SECTION — TRUST & GUARANTEE:
 - Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title (bold): "${tc.howToUse?.title || ''}"
+- Usage guide title (bold): "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery info: "${delivery || tc.shipping?.line1 || ''}"
 - Payment info: "${tc.shipping?.line2 || ''}"
+- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
 - Trust badge 1: "${tc.guarantee?.line1 || ''}"
 - Trust badge 2: "${tc.guarantee?.line2 || ''}"
 - Trust badge 3: "${tc.guarantee?.line3 || ''}"
