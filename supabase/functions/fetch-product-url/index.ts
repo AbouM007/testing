@@ -288,7 +288,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   return {
     nearH1: mainSectionImages,
     productContext: [...alibabaGallery, ...productImages],
-    fallback: [...metaImages, ...otherImages],
+    metaPriority: metaImages,
+    fallback: otherImages,
   };
 }
 
