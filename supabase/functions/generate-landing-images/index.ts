@@ -848,7 +848,7 @@ ${productRef}`,
 - 5-6 comparison points. All row labels must be in ${language}. The product clearly dominates every row.
 - Premium glass-morphism table styling.
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
