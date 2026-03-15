@@ -560,6 +560,10 @@ serve(async (req) => {
       extractedDescription = sanitizeText(metaDescription, 280);
     }
 
+    if (isJsHeavySite) {
+      console.log(`Marketplace metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    }
+
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
     const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
