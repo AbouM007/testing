@@ -116,33 +116,51 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map(project => (
-              <ProjectCard
-                key={project.id}
-                project={{
-                  id: project.id,
-                  name: project.name,
-                  description: project.description,
-                  targetCountry: project.target_country,
-                  price: project.price,
-                  currency: project.currency,
-                  language: project.language,
-                  imageUrl: project.image_url || undefined,
-                  styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
-                  sections: [],
-                  status: project.status as any,
-                  slug: project.slug || undefined,
-                  createdAt: project.created_at,
-                  updatedAt: project.updated_at,
-                }}
-                onStatusChange={(id, status) => {
-                  setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
-                }}
-                onDelete={(id) => {
-                  setProjects(prev => prev.filter(p => p.id !== id));
-                }}
-              />
-            ))}
+            {filtered.map(project => {
+              const isPending = project.status === 'pending_payment';
+              return (
+                <div key={project.id} className="relative">
+                  {isPending && (
+                    <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
+                      <Clock className="w-3 h-3" />
+                      {t('dashboard.pendingPayment')}
+                    </div>
+                  )}
+                  <ProjectCard
+                    project={{
+                      id: project.id,
+                      name: project.name,
+                      description: project.description,
+                      targetCountry: project.target_country,
+                      price: project.price,
+                      currency: project.currency,
+                      language: project.language,
+                      imageUrl: project.image_url || undefined,
+                      styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
+                      sections: [],
+                      status: project.status as any,
+                      slug: project.slug || undefined,
+                      createdAt: project.created_at,
+                      updatedAt: project.updated_at,
+                    }}
+                    onStatusChange={(id, status) => {
+                      setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+                    }}
+                    onDelete={(id) => {
+                      setProjects(prev => prev.filter(p => p.id !== id));
+                    }}
+                  />
+                  {isPending && (
+                    <Link
+                      to="/choose-plan"
+                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
+                    >
+                      {t('dashboard.choosePlan')} <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
       </main>

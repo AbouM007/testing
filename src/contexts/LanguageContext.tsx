@@ -527,6 +527,18 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.generating': 'قيد الإنشاء',
     'status.ready': 'جاهز',
     'status.published': 'منشور',
+    'status.pending_payment': 'بانتظار الدفع',
+
+    // ChoosePlan
+    'choosePlan.freeBanner': '🎁 صفحة الهبوط الأولى مجانية!',
+    'choosePlan.title': 'اختر خطتك',
+    'choosePlan.desc': 'اختر خطة للبدء. سيتم إنشاء صفحة الهبوط الأولى مجانًا بمجرد تفعيل خطتك.',
+    'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
+    'choosePlan.footer': 'بعد التواصل معنا عبر واتساب، سنقوم بتفعيل خطتك وسيتم إنشاء صفحة الهبوط الأولى تلقائيًا.',
+
+    // Dashboard pending
+    'dashboard.pendingPayment': 'بانتظار الدفع',
+    'dashboard.choosePlan': 'اختر خطة',
   },
 };
 
