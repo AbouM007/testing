@@ -290,7 +290,7 @@ Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text MUST be in ${langu
 
 ABSOLUTE LANGUAGE ACCURACY RULES:
 1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
-2. Do NOT mix languages. Zero English words allowed (except the product name "${productName}" if it's a brand name).
+2. Do NOT mix languages. Zero English words allowed. Even the product name MUST be translated/adapted into ${language} unless it is an internationally recognized brand name (like "iPhone", "Samsung", "Nike"). If the product name is a generic English description (e.g., "Wireless Bluetooth Headphones"), you MUST translate it fully into ${language}.
 3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
 4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic (unless MSA is specifically requested). Darija is informal and colloquial.
 5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
@@ -298,7 +298,13 @@ ABSOLUTE LANGUAGE ACCURACY RULES:
 7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
 8. Testimonial names must be culturally appropriate for ${targetCountry}.
 
-CRITICAL: The product is EXACTLY "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
+HERO HEADLINE RULES — CRITICAL:
+- The hero headline is the MOST IMPORTANT text on the page. It must be SHORT (3-5 words max), CATCHY, and EMOTIONAL.
+- It must be FULLY in ${language} — translate/adapt the product concept, do NOT paste the English product title.
+- It should NOT be the literal product name. Instead, create a compelling marketing headline that captures the product's key benefit or emotional appeal.
+- Example: For "Wireless Noise Cancelling Headphones" in Arabic → "صوت نقي بلا حدود" (not "سماعات لاسلكية بإلغاء الضوضاء").
+
+The product is: "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
 
 Product: ${productName}
 Description: ${productDescription}
@@ -308,7 +314,7 @@ Target: ${targetCountry}${advancedPromptBlock}
 Return ONLY valid JSON (no markdown fences):
 {
   "hero": {
-    "headline": "<max 6 words, emotional, in ${language}>",
+    "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
     "subtitle": "<1 sentence benefit, in ${language}>"
   },
   "featureZoom": {
