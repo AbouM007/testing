@@ -93,13 +93,38 @@ const extractNearH1Description = (rawHtml: string): string => {
   const h1Index = h1Match ? rawHtml.indexOf(h1Match) : -1;
   if (h1Index < 0) return '';
 
-  const section = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 30_000));
+  const section = rawHtml.slice(Math.max(0, h1Index - 10_000), Math.min(rawHtml.length, h1Index + 35_000));
+
   const pTags = section.match(/<p[^>]*>[\s\S]{20,900}?<\/p>/gi) || [];
   for (const p of pTags) {
     const text = sanitizeText(p, 320);
     if (text.length < 40) continue;
     if (isMarketplaceNoiseText(text)) continue;
     return text;
+  }
+
+  const jsonLikePatterns = [
+    /"description"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"productDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"shortDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+    /"seoDescription"\s*:\s*"([^"\\]*(?:\\.[^"\\]*){30,500})"/gi,
+  ];
+
+  for (const pattern of jsonLikePatterns) {
+    for (const match of section.matchAll(pattern)) {
+      const decoded = sanitizeText(
+        match[1]
+          .replace(/\\u0026/g, '&')
+          .replace(/\\u003c/gi, '<')
+          .replace(/\\u003e/gi, '>')
+          .replace(/\\\//g, '/')
+          .replace(/\\"/g, '"'),
+        320,
+      );
+      if (decoded.length < 40) continue;
+      if (isMarketplaceNoiseText(decoded)) continue;
+      return decoded;
+    }
   }
 
   return '';
