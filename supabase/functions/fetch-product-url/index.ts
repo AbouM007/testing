@@ -599,8 +599,24 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY is not configured');
 
-    const { url, projectId } = await req.json();
+    const body = await req.json();
+    let url = (body?.url || '').trim();
+    const projectId = body?.projectId;
     if (!url) throw new Error('URL is required');
+
+    // Normalize Temu tracking links to a stable canonical goods URL
+    if (/temu\.com/i.test(url)) {
+      try {
+        const parsed = new URL(url);
+        const goodsId = parsed.searchParams.get('goods_id');
+        if (goodsId) {
+          url = `https://www.temu.com/goods.html?goods_id=${goodsId}`;
+          console.log('Normalized Temu URL to canonical goods URL:', url);
+        }
+      } catch {
+        // keep original url
+      }
+    }
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
