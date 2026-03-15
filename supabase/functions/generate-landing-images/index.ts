@@ -554,7 +554,7 @@ Return ONLY valid JSON:
 
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productRef = referenceImageUrl
-      ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY LOCK:\nA reference photo of the REAL product is attached.\n- The product in EVERY generated image MUST be IDENTICAL to the reference photo: same shape, colors, materials, details.\n- Do NOT guess, redesign, or substitute a similar product.\n- The product name/title is ONLY for text overlay; the VISUAL truth is the reference photo.`
+      ? `\n\n⚠️ ABSOLUTE PRODUCT IDENTITY LOCK (NON-NEGOTIABLE):\nA reference photo of the REAL product is attached.\n- Copy the EXACT SAME product from the reference photo: identical silhouette, proportions, colors, materials, logos, and details.\n- NEVER redesign, stylize, invent, simplify, or swap to a similar product variant.\n- If uncertain, keep the product unchanged from the reference photo instead of guessing.\n- Product title is only for copy/typography context; the attached photo is the visual source of truth.`
       : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
 
     // ── V-Stitch Design System ──
