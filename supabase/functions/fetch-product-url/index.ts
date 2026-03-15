@@ -161,8 +161,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const collectFromTags = (html: string) => {
     const imgTags = html.match(/<img[^>]+>/gi) || [];
     for (const tag of imgTags) {
-      // strict context to avoid full-page non-product assets
-      if (!/product|gallery|main-image|detail|zoom|carousel|slider|thumb|thumbnail|sku|image-viewer|magnifier/i.test(tag)) continue;
+      // Keep filtering strict for known non-product assets
       if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
 
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
@@ -179,8 +178,15 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
     }
   };
 
+  const collectFromUrlStrings = (html: string) => {
+    const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+    for (const match of html.matchAll(urlRegex)) add(match[0]);
+  };
+
   collectFromTags(preSection);
   collectFromTags(postSection);
+  collectFromUrlStrings(preSection);
+  collectFromUrlStrings(postSection);
   return candidates;
 }
 
