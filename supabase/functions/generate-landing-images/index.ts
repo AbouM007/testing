@@ -852,7 +852,7 @@ ${productRef}`,
   * Glass-morphism card with step instruction
   * Connecting lines/gradient flow between steps
 
-ZONE B — DELIVERY:
+[MIDDLE AREA — delivery]
 - ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
 - Delivery visualization: sleek package, route illustration, timeline graphic.
 - Payment method icons as glass badges.
