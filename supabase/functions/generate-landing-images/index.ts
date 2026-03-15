@@ -797,13 +797,13 @@ LOWER SECTION — COMPARISON CHART:
 - Premium glass-morphism table styling.
 
 Typography (render ALL text in ${language}):
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem: "${tc.beforeAfter?.problemLine || 'The struggle'}"
-- Solution: "${tc.beforeAfter?.solutionLine || 'The solution'}"
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
