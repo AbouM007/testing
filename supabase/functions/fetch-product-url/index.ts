@@ -19,6 +19,9 @@ serve(async (req) => {
     const { url, projectId } = await req.json();
     if (!url) throw new Error('URL is required');
 
+    // Use the *final resolved URL* (after redirects/short-links) as the base for resolving relative assets.
+    let baseUrlForResolve = url;
+
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     let serviceClient: any = null;
@@ -41,7 +44,7 @@ serve(async (req) => {
         if (candidate.startsWith('//')) return `https:${candidate}`;
         if (candidate.startsWith('http://') || candidate.startsWith('https://')) return candidate;
         // relative
-        return new URL(candidate, url).toString();
+        return new URL(candidate, baseUrlForResolve).toString();
       } catch {
         return '';
       }
@@ -65,6 +68,33 @@ serve(async (req) => {
         .replace(/\s+/g, ' ')
         .trim()
         .slice(0, maxLen);
+
+    const pickBestImageCandidate = (urls: string[]) => {
+      const cleaned = urls
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .filter((u) => !/favicon|sprite|logo|icon|svg/i.test(u));
+      if (cleaned.length === 0) return '';
+
+      // Prefer original (no _WxH) then largest _WxH, then longest URL.
+      const score = (u: string) => {
+        const sizeMatch = u.match(/_(\d{2,4})x(\d{2,4})\./);
+        if (!sizeMatch) return 10_000_000_000; // treat as original/highest
+        const w = Number(sizeMatch[1]) || 0;
+        const h = Number(sizeMatch[2]) || 0;
+        return w * h;
+      };
+
+      return cleaned.sort((a, b) => score(b) - score(a) || b.length - a.length)[0];
+    };
+
+    const findAlibabaImageCandidates = (html: string) => {
+      // Alibaba product pages commonly host main images on alicdn.com/kf/
+      const re = /(https?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)|(?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)/gi;
+      const matches = Array.from(html.matchAll(re)).map((m) => m[0]);
+      // Resolve protocol-relative URLs
+      return matches.map((m) => (m.startsWith('//') ? `https:${m}` : m));
+    };
 
     const extractFromHtml = (html: string) => {
       const metaMatches = [
@@ -93,6 +123,15 @@ serve(async (req) => {
           } catch { /* ignore */ }
           if (extractedImageUrl) break;
         }
+      }
+
+      // Alibaba-specific: prefer main alicdn product images when present (more reliable than generic og:image).
+      const isAlibaba = /(^|\.)alibaba\.com/i.test(baseUrlForResolve);
+      if (isAlibaba) {
+        const bestAlibaba = pickBestImageCandidate(
+          findAlibabaImageCandidates(html).map(resolveUrl).filter(Boolean)
+        );
+        if (bestAlibaba) extractedImageUrl = bestAlibaba;
       }
 
       if (!extractedImageUrl) {
@@ -133,6 +172,8 @@ serve(async (req) => {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       });
+      // Followed redirects? Use the final URL for resolving relative assets.
+      baseUrlForResolve = (pageRes as any)?.url || baseUrlForResolve;
       rawHtml = await pageRes.text();
       pageContent = extractFromHtml(rawHtml);
     } catch (fetchErr) {
@@ -184,6 +225,9 @@ serve(async (req) => {
             const fcHtml = fcData?.data?.html || fcData?.html || '';
             const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
             const fcMeta = fcData?.data?.metadata || fcData?.metadata || {};
+
+            const fcSource = fcMeta?.sourceURL || fcMeta?.sourceUrl || fcMeta?.url;
+            if (fcSource && typeof fcSource === 'string') baseUrlForResolve = fcSource;
 
             console.log('Firecrawl response - meta title:', fcMeta.title, ', markdown length:', fcMarkdown.length, ', html length:', fcHtml.length);
 

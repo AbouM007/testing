@@ -414,7 +414,9 @@ Return ONLY valid JSON (no markdown fences):
     } catch (e) {
       console.error('Text parse error:', e);
       tc = {
-        hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
+        // Keep hero copy EMPTY here so we never fall back to the scraped listing title.
+        // We will generate/repair hero copy in Step 1c below.
+        hero: { headline: '', subtitle: '' },
         featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
         features: { title: 'Key Features', f1: 'Fast and efficient', f2: 'Precise performance', f3: 'Safe use', f4: 'Premium build' },
         beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
@@ -487,9 +489,72 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
+    // ── Step 1c: Ensure hero copy is short + localized (never use the raw long listing title) ──
+    const needsHeroFix = (() => {
+      const headline = String(tc?.hero?.headline || '').trim();
+      const subtitle = String(tc?.hero?.subtitle || '').trim();
+      const isEnglishLP = language.toLowerCase().includes('english');
+      const hasLatin = /[A-Za-z]/.test(headline + ' ' + subtitle);
+      const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+      if (!headline) return true;
+      if (headline.length > 50) return true;
+      if (wordCount(headline) > 7) return true;
+      if (!isEnglishLP && hasLatin) return true;
+      return false;
+    })();
+
+    if (needsHeroFix) {
+      try {
+        const heroFixPrompt = `You are a native ${language} direct-response copywriter for ${targetCountry}.
+Create a SHORT hero headline and subtitle for an e-commerce landing page.
+
+RULES:
+- ALL text MUST be in ${language} (no English at all).
+- Headline: max 6 words.
+- Subtitle: max 12 words.
+- Do NOT copy or reuse the scraped listing title.
+- Do NOT include a long product name; keep it punchy and marketing-focused.
+
+Product context:
+- Product name (may be messy/long): ${productName}
+- Description: ${productDescription}
+- Price: ${price} ${currency}
+
+Return ONLY valid JSON:
+{"headline":"...","subtitle":"..."}`;
+
+        const heroRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash',
+            messages: [{ role: 'user', content: heroFixPrompt }],
+          }),
+        });
+
+        if (heroRes.ok) {
+          const heroData = await heroRes.json();
+          const raw = heroData.choices?.[0]?.message?.content || '{}';
+          const cleaned = raw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+          const parsed = JSON.parse(cleaned);
+          if (typeof parsed.headline === 'string' && parsed.headline.trim()) {
+            tc.hero = tc.hero || {};
+            tc.hero.headline = parsed.headline.trim();
+          }
+          if (typeof parsed.subtitle === 'string' && parsed.subtitle.trim()) {
+            tc.hero = tc.hero || {};
+            tc.hero.subtitle = parsed.subtitle.trim();
+          }
+        }
+      } catch (e) {
+        console.warn('Hero copy fix failed, continuing with existing copy:', e);
+      }
+    }
+
     const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
     const productRef = referenceImageUrl
-      ? `\nA reference photo of the REAL product is attached. The product in every generated image MUST match this reference EXACTLY — same shape, same color, same proportions, same details. Do NOT reimagine or substitute the product. The reference is the absolute source of truth for what "${productName}" looks like.`
+      ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY LOCK:\nA reference photo of the REAL product is attached.\n- The product in EVERY generated image MUST be IDENTICAL to the reference photo: same shape, colors, materials, details.\n- Do NOT guess, redesign, or substitute a similar product.\n- The product name/title is ONLY for text overlay; the VISUAL truth is the reference photo.`
       : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
 
     // ── V-Stitch Design System ──
@@ -548,7 +613,7 @@ ${colorPalettePrompt}
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
       // 1 — Hero + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that feels like one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} rim lights, volumetric fog, bokeh, and lens flares. Apple product launch quality. The flag of ${targetCountry} appears as an elegant badge. Woven organically into the same scene, extreme macro close-ups reveal material quality, texture details, and premium craftsmanship. The entire image is one unified visual narrative — no sections, no dividers, just a rich vertical journey from hero drama to intimate detail.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || productName}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Feature headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that feels like one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} rim lights, volumetric fog, bokeh, and lens flares. Apple product launch quality. The flag of ${targetCountry} appears as an elegant badge. Woven organically into the same scene, extreme macro close-ups reveal material quality, texture details, and premium craftsmanship. The entire image is one unified visual narrative — no sections, no dividers, just a rich vertical journey from hero drama to intimate detail.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, white, ${hex} glow): "${tc.hero?.headline || ''}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Feature headline (bold, ${hex}): "${tc.featureZoom?.headline || 'Premium Quality'}"\n- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"\n${productRef}`,
 
       // 2 — Features Grid + Before/After
       `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a technical showcase merging seamlessly with a transformation story. The product sits at the heart of an engineering-inspired layout with 4 key features as elegant callouts with icons, detailed annotations, and exploded/X-ray views revealing internal quality. This same visual world organically evolves into a dramatic transformation narrative — a desaturated problem reality giving way through a ${hex} luminous shift to a warm, vibrant solution scene where the product shines. One continuous visual flow, no boundaries.${variantsPrompt}\n\nTypography:\n- Features title: "${tc.features?.title || 'Key Features'}"\n- Feature 1: "${tc.features?.f1 || 'Fast and efficient'}"\n- Feature 2: "${tc.features?.f2 || 'Precise performance'}"\n- Feature 3: "${tc.features?.f3 || 'Safe use'}"\n- Feature 4: "${tc.features?.f4 || 'Premium build'}"\n- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n${productRef}`,
@@ -566,7 +631,7 @@ ${colorPalettePrompt}
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a magazine-cover quality editorial scene. The product commands the frame with cinematic ${lightingStyle} lighting, dramatic shadows, reflections, and ${hex} color accents. The flag of ${targetCountry} appears subtly. Woven into the same visual world, technical specifications emerge as engineering-blueprint-style callouts with premium finish — exploded views or X-ray details revealing internal quality and craftsmanship. One continuous editorial narrative.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, bold): "${tc.hero?.headline || productName}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price (${hex} pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Features title: "${tc.features?.title || 'Built Different'}"\n- Spec 1: "${tc.features?.f1 || 'Premium materials'}"\n- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"\n- Spec 3: "${tc.features?.f3 || 'Durable construction'}"\n- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a magazine-cover quality editorial scene. The product commands the frame with cinematic ${lightingStyle} lighting, dramatic shadows, reflections, and ${hex} color accents. The flag of ${targetCountry} appears subtly. Woven into the same visual world, technical specifications emerge as engineering-blueprint-style callouts with premium finish — exploded views or X-ray details revealing internal quality and craftsmanship. One continuous editorial narrative.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (massive, bold): "${tc.hero?.headline || ''}"\n- Subtitle (elegant): "${tc.hero?.subtitle || ''}"\n- Price (${hex} pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Features title: "${tc.features?.title || 'Built Different'}"\n- Spec 1: "${tc.features?.f1 || 'Premium materials'}"\n- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"\n- Spec 3: "${tc.features?.f3 || 'Durable construction'}"\n- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"\n${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
       `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a transformation story enriched with real proof and competitive advantage. A before/after narrative where a desaturated problem scene gives way through a ${hex} luminous transition to a warm solution scene with the product. Woven into the same visual world, 3 customer testimonials with editorial portraits of people from ${targetCountry}, glass-morphism quote cards, star ratings. Organically integrated, a comparison chart positions "${productName}" (${hex}-highlighted with checkmarks) against greyed-out competitors with X marks. One continuous scene.\n\nTypography:\n- Problem: "${tc.beforeAfter?.problemLine || 'The struggle'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The solution'}"\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" / "${tc.beforeAfter?.afterLabel || 'After'}"\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Changed my routine!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Highly recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n${productRef}`,
@@ -581,7 +646,7 @@ ${colorPalettePrompt}
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that is one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} accents, bokeh, and reflections. The flag of ${targetCountry} appears as a subtle badge. Woven organically into the same visual world, 4 key product benefits with elegant icons and short text surround the product. Extreme close-up details reveal material quality and craftsmanship. No sections, no dividers — one rich vertical journey.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (bold, large): "${tc.hero?.headline || productName}"\n- Subtitle: "${tc.hero?.subtitle || ''}"\n- Price badge (${hex}): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"\n- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"\n- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"\n- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"\n- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"\n${productRef}`,
+      `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a cinematic product showcase that is one continuous editorial scene. The product commands attention with ${lightingStyle} lighting, dramatic ${hex} accents, bokeh, and reflections. The flag of ${targetCountry} appears as a subtle badge. Woven organically into the same visual world, 4 key product benefits with elegant icons and short text surround the product. Extreme close-up details reveal material quality and craftsmanship. No sections, no dividers — one rich vertical journey.${offerPrompt}${variantsPrompt}\n\nTypography:\n- Headline (bold, large): "${tc.hero?.headline || ''}"\n- Subtitle: "${tc.hero?.subtitle || ''}"\n- Price badge (${hex}): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}\n- Benefit 1: "${tc.features?.f1 || 'Easy to use'}"\n- Benefit 2: "${tc.features?.f2 || 'Long lasting'}"\n- Benefit 3: "${tc.features?.f3 || 'Safe & reliable'}"\n- Benefit 4: "${tc.features?.f4 || 'Premium quality'}"\n- Feature detail headline: "${tc.featureZoom?.headline || 'Premium Quality'}"\n${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
       `${vStitch}${TALL_RATIO}\n\nA single cohesive vertical composition for "${productName}" — a transformation story woven with real proof and a practical guide. A before/after narrative where a desaturated problem reality gives way through a ${hex} luminous shift to a warm, vibrant solution scene with the product. Interwoven naturally, 3 customer testimonials with editorial portraits of people from ${targetCountry} and glass-morphism quote cards. Organically integrated, a 3-step usage guide shows the product in action with numbered steps. One continuous visual flow.\n\nTypography:\n- "${tc.beforeAfter?.beforeLabel || 'Before'}" (faded) / "${tc.beforeAfter?.afterLabel || 'After'}" (glowing ${hex})\n- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"\n- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"\n- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}\n- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}\n- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}\n- How to use: "${tc.howToUse?.title || 'How to Use'}"\n- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"\n- Step 2: "${tc.howToUse?.step2 || 'Use'}"\n- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"\n${productRef}`,
@@ -622,8 +687,11 @@ ${colorPalettePrompt}
             role: 'user',
             content: referenceImageUrl
               ? [
-                  { type: 'text', text: prompt },
+                  // Put the product photo FIRST so the model anchors identity correctly.
+                  { type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (copy this product EXACTLY):' },
                   { type: 'image_url', image_url: { url: referenceImageUrl } },
+                  { type: 'text', text: '🧩 TASK — Generate the landing-page block using the exact same product as IMAGE #1:' },
+                  { type: 'text', text: prompt },
                 ]
               : prompt,
           }];
