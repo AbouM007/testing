@@ -746,7 +746,6 @@ serve(async (req) => {
         /"(?:goods_gallery_url|image|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
         /"(?:url)"\s*:\s*"(https?:\/\/img\.kwcdn\.com[^"]+)"/i,
         /(https?:\/\/img\.kwcdn\.com\/product\/[^"'\s]+\.(?:jpg|jpeg|png|webp))/i,
-        /(https?:\/\/aimg\.kwcdn\.com\/upload_aimg\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/i,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
@@ -756,9 +755,15 @@ serve(async (req) => {
       let temuImage = '';
       let temuDesc = '';
 
+      const isTemuNoiseTitle = (v: string) =>
+        /unavailable|not found|out of stock|sold out|security verification|captcha/i.test(v);
+
       for (const p of ssrPatterns) {
         const m = rawHtml.match(p);
-        if (m?.[1]) { temuTitle = sanitizeText(m[1], 120); break; }
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 120);
+          if (!isTemuNoiseTitle(candidate)) { temuTitle = candidate; break; }
+        }
       }
       for (const p of imgPatterns) {
         const m = rawHtml.match(p);
@@ -799,8 +804,13 @@ serve(async (req) => {
 
     if (isTemuSite && temuExtracted) {
       // Temu: prefer SSR-extracted data over unreliable metadata
-      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || 'Product Name Not Found';
+      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || '';
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
+      // Filter out noise titles from metadata too
+      if (/unavailable|not found|out of stock|sold out|security verification|captcha/i.test(extractedTitle)) {
+        extractedTitle = '';
+        extractedDescription = '';
+      }
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
