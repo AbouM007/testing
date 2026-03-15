@@ -313,6 +313,7 @@ Target: ${targetCountry}${advancedPromptBlock}
 
 Return ONLY valid JSON (no markdown fences):
 {
+  "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
     "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
     "subtitle": "<1 sentence benefit, in ${language}>"
@@ -414,10 +415,10 @@ Return ONLY valid JSON (no markdown fences):
       }
     } catch (e) {
       console.error('Text parse error:', e);
-      // Fallback: use product name/description as-is (already in user's language context)
-      // Leave all other fields empty so the image prompt won't inject English text
+// Fallback: leave text empty to avoid leaking English into generated visuals
       tc = {
-        hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
+        productLabel: '',
+        hero: { headline: '', subtitle: '' },
         featureZoom: { headline: '', subtitle: '' },
         features: { title: '', f1: '', f2: '', f3: '', f4: '' },
         beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
@@ -491,7 +492,10 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
-    const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
+    const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
+
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
 You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
@@ -568,12 +572,12 @@ MOOD & STYLE:
 ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - EVERY single piece of visible text in this image MUST be written in ${language}. ZERO English allowed.
 - This includes: headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions, comparison table headers, trust badge labels — ALL visible text.
-- The ONLY exception: the product brand name "${productName}" MAY remain in its original language if it is an untranslatable brand name.
+- The ONLY exception: a truly global brand token (e.g., iPhone, Samsung, Nike) may remain unchanged.
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
-- ALL decorative text, watermarks, labels, icons with text, badges, and UI elements in the image must also be in ${language}.
-- If you need text not provided below (e.g., comparison table headers, chart labels), write it in ${language} yourself.
-- Zero tolerance: if even ONE word (other than the brand name) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
+- DO NOT render any instruction/meta words from this prompt (examples: "UPPER SECTION", "CTA", "CUSTOMER TESTIMONIALS", "BEFORE/AFTER"). These are scaffold instructions only, never visible text.
+- Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, or filler text.
+- Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -609,7 +613,8 @@ LOWER SECTION — INTIMATE FEATURE ZOOM:
 VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || productName}"
+- Product label (short, localized): "${productTextLabel || ''}"
+- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
 - Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
@@ -663,12 +668,12 @@ UPPER SECTION — CUSTOMER TESTIMONIALS (SOCIAL PROOF):
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
 LOWER SECTION — COMPETITIVE COMPARISON CHART:
-- A sleek, modern comparison table showing "${productName}" vs 2-3 generic competitors.
-- The "${productName}" column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
+- A sleek, modern comparison table showing this product vs 2-3 generic competitors.
+- The product column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
 - Competitor columns are greyed out, muted, with red X marks (✗) for features they lack.
 - 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty.
 - The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
-- "${productName}" clearly WINS every comparison point — visual dominance through color and layout.
+- The product clearly WINS every comparison point — visual dominance through color and layout.
 
 VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
@@ -774,7 +779,8 @@ LOWER SECTION — TECHNICAL SPECIFICATIONS:
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || productName}"
+- Product label (short, localized): "${productTextLabel || ''}"
+- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
@@ -799,8 +805,8 @@ MIDDLE SECTION — CUSTOMER TESTIMONIALS:
 - Warm, authentic feel — these should look like real satisfied customers.
 
 LOWER SECTION — COMPARISON CHART:
-- Sleek table: "${productName}" column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
-- 5-6 comparison points. "${productName}" clearly dominates every row.
+- Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
+- 5-6 comparison points. The product clearly dominates every row.
 - Premium glass-morphism table styling.
 
 Typography (render ALL text in ${language}):
@@ -896,7 +902,7 @@ LOWER SECTION — FEATURE CLOSE-UP:
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Product name (bold, LARGE): "${productName}"
+- Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Benefit 1: "${tc.features?.f1 || ''}"
