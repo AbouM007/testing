@@ -74,6 +74,54 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
   }
 }
 
+/** Check if a URL looks like a banner/header image based on dimension hints in the URL */
+function looksLikeBanner(url: string): boolean {
+  const dimMatch = url.match(/(?:tps-|[-_])(\d+)[-x](\d+)/i);
+  if (dimMatch) {
+    const w = parseInt(dimMatch[1]);
+    const h = parseInt(dimMatch[2]);
+    if (w > 0 && h > 0) {
+      const ratio = w / h;
+      if (ratio > 2.5 || ratio < 0.2) return true;
+      if (w < 60 || h < 60) return true;
+    }
+  }
+  return false;
+}
+
+/** Extract Alibaba/AliExpress product gallery images specifically */
+function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[] {
+  if (!/alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl)) return [];
+  
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const add = (u: string) => {
+    const resolved = resolveUrl(u, pageUrl);
+    if (!resolved || seen.has(resolved)) return;
+    if (looksLikeBanner(resolved)) return;
+    if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|placeholder|avatar|badge|flag/i.test(resolved)) return;
+    seen.add(resolved);
+    candidates.push(resolved);
+  };
+
+  // Alibaba product gallery images use /kf/ path on s.alicdn.com
+  const kfImages = rawHtml.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+  for (const match of kfImages) {
+    const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+    const upgraded = url.replace(/_\d+x\d+(\.\w+)/, '_960x960$1');
+    add(upgraded !== url ? upgraded : url);
+  }
+
+  // Also check for alicdn.com/imgextra product images (but not banners)
+  const imgExtraImages = rawHtml.match(/["'](https?:\/\/(?:s|img)\.alicdn\.com\/(?:@img\/)?imgextra\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+  for (const match of imgExtraImages) {
+    const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+    if (!looksLikeBanner(url)) add(url);
+  }
+
+  return candidates;
+}
+
 /** Extract image candidates specifically from the main product section around the H1 */
 function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const candidates: string[] = [];
@@ -81,6 +129,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const add = (u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
+    if (looksLikeBanner(resolved)) return;
     if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
     seen.add(resolved);
     candidates.push(resolved);
@@ -90,7 +139,6 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
   if (h1Index < 0) return [];
 
-  // Product gallery is often before H1; related/seller blocks are usually far after H1
   const preStart = Math.max(0, h1Index - 20_000);
   const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
   const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
@@ -98,12 +146,8 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const collectFromTags = (html: string, strictContext: boolean) => {
     const imgTags = html.match(/<img[^>]+>/gi) || [];
     for (const tag of imgTags) {
-      if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) {
-        continue;
-      }
-      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) {
-        continue;
-      }
+      if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) continue;
+      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) continue;
 
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
       const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
@@ -114,24 +158,24 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
       if (srcset) {
         const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
         parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
-        for (const [u] of parts) {
-          if (u) add(u);
-        }
+        for (const [u] of parts) { if (u) add(u); }
       }
     }
   };
 
-  // Before H1: collect broadly (usually gallery). After H1: collect only strict product-context tags.
   collectFromTags(preSection, false);
   collectFromTags(postSection, true);
-
   return candidates;
 }
 
 /** Extract ALL candidate product image URLs from HTML, ordered by likely quality */
 function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
-  const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl); // Highest priority
-  const productImages: string[] = []; // High priority
+  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl); // Highest priority for Alibaba
+  const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
+  const productImages: string[] = [];
+  const metaImages: string[] = [];
+  const otherImages: string[] = [];
+  const seen = new Set<string>([...alibabaGallery, ...mainSectionImages]);
   const metaImages: string[] = []; // Medium
   const otherImages: string[] = []; // Low
   const seen = new Set<string>(mainSectionImages);
@@ -217,8 +261,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     addTo(otherImages, match[0]);
   }
 
-  // Priority: main product section > product schema/context > meta > general
-  return [...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
+  // Priority: alibaba gallery > main product section > product schema/context > meta > general
+  return [...alibabaGallery, ...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
