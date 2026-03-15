@@ -114,6 +114,13 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       });
       if (error) throw error;
 
+      // Check if URL was unreachable
+      if (data.fallbackReason === 'url_unreachable' || data.error) {
+        setFetchError(data.error || 'Could not access this URL. Please check the link and try again.');
+        setShowManual(true);
+        return;
+      }
+
       // Validate that extraction actually worked — block bad/generic results
       const name = (data.productName || '').trim();
       const desc = (data.productDescription || '').trim();
@@ -126,12 +133,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
         || /could not automatically extract/i.test(desc)
         || /couldn.*find.*description/i.test(desc)
         || /check back lat/i.test(desc);
-      const hasNoImage = !data.imageUrl && !data.productImageBase64;
+      const hasNoImage = !data.productImageBase64;
 
       if (isBadName && (hasNoImage || isBadDesc)) {
         setFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
         setShowManual(true);
         return;
+      }
+
+      // Show the extracted image as preview (treat it like user-uploaded)
+      if (data.productImageBase64) {
+        setPreviewUrl(data.productImageBase64);
       }
 
       const updated: IntakeFormData = {
@@ -145,7 +157,6 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       onChange?.(updated);
 
       if (isBadName) {
-        // Image found but name failed — stay on step 0 with manual fields open
         setShowManual(true);
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
       } else {
