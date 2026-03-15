@@ -920,17 +920,17 @@ LOWER SECTION — 3-STEP USAGE GUIDE:
 - Warm, inviting photography in a ${targetCountry} home setting.
 
 Typography (render ALL text in ${language}):
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || 'Before'}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || 'After'}"
-- Problem: "${tc.beforeAfter?.problemLine || 'The old way'}"
-- Solution: "${tc.beforeAfter?.solutionLine || 'The new way'}"
-- Quote 1: "${tc.socialProof?.quote1 || 'Amazing!'}" — ${tc.socialProof?.name1 || 'Customer'}
-- Quote 2: "${tc.socialProof?.quote2 || 'Love it!'}" — ${tc.socialProof?.name2 || 'Customer'}
-- Quote 3: "${tc.socialProof?.quote3 || 'Recommend!'}" — ${tc.socialProof?.name3 || 'Customer'}
-- How to use: "${tc.howToUse?.title || 'How to Use'}"
-- Step 1: "${tc.howToUse?.step1 || 'Prepare'}"
-- Step 2: "${tc.howToUse?.step2 || 'Use'}"
-- Step 3: "${tc.howToUse?.step3 || 'Enjoy'}"
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- How to use: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
