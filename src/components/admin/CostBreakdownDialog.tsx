@@ -49,6 +49,9 @@ function callTypeLabel(type: string): string {
     case 'image': return '🖼️ Image Generation';
     case 'edit': return '✏️ Image Edit';
     case 'url_extract': return '🔗 URL Extraction';
+    case 'scrape': return '🌐 Web Scrape';
+    case 'proofread': return '✅ Proofreading';
+    case 'image_refine': return '🔄 Image Refine';
     default: return type;
   }
 }
