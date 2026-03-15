@@ -756,9 +756,15 @@ serve(async (req) => {
       let temuImage = '';
       let temuDesc = '';
 
+      const isTemuNoiseTitle = (v: string) =>
+        /unavailable|not found|out of stock|sold out|security verification|captcha/i.test(v);
+
       for (const p of ssrPatterns) {
         const m = rawHtml.match(p);
-        if (m?.[1]) { temuTitle = sanitizeText(m[1], 120); break; }
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 120);
+          if (!isTemuNoiseTitle(candidate)) { temuTitle = candidate; break; }
+        }
       }
       for (const p of imgPatterns) {
         const m = rawHtml.match(p);
