@@ -987,7 +987,7 @@ ${productRef}`,
 - 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
 - Each badge in a glass-morphism card with ${hex} icon color.
 
-ZONE B — EXCLUSIVE OFFER:
+[MIDDLE AREA — exclusive offer]
 - Display the offer headline (from Typography below) prominently.
 - The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
 - Each bonus listed as a floating glass card with green checkmark ✓.
