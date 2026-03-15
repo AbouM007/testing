@@ -578,7 +578,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   // Temu often stores image URLs without extensions in escaped JSON blobs
   const temuLooseRegex = /(?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+/gi;
   for (const match of rawHtml.matchAll(temuLooseRegex)) {
-    const candidate = (match[0] || '').replace(/\u002F/g, '/').replace(/\\\//g, '/');
+    const candidate = (match[0] || '').replace(/\\u002F/g, '/').replace(/\\\//g, '/');
     addTo(otherImages, candidate);
   }
 
