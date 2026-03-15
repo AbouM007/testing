@@ -70,16 +70,31 @@ Deno.serve(async (req) => {
 
     // Verify the caller owns this project
     if (projectId) {
-      const { data: projOwner } = await storageClient
+      const { data: projData } = await storageClient
         .from('projects')
-        .select('user_id')
+        .select('user_id, status')
         .eq('id', projectId)
         .single();
-      if (!projOwner || projOwner.user_id !== callerUserId) {
+      if (!projData || projData.user_id !== callerUserId) {
         return new Response(JSON.stringify({ error: 'Forbidden: you do not own this project' }), {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+
+      // Prevent duplicate concurrent generation for the same project
+      if (projData.status === 'generating') {
+        const { count } = await storageClient
+          .from('generation_costs')
+          .select('id', { count: 'exact', head: true })
+          .eq('project_id', projectId);
+        if (count && count > 0) {
+          console.log('Duplicate generation blocked for project:', projectId);
+          return new Response(JSON.stringify({ error: 'Generation already in progress for this project' }), {
+            status: 409,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
 
