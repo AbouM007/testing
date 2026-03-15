@@ -438,12 +438,13 @@ RULES:
 2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
 3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
 4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
-5. Remove ANY English words that leaked in (except brand name "${productName}" if applicable).
-6. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
-7. Keep text lengths similar (don't expand short phrases into long sentences).
-8. Do NOT change prices, numbers, currency codes, or person names.
-9. Ensure proper use of punctuation marks for ${language}.
-10. For RTL languages: ensure text direction markers are not needed (clean text only).
+5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
+6. The hero headline MUST be a short (3-5 words), catchy marketing headline in ${language} — NOT the literal English product title. If it's still the raw English product name, rewrite it as a compelling emotional headline in ${language}.
+7. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
+8. Keep text lengths similar (don't expand short phrases into long sentences).
+9. Do NOT change prices, numbers, currency codes, or person names.
+10. Ensure proper use of punctuation marks for ${language}.
+11. For RTL languages: ensure text direction markers are not needed (clean text only).
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
