@@ -736,6 +736,42 @@ serve(async (req) => {
       }
     };
 
+    const tryTemuCrawlerUaRecovery = async (): Promise<boolean> => {
+      if (!isTemuSite || usedFirecrawl) return false;
+
+      const crawlerUserAgents = [
+        'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+        'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      ];
+
+      for (const userAgent of crawlerUserAgents) {
+        try {
+          const response = await fetch(url, {
+            headers: {
+              'User-Agent': userAgent,
+              'Accept': 'text/html,application/xhtml+xml,*/*;q=0.8',
+              'Accept-Language': 'en-US,en;q=0.9',
+            },
+          });
+
+          if (!response.ok) continue;
+          const html = await response.text();
+          if (html.length <= 500 || isTemuChallengeHtml(html)) continue;
+
+          if (hasTemuProductSignals(html)) {
+            rawHtml = html;
+            rawMarkdown = '';
+            console.log(`Temu crawler-UA recovery succeeded with ${userAgent}`);
+            return true;
+          }
+        } catch {
+          // keep trying next crawler UA
+        }
+      }
+
+      return false;
+    };
+
     if (needsFirecrawl && FIRECRAWL_API_KEY) {
       // Use Firecrawl for JS-rendered sites
       try {
