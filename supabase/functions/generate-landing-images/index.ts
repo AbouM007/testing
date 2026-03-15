@@ -845,29 +845,32 @@ ${productRef}`,
       // 3 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 3 of a detailed landing page.
 
-UPPER SECTION — 3-STEP USAGE GUIDE:
+ZONE A — STEP-BY-STEP USAGE:
+- Display the usage guide title (from Typography below) prominently.
 - Three numbered steps flowing vertically, each with:
   * Large circled number (1, 2, 3) with ${hex} gradient fill
   * Lifestyle photo of a real person using the product at that step (warm, inviting, ${targetCountry} setting)
   * Glass-morphism card with step instruction
   * Connecting lines/gradient flow between steps
 
-MIDDLE SECTION — SHIPPING & DELIVERY:
+ZONE B — DELIVERY:
 - ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
 - Delivery visualization: sleek package, route illustration, timeline graphic.
 - Payment method icons as glass badges.
 
-LOWER SECTION — TRUST BADGES:
+ZONE C — TRUST BADGES:
+- Display the guarantee section title (from Typography below) above the badges.
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
 Typography (render ALL text in ${language}):
-- How to use title: "${tc.howToUse?.title || ''}"
+- Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
+- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
