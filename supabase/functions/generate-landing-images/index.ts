@@ -587,6 +587,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
 - CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
+- HARD FORBIDDEN TOKENS: NEVER render these exact strings anywhere: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
 - Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.
 - NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).
 - Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
@@ -1097,9 +1098,10 @@ Inspect the attached image and validate visible text quality.
 MANDATORY RULES:
 1) Visible text must be ${language} only.
 2) FAIL if avoidable Latin-script words appear (e.g., "metal texture", "premium", "before", "after").
-3) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-4) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
-5) PASS only when text is clean, readable, and native.
+3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
+4) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
+5) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
+6) PASS only when text is clean, readable, and native.
 
 EXPECTED TYPOGRAPHY:
 ${expectedList}
@@ -1249,8 +1251,8 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // Only run QA on first attempt; on second attempt accept the image
-          if (isRTL && attempt === 1) {
+          // Run QA on each RTL attempt; retry once with feedback, then fail this block if still invalid
+          if (isRTL) {
             const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
               retryGuidance = [
@@ -1258,9 +1260,15 @@ Return ONLY JSON:
                 qa.typo_samples.length ? `Fix Arabic: ${qa.typo_samples.join(' | ')}` : '',
                 qa.extra_text_samples.length ? `Remove extra: ${qa.extra_text_samples.join(' | ')}` : '',
               ].filter(Boolean).join('\n');
-              console.warn(`Block ${idx + 1} rejected by QA (attempt=1). Retrying once.`, retryGuidance.slice(0, 200));
-              await sleep(800);
-              continue;
+
+              if (attempt < 2) {
+                console.warn(`Block ${idx + 1} rejected by QA (attempt=${attempt}). Retrying once.`, retryGuidance.slice(0, 220));
+                await sleep(800);
+                continue;
+              }
+
+              console.warn(`Block ${idx + 1} failed QA after retry. Returning empty block to avoid English leakage.`, retryGuidance.slice(0, 220));
+              return '';
             }
           }
 
@@ -1270,7 +1278,6 @@ Return ONLY JSON:
           await sleep(1000 * attempt);
         }
       }
-      // Return last generated image even if QA didn't pass on retry
       return lastGoodUrl;
     };
 
