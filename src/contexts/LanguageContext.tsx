@@ -536,13 +536,17 @@ const translations: Record<Lang, Record<string, string>> = {
     // ChoosePlan
     'choosePlan.freeBanner': '🎁 صفحة الهبوط الأولى مجانية!',
     'choosePlan.title': 'اختر خطتك',
-    'choosePlan.desc': 'اختر خطة للبدء. سيتم إنشاء صفحة الهبوط الأولى مجانًا بمجرد تفعيل خطتك.',
+    'choosePlan.desc': 'اختر خطة للبدء. بعد التفعيل، ادخل للمشروع واضغط على زر “إنشاء صفحة الهبوط المجانية الآن”.',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
-    'choosePlan.footer': 'بعد التواصل معنا عبر واتساب، سنقوم بتفعيل خطتك وسيتم إنشاء صفحة الهبوط الأولى تلقائيًا.',
+    'choosePlan.footer': 'بعد التواصل معنا عبر واتساب، سنقوم بتفعيل خطتك ويمكنك تشغيل صفحة الهبوط المجانية الأولى من لوحة المشاريع.',
 
     // Dashboard pending
     'dashboard.pendingPayment': 'بانتظار الدفع',
     'dashboard.choosePlan': 'اختر خطة',
+    'dashboard.generateFreeLpNow': 'إنشاء صفحة الهبوط المجانية الآن',
+    'dashboard.generatingFreeLp': 'جاري بدء الإنشاء المجاني...',
+    'dashboard.freeLpStarted': 'تم بدء إنشاء الصفحة المجانية',
+    'dashboard.freeLpStartFailed': 'تعذر بدء إنشاء الصفحة المجانية',
   },
 };
 

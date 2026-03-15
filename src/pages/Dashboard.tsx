@@ -188,6 +188,9 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(project => {
               const isPending = project.status === 'pending_payment';
+              const canStartFreeLp = isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free';
+              const showChoosePlanCta = isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
+
               return (
                 <div key={project.id} className="relative">
                   {isPending && (
@@ -220,10 +223,28 @@ export default function Dashboard() {
                       setProjects(prev => prev.filter(p => p.id !== id));
                     }}
                   />
-                  {isPending && (
+                  {canStartFreeLp && (
+                    <button
+                      onClick={() => handleStartFreeLp(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-70 disabled:pointer-events-none"
+                    >
+                      {activatingProjectId === project.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          {t('dashboard.generatingFreeLp')}
+                        </>
+                      ) : (
+                        <>
+                          {t('dashboard.generateFreeLpNow')} <ArrowRight className="w-3.5 h-3.5" />
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {showChoosePlanCta && (
                     <Link
                       to="/choose-plan"
-                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 transition-colors"
+                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-colors"
                     >
                       {t('dashboard.choosePlan')} <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
