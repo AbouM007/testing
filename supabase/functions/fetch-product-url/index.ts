@@ -74,18 +74,73 @@ async function downloadImage(imgUrl: string, referer: string): Promise<{ base64:
   }
 }
 
+/** Extract image candidates specifically from the main product section around the H1 */
+function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  const add = (u: string) => {
+    const resolved = resolveUrl(u, pageUrl);
+    if (!resolved || seen.has(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
+    seen.add(resolved);
+    candidates.push(resolved);
+  };
+
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index < 0) return [];
+
+  // Product gallery is often before H1; related/seller blocks are usually far after H1
+  const preStart = Math.max(0, h1Index - 20_000);
+  const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
+  const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
+
+  const collectFromTags = (html: string, strictContext: boolean) => {
+    const imgTags = html.match(/<img[^>]+>/gi) || [];
+    for (const tag of imgTags) {
+      if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) {
+        continue;
+      }
+      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) {
+        continue;
+      }
+
+      const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
+      const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
+      const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
+
+      if (dataSrc) add(dataSrc);
+      if (src && !src.startsWith('data:')) add(src);
+      if (srcset) {
+        const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
+        parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
+        for (const [u] of parts) {
+          if (u) add(u);
+        }
+      }
+    }
+  };
+
+  // Before H1: collect broadly (usually gallery). After H1: collect only strict product-context tags.
+  collectFromTags(preSection, false);
+  collectFromTags(postSection, true);
+
+  return candidates;
+}
+
 /** Extract ALL candidate product image URLs from HTML, ordered by likely quality */
 function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
-  const productImages: string[] = []; // High priority: from product-specific contexts
-  const metaImages: string[] = []; // Medium: og:image etc
-  const otherImages: string[] = []; // Low: general img tags
-  const seen = new Set<string>();
+  const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl); // Highest priority
+  const productImages: string[] = []; // High priority
+  const metaImages: string[] = []; // Medium
+  const otherImages: string[] = []; // Low
+  const seen = new Set<string>(mainSectionImages);
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
-    if (resolved && !seen.has(resolved) && !/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|header-img|footer/i.test(resolved)) {
-      seen.add(resolved);
-      list.push(resolved);
-    }
+    if (!resolved || seen.has(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
+    seen.add(resolved);
+    list.push(resolved);
   };
 
   // 1. og:image / twitter:image
@@ -102,7 +157,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     }
   }
 
-  // 2. JSON-LD images (high quality product images — these are the BEST source)
+  // 2. JSON-LD images (Product schema first)
   const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
   for (const s of scripts) {
     const jsonText = s.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
@@ -110,7 +165,6 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
       const parsed = JSON.parse(jsonText);
       const items = Array.isArray(parsed) ? parsed : [parsed];
       for (const item of items) {
-        // Only use images from Product schema (not Organization/Website which have logos)
         const isProduct = item?.['@type'] === 'Product' || item?.['@type']?.includes?.('Product');
         const targetList = isProduct ? productImages : metaImages;
         const images = item?.image;
@@ -129,10 +183,10 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     } catch { /* ignore */ }
   }
 
-  // 3. <img> tags — check context for product-specific containers
-  const imgTagRegex = /<img[^>]+>/gi;
-  const imgTags = rawHtml.match(imgTagRegex) || [];
+  // 3. Generic <img> extraction
+  const imgTags = rawHtml.match(/<img[^>]+>/gi) || [];
   for (const tag of imgTags) {
+    if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) continue;
     const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider/i.test(tag);
     const targetList = isProductContext ? productImages : otherImages;
 
@@ -163,8 +217,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     addTo(otherImages, match[0]);
   }
 
-  // Return prioritized: product-specific first, then meta, then others
-  return [...productImages, ...metaImages, ...otherImages];
+  // Priority: main product section > product schema/context > meta > general
+  return [...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
@@ -277,30 +331,43 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: download the top candidates and pick the LARGEST one
-    // (product photos are almost always bigger than logos/icons)
+    // Strategy: use PRIORITY ORDER (main gallery first) and pick the first good-quality match.
     const imageCandidates = extractImageCandidates(rawHtml, url);
-    console.log(`Found ${imageCandidates.length} image candidates`);
+    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 8));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MAX_CANDIDATES_TO_TRY = 8; // Try up to 8 candidates to find the best
+    let fallbackSmallImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    const MAX_CANDIDATES_TO_TRY = 20;
+    const MIN_ACCEPT_SIZE = 12_000;
     let tried = 0;
 
+    candidateLoop:
     for (const candidateUrl of imageCandidates) {
       if (tried >= MAX_CANDIDATES_TO_TRY) break;
       tried++;
 
-      // Try upgraded URLs first (higher resolution)
       const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
-
       for (const tryUrl of urlsToTry) {
         const result = await downloadImage(tryUrl, url);
-        if (result && (!bestImage || result.size > bestImage.size)) {
-          bestImage = { ...result, url: tryUrl };
-          console.log(`Better image found: ${result.size} bytes from ${tryUrl.substring(0, 100)}`);
-          break; // Got the best version of this candidate, move to next candidate
+        if (!result) continue;
+
+        const image = { ...result, url: tryUrl };
+        if (!fallbackSmallImage || image.size > fallbackSmallImage.size) {
+          fallbackSmallImage = image;
+        }
+
+        // First strong candidate wins (preserves intended main product image ordering)
+        if (image.size >= MIN_ACCEPT_SIZE) {
+          bestImage = image;
+          console.log(`Selected prioritized product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
+          break candidateLoop;
         }
       }
+    }
+
+    if (!bestImage && fallbackSmallImage) {
+      bestImage = fallbackSmallImage;
+      console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     }
 
     if (bestImage) {
