@@ -226,6 +226,9 @@ serve(async (req) => {
             const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
             const fcMeta = fcData?.data?.metadata || fcData?.metadata || {};
 
+            const fcSource = fcMeta?.sourceURL || fcMeta?.sourceUrl || fcMeta?.url;
+            if (fcSource && typeof fcSource === 'string') baseUrlForResolve = fcSource;
+
             console.log('Firecrawl response - meta title:', fcMeta.title, ', markdown length:', fcMarkdown.length, ', html length:', fcHtml.length);
 
             if (fcHtml) {
