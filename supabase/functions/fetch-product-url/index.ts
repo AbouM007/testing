@@ -1063,10 +1063,6 @@ Return ONLY valid JSON, no markdown, no explanation.`;
             }
           }
         }
-              console.log(`AI-suggested image is better: ${aiImg.size} bytes`);
-            }
-          }
-        }
       }
       product.fallbackReason = 'none';
     } catch {
