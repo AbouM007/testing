@@ -519,11 +519,13 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - FORBIDDEN: Never generate pseudo-Arabic (random squiggles that look like Arabic but aren't real words). Never use placeholder Arabic text. Never mix Arabic with Latin characters in the same word.
 - TEXT RENDERING APPROACH: Use LARGE, BOLD, SIMPLE Arabic text. Prefer Noto Sans Arabic, Tajawal, or Cairo-style clean modern Arabic fonts. Minimum font size equivalent to 48pt for headlines, 24pt for body text.
 - LAYOUT: Arabic text flows RIGHT-TO-LEFT. Align all Arabic text to the right side. Numbers can remain in Western format (123) or Eastern (١٢٣).
-- MINIMIZE TEXT: For Arabic, use FEWER words with BIGGER sizes. Short phrases (2-4 words max per line) render much more accurately than long sentences. If a phrase is longer than 4 words, split it across multiple lines.
+- MINIMIZE TEXT: For Arabic, use FEWER words with BIGGER sizes. Short phrases (2-4 words max per line) render much more accurately than long sentences. If a phrase is longer than 4 words, split it across multiple lines while preserving the exact words.
 - LEGIBILITY: White or very light text on dark backgrounds, or dark text on light backgrounds. Minimum contrast ratio of 7:1. No text on busy/textured backgrounds without a solid or semi-transparent backing panel.
 - NO DECORATIVE TEXT: No calligraphic styles, no curved text paths, no text on angles, no warped text, no text with heavy effects that reduce readability.
 - GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
-- FALLBACK: If you cannot render a specific Arabic phrase accurately, OMIT it entirely rather than rendering it incorrectly. A beautiful image with less text is better than an image with garbled text.`
+- MANDATORY TEXT PRESENCE: Do NOT omit Arabic text. Every image MUST contain visible Arabic text from the Typography list.
+- MINIMUM COVERAGE: Render at least 5 non-empty Typography lines per image (or all non-empty lines if fewer than 5).
+- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
