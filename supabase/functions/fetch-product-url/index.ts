@@ -115,7 +115,9 @@ serve(async (req) => {
         .filter((u) => /alicdn\.com/i.test(u))
         .filter((u) => !/logo|icon|flag|avatar|company|_80x80|\.svg/i.test(u));
 
-      return pickBestImageCandidate(candidates);
+      // Firecrawl markdown preserves the product gallery order.
+      // We intentionally take the first valid gallery image to lock the selected variant.
+      return candidates[0] || '';
     };
 
     const extractFromHtml = (html: string) => {
