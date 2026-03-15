@@ -300,6 +300,9 @@ export default function NewProject() {
         reader.onloadend = () => resolve(reader.result as string);
         reader.readAsDataURL(data.imageFile!);
       });
+    } else if (data.productImageBase64) {
+      // Use the base64 image downloaded during URL extraction
+      productImageBase64 = data.productImageBase64;
     }
 
     supabase.functions.invoke('generate-landing-images', {

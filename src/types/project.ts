@@ -48,6 +48,7 @@ export interface IntakeFormData {
   productDescription: string;
   imageFile?: File;
   imageUrl?: string;
+  productImageBase64?: string;
   targetCountry: string;
   price: string;
   currency: string;
