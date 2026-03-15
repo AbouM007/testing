@@ -429,20 +429,26 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: prefer gallery candidates around product section; fallback only if none are valid.
-    const { gallery: galleryCandidates, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
-    const totalCandidates = galleryCandidates.length + fallbackCandidates.length;
-    console.log(`Found ${totalCandidates} image candidates`, galleryCandidates.slice(0, 8));
+    // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
+    const { nearH1, productContext, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    const totalCandidates = nearH1.length + productContext.length + fallbackCandidates.length;
+    console.log(`Found ${totalCandidates} image candidates`, nearH1.slice(0, 8).length ? nearH1.slice(0, 8) : productContext.slice(0, 8));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    let fallbackGalleryImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackNearH1Image: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackProductImage: { base64: string; size: number; mime: string; url: string } | null = null;
     let fallbackAnyImage: { base64: string; size: number; mime: string; url: string } | null = null;
 
-    const MAX_GALLERY_CANDIDATES = 24;
+    const MAX_NEAR_H1_CANDIDATES = 16;
+    const MAX_PRODUCT_CANDIDATES = 24;
     const MAX_FALLBACK_CANDIDATES = 12;
     const MIN_ACCEPT_SIZE = 12_000;
 
-    const tryBucket = async (candidateList: string[], maxCandidates: number, bucketName: string): Promise<boolean> => {
+    const tryBucket = async (
+      candidateList: string[],
+      maxCandidates: number,
+      bucketName: 'near-h1' | 'product-context' | 'fallback',
+    ): Promise<boolean> => {
       let tried = 0;
       for (const candidateUrl of candidateList) {
         if (tried >= maxCandidates) break;
@@ -454,12 +460,11 @@ serve(async (req) => {
           if (!result) continue;
 
           const image = { ...result, url: tryUrl };
-          if (bucketName === 'gallery') {
-            if (!fallbackGalleryImage || image.size > fallbackGalleryImage.size) fallbackGalleryImage = image;
-          }
+          if (bucketName === 'near-h1' && (!fallbackNearH1Image || image.size > fallbackNearH1Image.size)) fallbackNearH1Image = image;
+          if ((bucketName === 'near-h1' || bucketName === 'product-context') && (!fallbackProductImage || image.size > fallbackProductImage.size)) fallbackProductImage = image;
           if (!fallbackAnyImage || image.size > fallbackAnyImage.size) fallbackAnyImage = image;
 
-          // first valid high-quality image wins in this bucket
+          // first valid high-quality image wins in each priority bucket
           if (image.size >= MIN_ACCEPT_SIZE) {
             bestImage = image;
             console.log(`Selected prioritized ${bucketName} product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
@@ -470,14 +475,20 @@ serve(async (req) => {
       return false;
     };
 
-    const foundInGallery = await tryBucket(galleryCandidates, MAX_GALLERY_CANDIDATES, 'gallery');
-    if (!foundInGallery) {
-      await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+    const foundInNearH1 = await tryBucket(nearH1, MAX_NEAR_H1_CANDIDATES, 'near-h1');
+    if (!foundInNearH1) {
+      const foundInProductContext = await tryBucket(productContext, MAX_PRODUCT_CANDIDATES, 'product-context');
+      if (!foundInProductContext) {
+        await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+      }
     }
 
-    if (!bestImage && fallbackGalleryImage) {
-      bestImage = fallbackGalleryImage;
-      console.log(`Using fallback gallery image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    if (!bestImage && fallbackNearH1Image) {
+      bestImage = fallbackNearH1Image;
+      console.log(`Using fallback near-h1 image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    } else if (!bestImage && fallbackProductImage) {
+      bestImage = fallbackProductImage;
+      console.log(`Using fallback product-context image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     } else if (!bestImage && fallbackAnyImage) {
       bestImage = fallbackAnyImage;
       console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
