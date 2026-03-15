@@ -57,7 +57,7 @@ export default function AdminOverview() {
       });
 
       const allPlans = Array.from(new Set([...Object.keys(planCounts), ...Object.keys(priceMap)]));
-      const ordered = ['free', 'starter', 'pro', 'team', 'studio'].filter((p) => allPlans.includes(p));
+      const ordered = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'].filter((p) => allPlans.includes(p));
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
       let revenue = 0;
