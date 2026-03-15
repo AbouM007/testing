@@ -32,7 +32,15 @@ function estimateCost(entry: CostEntry): number {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
     return tokenCost + 0.0315;
   }
-  // Text models (gemini-2.5-flash)
+  // Gemini 2.5 Pro (proofreading)
+  if (entry.model === 'google/gemini-2.5-pro') {
+    return ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
+  }
+  // Firecrawl scrape (flat cost)
+  if (entry.model === 'firecrawl/scrape') {
+    return 0.0063;
+  }
+  // Text models (gemini-2.5-flash) + url_extract
   return ((entry.input_tokens || 0) / 1_000_000) * 0.15 + ((entry.output_tokens || 0) / 1_000_000) * 0.60;
 }
 
