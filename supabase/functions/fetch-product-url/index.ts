@@ -276,14 +276,18 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
+    // Strategy: download the top candidates and pick the LARGEST one
+    // (product photos are almost always bigger than logos/icons)
     const imageCandidates = extractImageCandidates(rawHtml, url);
     console.log(`Found ${imageCandidates.length} image candidates`);
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MIN_GOOD_SIZE = 10_000; // 10KB minimum for a "good" product image
+    const MAX_CANDIDATES_TO_TRY = 8; // Try up to 8 candidates to find the best
+    let tried = 0;
 
     for (const candidateUrl of imageCandidates) {
-      if (bestImage && bestImage.size >= MIN_GOOD_SIZE) break; // Already have a good one
+      if (tried >= MAX_CANDIDATES_TO_TRY) break;
+      tried++;
 
       // Try upgraded URLs first (higher resolution)
       const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
@@ -293,7 +297,7 @@ serve(async (req) => {
         if (result && (!bestImage || result.size > bestImage.size)) {
           bestImage = { ...result, url: tryUrl };
           console.log(`Better image found: ${result.size} bytes from ${tryUrl.substring(0, 100)}`);
-          if (result.size >= MIN_GOOD_SIZE) break;
+          break; // Got the best version of this candidate, move to next candidate
         }
       }
     }
