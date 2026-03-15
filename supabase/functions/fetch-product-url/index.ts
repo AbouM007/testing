@@ -520,7 +520,7 @@ serve(async (req) => {
     );
 
     if (isJsHeavySite) {
-      const titleCandidates = [jsonLdTitle, h1Title, metaTitle, titleTag]
+      const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
         .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
 
@@ -528,8 +528,8 @@ serve(async (req) => {
         .map((v) => sanitizeText(v || '', 320))
         .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
 
-      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || 'Product Name Not Found';
-      extractedDescription = descriptionCandidates[0] || metaDescription;
+      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(markdownTitle) || 'Product Name Not Found';
+      extractedDescription = descriptionCandidates[0] || metaDescription || extractedTitle;
     } else {
       extractedTitle = sanitizeText(metaTitle || titleTag, 90);
       extractedDescription = sanitizeText(metaDescription, 280);
