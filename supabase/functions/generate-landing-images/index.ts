@@ -711,7 +711,7 @@ ${productRef}`,
 - The photography should be warm, inviting, and show the product in a real-life ${targetCountry} home/environment.
 - Steps flow naturally top-to-bottom — the person/setting evolves from preparation to enjoyment.
 
-ZONE B — DELIVERY INFO:
+[MIDDLE AREA — delivery info]
 - The flag of ${targetCountry} displayed prominently — a beautiful, realistic waving flag or elegant badge.
 - A premium delivery visualization: sleek package box with ${hex} branding, delivery route animation/illustration.
 - Timeline graphic showing delivery speed with dates.
