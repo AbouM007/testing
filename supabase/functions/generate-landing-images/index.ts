@@ -58,8 +58,18 @@ Deno.serve(async (req) => {
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
-        ? `\nCOLOR PALETTE: Primary brand color is ${hex}. Use it for accents, buttons, glow effects, highlights, and key UI elements.`
-        : `\nCOLOR PALETTE: Primary brand color is ${hex}. Accent colors: ${accentColors.join(', ')}. Use the primary for main elements (buttons, headlines, glow) and accents for secondary highlights, badges, and decorative elements.`;
+        ? `\nCOLOR PALETTE (MANDATORY — STRICT ENFORCEMENT):
+- Primary brand color: ${hex}. This is the ONLY accent color allowed.
+- Use ${hex} for ALL: buttons, glow effects, highlights, rim lights, badges, CTA elements, text accents, decorative elements, light spills, and particle effects.
+- DO NOT introduce any other accent color. No random blues, purples, greens, or oranges unless they are ${hex}.
+- Neutral colors (black, white, grey) are allowed for backgrounds and text only.
+- Every colored element in the image must derive from ${hex} (lighter tints, darker shades, or the exact color).`
+        : `\nCOLOR PALETTE (MANDATORY — STRICT ENFORCEMENT):
+- Primary brand color: ${hex}. Accent colors: ${accentColors.join(', ')}.
+- Use the primary ${hex} for main elements: buttons, headlines, glow effects, CTA, rim lights, primary badges.
+- Use accent colors (${accentColors.join(', ')}) for secondary highlights, decorative elements, badges, and supporting visuals.
+- DO NOT introduce any color outside this palette. Every colored element must use one of these exact colors or their tints/shades.
+- Neutral colors (black, white, grey) are allowed for backgrounds and text only.`;
 
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
