@@ -275,20 +275,42 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
   };
 
   const collectTemuImages = (htmlChunk: string) => {
-    // Temu CDN images (img.kwcdn.com)
-    const temuImages = htmlChunk.match(/["'](https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-    for (const match of temuImages) {
-      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-      // Upgrade to high-res: remove dimension suffixes like _120x120 or .thumb
-      const upgraded = url.replace(/[._]\d+x\d+/g, '').replace(/\.thumb/g, '');
-      add(upgraded !== url ? upgraded : url);
-    }
-    // Also catch temu-img CDN patterns
-    const temuImg2 = htmlChunk.match(/["'](https?:\/\/[^"'\s]*(?:kwcdn|kwimgs|temu)[^"'\s]*\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-    for (const match of temuImg2) {
-      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-      if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(url)) continue;
-      add(url);
+    const normalizeTemuUrl = (value: string) =>
+      value
+        .replace(/\u002F/g, '/')
+        .replace(/\\\//g, '/')
+        .replace(/^"|"$/g, '')
+        .replace(/^'|'$/g, '')
+        .replace(/&amp;/g, '&');
+
+    const isLikelyTemuProductImage = (value: string) => {
+      const normalized = normalizeTemuUrl(value);
+      return /(?:https?:)?\/\/img\.kwcdn\.com/i.test(normalized)
+        && !/aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+    };
+
+    // Temu CDN images (allow avif, extensionless and escaped URLs)
+    const temuImageRegexes = [
+      /["']((?:https?:)?\/\/img\.kwcdn\.com\/[^"'\s<>]+)["']/gi,
+      /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+)/gi,
+    ];
+
+    for (const pattern of temuImageRegexes) {
+      for (const match of htmlChunk.matchAll(pattern)) {
+        const raw = match[1] || match[0] || '';
+        const url = normalizeTemuUrl(raw);
+        if (!url || !isLikelyTemuProductImage(url)) continue;
+
+        // Upgrade to high-res: remove common thumbnail hints
+        const upgraded = url
+          .replace(/[._]\d+x\d+(?=\.|\?|$)/g, '')
+          .replace(/\.thumb(?=\.|\?|$)/g, '')
+          .replace(/([?&])imageView2\/2\/w\/\d+(?=&|$)/g, '$1')
+          .replace(/\?&/, '?')
+          .replace(/[?&]$/, '');
+
+        add(upgraded || url);
+      }
     }
   };
 
