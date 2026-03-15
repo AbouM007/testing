@@ -370,7 +370,7 @@ Deno.serve(async (req) => {
       return await handleDelete(adminClient, userId);
     }
 
-    return await handleUpdate(adminClient, requester, body, userId);
+    return await handleUpdate(adminClient, requester, body, userId, req.headers.get('Authorization') || '');
   } catch (error) {
     console.error('admin-manage-user error:', error);
     return json(
