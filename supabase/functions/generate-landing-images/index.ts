@@ -996,7 +996,7 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings badge displayed prominently
 
-ZONE C — FINAL ACTION BUTTON:
+[BOTTOM AREA — final CTA button]
 - MAXIMUM DRAMA: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
 - MASSIVE CTA button: large ${hex} pill, bold white text, 3D depth with shadow.
 - Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
