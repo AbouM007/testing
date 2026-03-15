@@ -742,7 +742,7 @@ ${productRef}`,
       // 5 — Offer Stack + Final CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
 
-ZONE A — EXCLUSIVE OFFER:
+[TOP AREA — exclusive offer]
 - Display the offer headline (from Typography below) prominently at the top.
 - The product displayed at its most glamorous angle, surrounded by bonus items/accessories floating in ${hex}-tinted glow.
 - Each bonus/perk listed as a floating glass-morphism card with a green checkmark (✓) and short text.
