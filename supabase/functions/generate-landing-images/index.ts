@@ -853,15 +853,15 @@ LOWER SECTION — EXPLOSIVE CTA:
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || 'Special Offer'}"
-- Bonus 1 ✓: "${tc.offerStack?.bonus1 || 'Free carrying case'}"
-- Bonus 2 ✓: "${tc.offerStack?.bonus2 || 'Extra accessories'}"
+- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
+- Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || 'Save big!'}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || 'Order Now'}"
-- Urgency: "${tc.cta?.urgency || 'Limited stock!'}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || 'Buy Now'}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
