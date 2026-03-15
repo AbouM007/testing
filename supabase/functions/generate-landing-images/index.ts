@@ -779,7 +779,8 @@ LOWER SECTION — TECHNICAL SPECIFICATIONS:
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || productName}"
+- Product label (short, localized): "${productTextLabel || ''}"
+- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
