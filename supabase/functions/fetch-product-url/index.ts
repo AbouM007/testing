@@ -401,10 +401,11 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
 function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
   const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
+  const amazonGallery: string[] = extractAmazonGalleryImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
-  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery]);
+  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery, ...amazonGallery]);
 
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
