@@ -616,9 +616,10 @@ serve(async (req) => {
     let extractedDescription = '';
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
-    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com|temu\.com/i.test(url);
+    const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
+    const isTemuSite = /temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
-    const needsFirecrawl = isJsHeavySite; // Amazon works better with direct fetch
+    const needsFirecrawl = isJsHeavySite; // Temu/Amazon work better with direct fetch
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
 
     // ── Step 1: Fetch the page HTML ──
@@ -699,7 +700,80 @@ serve(async (req) => {
       }
     }
 
-    // ── Step 2: Extract metadata ──
+    // ── CAPTCHA detection ──
+    const isCaptchaPage = /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml) && rawHtml.length < 200_000;
+    if (isCaptchaPage) {
+      console.warn('Page returned a CAPTCHA challenge, cannot extract product data');
+      // For Temu, try Firecrawl as fallback if we used direct fetch
+      if (isTemuSite && !usedFirecrawl && FIRECRAWL_API_KEY) {
+        try {
+          console.log('Retrying Temu with Firecrawl after CAPTCHA...');
+          const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ url, formats: ['html', 'markdown'], waitFor: 8000 }),
+          });
+          if (fcRes.ok) {
+            const fcData = await fcRes.json();
+            const fcHtml = fcData?.data?.html || fcData?.html || '';
+            rawMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+            if (fcHtml.length > 500 && !/Security Verification|captcha/i.test(fcHtml)) {
+              rawHtml = fcHtml;
+              usedFirecrawl = true;
+              console.log(`Firecrawl retry returned ${rawHtml.length} chars of HTML`);
+            }
+          }
+        } catch (e) {
+          console.warn('Firecrawl retry failed:', e);
+        }
+      }
+    }
+
+    // ── Temu SSR data extraction ──
+    // Temu embeds product data in script tags as JSON; extract before metadata parsing
+    let temuExtracted: { title: string; description: string; imageUrl: string } | null = null;
+    if (isTemuSite) {
+      // Try to find product data in SSR scripts (window.__rawData__, window.rawData, etc.)
+      const ssrPatterns = [
+        /"goodsName"\s*:\s*"([^"]{5,120})"/i,
+        /"goods_name"\s*:\s*"([^"]{5,120})"/i,
+        /"title"\s*:\s*"([^"]{5,120})"/i,
+      ];
+      const imgPatterns = [
+        /"(?:goods_gallery_url|image|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
+        /"(?:url)"\s*:\s*"(https?:\/\/img\.kwcdn\.com[^"]+)"/i,
+        /(https?:\/\/img\.kwcdn\.com\/product\/[^"'\s]+\.(?:jpg|jpeg|png|webp))/i,
+        /(https?:\/\/aimg\.kwcdn\.com\/upload_aimg\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/i,
+      ];
+      const descPatterns = [
+        /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
+      ];
+
+      let temuTitle = '';
+      let temuImage = '';
+      let temuDesc = '';
+
+      for (const p of ssrPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuTitle = sanitizeText(m[1], 120); break; }
+      }
+      for (const p of imgPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuImage = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/'); break; }
+      }
+      for (const p of descPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) { temuDesc = sanitizeText(m[1], 320); break; }
+      }
+
+      if (temuTitle || temuImage) {
+        temuExtracted = { title: temuTitle, description: temuDesc, imageUrl: temuImage };
+        console.log(`Temu SSR extraction: title="${temuTitle}" image=${temuImage ? 'found' : 'none'}`);
+      }
+    }
     const titleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
     const h1Title = sanitizeText(rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
     const markdownTitle = sanitizeText(rawMarkdown.match(/^#\s+(.+)$/m)?.[1] || '', 120);
@@ -723,7 +797,12 @@ serve(async (req) => {
       320,
     );
 
-    if (isJsHeavySite) {
+    if (isTemuSite && temuExtracted) {
+      // Temu: prefer SSR-extracted data over unreliable metadata
+      extractedTitle = temuExtracted.title || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(titleTag) || 'Product Name Not Found';
+      extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
+      console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
         .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
@@ -744,13 +823,19 @@ serve(async (req) => {
       extractedDescription = sanitizeText(metaDescription, 280);
     }
 
-    if (isJsHeavySite) {
+    if (isJsHeavySite || isTemuSite) {
       console.log(`Marketplace metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     }
 
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
     const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+
+    // For Temu, inject SSR-extracted image as top priority
+    if (isTemuSite && temuExtracted?.imageUrl) {
+      nearH1.unshift(temuExtracted.imageUrl);
+    }
+
     const totalCandidates = nearH1.length + productContext.length + metaPriority.length + fallbackCandidates.length;
     console.log(`Found ${totalCandidates} image candidates`, nearH1.slice(0, 8).length ? nearH1.slice(0, 8) : (metaPriority.slice(0, 8).length ? metaPriority.slice(0, 8) : productContext.slice(0, 8)));
 
@@ -839,8 +924,8 @@ serve(async (req) => {
       fallbackReason,
     });
 
-    // For JS-heavy marketplaces (Alibaba family), metadata around H1/JSON-LD is more reliable than full-page AI extraction.
-    if (isJsHeavySite && extractedTitle && extractedDescription) {
+    // For JS-heavy marketplaces (Alibaba family) and Temu, metadata is more reliable than full-page AI extraction.
+    if ((isJsHeavySite || isTemuSite) && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
       return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
