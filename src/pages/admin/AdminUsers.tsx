@@ -114,6 +114,7 @@ export default function AdminUsers() {
     plan?: string;
     type?: string;
     description?: string;
+    triggerPendingGeneration?: boolean;
   }) => {
     const { data, error } = await supabase.functions.invoke('admin-manage-user', {
       body: payload,
