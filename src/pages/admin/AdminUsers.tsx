@@ -114,6 +114,7 @@ export default function AdminUsers() {
     plan?: string;
     type?: string;
     description?: string;
+    triggerPendingGeneration?: boolean;
   }) => {
     const { data, error } = await supabase.functions.invoke('admin-manage-user', {
       body: payload,
@@ -159,73 +160,31 @@ export default function AdminUsers() {
 
     setSavingPlanId(plan.id);
     try {
-      await updateUser({
+      const selectedPlan = plan.name.toLowerCase();
+      const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
+
+      const result = await updateUser({
         userId: grantPlanDialog.user.id,
-        plan: plan.name.toLowerCase(),
-        creditsDelta: plan.credits,
-        type: 'plan_purchase',
-        description: `${plan.name} plan — ${plan.credits} credits`,
+        plan: selectedPlan,
+        creditsDelta: isSamePlan ? 0 : plan.credits,
+        type: isSamePlan ? 'pending_generation_trigger' : 'plan_purchase',
+        description: isSamePlan
+          ? 'Retry pending LP generation without adding credits'
+          : `${plan.name} plan — ${plan.credits} credits`,
+        triggerPendingGeneration: true,
       });
 
-      // Check for pending_payment projects and auto-trigger generation
-      const { data: pendingProjects } = await supabase
-        .from('projects')
-        .select('id, text_content, style_seed, name, description, target_country, price, currency, language, image_url')
-        .eq('user_id', grantPlanDialog.user.id)
-        .eq('status', 'pending_payment');
+      const pendingTriggered = Number(result?.pendingTriggered ?? 0);
+      const pendingFailed = Number(result?.pendingFailed ?? 0);
 
-      if (pendingProjects && pendingProjects.length > 0) {
-        for (const project of pendingProjects) {
-          const intakeInputs = (project.text_content as any)?.intake_inputs || {};
-          const lpType = intakeInputs.lpType || 'simple';
-          const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-
-          // For the first pending project, make it free (add credits back before deducting)
-          const isFirst = project === pendingProjects[0];
-          if (isFirst) {
-            // Add the credit cost first so the first LP is effectively free
-            await supabase.rpc('add_credits', {
-              p_user_id: grantPlanDialog.user.id,
-              p_amount: creditCost,
-              p_type: 'first_lp_bonus',
-              p_description: 'Free first landing page bonus',
-            });
-          }
-
-          // Deduct credits
-          await supabase.rpc('deduct_credit', {
-            p_user_id: grantPlanDialog.user.id,
-            p_project_id: project.id,
-            p_amount: creditCost,
-          });
-
-          // Set status to generating
-          await supabase.from('projects').update({ status: 'generating' }).eq('id', project.id);
-
-          // Trigger generation
-          supabase.functions.invoke('generate-landing-images', {
-            body: {
-              projectId: project.id,
-              productName: project.name,
-              productDescription: project.description,
-              targetCountry: project.target_country,
-              price: project.price,
-              currency: project.currency,
-              language: project.language,
-              styleSeed: project.style_seed,
-              productImageUrl: project.image_url,
-              lpType,
-              offer: intakeInputs.offer || '',
-              delivery: intakeInputs.delivery || '',
-              variants: intakeInputs.variants || '',
-              compareToPrice: intakeInputs.compareToPrice || '',
-              specialRequest: intakeInputs.specialRequest || '',
-            },
-          }).catch(err => console.warn('Edge function invoke error:', err));
-        }
-        toast.success(`${plan.name} granted + ${pendingProjects.length} pending LP(s) triggered!`);
+      if (pendingTriggered > 0) {
+        toast.success(`${plan.name} granted and ${pendingTriggered} pending LP(s) started`);
       } else {
         toast.success(`${plan.name} granted successfully`);
+      }
+
+      if (pendingFailed > 0) {
+        toast.error(`${pendingFailed} pending LP(s) could not be started`);
       }
 
       setGrantPlanDialog({ open: false, user: null });

@@ -16,6 +16,7 @@ type ManageUserPayload = {
   creditsDelta?: number;
   type?: string;
   description?: string;
+  triggerPendingGeneration?: boolean;
 };
 
 const json = (body: unknown, status = 200) =>
@@ -123,6 +124,7 @@ async function handleUpdate(
   requester: { id: string },
   body: ManageUserPayload,
   userId: string,
+  authHeader: string,
 ) {
   const requestedPlan = typeof body.plan === 'string' ? body.plan.trim().toLowerCase() : undefined;
   const parsedCreditsDelta =
@@ -134,8 +136,9 @@ async function handleUpdate(
 
   const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
   const hasPlanUpdate = !!requestedPlan;
+  const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true;
 
-  if (!hasCreditsUpdate && !hasPlanUpdate) {
+  if (!hasCreditsUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
     return json({ error: 'Missing update payload' }, 400);
   }
 
@@ -165,55 +168,161 @@ async function handleUpdate(
   const normalizedPlan = requestedPlan as AllowedPlan | undefined;
   const planChanged = !!normalizedPlan && normalizedPlan !== targetUser.plan;
 
-  if (!planChanged && appliedCreditsDelta === 0) {
-    return json({ user: targetUser, appliedCreditsDelta: 0 });
+  let updatedUser = targetUser;
+
+  if (planChanged || hasCreditsUpdate) {
+    const updates: Record<string, string | number> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (planChanged && normalizedPlan) {
+      updates.plan = normalizedPlan;
+    }
+
+    if (hasCreditsUpdate) {
+      updates.credits = nextCredits;
+    }
+
+    const { data: nextUser, error: updateError } = await adminClient
+      .from('profiles')
+      .update(updates)
+      .eq('id', userId)
+      .select('id, email, full_name, credits, created_at, is_admin, plan')
+      .single();
+
+    if (updateError || !nextUser) {
+      throw updateError ?? new Error('Failed to update user');
+    }
+
+    updatedUser = nextUser;
+
+    if (hasCreditsUpdate && appliedCreditsDelta !== 0) {
+      const type = typeof body.type === 'string' && body.type.trim()
+        ? body.type.trim()
+        : 'admin_adjustment';
+      const description = typeof body.description === 'string' && body.description.trim()
+        ? body.description.trim()
+        : `Admin adjusted credits by ${appliedCreditsDelta}`;
+
+      const { error: transactionError } = await adminClient
+        .from('credit_transactions')
+        .insert({
+          user_id: userId,
+          amount: appliedCreditsDelta,
+          type,
+          description,
+          performed_by: requester.id,
+        });
+
+      if (transactionError) throw transactionError;
+    }
   }
 
-  const updates: Record<string, string | number> = {
-    updated_at: new Date().toISOString(),
-  };
+  let pendingTriggered = 0;
+  let pendingFailed = 0;
 
-  if (planChanged && normalizedPlan) {
-    updates.plan = normalizedPlan;
+  if (shouldTriggerPendingGeneration) {
+    const { data: pendingProjects, error: pendingError } = await adminClient
+      .from('projects')
+      .select('id, name, description, target_country, price, currency, language, style_seed, image_url, text_content')
+      .eq('user_id', userId)
+      .eq('status', 'pending_payment')
+      .order('created_at', { ascending: true });
+
+    if (pendingError) throw pendingError;
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
+    if (!supabaseUrl || !supabaseAnonKey) {
+      throw new Error('Backend secrets are not configured');
+    }
+
+    for (let index = 0; index < (pendingProjects?.length ?? 0); index++) {
+      const project: any = pendingProjects![index];
+      try {
+        const intakeInputs = project?.text_content?.intake_inputs || {};
+        const lpType = intakeInputs.lpType || 'simple';
+        const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+
+        // First pending LP stays free
+        if (index === 0) {
+          const { error: bonusError } = await adminClient.rpc('add_credits', {
+            p_user_id: userId,
+            p_amount: creditCost,
+            p_type: 'first_lp_bonus',
+            p_description: 'Free first landing page bonus',
+          });
+          if (bonusError) throw bonusError;
+        }
+
+        const { data: deducted, error: deductError } = await adminClient.rpc('deduct_credit', {
+          p_user_id: userId,
+          p_project_id: project.id,
+          p_amount: creditCost,
+        });
+        if (deductError) throw deductError;
+        if (!deducted) throw new Error('Not enough credits to start pending project generation');
+
+        const { error: statusError } = await adminClient
+          .from('projects')
+          .update({ status: 'generating' })
+          .eq('id', project.id);
+        if (statusError) throw statusError;
+
+        const generationResponse = await fetch(`${supabaseUrl}/functions/v1/generate-landing-images`, {
+          method: 'POST',
+          headers: {
+            Authorization: authHeader,
+            apikey: supabaseAnonKey,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            projectId: project.id,
+            productName: project.name,
+            productDescription: project.description,
+            targetCountry: project.target_country,
+            price: project.price,
+            currency: project.currency,
+            language: project.language,
+            styleSeed: project.style_seed,
+            productImageUrl: project.image_url,
+            lpType,
+            offer: intakeInputs.offer || '',
+            delivery: intakeInputs.delivery || '',
+            variants: intakeInputs.variants || '',
+            compareToPrice: intakeInputs.compareToPrice || '',
+            specialRequest: intakeInputs.specialRequest || '',
+          }),
+        });
+
+        let generationErrorMessage: string | null = null;
+        try {
+          const responseJson = await generationResponse.json();
+          if (responseJson?.error) generationErrorMessage = responseJson.error;
+        } catch {
+          // no-op
+        }
+
+        if (!generationResponse.ok || generationErrorMessage) {
+          await adminClient
+            .from('projects')
+            .update({ status: 'pending_payment' })
+            .eq('id', project.id);
+          throw new Error(generationErrorMessage || `Generation trigger failed (${generationResponse.status})`);
+        }
+
+        pendingTriggered++;
+      } catch (projectError) {
+        pendingFailed++;
+        console.error('Failed to trigger pending project generation', {
+          projectId: project?.id,
+          error: projectError instanceof Error ? projectError.message : projectError,
+        });
+      }
+    }
   }
 
-  if (hasCreditsUpdate) {
-    updates.credits = nextCredits;
-  }
-
-  const { data: updatedUser, error: updateError } = await adminClient
-    .from('profiles')
-    .update(updates)
-    .eq('id', userId)
-    .select('id, email, full_name, credits, created_at, is_admin, plan')
-    .single();
-
-  if (updateError || !updatedUser) {
-    throw updateError ?? new Error('Failed to update user');
-  }
-
-  if (hasCreditsUpdate && appliedCreditsDelta !== 0) {
-    const type = typeof body.type === 'string' && body.type.trim()
-      ? body.type.trim()
-      : 'admin_adjustment';
-    const description = typeof body.description === 'string' && body.description.trim()
-      ? body.description.trim()
-      : `Admin adjusted credits by ${appliedCreditsDelta}`;
-
-    const { error: transactionError } = await adminClient
-      .from('credit_transactions')
-      .insert({
-        user_id: userId,
-        amount: appliedCreditsDelta,
-        type,
-        description,
-        performed_by: requester.id,
-      });
-
-    if (transactionError) throw transactionError;
-  }
-
-  return json({ user: updatedUser, appliedCreditsDelta });
+  return json({ user: updatedUser, appliedCreditsDelta, pendingTriggered, pendingFailed });
 }
 
 async function handleListAuth(adminClient: ReturnType<typeof createClient>) {
@@ -261,7 +370,7 @@ Deno.serve(async (req) => {
       return await handleDelete(adminClient, userId);
     }
 
-    return await handleUpdate(adminClient, requester, body, userId);
+    return await handleUpdate(adminClient, requester, body, userId, req.headers.get('Authorization') || '');
   } catch (error) {
     console.error('admin-manage-user error:', error);
     return json(
