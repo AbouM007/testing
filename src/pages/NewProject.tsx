@@ -293,24 +293,63 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    let productImageBase64: string | undefined;
-    if (data.imageFile) {
-      productImageBase64 = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.readAsDataURL(data.imageFile!);
-      });
-    } else if (data.productImageBase64) {
-      // Use the base64 image downloaded during URL extraction
-      productImageBase64 = data.productImageBase64;
+    // Upload product image to storage first, then pass URL (avoids huge base64 in POST body)
+    let productImageUrl: string | undefined = data.imageUrl;
+    let productImageBase64ForEdge: string | undefined;
+
+    try {
+      let imageBlob: Blob | undefined;
+      
+      if (data.imageFile) {
+        imageBlob = data.imageFile;
+      } else if (data.productImageBase64) {
+        // Convert base64 to blob
+        const base64 = data.productImageBase64;
+        const mimeMatch = base64.match(/^data:([^;]+);base64,/);
+        const mime = mimeMatch?.[1] || 'image/png';
+        const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
+        const arr = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+        imageBlob = new Blob([arr], { type: mime });
+      }
+
+      if (imageBlob) {
+        const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
+        const storagePath = `product-inputs/${projectId}/product.${ext}`;
+        const { error: uploadErr } = await supabase.storage
+          .from('landing-images')
+          .upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
+        
+        if (!uploadErr) {
+          const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
+          productImageUrl = urlData.publicUrl;
+          console.log('Product image uploaded to storage:', productImageUrl);
+        } else {
+          console.warn('Storage upload failed, falling back to base64:', uploadErr.message);
+          // Fallback: send base64 directly (may timeout for large images)
+          if (data.imageFile) {
+            productImageBase64ForEdge = await new Promise<string>((resolve) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.readAsDataURL(data.imageFile!);
+            });
+          } else if (data.productImageBase64) {
+            productImageBase64ForEdge = data.productImageBase64;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Image upload error, falling back:', err);
     }
 
     supabase.functions.invoke('generate-landing-images', {
       body: {
         projectId, productName: data.productName, productDescription: data.productDescription,
         targetCountry: data.targetCountry, price: data.price, currency: data.currency,
-        language: data.language, styleSeed: seed, productImageBase64,
-        productImageUrl: data.imageUrl, lpType: data.lpType || 'basic',
+        language: data.language, styleSeed: seed,
+        productImageBase64: productImageBase64ForEdge,
+        productImageUrl: productImageUrl,
+        lpType: data.lpType || 'basic',
         offer: data.offer || '', delivery: data.delivery || '', variants: data.variants || '',
         compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
       },
