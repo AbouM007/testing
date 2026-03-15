@@ -82,15 +82,25 @@ function looksLikeBanner(url: string): boolean {
     const h = parseInt(dimMatch[2]);
     if (w > 0 && h > 0) {
       const ratio = w / h;
-      if (ratio > 2.5 || ratio < 0.2) return true;
+      // E-commerce main product photos are usually close to square.
+      if (ratio > 1.5 || ratio < 0.55) return true;
+      // Large marketing/hero creatives often leak into product pages.
+      if (w >= 1200 && h >= 700) return true;
+      // Very small images are usually icons.
       if (w < 60 || h < 60) return true;
     }
   }
+
+  // Alibaba imgextra tps assets are often promotional banners/non-product media.
+  if (/imgextra\/.*-0-tps-\d+-\d+/i.test(url)) return true;
+
   return false;
 }
 
 type ImageCandidateBuckets = {
-  gallery: string[];
+  nearH1: string[];
+  productContext: string[];
+  metaPriority: string[];
   fallback: string[];
 };
 
@@ -160,8 +170,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const collectFromTags = (html: string) => {
     const imgTags = html.match(/<img[^>]+>/gi) || [];
     for (const tag of imgTags) {
-      // strict context to avoid full-page non-product assets
-      if (!/product|gallery|main-image|detail|zoom|carousel|slider|thumb|thumbnail|sku|image-viewer|magnifier/i.test(tag)) continue;
+      // Keep filtering strict for known non-product assets
       if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
 
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
@@ -178,19 +187,26 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
     }
   };
 
+  const collectFromUrlStrings = (html: string) => {
+    const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+    for (const match of html.matchAll(urlRegex)) add(match[0]);
+  };
+
   collectFromTags(preSection);
   collectFromTags(postSection);
+  collectFromUrlStrings(preSection);
+  collectFromUrlStrings(postSection);
   return candidates;
 }
 
 /** Extract ALL candidate product image URLs grouped by priority */
 function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
-  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
+  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
-  const seen = new Set<string>([...alibabaGallery, ...mainSectionImages]);
+  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery]);
 
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
@@ -270,8 +286,10 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   }
 
   return {
-    gallery: [...alibabaGallery, ...mainSectionImages, ...productImages],
-    fallback: [...metaImages, ...otherImages],
+    nearH1: mainSectionImages,
+    productContext: [...alibabaGallery, ...productImages],
+    metaPriority: metaImages,
+    fallback: otherImages,
   };
 }
 
@@ -354,8 +372,8 @@ serve(async (req) => {
           body: JSON.stringify({
             url,
             formats: ['html'],
-            onlyMainContent: false,
-            waitFor: 3000,
+            onlyMainContent: true,
+            waitFor: 5000,
           }),
         });
         if (fcRes.ok) {
@@ -427,20 +445,26 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: prefer gallery candidates around product section; fallback only if none are valid.
-    const { gallery: galleryCandidates, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
-    const totalCandidates = galleryCandidates.length + fallbackCandidates.length;
-    console.log(`Found ${totalCandidates} image candidates`, galleryCandidates.slice(0, 8));
+    // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
+    const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    const totalCandidates = nearH1.length + productContext.length + metaPriority.length + fallbackCandidates.length;
+    console.log(`Found ${totalCandidates} image candidates`, nearH1.slice(0, 8).length ? nearH1.slice(0, 8) : (metaPriority.slice(0, 8).length ? metaPriority.slice(0, 8) : productContext.slice(0, 8)));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    let fallbackGalleryImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackNearH1Image: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackProductImage: { base64: string; size: number; mime: string; url: string } | null = null;
     let fallbackAnyImage: { base64: string; size: number; mime: string; url: string } | null = null;
 
-    const MAX_GALLERY_CANDIDATES = 24;
+    const MAX_NEAR_H1_CANDIDATES = 16;
+    const MAX_PRODUCT_CANDIDATES = 24;
     const MAX_FALLBACK_CANDIDATES = 12;
     const MIN_ACCEPT_SIZE = 12_000;
 
-    const tryBucket = async (candidateList: string[], maxCandidates: number, bucketName: string): Promise<boolean> => {
+    const tryBucket = async (
+      candidateList: string[],
+      maxCandidates: number,
+      bucketName: 'near-h1' | 'product-context' | 'meta-priority' | 'fallback',
+    ): Promise<boolean> => {
       let tried = 0;
       for (const candidateUrl of candidateList) {
         if (tried >= maxCandidates) break;
@@ -452,12 +476,11 @@ serve(async (req) => {
           if (!result) continue;
 
           const image = { ...result, url: tryUrl };
-          if (bucketName === 'gallery') {
-            if (!fallbackGalleryImage || image.size > fallbackGalleryImage.size) fallbackGalleryImage = image;
-          }
+          if (bucketName === 'near-h1' && (!fallbackNearH1Image || image.size > fallbackNearH1Image.size)) fallbackNearH1Image = image;
+          if ((bucketName === 'near-h1' || bucketName === 'product-context' || bucketName === 'meta-priority') && (!fallbackProductImage || image.size > fallbackProductImage.size)) fallbackProductImage = image;
           if (!fallbackAnyImage || image.size > fallbackAnyImage.size) fallbackAnyImage = image;
 
-          // first valid high-quality image wins in this bucket
+          // first valid high-quality image wins in each priority bucket
           if (image.size >= MIN_ACCEPT_SIZE) {
             bestImage = image;
             console.log(`Selected prioritized ${bucketName} product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
@@ -468,14 +491,29 @@ serve(async (req) => {
       return false;
     };
 
-    const foundInGallery = await tryBucket(galleryCandidates, MAX_GALLERY_CANDIDATES, 'gallery');
-    if (!foundInGallery) {
-      await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+    const foundInNearH1 = await tryBucket(nearH1, MAX_NEAR_H1_CANDIDATES, 'near-h1');
+    if (!foundInNearH1) {
+      // For JS-heavy marketplaces, metadata image is often the canonical main product image.
+      const firstSecondaryBucket = isJsHeavySite ? 'meta-priority' : 'product-context';
+      const firstSecondaryCandidates = isJsHeavySite ? metaPriority : productContext;
+      const secondSecondaryBucket = isJsHeavySite ? 'product-context' : 'meta-priority';
+      const secondSecondaryCandidates = isJsHeavySite ? productContext : metaPriority;
+
+      const foundInFirstSecondary = await tryBucket(firstSecondaryCandidates, MAX_PRODUCT_CANDIDATES, firstSecondaryBucket as 'meta-priority' | 'product-context');
+      if (!foundInFirstSecondary) {
+        const foundInSecondSecondary = await tryBucket(secondSecondaryCandidates, MAX_PRODUCT_CANDIDATES, secondSecondaryBucket as 'meta-priority' | 'product-context');
+        if (!foundInSecondSecondary) {
+          await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
+        }
+      }
     }
 
-    if (!bestImage && fallbackGalleryImage) {
-      bestImage = fallbackGalleryImage;
-      console.log(`Using fallback gallery image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    if (!bestImage && fallbackNearH1Image) {
+      bestImage = fallbackNearH1Image;
+      console.log(`Using fallback near-h1 image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    } else if (!bestImage && fallbackProductImage) {
+      bestImage = fallbackProductImage;
+      console.log(`Using fallback product-context image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     } else if (!bestImage && fallbackAnyImage) {
       bestImage = fallbackAnyImage;
       console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
