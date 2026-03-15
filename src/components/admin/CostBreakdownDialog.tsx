@@ -71,8 +71,10 @@ function modelShort(model: string): string {
 // Google Gemini pricing table
 const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string }> = {
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
+  'google/gemini-2.5-pro': { input: '$1.25/1M', output: '$5.00/1M' },
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
   'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
+  'firecrawl/scrape': { input: 'flat', output: '$0.0063/scrape' },
 };
 
 interface Props {
