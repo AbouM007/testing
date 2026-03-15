@@ -822,7 +822,7 @@ ${productRef}`,
 - Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
 - Warm, authentic feel — these should look like real satisfied customers.
 
-ZONE C — PRODUCT COMPARISON TABLE:
+[BOTTOM AREA — comparison table]
 - Display the comparison section title (from Typography below) above the table.
 - Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
 - CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead use dark silhouettes, blurred outlines, or question mark placeholders. Competitors must look anonymous and inferior.
