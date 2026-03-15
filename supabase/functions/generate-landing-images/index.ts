@@ -805,8 +805,8 @@ MIDDLE SECTION — CUSTOMER TESTIMONIALS:
 - Warm, authentic feel — these should look like real satisfied customers.
 
 LOWER SECTION — COMPARISON CHART:
-- Sleek table: "${productName}" column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
-- 5-6 comparison points. "${productName}" clearly dominates every row.
+- Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
+- 5-6 comparison points. The product clearly dominates every row.
 - Premium glass-morphism table styling.
 
 Typography (render ALL text in ${language}):
