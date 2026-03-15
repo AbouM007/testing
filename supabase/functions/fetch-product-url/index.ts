@@ -570,9 +570,16 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   }
 
   // 4) Optional broad fallback (kept as last resort)
-  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
+  const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp|avif)(?:\?[^"'\s>]*)?/gi;
   for (const match of rawHtml.matchAll(urlRegex)) {
     addTo(otherImages, match[0]);
+  }
+
+  // Temu often stores image URLs without extensions in escaped JSON blobs
+  const temuLooseRegex = /(?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+/gi;
+  for (const match of rawHtml.matchAll(temuLooseRegex)) {
+    const candidate = (match[0] || '').replace(/\u002F/g, '/').replace(/\\\//g, '/');
+    addTo(otherImages, candidate);
   }
 
   return {
