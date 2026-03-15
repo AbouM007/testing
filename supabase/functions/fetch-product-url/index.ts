@@ -485,7 +485,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   }
 
   return {
-    nearH1: mainSectionImages,
+    nearH1: [...amazonGallery, ...mainSectionImages],
     productContext: [...alibabaGallery, ...productImages],
     metaPriority: metaImages,
     fallback: otherImages,
