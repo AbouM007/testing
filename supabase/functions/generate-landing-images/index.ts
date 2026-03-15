@@ -811,20 +811,23 @@ ${productRef}`,
       // 2 — Before/After + Social Proof + Comparison
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — BLOCK 2 of a detailed landing page.
 
-UPPER SECTION — BEFORE/AFTER TRANSFORMATION:
+ZONE A — TRANSFORMATION:
 - A dramatic split showing the problem vs. solution:
-  * Before zone: desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
-  * After zone: vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
+  * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
+  * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
 - The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
 
-MIDDLE SECTION — CUSTOMER TESTIMONIALS:
+ZONE B — REVIEWS:
+- Display the testimonials section title (from Typography below) prominently.
 - 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
 - Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
 - Warm, authentic feel — these should look like real satisfied customers.
 
-LOWER SECTION — COMPARISON CHART:
+ZONE C — PRODUCT COMPARISON TABLE:
+- Display the comparison section title (from Typography below) above the table.
 - Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
-- 5-6 comparison points. The product clearly dominates every row.
+- CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead use dark silhouettes, blurred outlines, or question mark placeholders. Competitors must look anonymous and inferior.
+- 5-6 comparison points. All row labels must be in ${language}. The product clearly dominates every row.
 - Premium glass-morphism table styling.
 
 Typography (render ALL text in ${language}):
@@ -832,9 +835,11 @@ Typography (render ALL text in ${language}):
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Testimonials section title (bold): "${tc.socialProof?.title || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- Comparison section title (bold): "${tc.comparison?.title || ''}"
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
