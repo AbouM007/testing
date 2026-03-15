@@ -836,8 +836,8 @@ serve(async (req) => {
         /"goods_title"\s*:\s*"([^"]{5,180})"/i,
       ];
       const imgPatterns = [
-        /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
-        /(https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)(?:\?[^"'\s]*)?)/i,
+        /"(?:goods_gallery_url|goodsImageUrl|imageUrl|mainImage|hdThumbUrl|thumbUrl|goods_img_url|primaryImage|coverImage|image_url)"\s*:\s*"([^"]+)"/gi,
+        /((?:https?:\\\/\\\/|https?:\/\/|\\\/\\\/|\/\/)?img\.kwcdn\.com[^"'\s<>\\]+)/gi,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
@@ -847,11 +847,22 @@ serve(async (req) => {
       let temuImage = '';
       let temuDesc = '';
 
+      const normalizeTemuImageUrl = (value: string) =>
+        value
+          .replace(/\u002F/g, '/')
+          .replace(/\\\//g, '/')
+          .replace(/^"|"$/g, '')
+          .replace(/^'|'$/g, '')
+          .replace(/&amp;/g, '&');
+
       const isTemuNoiseTitle = (v: string) =>
         /unavailable|not found|out of stock|sold out|security verification|captcha|adjust|share|save|home|login/i.test(v);
 
-      const isTemuLikelyProductImage = (u: string) =>
-        /img\.kwcdn\.com/i.test(u) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag/i.test(u);
+      const isTemuLikelyProductImage = (u: string) => {
+        const normalized = normalizeTemuImageUrl(u);
+        return /(?:https?:)?\/\/img\.kwcdn\.com/i.test(normalized)
+          && !/aimg\.kwcdn\.com|upload_aimg|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|\/web\/pc\/|\/dawn\//i.test(normalized);
+      };
 
       for (const p of ssrPatterns) {
         const m = rawHtml.match(p);
@@ -860,16 +871,19 @@ serve(async (req) => {
           if (!isTemuNoiseTitle(candidate)) { temuTitle = candidate; break; }
         }
       }
+
       for (const p of imgPatterns) {
-        const m = rawHtml.match(p);
-        if (m?.[1]) {
-          const candidate = m[1].replace(/\\u002F/g, '/').replace(/\\\//g, '/');
+        for (const m of rawHtml.matchAll(p)) {
+          const rawCandidate = m?.[1] || m?.[0] || '';
+          const candidate = normalizeTemuImageUrl(rawCandidate);
           if (isTemuLikelyProductImage(candidate)) {
             temuImage = candidate;
             break;
           }
         }
+        if (temuImage) break;
       }
+
       for (const p of descPatterns) {
         const m = rawHtml.match(p);
         if (m?.[1]) { temuDesc = sanitizeText(m[1], 320); break; }
