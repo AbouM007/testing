@@ -552,7 +552,37 @@ Return ONLY valid JSON:
       }
     }
 
-    const referenceImageUrl: string | undefined = productImageBase64 || productImageUrl;
+    // Ensure the reference image is always base64 so the AI model can actually see it
+    let referenceImageUrl: string | undefined = productImageBase64;
+    if (!referenceImageUrl && productImageUrl) {
+      try {
+        console.log('Fetching reference image to convert to base64:', productImageUrl.slice(0, 120));
+        const imgRes = await fetch(productImageUrl, {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            'Accept': 'image/*',
+          },
+        });
+        if (imgRes.ok) {
+          const imgBytes = new Uint8Array(await imgRes.arrayBuffer());
+          const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+          // Convert to base64 data URI
+          let b64 = '';
+          const CHUNK = 32768;
+          for (let i = 0; i < imgBytes.length; i += CHUNK) {
+            b64 += String.fromCharCode(...imgBytes.subarray(i, i + CHUNK));
+          }
+          referenceImageUrl = `data:${contentType};base64,${btoa(b64)}`;
+          console.log('Reference image converted to base64:', referenceImageUrl.length, 'chars');
+        } else {
+          console.warn('Failed to fetch reference image:', imgRes.status);
+          referenceImageUrl = productImageUrl; // fallback to URL
+        }
+      } catch (e) {
+        console.warn('Error fetching reference image for base64 conversion:', e);
+        referenceImageUrl = productImageUrl; // fallback to URL
+      }
+    }
     const productRef = referenceImageUrl
       ? `\n\n⚠️ ABSOLUTE PRODUCT IDENTITY LOCK (NON-NEGOTIABLE):\nA reference photo of the REAL product is attached as IMAGE #1.\n- The product shown in this generated image MUST be a PIXEL-PERFECT visual match of the reference photo.\n- Same exact shape, silhouette, color scheme, materials, textures, logos, laces, soles — every single detail.\n- Do NOT redesign, stylize, simplify, recolor, or swap to a "similar-looking" product.\n- Do NOT invent new features, change proportions, or alter the product in any way.\n- If you cannot reproduce the product exactly, paste the reference photo directly into the composition instead of drawing a new version.\n- The product name/title is ONLY for text overlays; the VISUAL truth is the attached reference photo.`
       : `\nThe product is "${productName}" — ${productDescription || 'no description'}. Show this EXACT product accurately in every image.`;
