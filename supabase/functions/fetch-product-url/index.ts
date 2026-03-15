@@ -851,13 +851,20 @@ serve(async (req) => {
     const isCaptchaPage = isTemuChallengeHtml(rawHtml) || /Security Verification|captcha|verify.*human|challenge.*required/i.test(rawHtml);
     if (isCaptchaPage) {
       console.warn('Page returned an anti-bot challenge, attempting recovery');
-      await tryTemuFirecrawlRecovery('captcha-challenge');
+      const recoveredWithCrawlerUa = await tryTemuCrawlerUaRecovery();
+      if (!recoveredWithCrawlerUa) {
+        await tryTemuFirecrawlRecovery('captcha-challenge');
+      }
     }
 
-    // Temu-specific: if HTML has no product signals, force Firecrawl recovery.
+    // Temu-specific: if HTML has no product signals, try crawler UA first, then Firecrawl.
     if (isTemuSite && !hasTemuProductSignals(rawHtml)) {
-      console.warn('Temu HTML missing product signals, attempting Firecrawl recovery');
-      await tryTemuFirecrawlRecovery('missing-product-signals');
+      console.warn('Temu HTML missing product signals, attempting crawler-UA recovery');
+      const recoveredWithCrawlerUa = await tryTemuCrawlerUaRecovery();
+      if (!recoveredWithCrawlerUa) {
+        console.warn('Crawler-UA recovery failed, attempting Firecrawl recovery');
+        await tryTemuFirecrawlRecovery('missing-product-signals');
+      }
     }
 
     // ── Temu SSR data extraction ──
