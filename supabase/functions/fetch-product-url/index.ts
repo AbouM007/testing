@@ -196,6 +196,21 @@ serve(async (req) => {
               pageContent = fcHtml.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/\s+/g, ' ').substring(0, 12000);
             }
             console.log('Firecrawl fallback succeeded, title:', extractedTitle);
+
+            // Log Firecrawl cost (~$0.0063 per scrape based on standard plan $19/3000 credits)
+            if (projectId && serviceClient) {
+              serviceClient.from('generation_costs').insert({
+                project_id: projectId,
+                call_type: 'firecrawl_scrape',
+                model: 'firecrawl/v1-scrape',
+                block_index: null,
+                input_tokens: 0,
+                output_tokens: 0,
+                raw_usage: { url, credits_used: 1 },
+                cost_usd: 0.0063,
+                response_headers: {},
+              }).then(({ error }: any) => { if (error) console.error('Firecrawl cost log error:', error); });
+            }
           } else {
             console.error('Firecrawl failed:', fcRes.status, await fcRes.text().catch(() => ''));
           }

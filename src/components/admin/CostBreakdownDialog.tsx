@@ -162,6 +162,7 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
                     <p className="font-mono font-medium text-foreground">{model.replace('google/', '')}</p>
                     <p className="text-muted-foreground">In: {rates.input} · Out: {rates.output}</p>
                     {rates.perImage && <p className="text-muted-foreground">+ {rates.perImage}/image</p>}
+                    {rates.perScrape && <p className="text-muted-foreground">{rates.perScrape}/scrape</p>}
                   </div>
                 ))}
               </div>
