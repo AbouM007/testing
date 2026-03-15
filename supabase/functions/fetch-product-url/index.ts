@@ -172,6 +172,8 @@ serve(async (req) => {
           'Accept-Language': 'en-US,en;q=0.9',
         },
       });
+      // Followed redirects? Use the final URL for resolving relative assets.
+      baseUrlForResolve = (pageRes as any)?.url || baseUrlForResolve;
       rawHtml = await pageRes.text();
       pageContent = extractFromHtml(rawHtml);
     } catch (fetchErr) {
