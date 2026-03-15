@@ -880,7 +880,7 @@ ${productRef}`,
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
