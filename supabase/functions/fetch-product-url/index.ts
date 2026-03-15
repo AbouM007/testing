@@ -466,7 +466,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidat
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
-  const seen = new Set<string>([...mainSectionImages, ...alibabaGallery, ...amazonGallery]);
+  const seen = new Set<string>([...mainSectionImages, ...marketplaceGallery, ...amazonGallery]);
 
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
