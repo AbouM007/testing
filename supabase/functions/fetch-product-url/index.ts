@@ -89,34 +89,47 @@ function looksLikeBanner(url: string): boolean {
   return false;
 }
 
+type ImageCandidateBuckets = {
+  gallery: string[];
+  fallback: string[];
+};
+
 /** Extract Alibaba/AliExpress product gallery images specifically */
 function extractAlibabaGalleryImages(rawHtml: string, pageUrl: string): string[] {
   if (!/alibaba\.com|aliexpress\.com|1688\.com/i.test(pageUrl)) return [];
-  
+
   const candidates: string[] = [];
   const seen = new Set<string>();
   const add = (u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
-    if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|placeholder|avatar|badge|flag/i.test(resolved)) return;
+    if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
     seen.add(resolved);
     candidates.push(resolved);
   };
 
-  // Alibaba product gallery images use /kf/ path on s.alicdn.com
-  const kfImages = rawHtml.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-  for (const match of kfImages) {
-    const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-    const upgraded = url.replace(/_\d+x\d+(\.\w+)/, '_960x960$1');
-    add(upgraded !== url ? upgraded : url);
+  const collectKfFromHtml = (htmlChunk: string) => {
+    const kfImages = htmlChunk.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of kfImages) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      const upgraded = url.replace(/_\d+x\d+(\.\w+)/, '_960x960$1');
+      add(upgraded !== url ? upgraded : url);
+    }
+  };
+
+  // Prioritize Alibaba images from the product area around H1
+  const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
+  const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
+  if (h1Index >= 0) {
+    const sectionStart = Math.max(0, h1Index - 30_000);
+    const sectionEnd = Math.min(rawHtml.length, h1Index + 40_000);
+    collectKfFromHtml(rawHtml.slice(sectionStart, sectionEnd));
   }
 
-  // Also check for alicdn.com/imgextra product images (but not banners)
-  const imgExtraImages = rawHtml.match(/["'](https?:\/\/(?:s|img)\.alicdn\.com\/(?:@img\/)?imgextra\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-  for (const match of imgExtraImages) {
-    const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
-    if (!looksLikeBanner(url)) add(url);
+  // Fallback to full-page scan only if focused scan found nothing
+  if (candidates.length === 0) {
+    collectKfFromHtml(rawHtml);
   }
 
   return candidates;
@@ -130,7 +143,7 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
     if (looksLikeBanner(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
     seen.add(resolved);
     candidates.push(resolved);
   };
@@ -139,15 +152,17 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
   const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
   if (h1Index < 0) return [];
 
+  // Keep a focused window around product title
   const preStart = Math.max(0, h1Index - 20_000);
   const preSection = rawHtml.slice(preStart, Math.min(rawHtml.length, h1Index + 2_000));
   const postSection = rawHtml.slice(h1Index, Math.min(rawHtml.length, h1Index + 20_000));
 
-  const collectFromTags = (html: string, strictContext: boolean) => {
+  const collectFromTags = (html: string) => {
     const imgTags = html.match(/<img[^>]+>/gi) || [];
     for (const tag of imgTags) {
-      if (strictContext && !/product|gallery|main-image|detail|zoom|carousel|slider|thumb/i.test(tag)) continue;
-      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) continue;
+      // strict context to avoid full-page non-product assets
+      if (!/product|gallery|main-image|detail|zoom|carousel|slider|thumb|thumbnail|sku|image-viewer|magnifier/i.test(tag)) continue;
+      if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
 
       const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
       const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
@@ -156,35 +171,37 @@ function extractMainSectionImages(rawHtml: string, pageUrl: string): string[] {
       if (dataSrc) add(dataSrc);
       if (src && !src.startsWith('data:')) add(src);
       if (srcset) {
-        const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
+        const parts = srcset.split(',').map((s) => s.trim().split(/\s+/));
         parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
-        for (const [u] of parts) { if (u) add(u); }
+        for (const [u] of parts) if (u) add(u);
       }
     }
   };
 
-  collectFromTags(preSection, false);
-  collectFromTags(postSection, true);
+  collectFromTags(preSection);
+  collectFromTags(postSection);
   return candidates;
 }
 
-/** Extract ALL candidate product image URLs from HTML, ordered by likely quality */
-function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
-  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl); // Highest priority for Alibaba
+/** Extract ALL candidate product image URLs grouped by priority */
+function extractImageCandidates(rawHtml: string, pageUrl: string): ImageCandidateBuckets {
+  const alibabaGallery: string[] = extractAlibabaGalleryImages(rawHtml, pageUrl);
   const mainSectionImages: string[] = extractMainSectionImages(rawHtml, pageUrl);
   const productImages: string[] = [];
   const metaImages: string[] = [];
   const otherImages: string[] = [];
   const seen = new Set<string>([...alibabaGallery, ...mainSectionImages]);
+
   const addTo = (list: string[], u: string) => {
     const resolved = resolveUrl(u, pageUrl);
     if (!resolved || seen.has(resolved)) return;
-    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp/i.test(resolved)) return;
+    if (looksLikeBanner(resolved)) return;
+    if (/favicon|sprite|icon|svg|pixel|spacer|blank|tracking|logo|brand|warranty|seller|placeholder|avatar|badge|banner|flag|facebook|whatsapp|header|footer|hero|promo/i.test(resolved)) return;
     seen.add(resolved);
     list.push(resolved);
   };
 
-  // 1. og:image / twitter:image
+  // 1) Product-focused metadata first
   const metaPatterns = [
     /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/gi,
     /<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/gi,
@@ -198,7 +215,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     }
   }
 
-  // 2. JSON-LD images (Product schema first)
+  // 2) JSON-LD Product schema images
   const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
   for (const s of scripts) {
     const jsonText = s.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
@@ -221,45 +238,41 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
         }
         if (isProduct && item?.thumbnailUrl) addTo(targetList, item.thumbnailUrl);
       }
-    } catch { /* ignore */ }
+    } catch {
+      // ignore malformed JSON-LD
+    }
   }
 
-  // 3. Generic <img> extraction
+  // 3) Generic <img> extraction with product context only
   const imgTags = rawHtml.match(/<img[^>]+>/gi) || [];
   for (const tag of imgTags) {
-    if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand/i.test(tag)) continue;
-    const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider/i.test(tag);
-    const targetList = isProductContext ? productImages : otherImages;
+    if (/warranty|seller|flag|avatar|icon|social|facebook|whatsapp|payment|badge|logo|brand|header|footer|hero|promo/i.test(tag)) continue;
+    const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider|thumb|thumbnail|sku|image-viewer|magnifier/i.test(tag);
+    if (!isProductContext) continue;
 
     const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
     const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
     const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
 
-    if (dataSrc) addTo(targetList, dataSrc);
-    if (src && !src.startsWith('data:')) addTo(targetList, src);
+    if (dataSrc) addTo(productImages, dataSrc);
+    if (src && !src.startsWith('data:')) addTo(productImages, src);
     if (srcset) {
-      const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
+      const parts = srcset.split(',').map((s) => s.trim().split(/\s+/));
       parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
-      for (const [u] of parts) {
-        if (u) addTo(targetList, u);
-      }
+      for (const [u] of parts) if (u) addTo(productImages, u);
     }
   }
 
-  // 4. Alibaba/AliExpress specific
-  const alibabaImgs = rawHtml.match(/["'](https?:\/\/[^"'\s]+\.alicdn\.com[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
-  for (const match of alibabaImgs) {
-    addTo(productImages, match.replace(/^["']|["']$/g, ''));
-  }
-
-  // 5. General URL scan fallback
+  // 4) Optional broad fallback (kept as last resort)
   const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
   for (const match of rawHtml.matchAll(urlRegex)) {
     addTo(otherImages, match[0]);
   }
 
-  // Priority: alibaba gallery > main product section > product schema/context > meta > general
-  return [...alibabaGallery, ...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
+  return {
+    gallery: [...alibabaGallery, ...mainSectionImages, ...productImages],
+    fallback: [...metaImages, ...otherImages],
+  };
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
@@ -414,42 +427,57 @@ serve(async (req) => {
     );
 
     // ── Step 3: Find and download the BEST product image ──
-    // Strategy: use PRIORITY ORDER (main gallery first) and pick the first good-quality match.
-    const imageCandidates = extractImageCandidates(rawHtml, url);
-    console.log(`Found ${imageCandidates.length} image candidates`, imageCandidates.slice(0, 8));
+    // Strategy: prefer gallery candidates around product section; fallback only if none are valid.
+    const { gallery: galleryCandidates, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    const totalCandidates = galleryCandidates.length + fallbackCandidates.length;
+    console.log(`Found ${totalCandidates} image candidates`, galleryCandidates.slice(0, 8));
 
     let bestImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    let fallbackSmallImage: { base64: string; size: number; mime: string; url: string } | null = null;
-    const MAX_CANDIDATES_TO_TRY = 20;
+    let fallbackGalleryImage: { base64: string; size: number; mime: string; url: string } | null = null;
+    let fallbackAnyImage: { base64: string; size: number; mime: string; url: string } | null = null;
+
+    const MAX_GALLERY_CANDIDATES = 24;
+    const MAX_FALLBACK_CANDIDATES = 12;
     const MIN_ACCEPT_SIZE = 12_000;
-    let tried = 0;
 
-    candidateLoop:
-    for (const candidateUrl of imageCandidates) {
-      if (tried >= MAX_CANDIDATES_TO_TRY) break;
-      tried++;
+    const tryBucket = async (candidateList: string[], maxCandidates: number, bucketName: string): Promise<boolean> => {
+      let tried = 0;
+      for (const candidateUrl of candidateList) {
+        if (tried >= maxCandidates) break;
+        tried++;
 
-      const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
-      for (const tryUrl of urlsToTry) {
-        const result = await downloadImage(tryUrl, url);
-        if (!result) continue;
+        const urlsToTry = [...tryUpgradeUrl(candidateUrl), candidateUrl];
+        for (const tryUrl of urlsToTry) {
+          const result = await downloadImage(tryUrl, url);
+          if (!result) continue;
 
-        const image = { ...result, url: tryUrl };
-        if (!fallbackSmallImage || image.size > fallbackSmallImage.size) {
-          fallbackSmallImage = image;
-        }
+          const image = { ...result, url: tryUrl };
+          if (bucketName === 'gallery') {
+            if (!fallbackGalleryImage || image.size > fallbackGalleryImage.size) fallbackGalleryImage = image;
+          }
+          if (!fallbackAnyImage || image.size > fallbackAnyImage.size) fallbackAnyImage = image;
 
-        // First strong candidate wins (preserves intended main product image ordering)
-        if (image.size >= MIN_ACCEPT_SIZE) {
-          bestImage = image;
-          console.log(`Selected prioritized product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
-          break candidateLoop;
+          // first valid high-quality image wins in this bucket
+          if (image.size >= MIN_ACCEPT_SIZE) {
+            bestImage = image;
+            console.log(`Selected prioritized ${bucketName} product image: ${image.size} bytes from ${tryUrl.substring(0, 120)}`);
+            return true;
+          }
         }
       }
+      return false;
+    };
+
+    const foundInGallery = await tryBucket(galleryCandidates, MAX_GALLERY_CANDIDATES, 'gallery');
+    if (!foundInGallery) {
+      await tryBucket(fallbackCandidates, MAX_FALLBACK_CANDIDATES, 'fallback');
     }
 
-    if (!bestImage && fallbackSmallImage) {
-      bestImage = fallbackSmallImage;
+    if (!bestImage && fallbackGalleryImage) {
+      bestImage = fallbackGalleryImage;
+      console.log(`Using fallback gallery image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+    } else if (!bestImage && fallbackAnyImage) {
+      bestImage = fallbackAnyImage;
       console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
     }
 
