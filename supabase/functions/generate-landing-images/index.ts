@@ -902,7 +902,7 @@ LOWER SECTION — FEATURE CLOSE-UP:
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
-- Product name (bold, LARGE): "${productName}"
+- Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Benefit 1: "${tc.features?.f1 || ''}"
