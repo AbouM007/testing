@@ -82,10 +82,18 @@ function looksLikeBanner(url: string): boolean {
     const h = parseInt(dimMatch[2]);
     if (w > 0 && h > 0) {
       const ratio = w / h;
-      if (ratio > 2.5 || ratio < 0.2) return true;
+      // E-commerce main product photos are usually close to square.
+      if (ratio > 1.5 || ratio < 0.55) return true;
+      // Large marketing/hero creatives often leak into product pages.
+      if (w >= 1200 && h >= 700) return true;
+      // Very small images are usually icons.
       if (w < 60 || h < 60) return true;
     }
   }
+
+  // Alibaba imgextra tps assets are often promotional banners/non-product media.
+  if (/imgextra\/.*-0-tps-\d+-\d+/i.test(url)) return true;
+
   return false;
 }
 
