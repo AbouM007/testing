@@ -770,11 +770,11 @@ Typography (render ALL text in ${language}):
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || productName}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Features title: "${tc.features?.title || 'Built Different'}"
-- Spec 1: "${tc.features?.f1 || 'Premium materials'}"
-- Spec 2: "${tc.features?.f2 || 'Advanced technology'}"
-- Spec 3: "${tc.features?.f3 || 'Durable construction'}"
-- Spec 4: "${tc.features?.f4 || 'Precision engineered'}"
+- Features title: "${tc.features?.title || ''}"
+- Spec 1: "${tc.features?.f1 || ''}"
+- Spec 2: "${tc.features?.f2 || ''}"
+- Spec 3: "${tc.features?.f3 || ''}"
+- Spec 4: "${tc.features?.f4 || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
