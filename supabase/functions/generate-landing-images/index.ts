@@ -922,7 +922,7 @@ ${productRef}`,
 - Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
 - The benefits should feel like they're orbiting the product — part of its aura.
 
-ZONE C — FEATURE CLOSE-UP:
+[BOTTOM AREA — feature close-up]
 - Extreme macro close-up of the product's key differentiating feature.
 - Show material quality, texture detail, precision craftsmanship.
 - Glass-morphism info card highlighting the feature name.
