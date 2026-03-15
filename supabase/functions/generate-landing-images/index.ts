@@ -512,18 +512,32 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : productIdentityBase;
 
     // ── V-Stitch Design System ──
+    // For Arabic: drastically reduce text to only what the model can render accurately
+    // Image gen models cannot reliably render Arabic script — they produce gibberish glyphs
     const rtlTypo = isRTL
       ? `\n- ARABIC / RTL TEXT RENDERING — CRITICAL MANDATORY RULES:
-- TEXT SOURCE: Use ONLY the exact Arabic text provided in the "Typography" section below. These texts have been professionally proofread. Do NOT rephrase, re-translate, simplify, or modify ANY word.
-- CHARACTER ACCURACY: Copy each Arabic word exactly letter-by-letter. Arabic letters MUST be properly connected (e.g., ب + ا + ب = باب). Never output disconnected Arabic letters, reversed text, or meaningless character sequences.
-- FORBIDDEN: Never generate pseudo-Arabic (random squiggles that look like Arabic but aren't real words). Never use placeholder Arabic text. Never mix Arabic with Latin characters in the same word.
-- TEXT RENDERING APPROACH: Use LARGE, BOLD, SIMPLE Arabic text. Prefer Noto Sans Arabic, Tajawal, or Cairo-style clean modern Arabic fonts. Minimum font size equivalent to 48pt for headlines, 24pt for body text.
-- LAYOUT: Arabic text flows RIGHT-TO-LEFT. Align all Arabic text to the right side. Numbers can remain in Western format (123) or Eastern (١٢٣).
-- MINIMIZE TEXT: For Arabic, use FEWER words with BIGGER sizes. Short phrases (2-4 words max per line) render much more accurately than long sentences. If a phrase is longer than 4 words, split it across multiple lines.
-- LEGIBILITY: White or very light text on dark backgrounds, or dark text on light backgrounds. Minimum contrast ratio of 7:1. No text on busy/textured backgrounds without a solid or semi-transparent backing panel.
-- NO DECORATIVE TEXT: No calligraphic styles, no curved text paths, no text on angles, no warped text, no text with heavy effects that reduce readability.
-- GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
-- FALLBACK: If you cannot render a specific Arabic phrase accurately, OMIT it entirely rather than rendering it incorrectly. A beautiful image with less text is better than an image with garbled text.`
+
+⚠️ IMPORTANT LIMITATION: AI image generation models CANNOT reliably render Arabic script. Arabic text often comes out as random, unreadable letter-like shapes. Therefore:
+
+1. ABSOLUTE MINIMUM TEXT RULE: Include as LITTLE Arabic text as possible. The image should communicate VISUALLY through photography, icons, colors, layouts, and visual storytelling — NOT through text.
+2. ALLOWED TEXT (only these, nothing else):
+   - Numbers and prices (e.g., "199 MAD") — these render correctly since they use Latin/universal numerals.
+   - Star ratings (★★★★★) — universal symbols.
+   - Checkmarks (✓) and X marks (✗) — universal symbols.
+   - Emoji-style icons and symbols.
+   - The product price displayed prominently.
+3. FORBIDDEN — DO NOT RENDER ANY ARABIC TEXT: Do NOT attempt to render Arabic headlines, subtitles, feature descriptions, testimonial quotes, step instructions, button text, badge labels, section titles, or ANY Arabic words/phrases. They WILL come out as unreadable gibberish.
+4. WHAT TO DO INSTEAD OF TEXT:
+   - Replace text sections with VISUAL storytelling: expressive photography, icons, infographics, visual metaphors.
+   - For features: use ICONS (not text) with visual demonstrations of each feature.
+   - For testimonials: show happy customer PHOTOS with star ratings only (no quote text).
+   - For comparison tables: use ✓ and ✗ symbols with product images only (no text labels).
+   - For before/after: use VISUAL contrast only (desaturated vs vibrant imagery) — no labels needed.
+   - For steps/how-to: use numbered circles (1, 2, 3) with photos showing the action — no text descriptions.
+   - For trust badges: use universally recognized ICONS (shield, truck, guarantee seal) — no text.
+   - For CTA: use a button shape with the price number only — no Arabic text on the button.
+5. The Typography section below lists Arabic texts for REFERENCE ONLY — they describe what each section is ABOUT so you understand the content. Do NOT render these texts in the image. Use them only to understand what visual content to create.
+6. LAYOUT: Right-to-left visual flow. Product imagery and key visual elements should lean toward the right side.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
