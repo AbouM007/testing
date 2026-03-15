@@ -1162,8 +1162,10 @@ Return ONLY JSON:
     const generateOne = async (prompt: string, idx: number) => {
       const expectedTypography = extractExpectedTypographyFromPrompt(prompt);
       let retryGuidance = '';
+      let lastGoodUrl = '';
 
-      for (let attempt = 1; attempt <= 3; attempt++) {
+      // Max 2 attempts: generate → QA → if fail, regenerate with feedback → accept
+      for (let attempt = 1; attempt <= 2; attempt++) {
         try {
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
@@ -1215,8 +1217,7 @@ Return ONLY JSON:
 
           let imageUrl = extractImageUrl(data);
           if (!imageUrl) {
-            console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}). Keys:`, JSON.stringify(Object.keys(data?.choices?.[0]?.message || {})));
-            console.error(`Block ${idx + 1} message snippet:`, JSON.stringify(data?.choices?.[0]?.message).slice(0, 500));
+            console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}).`);
             await sleep(1000 * attempt);
             continue;
           }
@@ -1224,15 +1225,15 @@ Return ONLY JSON:
           console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
           imageUrl = await uploadIfDataUrl(imageUrl, idx);
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
+          lastGoodUrl = imageUrl;
 
-          // Log cost with full usage data
+          // Log cost
           if (projectId) {
             const usage = data?.usage || {};
             const inputT = usage.prompt_tokens || 0;
             const outputT = usage.completion_tokens || 0;
-            // Gemini 3.1 Flash Image: $0.10/1M input, $0.40/1M output + $0.0315/image
             const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
-            const costUsd = tokenCost + 0.0315; // per-image charge
+            const costUsd = tokenCost + 0.0315;
             const resHeaders: Record<string, string> = {};
             res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
             storageClient.from('generation_costs').insert({
@@ -1248,17 +1249,17 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          if (isRTL) {
+          // Only run QA on first attempt; on second attempt accept the image
+          if (isRTL && attempt === 1) {
             const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
               retryGuidance = [
-                qa.reasons.length ? `Reasons: ${qa.reasons.join(', ')}` : '',
                 qa.latin_samples.length ? `Remove Latin text: ${qa.latin_samples.join(' | ')}` : '',
-                qa.typo_samples.length ? `Fix Arabic wording: ${qa.typo_samples.join(' | ')}` : '',
-                qa.extra_text_samples.length ? `Remove extra labels: ${qa.extra_text_samples.join(' | ')}` : '',
+                qa.typo_samples.length ? `Fix Arabic: ${qa.typo_samples.join(' | ')}` : '',
+                qa.extra_text_samples.length ? `Remove extra: ${qa.extra_text_samples.join(' | ')}` : '',
               ].filter(Boolean).join('\n');
-              console.warn(`Block ${idx + 1} rejected by OCR QA (attempt=${attempt}).`, retryGuidance || qa.notes || 'No details');
-              await sleep(1200 * attempt);
+              console.warn(`Block ${idx + 1} rejected by QA (attempt=1). Retrying once.`, retryGuidance.slice(0, 200));
+              await sleep(800);
               continue;
             }
           }
@@ -1269,7 +1270,8 @@ Return ONLY JSON:
           await sleep(1000 * attempt);
         }
       }
-      return '';
+      // Return last generated image even if QA didn't pass on retry
+      return lastGoodUrl;
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
