@@ -89,11 +89,33 @@ serve(async (req) => {
     };
 
     const findAlibabaImageCandidates = (html: string) => {
-      // Alibaba product pages commonly host main images on alicdn.com/kf/
-      const re = /(https?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)|(?:\/\/[^"'\s>]*alicdn\.com\/kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?)/gi;
+      // Alibaba product pages commonly host product/gallery images on alicdn.com/kf/ and s.alicdn.com/@scxx/kf/
+      const re = /(https?:\/\/(?:[^"'\s>]*alicdn\.com\/(?:@sc\d+\/)?kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?))|(?:\/\/(?:[^"'\s>]*alicdn\.com\/(?:@sc\d+\/)?kf\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?))/gi;
       const matches = Array.from(html.matchAll(re)).map((m) => m[0]);
-      // Resolve protocol-relative URLs
       return matches.map((m) => (m.startsWith('//') ? `https:${m}` : m));
+    };
+
+    const findMarkdownImageCandidates = (markdown: string) => {
+      const re = /!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/gi;
+      return Array.from(markdown.matchAll(re)).map((m) => m[1]);
+    };
+
+    const pickAlibabaMainImageFromMarkdown = (markdown: string) => {
+      if (!markdown) return '';
+
+      const lines = markdown.split('\n');
+      const firstBoundary = lines.findIndex((line) => /^(##\s+attributes|##\s+other recommendations)/i.test(line.trim()));
+      const primaryZone = firstBoundary > 0 ? lines.slice(0, firstBoundary).join('\n') : markdown;
+
+      const candidates = findMarkdownImageCandidates(primaryZone)
+        .map((u) => u.trim())
+        .filter(Boolean)
+        .map(resolveUrl)
+        .filter(Boolean)
+        .filter((u) => /alicdn\.com/i.test(u))
+        .filter((u) => !/logo|icon|flag|avatar|company|_80x80|\.svg/i.test(u));
+
+      return pickBestImageCandidate(candidates);
     };
 
     const extractFromHtml = (html: string) => {
