@@ -848,7 +848,17 @@ serve(async (req) => {
 
     // ── Step 3: Find and download the BEST product image ──
     // Strategy: try near-H1 gallery first, then product-context images, then broad fallback.
-    const { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+    let { nearH1, productContext, metaPriority, fallback: fallbackCandidates } = extractImageCandidates(rawHtml, url);
+
+    if (isTemuSite) {
+      const isTemuProductCandidate = (candidate: string) =>
+        /img\.kwcdn\.com/i.test(candidate) && !/aimg\.kwcdn\.com|tree-selector|logo|icon|sprite|placeholder|banner|avatar|favicon|flag|pinimg\.com/i.test(candidate);
+
+      nearH1 = nearH1.filter(isTemuProductCandidate);
+      productContext = productContext.filter(isTemuProductCandidate);
+      metaPriority = metaPriority.filter(isTemuProductCandidate);
+      fallbackCandidates = fallbackCandidates.filter(isTemuProductCandidate);
+    }
 
     // For Temu, inject SSR-extracted image as top priority
     if (isTemuSite && temuExtracted?.imageUrl) {
