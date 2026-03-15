@@ -259,6 +259,7 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
   };
 
   const collectKfFromHtml = (htmlChunk: string) => {
+    // Alibaba CDN images (s.alicdn.com/@sc*/kf/...)
     const kfImages = htmlChunk.match(/["'](https?:\/\/s\.alicdn\.com\/@sc\d*\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
     for (const match of kfImages) {
       const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
@@ -267,18 +268,39 @@ function extractMarketplaceGalleryImages(rawHtml: string, pageUrl: string): stri
     }
   };
 
-  // Prioritize Alibaba images from the product area around H1
+  const collectTemuImages = (htmlChunk: string) => {
+    // Temu CDN images (img.kwcdn.com)
+    const temuImages = htmlChunk.match(/["'](https?:\/\/img\.kwcdn\.com\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of temuImages) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      // Upgrade to high-res: remove dimension suffixes like _120x120 or .thumb
+      const upgraded = url.replace(/[._]\d+x\d+/g, '').replace(/\.thumb/g, '');
+      add(upgraded !== url ? upgraded : url);
+    }
+    // Also catch temu-img CDN patterns
+    const temuImg2 = htmlChunk.match(/["'](https?:\/\/[^"'\s]*(?:kwcdn|kwimgs|temu)[^"'\s]*\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
+    for (const match of temuImg2) {
+      const url = match.replace(/^["']|["']$/g, '').replace(/&amp;/g, '&');
+      if (/favicon|sprite|icon|pixel|spacer|blank|tracking|logo|brand|seller|warranty|placeholder|avatar|badge|flag|facebook|whatsapp|header|footer|hero|promo/i.test(url)) continue;
+      add(url);
+    }
+  };
+
+  // Prioritize images from the product area around H1
   const h1Tag = rawHtml.match(/<h1[^>]*>[\s\S]{1,500}?<\/h1>/i)?.[0] || '';
   const h1Index = h1Tag ? rawHtml.indexOf(h1Tag) : -1;
   if (h1Index >= 0) {
     const sectionStart = Math.max(0, h1Index - 30_000);
     const sectionEnd = Math.min(rawHtml.length, h1Index + 40_000);
-    collectKfFromHtml(rawHtml.slice(sectionStart, sectionEnd));
+    const section = rawHtml.slice(sectionStart, sectionEnd);
+    if (isAlibaba) collectKfFromHtml(section);
+    if (isTemu) collectTemuImages(section);
   }
 
   // Fallback to full-page scan only if focused scan found nothing
   if (candidates.length === 0) {
-    collectKfFromHtml(rawHtml);
+    if (isAlibaba) collectKfFromHtml(rawHtml);
+    if (isTemu) collectTemuImages(rawHtml);
   }
 
   return candidates;
