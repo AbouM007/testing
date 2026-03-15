@@ -408,17 +408,19 @@ Return ONLY valid JSON (no markdown fences):
       }
     } catch (e) {
       console.error('Text parse error:', e);
+      // Fallback: use product name/description as-is (already in user's language context)
+      // Leave all other fields empty so the image prompt won't inject English text
       tc = {
         hero: { headline: productName, subtitle: productDescription?.slice(0, 60) || '' },
-        featureZoom: { headline: 'Premium Quality', subtitle: 'Built to last' },
-        features: { title: 'Key Features', f1: 'Fast and efficient', f2: 'Precise performance', f3: 'Safe use', f4: 'Premium build' },
-        beforeAfter: { beforeLabel: 'Before', afterLabel: 'After', problemLine: 'The old way', solutionLine: 'The new way' },
-        socialProof: { quote1: 'Amazing product!', name1: 'Sarah', quote2: 'Changed my life', name2: 'Ahmed', quote3: 'Highly recommend', name3: 'Fatima' },
-        guarantee: { title: 'Our Promise', line1: 'Free shipping', line2: '30-day money back', line3: 'Secure payment' },
-        howToUse: { title: 'How to Use', step1: 'Charge the device', step2: 'Turn on and glide', step3: 'Enjoy smooth skin' },
-        shipping: { title: `Ships to ${targetCountry}`, line1: 'Fast delivery 3-5 days', line2: 'Cash on delivery available' },
-        offerStack: { headline: 'Special Offer', bonus1: 'Free carrying case', bonus2: 'Extra accessories', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: `Save ${fakeOriginal - Number(price)} ${currency}` },
-        cta: { headline: 'Order Now', price: `${price} ${currency}`, buttonText: 'Buy Now', urgency: 'Limited stock — order today!' },
+        featureZoom: { headline: '', subtitle: '' },
+        features: { title: '', f1: '', f2: '', f3: '', f4: '' },
+        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
+        socialProof: { quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '' },
+        guarantee: { title: '', line1: '', line2: '', line3: '' },
+        howToUse: { title: '', step1: '', step2: '', step3: '' },
+        shipping: { title: '', line1: '', line2: '' },
+        offerStack: { headline: '', bonus1: '', bonus2: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '' },
+        cta: { headline: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
       };
     }
 
