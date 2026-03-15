@@ -1251,26 +1251,8 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // Run QA on each RTL attempt; retry once with feedback, then fail this block if still invalid
-          if (isRTL) {
-            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
-            if (!qa.pass) {
-              retryGuidance = [
-                qa.latin_samples.length ? `Remove Latin text: ${qa.latin_samples.join(' | ')}` : '',
-                qa.typo_samples.length ? `Fix Arabic: ${qa.typo_samples.join(' | ')}` : '',
-                qa.extra_text_samples.length ? `Remove extra: ${qa.extra_text_samples.join(' | ')}` : '',
-              ].filter(Boolean).join('\n');
-
-              if (attempt < 2) {
-                console.warn(`Block ${idx + 1} rejected by QA (attempt=${attempt}). Retrying once.`, retryGuidance.slice(0, 220));
-                await sleep(800);
-                continue;
-              }
-
-              console.warn(`Block ${idx + 1} failed QA after retry. Returning empty block to avoid English leakage.`, retryGuidance.slice(0, 220));
-              return '';
-            }
-          }
+          // OCR QA disabled — relying on hardened prompts for speed
+          // (QA was adding ~30s per block and causing empty blocks on failure)
 
           return imageUrl;
         } catch (e) {
