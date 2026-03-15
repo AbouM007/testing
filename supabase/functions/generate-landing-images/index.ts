@@ -630,7 +630,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
 - If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
 - CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
-- HARD FORBIDDEN TOKENS: NEVER render these exact strings anywhere: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
+- HARD FORBIDDEN TOKENS: NEVER render these exact strings anywhere: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "MASSIVE CTA", "MAXIMUM VISUAL DRAMA", "MAXIMUM DRAMA", "VISUAL DRAMA", "CTA BUTTON", "FINAL CTA", "OFFER STACK", "EXCLUSIVE OFFER", "PRODUCT HERO", "FEATURES SHOWCASE", "SOCIAL PROOF", "TRUST BADGES", "STEP BY STEP", "BEFORE AFTER", "HERO SECTION", "GRAND FINALE".
 - Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.
 - NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).
 - Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
@@ -804,12 +804,12 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings amount displayed in a badge
 
-[BOTTOM AREA — final CTA button]
-- This is the climax of the entire landing page — MAXIMUM VISUAL DRAMA:
+[BOTTOM AREA — action button]
+- This is the climax of the entire landing page — extreme visual intensity:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
   * The product appears to radiate power and desirability
-- A MASSIVE CTA button: large rounded pill, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
+- A very large action button: rounded pill shape, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
 - Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
@@ -820,9 +820,9 @@ Typography (render ALL text in ${language}):
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge: "${tc.offerStack?.savings || ''}"
-- CTA headline (MASSIVE, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold, gradient ${hex}): "${tc.cta?.headline || ''}"
 - Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
-- CTA button (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
+- Action button text (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -936,9 +936,9 @@ ${productRef}`,
 - Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
 - Savings badge prominently displayed.
 
-[BOTTOM AREA — final CTA button]
-- MAXIMUM VISUAL DRAMA: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
-- MASSIVE CTA button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
+[BOTTOM AREA — action button]
+- Extreme visual intensity: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
+- Very large action button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
 - Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
@@ -949,9 +949,9 @@ Typography (render ALL text in ${language}):
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold): "${tc.cta?.headline || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
+- Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1047,9 +1047,9 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings badge displayed prominently
 
-[BOTTOM AREA — final CTA button]
-- MAXIMUM DRAMA: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
-- MASSIVE CTA button: large ${hex} pill, bold white text, 3D depth with shadow.
+[BOTTOM AREA — action button]
+- Extreme visual intensity: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
+- Very large action button: ${hex} pill, bold white text, 3D depth with shadow.
 - Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 Typography (render ALL text in ${language}):
@@ -1064,9 +1064,9 @@ Typography (render ALL text in ${language}):
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- CTA headline (MASSIVE): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold): "${tc.cta?.headline || ''}"
 - Urgency (amber): "${tc.cta?.urgency || ''}"
-- CTA button (${hex} pill): "${tc.cta?.buttonText || ''}"
+- Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
