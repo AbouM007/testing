@@ -700,7 +700,7 @@ ${productRef}`,
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
 
-ZONE A — STEP-BY-STEP USAGE GUIDE:
+[TOP AREA — step-by-step usage]
 - Display the usage guide title (from Typography below) prominently.
 - Three numbered steps arranged vertically, each step in its own visual zone but flowing as one continuous scene.
 - Each step features:
