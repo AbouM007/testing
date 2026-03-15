@@ -88,7 +88,7 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     }
   };
 
-  // 1. og:image / twitter:image (usually good quality)
+  // 1. og:image / twitter:image
   const metaPatterns = [
     /<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/gi,
     /<meta[^>]+name=["']og:image["'][^>]+content=["']([^"']+)["'][^>]*>/gi,
@@ -98,11 +98,11 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
   ];
   for (const pattern of metaPatterns) {
     for (const match of rawHtml.matchAll(pattern)) {
-      if (match[1]) add(match[1]);
+      if (match[1]) addTo(metaImages, match[1]);
     }
   }
 
-  // 2. JSON-LD images (high quality product images)
+  // 2. JSON-LD images (high quality product images — these are the BEST source)
   const scripts = rawHtml.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>[\s\S]*?<\/script>/gi) || [];
   for (const s of scripts) {
     const jsonText = s.replace(/^[\s\S]*?>/i, '').replace(/<\/script>\s*$/i, '').trim();
@@ -110,62 +110,61 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
       const parsed = JSON.parse(jsonText);
       const items = Array.isArray(parsed) ? parsed : [parsed];
       for (const item of items) {
+        // Only use images from Product schema (not Organization/Website which have logos)
+        const isProduct = item?.['@type'] === 'Product' || item?.['@type']?.includes?.('Product');
+        const targetList = isProduct ? productImages : metaImages;
         const images = item?.image;
         if (Array.isArray(images)) {
           for (const img of images) {
-            if (typeof img === 'string') add(img);
-            else if (img?.url) add(img.url);
+            if (typeof img === 'string') addTo(targetList, img);
+            else if (img?.url) addTo(targetList, img.url);
           }
         } else if (typeof images === 'string') {
-          add(images);
+          addTo(targetList, images);
         } else if (images?.url) {
-          add(images.url);
+          addTo(targetList, images.url);
         }
-        if (item?.thumbnailUrl) add(item.thumbnailUrl);
+        if (isProduct && item?.thumbnailUrl) addTo(targetList, item.thumbnailUrl);
       }
     } catch { /* ignore */ }
   }
 
-  // 3. Large <img> tags — look for product images (data-src, src, srcset)
+  // 3. <img> tags — check context for product-specific containers
   const imgTagRegex = /<img[^>]+>/gi;
   const imgTags = rawHtml.match(imgTagRegex) || [];
   for (const tag of imgTags) {
-    // Prefer data-src (lazy-loaded full-size images)
+    const isProductContext = /product|gallery|main-image|detail|zoom|carousel|slider/i.test(tag);
+    const targetList = isProductContext ? productImages : otherImages;
+
     const dataSrc = tag.match(/data-src=["']([^"']+)["']/i)?.[1];
     const src = tag.match(/\ssrc=["']([^"']+)["']/i)?.[1];
     const srcset = tag.match(/srcset=["']([^"']+)["']/i)?.[1];
 
-    if (dataSrc) add(dataSrc);
-    if (src && !src.startsWith('data:')) add(src);
+    if (dataSrc) addTo(targetList, dataSrc);
+    if (src && !src.startsWith('data:')) addTo(targetList, src);
     if (srcset) {
-      // Parse srcset and pick the largest
       const parts = srcset.split(',').map(s => s.trim().split(/\s+/));
-      // Sort by descriptor (2x > 1x, 1000w > 500w)
-      parts.sort((a, b) => {
-        const aSize = parseInt(a[1] || '0');
-        const bSize = parseInt(b[1] || '0');
-        return bSize - aSize;
-      });
+      parts.sort((a, b) => parseInt(b[1] || '0') - parseInt(a[1] || '0'));
       for (const [u] of parts) {
-        if (u) add(u);
+        if (u) addTo(targetList, u);
       }
     }
   }
 
-  // 4. Alibaba/AliExpress specific: data-imgs, data-lazy-src patterns
+  // 4. Alibaba/AliExpress specific
   const alibabaImgs = rawHtml.match(/["'](https?:\/\/[^"'\s]+\.alicdn\.com[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)["']/gi) || [];
   for (const match of alibabaImgs) {
-    const cleaned = match.replace(/^["']|["']$/g, '');
-    add(cleaned);
+    addTo(productImages, match.replace(/^["']|["']$/g, ''));
   }
 
   // 5. General URL scan fallback
   const urlRegex = /https?:\/\/[^"'\s>]+\.(?:png|jpe?g|webp)(?:\?[^"'\s>]*)?/gi;
   for (const match of rawHtml.matchAll(urlRegex)) {
-    add(match[0]);
+    addTo(otherImages, match[0]);
   }
 
-  return candidates;
+  // Return prioritized: product-specific first, then meta, then others
+  return [...productImages, ...metaImages, ...otherImages];
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
