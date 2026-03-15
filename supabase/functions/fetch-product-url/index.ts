@@ -36,6 +36,12 @@ const sanitizeText = (value: string, maxLen: number) =>
     .trim()
     .slice(0, maxLen);
 
+const isTemuChallengeHtml = (html: string) =>
+  /Security Verification|captcha|verify.*human|challenge.*required|id=["']imageSemantics["']|\bverifyDialog\b|Click on the corresponding images/i.test(html);
+
+const hasTemuProductSignals = (html: string) =>
+  /"goodsName"|"goods_name"|"goodsTitle"|"goods_title"|"goods_gallery_url"|window\.__rawData__|window\.rawData|(?:https?:)?\\?\/\\?\/img\.kwcdn\.com(?![^"'\s]*upload_aimg)/i.test(html);
+
 const cleanMarketplaceTitle = (value: string) =>
   value
     .replace(/\s*[|–-]\s*Buy\s+.*?on\s+Alibaba\.?com\s*$/i, '')
