@@ -257,6 +257,16 @@ serve(async (req) => {
               extractFromHtml(fcHtml);
             }
 
+            // Alibaba-specific hard lock: use the FIRST main gallery image from Firecrawl markdown.
+            // This avoids picking recommendation/related-product images from raw HTML.
+            if (fcMarkdown && /(^|\.)alibaba\.com/i.test(baseUrlForResolve)) {
+              const markdownMainImage = pickAlibabaMainImageFromMarkdown(fcMarkdown);
+              if (markdownMainImage) {
+                extractedImageUrl = markdownMainImage;
+                console.log('Alibaba markdown main image selected:', extractedImageUrl);
+              }
+            }
+
             // Use Firecrawl metadata if we still have nothing
             if ((!extractedTitle || isGenericTitle(extractedTitle)) && fcMeta.title && !isGenericTitle(fcMeta.title)) {
               extractedTitle = sanitizeText(fcMeta.title, 90);
