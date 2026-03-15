@@ -261,8 +261,8 @@ function extractImageCandidates(rawHtml: string, pageUrl: string): string[] {
     addTo(otherImages, match[0]);
   }
 
-  // Priority: main product section > product schema/context > meta > general
-  return [...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
+  // Priority: alibaba gallery > main product section > product schema/context > meta > general
+  return [...alibabaGallery, ...mainSectionImages, ...productImages, ...metaImages, ...otherImages];
 }
 
 /** Try to upgrade an image URL to a higher resolution version */
