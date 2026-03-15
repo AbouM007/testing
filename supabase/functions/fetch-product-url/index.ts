@@ -233,10 +233,20 @@ serve(async (req) => {
 
     // Provide AI a small meta/image hint so it can return a better imageUrl
     const hint = extractedImageUrl ? `\nKnown main image candidate URL: ${extractedImageUrl}` : '';
-    const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
-- productName: string (the product name, max 60 chars)
-- productDescription: string (a compelling 2-3 sentence product description)
-- imageUrl: string (the main product image URL if you can find an absolute URL, else empty string)
+    const aiPrompt = `You are a product data extraction expert. Extract the MAIN PRODUCT information from this e-commerce page.
+
+CRITICAL RULES:
+1. "productName" must be the ACTUAL product listing title (the H1 or main title), NOT a search query, NOT a category name, NOT a site name.
+2. Look for the longest, most descriptive product title — e-commerce titles are usually verbose (e.g., "2026 Restore TC Shoes Carbon Outdoor Running Men Women Bondi 8 Lightweight Cushioning Runner Shoe sneakers").
+3. Do NOT use text from search bars, breadcrumbs, or navigation menus as the product name.
+4. "imageUrl" should be the HIGHEST RESOLUTION product image URL you can find (look for 960x960, _Q80, or similar high-res variants).
+5. The description should describe THIS specific product's features, materials, and benefits.
+6. If you see image URLs with alicdn.com, prefer the ones with larger dimensions (960x960 > 600x600 > 220x220).
+
+Return ONLY a JSON object:
+- productName: string (the full product listing title, max 90 chars)
+- productDescription: string (a compelling 2-3 sentence product description based on the actual attributes/features listed)
+- imageUrl: string (the highest resolution main product image URL, else empty string)
 
 Page content:
 ${pageContent}
