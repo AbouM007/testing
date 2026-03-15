@@ -263,6 +263,18 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.generating': 'generating',
     'status.ready': 'ready',
     'status.published': 'published',
+    'status.pending_payment': 'waiting for payment',
+
+    // ChoosePlan
+    'choosePlan.freeBanner': '🎁 Your first landing page is FREE!',
+    'choosePlan.title': 'Choose Your Plan',
+    'choosePlan.desc': 'Pick a plan to get started. Your first landing page will be generated for free once your plan is activated.',
+    'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
+    'choosePlan.footer': 'After contacting us via WhatsApp, we will activate your plan and your first landing page will be generated automatically.',
+
+    // Dashboard pending
+    'dashboard.pendingPayment': 'Waiting for payment',
+    'dashboard.choosePlan': 'Choose Plan',
   },
   ar: {
     // Navbar
