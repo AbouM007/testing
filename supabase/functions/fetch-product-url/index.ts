@@ -746,7 +746,6 @@ serve(async (req) => {
         /"(?:goods_gallery_url|image|mainImage|hdThumbUrl|thumbUrl)"\s*:\s*"(https?:\/\/[^"]+)"/i,
         /"(?:url)"\s*:\s*"(https?:\/\/img\.kwcdn\.com[^"]+)"/i,
         /(https?:\/\/img\.kwcdn\.com\/product\/[^"'\s]+\.(?:jpg|jpeg|png|webp))/i,
-        /(https?:\/\/aimg\.kwcdn\.com\/upload_aimg\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/i,
       ];
       const descPatterns = [
         /"(?:goodsDesc|goods_desc|description)"\s*:\s*"([^"]{10,400})"/i,
