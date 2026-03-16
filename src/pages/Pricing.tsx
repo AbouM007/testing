@@ -3,6 +3,7 @@ import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Check, Zap, Crown, Users, Building2, MessageCircle, Loader2 } from 'lucide-react';
+import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
