@@ -61,6 +61,8 @@ export default function AdminPlans() {
       is_popular: p.is_popular || false,
       is_active: p.is_active !== false,
       sort_order: p.sort_order || 0,
+      stripe_price_id: p.stripe_price_id || null,
+      billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
 
