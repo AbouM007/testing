@@ -1001,7 +1001,7 @@ In the upper portion, show a before/after transformation:
 In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
-- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
+- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, ${isRTL ? 'one short endorsement chip and the customer name only' : 'quote text and customer name'}.
 - Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
 
 In the lower portion, show step-by-step usage:
