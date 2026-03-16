@@ -149,7 +149,7 @@ export default function AdminOverview() {
               <span className="text-xs text-muted-foreground">Total Revenue</span>
             </div>
             <p className="text-2xl font-bold text-foreground">
-              {loading ? '—' : `${totalRevenue.toLocaleString()} MAD`}
+              {loading ? '—' : `$${totalRevenue.toLocaleString()}`}
             </p>
             <p className="text-[11px] text-muted-foreground mt-1">Based on actual payments</p>
           </div>
