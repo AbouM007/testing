@@ -17,11 +17,11 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Confirm your email',
-  invite: "You've been invited",
-  magiclink: 'Your login link',
-  recovery: 'Reset your password',
-  email_change: 'Confirm your new email',
+  signup: 'Your verification code for PageZ',
+  invite: "You've been invited to PageZ",
+  magiclink: 'Your login link for PageZ',
+  recovery: 'Reset your password for PageZ',
+  email_change: 'Confirm your new email for PageZ',
   reauthentication: 'Your verification code',
 }
 
