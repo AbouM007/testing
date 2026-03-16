@@ -269,6 +269,7 @@ export function LandingPagePreview({
                     isEditing={isEditing}
                     lazy={i > 2}
                     brandHex={hex}
+                    cacheKey="paid"
                   />
                 ) : (
                   <img
