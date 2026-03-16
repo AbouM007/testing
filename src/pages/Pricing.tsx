@@ -58,6 +58,10 @@ export default function Pricing() {
       });
   }, []);
 
+  const isCurrentPlan = (plan: Plan) => {
+    return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  };
+
   const handleStripeCheckout = async (plan: Plan) => {
     if (!user) {
       toast.error('Please sign in to subscribe');

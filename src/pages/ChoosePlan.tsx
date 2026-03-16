@@ -56,6 +56,10 @@ export default function ChoosePlan() {
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 
+  const isCurrentPlan = (plan: PricingPlan) => {
+    return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  };
+
   const handleStripeCheckout = async (plan: PricingPlan) => {
     setCheckoutLoading(plan.id);
     try {
