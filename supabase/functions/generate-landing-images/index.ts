@@ -559,14 +559,26 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const rtlTypo = isRTL
       ? `\n- ARABIC/RTL RULES:
-  CRITICAL TEXT SIZE: Arabic text is EXTREMELY hard to render correctly at small sizes. Follow these STRICT minimum sizes:
-  - Headlines: 72pt+ (massive, unmissable)
-  - Subheadlines/body: 40pt+ (never smaller)
-  - Price/CTA buttons: 48pt+ (bold, clear)
-  - Badge/label text: 36pt+ (if you cannot render it at 36pt+, OMIT it entirely)
-  - ABSOLUTE MINIMUM: No Arabic text smaller than 36pt. If a text element would be smaller than 36pt, DO NOT render it. Leave that space for visual design instead.
-  - FEWER WORDS = BETTER: Use 2-3 words per line maximum. Short phrases render cleanly; long sentences break.
-  Use ONLY exact Arabic text from Typography below — copy letter-by-letter, no rephrasing. Proper connected contextual forms required. Never output disconnected letters, pseudo-Arabic, or garbled text. Fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic only. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text for readability. Priority: headline, price, CTA. Skip small captions/footnotes entirely — they will be unreadable. Self-check: if any Arabic text looks blurry, broken, or has disconnected letters, remove it.`
+  CRITICAL — ARABIC TEXT IS HARD TO RENDER. Follow these rules STRICTLY:
+  
+  TEXT QUANTITY LIMIT: Render AT MOST 3-4 text elements per image. Pick ONLY the most important:
+  1. Main headline (MANDATORY — largest text, 72pt+)
+  2. Price (MANDATORY — 48pt+)
+  3. CTA button text OR subtitle (pick one — 40pt+)
+  4. ONE optional label/badge (36pt+ — ONLY if it fits cleanly)
+  SKIP everything else — use icons, imagery, and layout instead of text. DO NOT render long Arabic sentences or small captions.
+  
+  TEXT SIZE MINIMUMS (ABSOLUTE — NO EXCEPTIONS):
+  - Headlines: 72pt+
+  - Price/CTA: 48pt+
+  - Any other text: 36pt+ — if it cannot be 36pt+, DO NOT render it
+  - NEVER render Arabic text smaller than 36pt
+  
+  TEXT LENGTH: Maximum 2-3 words per text element. Break long phrases or omit them.
+  
+  RENDERING: Copy exact Arabic from Typography below letter-by-letter. Proper connected contextual forms. Never disconnected letters or pseudo-Arabic. Fonts: Noto Sans Arabic, Tajawal, Cairo. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text.
+  
+  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
