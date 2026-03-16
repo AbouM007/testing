@@ -61,7 +61,7 @@ export function AdminSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/dashboard" className="hover:bg-muted/50 text-muted-foreground" activeClassName="">
+                  <a href="/dashboard" onClick={(e) => { e.preventDefault(); window.location.href = '/dashboard'; }} className="flex items-center hover:bg-muted/50 text-muted-foreground px-2 py-1.5 rounded-md text-sm">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {!collapsed && <span>Back to App</span>}
                   </NavLink>
