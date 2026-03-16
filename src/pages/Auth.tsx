@@ -43,8 +43,7 @@ export default function Auth() {
           setIsLogin(true);
           return;
         }
-        // Sign out any partial session so the auth listener doesn't redirect
-        await supabase.auth.signOut();
+        // Don't sign out — it invalidates the OTP token
         toast.success('A verification code has been sent to your email');
         setOtpStep(true);
       }

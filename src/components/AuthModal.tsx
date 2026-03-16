@@ -56,7 +56,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
           return;
         }
 
-        await supabase.auth.signOut();
+        // Don't sign out — it invalidates the OTP token
         toast.success('A verification code has been sent to your email');
         setOtpStep(true);
       }
