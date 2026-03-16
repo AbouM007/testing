@@ -913,7 +913,7 @@ In the middle portion, show delivery information:
 - Delivery visualization: sleek package, route illustration, timeline graphic.
 - Payment method icons as glass badges.
 
-[BOTTOM AREA — trust badges]
+In the lower portion, show trust badges:
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
