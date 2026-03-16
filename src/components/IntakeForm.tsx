@@ -24,6 +24,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [reviewMode, setReviewMode] = useState(false);
 
   const [form, setForm] = useState<IntakeFormData>({
     productUrl: '',
@@ -169,11 +170,13 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       setForm(updated);
       onChange?.(updated);
 
+      // Always show manual fields in review mode for user approval
+      setShowManual(true);
+      setReviewMode(true);
+
       if (isBadName) {
-        setShowManual(true);
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
-      } else {
-        setStep(1);
+        setReviewMode(false);
       }
     } catch (err: any) {
       setFetchError(t('intake.fetchError'));
@@ -354,13 +357,45 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                             </div>
                           )}
                         </div>
-                        <button
-                          onClick={() => setStep(1)}
-                          disabled={isGenerating || (!form.productName && !form.productDescription)}
-                          className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
-                        >
-                          {t('intake.skipToMarket')} <ArrowRight className="w-4 h-4" />
-                        </button>
+                        {reviewMode && (
+                          <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 mb-2">
+                            <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                              <CheckCircle2 className="w-4 h-4 text-primary" />
+                              {t('intake.reviewExtracted')}
+                            </p>
+                          </div>
+                        )}
+
+                        {reviewMode ? (
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                setReviewMode(false);
+                                setStep(1);
+                              }}
+                              className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all"
+                            >
+                              <CheckCircle2 className="w-4 h-4" />
+                              {t('intake.approveProduct')}
+                            </button>
+                            <button
+                              onClick={() => {
+                                setReviewMode(false);
+                              }}
+                              className="px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
+                            >
+                              {t('intake.rejectProduct')}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setStep(1)}
+                            disabled={isGenerating || (!form.productName && !form.productDescription)}
+                            className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
+                          >
+                            {t('intake.skipToMarket')} <ArrowRight className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </motion.div>
                   )}

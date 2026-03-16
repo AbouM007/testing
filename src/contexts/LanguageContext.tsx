@@ -166,6 +166,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'intake.fetchError': 'Could not fetch product info. Please check the URL and try again.',
     'intake.creditsNeeded': 'You need {needed} credits for {label} LP. You have {have}. Buy more credits to unlock this type.',
     'intake.generatingLP': 'Generating landing page…',
+    'intake.reviewExtracted': 'We found this product — is this correct?',
+    'intake.approveProduct': 'Yes, this is correct',
+    'intake.rejectProduct': 'No, let me edit',
 
     // Generation overlay (NewProject)
     'gen.step1': 'Analyzing your product…',
@@ -438,6 +441,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'intake.fetchError': 'تعذر جلب معلومات المنتج. يرجى التحقق من الرابط والمحاولة مرة أخرى.',
     'intake.creditsNeeded': 'تحتاج {needed} اعتماد لـ {label}. لديك {have}. اشترِ المزيد من الاعتمادات.',
     'intake.generatingLP': 'جارٍ إنشاء صفحة الهبوط…',
+    'intake.reviewExtracted': 'وجدنا هذا المنتج — هل هذا صحيح؟',
+    'intake.approveProduct': 'نعم، هذا صحيح',
+    'intake.rejectProduct': 'لا، دعني أعدّل',
 
     // Generation overlay
     'gen.step1': 'تحليل منتجك…',
