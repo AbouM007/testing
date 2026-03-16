@@ -161,24 +161,29 @@ export default function NewProject() {
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
 
-  // Block access if user has 0 credits and already has projects (subscribe flow)
+  // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
   useEffect(() => {
-    if (!user || !profile || onboardingFlow !== 'subscribe') return;
+    if (!user || !profile) return;
     // Allow if there's pending generation data (first-time signup flow)
     const hasPending = sessionStorage.getItem('pendingGenerationData');
     if (hasPending) return;
 
-    const checkAccess = async () => {
-      if ((profile.credits ?? 0) > 0) return; // Has credits, allow
+    const minCreditCost = 5; // Minimum credits needed for simplest LP
+    const userCredits = profile.credits ?? 0;
 
+    const checkAccess = async () => {
+      // Check if user already has projects (first LP may be free in some flows)
       const { count } = await supabase
         .from('projects')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', user.id);
 
-      if ((count ?? 0) > 0) {
-        toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
-        navigate('/choose-plan');
+      const hasExistingProjects = (count ?? 0) > 0;
+
+      // If user has existing projects and insufficient credits, block access
+      if (hasExistingProjects && userCredits < minCreditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(minCreditCost), have: String(userCredits) }) || 'You need more credits to generate a landing page.');
+        navigate('/pricing');
       }
     };
     checkAccess();
