@@ -809,7 +809,7 @@ In the upper portion, design the exclusive offer section:
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings amount displayed in a badge
 
-[BOTTOM AREA — action button]
+In the lower portion, design the call-to-action:
 - This is the climax of the entire landing page — extreme visual intensity:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
