@@ -1012,13 +1012,19 @@ In the lower portion, show a feature close-up:
 ${typoHeader}
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
+- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Benefit 1: "${tc.features?.f1 || ''}"
-- Benefit 2: "${tc.features?.f2 || ''}"
-- Benefit 3: "${tc.features?.f3 || ''}"
-- Benefit 4: "${tc.features?.f4 || ''}"
+- Benefit 1 (bold): "${tc.features?.f1 || ''}"
+- Benefit 1 detail: "${tc.features?.f1desc || ''}"
+- Benefit 2 (bold): "${tc.features?.f2 || ''}"
+- Benefit 2 detail: "${tc.features?.f2desc || ''}"
+- Benefit 3 (bold): "${tc.features?.f3 || ''}"
+- Benefit 3 detail: "${tc.features?.f3desc || ''}"
+- Benefit 4 (bold): "${tc.features?.f4 || ''}"
+- Benefit 4 detail: "${tc.features?.f4desc || ''}"
 - Feature detail headline: "${tc.featureZoom?.headline || ''}"
+- Feature detail description: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
