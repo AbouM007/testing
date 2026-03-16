@@ -60,6 +60,12 @@ export default function ChoosePlan() {
     return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
   };
 
+  const hasAnyPlan = () => {
+    if (!profile?.plan) return false;
+    const p = profile.plan.toLowerCase();
+    return p !== 'starter' && p !== 'free' && p !== '';
+  };
+
   const handleStripeCheckout = async (plan: PricingPlan) => {
     setCheckoutLoading(plan.id);
     try {
@@ -156,7 +162,7 @@ export default function ChoosePlan() {
                         ) : (
                           <CreditCard className="w-4 h-4" />
                         )}
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </button>
                     )}
                     {!hasStripe && (
@@ -167,7 +173,7 @@ export default function ChoosePlan() {
                         className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </a>
                     )}
                     {hasStripe && (

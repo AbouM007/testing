@@ -81,6 +81,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.mostPopular': 'MOST POPULAR',
     'pricing.subscribed': 'Subscribed',
     'pricing.upgrade': 'Upgrade',
+    'pricing.subscribe': 'Subscribe',
     'pricing.footer': 'After payment confirmation via WhatsApp, credits will be added to your account within minutes. All payments are in Moroccan Dirham (MAD).',
 
     // Auth
@@ -351,6 +352,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.mostPopular': 'الأكثر شيوعاً',
     'pricing.subscribed': 'مشترك',
     'pricing.upgrade': 'ترقية',
+    'pricing.subscribe': 'اشتراك',
     'pricing.footer': 'بعد تأكيد الدفع عبر واتساب، سيتم إضافة الاعتمادات لحسابك خلال دقائق. جميع المدفوعات بالدرهم المغربي.',
 
     // Auth

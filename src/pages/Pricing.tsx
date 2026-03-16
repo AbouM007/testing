@@ -62,6 +62,12 @@ export default function Pricing() {
     return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
   };
 
+  const hasAnyPlan = () => {
+    if (!profile?.plan) return false;
+    const p = profile.plan.toLowerCase();
+    return p !== 'starter' && p !== 'free' && p !== '';
+  };
+
   const handleStripeCheckout = async (plan: Plan) => {
     if (!user) {
       toast.error('Please sign in to subscribe');
@@ -147,7 +153,7 @@ export default function Pricing() {
                         ) : (
                           <CreditCard className="w-4 h-4" />
                         )}
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </button>
                     )}
                     {!hasStripe && (
@@ -160,7 +166,7 @@ export default function Pricing() {
                         }`}
                       >
                         <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </a>
                     )}
                     {hasStripe && (
