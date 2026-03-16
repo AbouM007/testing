@@ -566,7 +566,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const typographyRules = isRTL
-      ? `\n- TYPOGRAPHY: Use a premium Arabic font (Noto Sans Arabic, Tajawal, Cairo). Headlines: ultra-bold, large. Clear hierarchy via size+weight. RTL text alignment. High contrast text on all backgrounds. Copy the exact Arabic characters from Typography below — letter-by-letter, preserving proper connected contextual forms.`
+      ? `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
+  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
+  * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
+  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
+  * If you cannot render a piece of Arabic text correctly, OMIT it entirely rather than rendering garbled/broken text.
+  * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
+  * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
+  * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
