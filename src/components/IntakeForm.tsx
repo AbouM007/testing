@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -18,6 +19,7 @@ interface IntakeFormProps {
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
   const { t, lang } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
