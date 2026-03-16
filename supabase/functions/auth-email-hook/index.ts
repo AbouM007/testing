@@ -36,7 +36,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "pagez"
+const SITE_NAME = "PageZ Solutions"
 const SENDER_DOMAIN = "notify.pagez.live"
 const ROOT_DOMAIN = "pagez.live"
 const FROM_DOMAIN = "pagez.live" // Domain shown in From address (may be root or sender subdomain)
