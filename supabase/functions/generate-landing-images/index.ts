@@ -472,7 +472,7 @@ ${JSON.stringify(tc, null, 2)}`;
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-pro',
+          model: 'google/gemini-2.5-flash',
           messages: [{ role: 'user', content: proofreadPrompt }],
         }),
       });
@@ -489,12 +489,12 @@ ${JSON.stringify(tc, null, 2)}`;
           const usage = proofData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          // Gemini 2.5 Pro: $1.25/1M input, $5.00/1M output
-          const costUsd = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 5.00;
+          // Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
+          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'proofread',
-            model: 'google/gemini-2.5-pro',
+            model: 'google/gemini-2.5-flash',
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
