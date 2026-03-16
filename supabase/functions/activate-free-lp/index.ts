@@ -60,6 +60,14 @@ Deno.serve(async (req) => {
       return json({ error: 'Missing projectId' }, 400);
     }
 
+    // Check onboarding flow setting
+    const { data: flowSetting } = await adminClient
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'onboarding_flow')
+      .maybeSingle();
+    const isWatermarkFlow = flowSetting?.value === 'watermark';
+
     const { data: profile, error: profileError } = await adminClient
       .from('profiles')
       .select('plan')
@@ -70,7 +78,8 @@ Deno.serve(async (req) => {
       throw profileError ?? new Error('Profile not found');
     }
 
-    if ((profile.plan || 'free') === 'free') {
+    // In subscribe flow, require a plan; in watermark flow, allow free users
+    if (!isWatermarkFlow && (profile.plan || 'free') === 'free') {
       return json({ error: 'Please activate a plan first' }, 403);
     }
 

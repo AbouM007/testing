@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 function GeneratingOverlay() {
   const { t } = useLanguage();
@@ -146,6 +147,7 @@ function GeneratingOverlay() {
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
   const navigate = useNavigate();
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
@@ -180,8 +182,14 @@ export default function NewProject() {
           const data = JSON.parse(stored);
           pendingFormData.current = null;
 
-          // Check if user already has projects (not their first) and has 0 credits
           const checkAndGenerate = async () => {
+            // In watermark flow, skip all credit/plan checks — generate directly
+            if (onboardingFlow === 'watermark') {
+              setTimeout(() => { doGenerate(data); }, 1500);
+              return;
+            }
+
+            // Subscribe flow: check credits
             const { count } = await supabase
               .from('projects')
               .select('id', { count: 'exact', head: true })
@@ -200,7 +208,7 @@ export default function NewProject() {
         } catch {}
       }
     }
-  }, [user, generating]);
+  }, [user, generating, onboardingFlow]);
 
   useEffect(() => {
     if (!generating) return;
@@ -224,7 +232,13 @@ export default function NewProject() {
       return;
     }
 
-    // If user has 0 credits, check if they already have a pending_payment project
+    // In watermark flow, skip all credit/plan checks — go straight to generate
+    if (onboardingFlow === 'watermark') {
+      await doGenerate(data);
+      return;
+    }
+
+    // Subscribe flow: existing credit gate logic
     if ((profile?.credits ?? 0) <= 0) {
       const { data: existingPending } = await supabase
         .from('projects')
@@ -239,7 +253,6 @@ export default function NewProject() {
         return;
       }
 
-      // Also check if they already used their free LP (have any project at all)
       const { count } = await supabase
         .from('projects')
         .select('id', { count: 'exact', head: true })
@@ -285,8 +298,11 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // Check if user has credits — if not, save as pending_payment and redirect to choose-plan
-    if (freshProfile.credits < creditCost) {
+    // In watermark flow, skip credit checks entirely — always generate directly
+    const isWatermarkFlow = onboardingFlow === 'watermark';
+
+    // Subscribe flow: Check if user has credits — if not, save as pending_payment and redirect
+    if (!isWatermarkFlow && freshProfile.credits < creditCost) {
       setGenerating(true);
       setLiveData(data);
 
@@ -309,7 +325,6 @@ export default function NewProject() {
           imageBlob = new Blob([arr], { type: mime });
         }
 
-        // Generate a temp ID for storage path
         const tempId = crypto.randomUUID();
         if (imageBlob) {
           const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
@@ -397,18 +412,21 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
-    });
-    if (rpcError || !creditOk) {
-      console.error('deduct_credit error:', rpcError || 'returned false');
-      await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('gen.creditError'));
-      setGenerating(false);
-      generationInProgress.current = false;
-      return;
+    // In watermark flow, skip credit deduction — generate for free (watermarked)
+    if (!isWatermarkFlow) {
+      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+        p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
+      });
+      if (rpcError || !creditOk) {
+        console.error('deduct_credit error:', rpcError || 'returned false');
+        await supabase.from('projects').delete().eq('id', projectId);
+        toast.error(t('gen.creditError'));
+        setGenerating(false);
+        generationInProgress.current = false;
+        return;
+      }
+      await refreshProfile();
     }
-    await refreshProfile();
 
     // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;

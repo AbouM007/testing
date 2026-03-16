@@ -7,6 +7,7 @@ import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 interface ProjectRow {
   id: string;
@@ -27,6 +28,7 @@ interface ProjectRow {
 export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
@@ -205,12 +207,13 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(project => {
               const isPending = project.status === 'pending_payment';
-              const canStartFreeLp = isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free';
-              const showChoosePlanCta = isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
+              // In watermark flow, never show pending_payment UI — projects should never be in this state
+              const canStartFreeLp = onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free';
+              const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
 
               return (
                 <div key={project.id} className="relative">
-                  {isPending && (
+                  {isPending && onboardingFlow === 'subscribe' && (
                     <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
                       <Clock className="w-3 h-3" />
                       {t('dashboard.pendingPayment')}

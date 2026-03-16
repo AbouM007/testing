@@ -4,12 +4,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Save, Loader2, CreditCard } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AdminPaymentMethods() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [stripeKey, setStripeKey] = useState('');
+  const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -17,17 +19,24 @@ export default function AdminPaymentMethods() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'onboarding_flow'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+            if (s.key === 'onboarding_flow') setOnboardingFlow(s.value as 'subscribe' | 'watermark');
           });
         }
         setLoading(false);
       });
   }, []);
+
+  const handleFlowToggle = async (checked: boolean) => {
+    const newFlow = checked ? 'watermark' : 'subscribe';
+    setOnboardingFlow(newFlow);
+    await handleSave('onboarding_flow', newFlow);
+  };
 
   const handleSave = async (key: string, value: string) => {
     setSaving(key);
@@ -59,6 +68,41 @@ export default function AdminPaymentMethods() {
           Configure payment channels for your pricing plans.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Settings2 className="w-5 h-5 text-primary" />
+            Onboarding Flow
+          </CardTitle>
+          <CardDescription>
+            Switch between two user onboarding models. Changes take effect immediately for all new users.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                {onboardingFlow === 'watermark' ? 'FREE 5 CREDITS with WATERMARK' : 'GENERATE AFTER SUBSCRIBE'}
+              </p>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                {onboardingFlow === 'watermark'
+                  ? 'Users generate immediately for free. Previews show watermarks. Upgrade to remove watermarks & download HD.'
+                  : 'Users must subscribe and have credits before generating. No watermarks for paid users.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">Subscribe</span>
+              <Switch
+                checked={onboardingFlow === 'watermark'}
+                onCheckedChange={handleFlowToggle}
+                disabled={saving === 'onboarding_flow'}
+              />
+              <span className="text-xs text-muted-foreground">Watermark</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
