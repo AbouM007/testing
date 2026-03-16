@@ -559,21 +559,23 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     // ── V-Stitch Design System ──
     const rtlTypo = isRTL
       ? `\n- ARABIC / RTL TEXT RENDERING — CRITICAL MANDATORY RULES:
-- GOLDEN RULE: If you cannot render Arabic text PERFECTLY — with correct letter connections, proper word shapes, and zero garbled characters — then DO NOT render that text at all. A stunning image with NO text is infinitely better than an image with broken/unreadable Arabic.
-- MAXIMUM TEXT LIMIT: Render AT MOST 3 text elements per image. Choose only: (1) the main headline or product label, (2) the price, and (3) the CTA button text. Skip everything else.
-- TEXT SOURCE: Use ONLY the exact Arabic strings provided in "Typography" below. Copy character-by-character. Do NOT rephrase, re-translate, or modify ANY word.
-- CHARACTER ACCURACY: Arabic letters MUST be properly connected in their correct contextual forms (initial, medial, final, isolated). Example: ب + ا + ب = باب (connected). NEVER output disconnected/reversed/scrambled letters.
-- FORBIDDEN: Never generate pseudo-Arabic (random squiggles resembling Arabic). Never use placeholder text. If unsure how to render a word, OMIT it entirely.
-- FONT CHOICE: Use ONLY clean, modern, well-known Arabic fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic. NEVER use decorative, calligraphic, or handwritten Arabic fonts — they cause rendering errors.
-- TEXT SIZE: All Arabic text must be VERY LARGE — minimum 72pt equivalent for headlines, 48pt for secondary text. Bigger = more legible = fewer errors.
-- WORD COUNT PER LINE: Maximum 2-3 Arabic words per line. If a phrase has more words, split across multiple lines.
-- TEXT PLACEMENT: Place Arabic text ONLY on solid-color or simple gradient backgrounds. NEVER place Arabic text on textured, busy, or photographic backgrounds. Use solid backing panels (dark panels with light text, or light panels with dark text).
-- CONTRAST: White text on dark solid panels, or dark text on light solid panels. Minimum contrast ratio 10:1. No transparency effects on Arabic text.
-- NO EFFECTS ON TEXT: No glow, no shadow, no gradient fill, no outline, no blur, no rotation, no curved paths on Arabic text. Plain, solid-color, flat text ONLY.
-- LAYOUT: All Arabic text aligned to the RIGHT. Text flows RIGHT-TO-LEFT.
-- QUALITY CHECK: Before finalizing, verify each Arabic word looks like a real, readable Arabic word. If any word looks distorted or unclear, remove it from the image entirely.
-- PREFER VISUALS OVER TEXT: For Arabic images, make the product photography and visual design the hero. Text is secondary — use it sparingly and only when you can render it perfectly.
-- NO EXTRA TEXT: Do not add ANY text that is not in the Typography list. No micro-captions, no texture labels, no English words.`
+- TEXT SOURCE: Use ONLY the exact Arabic text provided in the "Typography" section below. These texts have been professionally proofread. Do NOT rephrase, re-translate, simplify, or modify ANY word.
+- EXACT SCRIPT ENFORCEMENT: You MUST copy each Arabic string EXACTLY as provided — letter by letter, word by word. Do NOT attempt to "re-render" or "re-type" the Arabic. Treat each Arabic string as a FROZEN ASSET that must appear pixel-perfect in the image. If a string says "صوت نقي بلا حدود", render exactly "صوت نقي بلا حدود" — not a re-interpretation, not a similar phrase, not a broken version.
+- CHARACTER ACCURACY: Arabic letters MUST be properly connected in their correct contextual forms (initial, medial, final, isolated). Example: ب + ا + ب = باب (connected). Never output disconnected Arabic letters, reversed text, or meaningless character sequences.
+- FORBIDDEN: Never generate pseudo-Arabic (random squiggles that look like Arabic but aren't real words). Never use placeholder Arabic text. Never mix Arabic with Latin characters in the same word. If you cannot render a specific Arabic word correctly, omit that entire text element rather than showing garbled text.
+- FONT CHOICE: Use ONLY clean, modern, well-supported Arabic fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic. NEVER use decorative, calligraphic, or handwritten Arabic fonts — they cause rendering errors.
+- TEXT SIZE: Use LARGE, BOLD Arabic text. Minimum font size equivalent to 48pt for headlines, 28pt for body text. Bigger text = fewer rendering errors.
+- WORD COUNT PER LINE: Maximum 3-4 Arabic words per line. If a phrase is longer than 4 words, split it across multiple lines while preserving the exact words.
+- LEGIBILITY: White or very light text on dark backgrounds, or dark text on light backgrounds. Minimum contrast ratio of 7:1. No text on busy/textured backgrounds without a solid or semi-transparent backing panel.
+- LAYOUT: Arabic text flows RIGHT-TO-LEFT. Align all Arabic text to the right side. Numbers can remain in Western format (123) or Eastern (١٢٣).
+- NO DECORATIVE TEXT: No calligraphic styles, no curved text paths, no text on angles, no warped text, no text with heavy effects that reduce readability.
+- GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
+- MANDATORY TEXT PRESENCE: Do NOT omit Arabic text. Every image MUST contain visible Arabic text from the Typography list.
+- MINIMUM COVERAGE: Render at least 5 non-empty Typography lines per image (or all non-empty lines if fewer than 5).
+- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.
+- NO MICRO-CAPTIONS: Do NOT add tiny helper captions, texture tags, or extra labels (e.g., "metal texture", "premium", "before/after") unless they are EXACTLY present in Typography.
+- NO EXTRA TEXT POLICY: If a label is not in Typography, do not render it at all.
+- SELF-CHECK: After composing the image, re-read every visible Arabic word. If ANY word does not match the Typography list exactly, fix it or remove it. Zero tolerance for garbled, misspelled, or fabricated Arabic text.`
       : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
 - Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
 - Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
@@ -633,7 +635,7 @@ ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
 - CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
 - HARD FORBIDDEN TOKENS: NEVER render these exact strings anywhere: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "MASSIVE CTA", "MAXIMUM VISUAL DRAMA", "MAXIMUM DRAMA", "VISUAL DRAMA", "CTA BUTTON", "FINAL CTA", "OFFER STACK", "EXCLUSIVE OFFER", "PRODUCT HERO", "FEATURES SHOWCASE", "SOCIAL PROOF", "TRUST BADGES", "STEP BY STEP", "BEFORE AFTER", "HERO SECTION", "GRAND FINALE".
 - Render ONLY the exact strings listed in the Typography bullets below. Do NOT add extra titles, badges, labels, watermarks, zone markers, section headers, or filler text that is not in the Typography list.
-- ${isRTL ? 'SELECTIVE TYPOGRAPHY: From the Typography list below, render ONLY the 2-3 most critical items (headline, price, CTA button). Skip all others unless you can render them with PERFECT Arabic. Omitting text is always better than garbled text.' : 'NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).'}
+- NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).
 - Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
@@ -646,12 +648,7 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
-    // For RTL: add a reminder before each Typography section to limit text
-    const rtlTypoReminder = isRTL
-      ? `\nARABIC TEXT REMINDER: From the Typography list below, render ONLY the 2-3 most important items (headline/label, price, and button/CTA text). All other text items are OPTIONAL — only render them if you can do so with PERFECT Arabic letter connections and zero garbled characters. If in doubt, SKIP the text and make the image more visually stunning instead. Place each Arabic text element inside a SOLID dark panel with white text — never on photos or textures. Use Noto Sans Arabic or Tajawal font only.`
-      : '';
-
-    const typoHeader = `${rtlTypoReminder}\n\nTypography (render ALL text in ${language}${isRTL ? ' — render ONLY 2-3 items max, skip the rest' : ''}):`;
+    const typoHeader = `Typography (render ALL text in ${language}):`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
