@@ -72,6 +72,41 @@ export default function AdminPaymentMethods() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
+            <Settings2 className="w-5 h-5 text-primary" />
+            Onboarding Flow
+          </CardTitle>
+          <CardDescription>
+            Switch between two user onboarding models. Changes take effect immediately for all new users.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                {onboardingFlow === 'watermark' ? 'FREE 5 CREDITS with WATERMARK' : 'GENERATE AFTER SUBSCRIBE'}
+              </p>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                {onboardingFlow === 'watermark'
+                  ? 'Users generate immediately for free. Previews show watermarks. Upgrade to remove watermarks & download HD.'
+                  : 'Users must subscribe and have credits before generating. No watermarks for paid users.'}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">Subscribe</span>
+              <Switch
+                checked={onboardingFlow === 'watermark'}
+                onCheckedChange={handleFlowToggle}
+                disabled={saving === 'onboarding_flow'}
+              />
+              <span className="text-xs text-muted-foreground">Watermark</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
             <CreditCard className="w-5 h-5 text-primary" />
             Stripe (Monthly Subscriptions)
           </CardTitle>
