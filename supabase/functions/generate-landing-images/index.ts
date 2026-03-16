@@ -970,12 +970,16 @@ In the lower portion, design the call-to-action:
 
 ${typoHeader}
 - Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
+- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
