@@ -695,14 +695,20 @@ Features flow naturally into the before/after — perhaps the product at center 
 
 ${typoHeader}
 - Features title (bold, centered): "${tc.features?.title || ''}"
-- Feature 1 (glass card): "${tc.features?.f1 || ''}"
-- Feature 2 (glass card): "${tc.features?.f2 || ''}"
-- Feature 3 (glass card): "${tc.features?.f3 || ''}"
-- Feature 4 (glass card): "${tc.features?.f4 || ''}"
+- Feature 1 (glass card, bold title): "${tc.features?.f1 || ''}"
+- Feature 1 description (smaller text below): "${tc.features?.f1desc || ''}"
+- Feature 2 (glass card, bold title): "${tc.features?.f2 || ''}"
+- Feature 2 description (smaller text below): "${tc.features?.f2desc || ''}"
+- Feature 3 (glass card, bold title): "${tc.features?.f3 || ''}"
+- Feature 3 description (smaller text below): "${tc.features?.f3desc || ''}"
+- Feature 4 (glass card, bold title): "${tc.features?.f4 || ''}"
+- Feature 4 description (smaller text below): "${tc.features?.f4desc || ''}"
 - Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail (smaller, below problem): "${tc.beforeAfter?.problemDetail || ''}"
 - Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail (smaller, below solution): "${tc.beforeAfter?.solutionDetail || ''}"
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
