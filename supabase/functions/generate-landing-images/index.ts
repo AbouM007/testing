@@ -1343,35 +1343,17 @@ Return ONLY JSON:
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
-    const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
-    let fatalImageError = false;
-    let providerOverloaded = false;
 
-    for (let i = 0; i < imagePrompts.length; i++) {
-      if (fatalImageError || providerOverloaded) break;
+    // Generate all blocks in PARALLEL for maximum speed
+    const results = await Promise.all(
+      imagePrompts.map((prompt, i) => generateOne(prompt, i))
+    );
 
-      const result = await generateOne(imagePrompts[i], i);
-
-      if (result === '__FATAL_IMAGE_ERROR__') {
-        fatalImageError = true;
-        console.error('Fatal image format error detected — aborting remaining blocks to save cost');
-        break;
-      }
-
-      if (result === '__PROVIDER_OVERLOADED__') {
-        providerOverloaded = true;
-        console.error('Provider remained overloaded after cooldown retries — aborting remaining blocks to avoid extra cost');
-        break;
-      }
-
-      generatedImages[i] = result;
-
-      if (i < imagePrompts.length - 1) {
-        const betweenBlocksCooldownMs = 4500;
-        console.log(`Cooling down ${betweenBlocksCooldownMs}ms before generating next block`);
-        await sleep(betweenBlocksCooldownMs);
-      }
-    }
+    const generatedImages = results.map(r =>
+      r === '__FATAL_IMAGE_ERROR__' || r === '__PROVIDER_OVERLOADED__' ? '' : r
+    );
+    const fatalImageError = results.some(r => r === '__FATAL_IMAGE_ERROR__');
+    const providerOverloaded = results.some(r => r === '__PROVIDER_OVERLOADED__');
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
