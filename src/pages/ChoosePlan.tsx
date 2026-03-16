@@ -4,7 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Gift, MessageCircle, Check } from 'lucide-react';
+import { Loader2, Gift, MessageCircle, Check, Star, Crown } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
@@ -18,6 +18,7 @@ interface PricingPlan {
   features: any;
   is_popular: boolean;
   stripe_price_id: string | null;
+  sort_order?: number;
 }
 
 export default function ChoosePlan() {
@@ -84,23 +85,52 @@ export default function ChoosePlan() {
     }
   };
 
+  const isLastPlan = (index: number) => index === plans.length - 1;
+
+  const getPlanDescription = (plan: PricingPlan) => {
+    const credits = plan.credits;
+    const lps = Math.floor(credits / 5);
+    if (plan.name.toLowerCase() === 'tester') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي لاختبار المنتجات.`
+        : `Generate ${lps} landing pages + 1 FREE. Perfect for testing products.`;
+    }
+    if (plan.name.toLowerCase() === 'starter') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي للبائعين المبتدئين.`
+        : `Generate ${lps} landing pages + 1 FREE. Built for growing sellers.`;
+    }
+    if (plan.name.toLowerCase() === 'pro') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للبائعين المحترفين.`
+        : `Generate ${lps} landing pages + 1 FREE. For professional sellers scaling up.`;
+    }
+    return lang === 'ar'
+      ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للوكالات والفرق الكبيرة.`
+      : `Generate ${lps} landing pages + 1 FREE. For agencies and high-volume sellers.`;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-24 pb-16 px-6 max-w-4xl mx-auto">
+      <main className="pt-24 pb-16 px-4 sm:px-6 max-w-6xl mx-auto">
+        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-10"
+          className="text-center mb-6"
         >
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-sm font-semibold mb-4">
-            <Gift className="w-4 h-4" />
+          <p className="text-sm text-muted-foreground mb-1">
+            {t('choosePlan.currentPlan')}: <span className="font-bold text-foreground capitalize">{profile?.plan || 'Free'}</span>
+          </p>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold mb-4">
+            <Gift className="w-3.5 h-3.5" />
             {t('choosePlan.freeBanner')}
           </div>
-          <h1 className="text-3xl font-black text-foreground tracking-tight mb-2">
+          <h1 className="text-3xl font-black text-foreground tracking-tight mb-1">
             {t('choosePlan.title')}
           </h1>
-          <p className="text-muted-foreground max-w-lg mx-auto">
+          <p className="text-muted-foreground text-sm max-w-lg mx-auto">
             {t('choosePlan.desc')}
           </p>
         </motion.div>
@@ -110,60 +140,112 @@ export default function ChoosePlan() {
             <Loader2 className="w-8 h-8 animate-spin text-primary" />
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
             {plans.map((plan, i) => {
               const features = Array.isArray(plan.features) ? plan.features : [];
               const hasStripe = !!plan.stripe_price_id && !!stripeKey;
+              const isBestValue = isLastPlan(i);
+              const current = isCurrentPlan(plan);
+
               return (
                 <motion.div
                   key={plan.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.1 }}
-                  className={`relative rounded-2xl border p-6 flex flex-col ${
+                  transition={{ delay: i * 0.08 }}
+                  className={`relative rounded-2xl border-2 p-5 flex flex-col transition-all ${
                     plan.is_popular
-                      ? 'border-primary bg-primary/5 ring-1 ring-primary/20'
-                      : 'border-border bg-card'
+                      ? 'border-emerald-500 bg-emerald-500/[0.03] shadow-lg shadow-emerald-500/10'
+                      : isBestValue
+                        ? 'border-amber-500 bg-amber-500/[0.03] shadow-lg shadow-amber-500/10'
+                        : current
+                          ? 'border-primary/50 bg-primary/[0.03]'
+                          : 'border-border bg-card hover:border-muted-foreground/30'
                   }`}
                 >
+                  {/* Badge */}
                   {plan.is_popular && (
-                    <span className="absolute -top-3 start-4 px-3 py-1 rounded-full bg-primary text-primary-foreground text-xs font-bold">
-                      {t('pricing.mostPopular')}
-                    </span>
+                    <div className="absolute -top-3.5 inset-x-0 flex justify-center">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
+                        <Crown className="w-3 h-3" />
+                        {t('pricing.mostPopular')}
+                      </span>
+                    </div>
                   )}
-                  <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
-                  <div className="mt-2 mb-1">
-                    <span className="text-3xl font-black text-foreground">${String(plan.price_mad).split('.')[0]}</span>
+                  {isBestValue && !plan.is_popular && (
+                    <div className="absolute -top-3.5 inset-x-0 flex justify-center">
+                      <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
+                        <Star className="w-3 h-3" />
+                        {lang === 'ar' ? 'أفضل قيمة' : 'BEST VALUE'}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Plan name */}
+                  <h3 className={`text-xl font-black text-center mt-1 ${
+                    plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                  }`}>
+                    {plan.name}
+                  </h3>
+
+                  {/* Price */}
+                  <div className="text-center mt-3 mb-1">
+                    <span className={`text-5xl font-black tracking-tight ${
+                      plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                    }`}>
+                      ${String(plan.price_mad).split('.')[0]}
+                    </span>
                     {String(plan.price_mad).includes('.') && (
-                      <span className="text-lg font-bold text-foreground align-top">.{String(plan.price_mad).split('.')[1]}</span>
+                      <span className={`text-xl font-bold align-top ${
+                        plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                      }`}>
+                        .{String(plan.price_mad).split('.')[1]}
+                      </span>
                     )}
-                    <span className="text-sm text-muted-foreground ms-1">/mo</span>
+                    <span className="text-sm text-muted-foreground ms-1">/month</span>
                   </div>
-                  <p className="text-xs text-muted-foreground mb-4">
-                    {plan.credits} {t('pricing.credits')} · {plan.price_per_lp} {t('pricing.perLp')}
+
+                  {/* Description */}
+                  <p className="text-xs text-muted-foreground text-center leading-relaxed mt-1 mb-5 min-h-[40px]">
+                    {getPlanDescription(plan)}
                   </p>
-                  <ul className="space-y-2 mb-6 flex-1">
+
+                  {/* Divider */}
+                  <div className="h-px bg-border mb-4" />
+
+                  {/* Features */}
+                  <ul className="space-y-2.5 mb-6 flex-1">
                     {features.map((f: string, fi: number) => (
-                      <li key={fi} className="flex items-start gap-2 text-sm text-foreground">
-                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        {f}
+                      <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
+                        <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
+                          plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
+                        }`} />
+                        <span>{f}</span>
                       </li>
                     ))}
                   </ul>
-                  {isCurrentPlan(plan) && (
-                    <p className="text-xs text-muted-foreground mb-3">
+
+                  {/* Cancel note */}
+                  {current && (
+                    <p className="text-[11px] text-muted-foreground mb-3 text-center">
                       {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
                     </p>
                   )}
-                  <div className="flex items-center gap-2">
+
+                  {/* Actions */}
+                  <div className="flex items-center gap-2 mt-auto">
                     {hasStripe && (
                       <button
                         onClick={() => handleStripeCheckout(plan)}
                         disabled={checkoutLoading === plan.id}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-colors ${
-                          isCurrentPlan(plan)
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                          current
                             ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                            : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                            : plan.is_popular
+                              ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                              : isBestValue
+                                ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
                         }`}
                       >
                         {checkoutLoading === plan.id ? (
@@ -171,7 +253,7 @@ export default function ChoosePlan() {
                         ) : (
                           <CardPaymentIcon className="w-4 h-4" />
                         )}
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </button>
                     )}
                     {!hasStripe && (
@@ -179,10 +261,10 @@ export default function ChoosePlan() {
                         href={buildWhatsAppUrl(plan)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
+                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </a>
                     )}
                     {hasStripe && (
