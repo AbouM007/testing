@@ -648,8 +648,10 @@ ${colorPalettePrompt}
 
     // For RTL: add a reminder before each Typography section to limit text
     const rtlTypoReminder = isRTL
-      ? `\nARABIC TEXT REMINDER: From the Typography list below, render ONLY the 3 most important items (headline/label, price, and button/CTA). All other text items are OPTIONAL — only render them if you can do so with PERFECT Arabic letter connections and zero garbled characters. If in doubt, SKIP the text and make the image more visually stunning instead. Place each Arabic text element on a SOLID dark panel with white text — no text on photos or textures.`
+      ? `\nARABIC TEXT REMINDER: From the Typography list below, render ONLY the 2-3 most important items (headline/label, price, and button/CTA text). All other text items are OPTIONAL — only render them if you can do so with PERFECT Arabic letter connections and zero garbled characters. If in doubt, SKIP the text and make the image more visually stunning instead. Place each Arabic text element inside a SOLID dark panel with white text — never on photos or textures. Use Noto Sans Arabic or Tajawal font only.`
       : '';
+
+    const typoHeader = `${rtlTypoReminder}\n\nTypography (render ALL text in ${language}${isRTL ? ' — render ONLY 2-3 items max, skip the rest' : ''}):`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
