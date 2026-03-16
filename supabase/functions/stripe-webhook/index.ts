@@ -1,0 +1,167 @@
+import Stripe from "https://esm.sh/stripe@14.21.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
+    apiVersion: "2023-10-16",
+  });
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  // Get the raw body for signature verification
+  const body = await req.text();
+  const signature = req.headers.get("stripe-signature");
+
+  let event: Stripe.Event;
+
+  // If webhook secret is configured, verify signature
+  const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  if (webhookSecret && signature) {
+    try {
+      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+    } catch (err) {
+      console.error("Webhook signature verification failed:", err.message);
+      return new Response(JSON.stringify({ error: "Invalid signature" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  } else {
+    // Parse without verification (dev mode)
+    event = JSON.parse(body);
+  }
+
+  console.log("Stripe event:", event.type);
+
+  try {
+    switch (event.type) {
+      case "checkout.session.completed": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const userId = session.metadata?.supabase_user_id;
+        const credits = parseInt(session.metadata?.credits || "0");
+        const planName = session.metadata?.plan_name?.toLowerCase() || "starter";
+        const subscriptionId = session.subscription as string;
+
+        if (userId) {
+          // Update profile with subscription info and plan
+          await supabase
+            .from("profiles")
+            .update({
+              stripe_subscription_id: subscriptionId,
+              plan: planName,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", userId);
+
+          // Add credits
+          if (credits > 0) {
+            await supabase.rpc("add_credits", {
+              p_user_id: userId,
+              p_amount: credits,
+              p_type: "subscription",
+              p_description: `${planName} plan subscription - ${credits} credits`,
+            });
+          }
+        }
+        break;
+      }
+
+      case "invoice.paid": {
+        // Recurring payment successful - add credits for renewal
+        const invoice = event.data.object as Stripe.Invoice;
+        const subscriptionId = invoice.subscription as string;
+
+        if (subscriptionId && invoice.billing_reason === "subscription_cycle") {
+          // Find user by subscription ID
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("id, plan")
+            .eq("stripe_subscription_id", subscriptionId)
+            .single();
+
+          if (profile) {
+            // Get plan details to know how many credits to add
+            const { data: plans } = await supabase
+              .from("pricing_plans")
+              .select("credits, name")
+              .ilike("name", profile.plan)
+              .eq("is_active", true)
+              .limit(1);
+
+            const plan = plans?.[0];
+            if (plan) {
+              await supabase.rpc("add_credits", {
+                p_user_id: profile.id,
+                p_amount: plan.credits,
+                p_type: "subscription_renewal",
+                p_description: `${plan.name} monthly renewal - ${plan.credits} credits`,
+              });
+            }
+          }
+        }
+        break;
+      }
+
+      case "customer.subscription.deleted": {
+        const subscription = event.data.object as Stripe.Subscription;
+        // Find user and downgrade
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("stripe_subscription_id", subscription.id)
+          .single();
+
+        if (profile) {
+          await supabase
+            .from("profiles")
+            .update({
+              plan: "free",
+              stripe_subscription_id: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", profile.id);
+        }
+        break;
+      }
+
+      case "customer.subscription.updated": {
+        const subscription = event.data.object as Stripe.Subscription;
+        if (subscription.status === "past_due" || subscription.status === "unpaid") {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("id")
+            .eq("stripe_subscription_id", subscription.id)
+            .single();
+
+          if (profile) {
+            console.log(`Subscription ${subscription.id} status: ${subscription.status}`);
+          }
+        }
+        break;
+      }
+    }
+
+    return new Response(JSON.stringify({ received: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error) {
+    console.error("Webhook handler error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});
