@@ -110,7 +110,7 @@ export default function AdminPlans() {
             <TableRow>
               <TableHead>Plan</TableHead>
               <TableHead>Credits</TableHead>
-              <TableHead>Price (MAD)</TableHead>
+              <TableHead>Price ($)</TableHead>
               <TableHead>Per LP</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
