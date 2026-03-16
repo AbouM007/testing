@@ -872,7 +872,7 @@ In the upper portion, show a before/after transformation:
   * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
 - The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
 
-[MIDDLE AREA — customer reviews]
+In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
 - Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
