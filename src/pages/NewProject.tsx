@@ -422,29 +422,20 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits — skip only for the very first LP in watermark flow (it's the free gift)
-    const { count: existingCount2 } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', currentUser.id);
-    const isFirstProject = (existingCount2 ?? 0) <= 1; // 1 because we just inserted this one
-
-    const shouldDeduct = !(isWatermarkFlow && isFirstProject);
-
-    if (shouldDeduct) {
-      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-        p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
-      });
-      if (rpcError || !creditOk) {
-        console.error('deduct_credit error:', rpcError || 'returned false');
-        await supabase.from('projects').delete().eq('id', projectId);
-        toast.error(t('gen.creditError'));
-        setGenerating(false);
-        generationInProgress.current = false;
-        return;
-      }
-      await refreshProfile();
+    // Deduct credits for every generation, including the first watermarked LP,
+    // so the welcome credits are consumed and the transaction is recorded.
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
+    });
+    if (rpcError || !creditOk) {
+      console.error('deduct_credit error:', rpcError || 'returned false');
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('gen.creditError'));
+      setGenerating(false);
+      generationInProgress.current = false;
+      return;
     }
+    await refreshProfile();
 
     // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;
