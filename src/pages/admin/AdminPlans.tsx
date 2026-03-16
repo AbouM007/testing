@@ -16,6 +16,8 @@ interface Plan {
   is_popular: boolean;
   is_active: boolean;
   sort_order: number;
+  stripe_price_id: string | null;
+  billing_period: string;
 }
 
 const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', billing_period: 'monthly' };
