@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Save, Loader2, CreditCard } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AdminPaymentMethods() {
