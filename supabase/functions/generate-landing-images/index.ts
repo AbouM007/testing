@@ -547,22 +547,7 @@ ${JSON.stringify(tc, null, 2)}`;
     const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
     const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
 
-    const compactArabicReview = (value: unknown) => {
-      if (typeof value !== 'string') return '';
-      return value
-        .replace(/[“”"'`.,!?:;،؛…()\[\]{}]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .split(' ')
-        .slice(0, 4)
-        .join(' ');
-    };
-
-    if (isRTL && tc?.socialProof) {
-      tc.socialProof.quote1 = compactArabicReview(tc.socialProof.quote1);
-      tc.socialProof.quote2 = compactArabicReview(tc.socialProof.quote2);
-      tc.socialProof.quote3 = compactArabicReview(tc.socialProof.quote3);
-    }
+    // Arabic text is rendered naturally — no special truncation or mutation
 
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
