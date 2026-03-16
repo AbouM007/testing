@@ -38,14 +38,14 @@ export default function Dashboard() {
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // Redirect admin users to admin panel (unless explicitly coming from admin)
   useEffect(() => {
     if (!adminLoading && isAdmin && !searchParams.has('from')) {
       navigate('/admin', { replace: true });
     }
-  }, [isAdmin, adminLoading, navigate]);
-
-  const [searchParams, setSearchParams] = useSearchParams();
+  }, [isAdmin, adminLoading, navigate, searchParams]);
 
   // Handle checkout success - refresh profile to get updated credits/plan
   useEffect(() => {
