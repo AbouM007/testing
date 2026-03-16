@@ -298,8 +298,11 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // Check if user has credits — if not, save as pending_payment and redirect to choose-plan
-    if (freshProfile.credits < creditCost) {
+    // In watermark flow, skip credit checks entirely — always generate directly
+    const isWatermarkFlow = onboardingFlow === 'watermark';
+
+    // Subscribe flow: Check if user has credits — if not, save as pending_payment and redirect
+    if (!isWatermarkFlow && freshProfile.credits < creditCost) {
       setGenerating(true);
       setLiveData(data);
 
@@ -322,7 +325,6 @@ export default function NewProject() {
           imageBlob = new Blob([arr], { type: mime });
         }
 
-        // Generate a temp ID for storage path
         const tempId = crypto.randomUUID();
         if (imageBlob) {
           const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
