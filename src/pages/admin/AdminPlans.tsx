@@ -16,9 +16,11 @@ interface Plan {
   is_popular: boolean;
   is_active: boolean;
   sort_order: number;
+  stripe_price_id: string | null;
+  billing_period: string;
 }
 
-const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0 };
+const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', billing_period: 'monthly' };
 
 export default function AdminPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -61,6 +63,8 @@ export default function AdminPlans() {
       is_popular: p.is_popular || false,
       is_active: p.is_active !== false,
       sort_order: p.sort_order || 0,
+      stripe_price_id: p.stripe_price_id || null,
+      billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
 
@@ -184,6 +188,16 @@ export default function AdminPlans() {
                 value={featuresText}
                 onChange={(e) => setFeaturesText(e.target.value)}
               />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Stripe Price ID</label>
+              <Input
+                placeholder="price_..."
+                value={dialog.plan?.stripe_price_id || ''}
+                onChange={(e) => updateField('stripe_price_id', e.target.value)}
+                className="font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground mt-1">From Stripe Dashboard → Products → Price ID</p>
             </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">

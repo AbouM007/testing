@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Check, Zap, Crown, Users, Building2, MessageCircle } from 'lucide-react';
+import { Check, Zap, Crown, Users, Building2, MessageCircle, CreditCard, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { toast } from 'sonner';
 
 const ICON_MAP: Record<string, any> = { Tester: Zap, Starter: Zap, Pro: Crown, Expert: Building2, Team: Users, Studio: Building2 };
+
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD). Please send me payment details.`
+    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD/month). Please send me payment details.`
   );
   return `https://wa.me/${number}?text=${message}`;
 }
@@ -21,13 +23,17 @@ interface Plan {
   price_per_lp: number;
   features: string[];
   is_popular: boolean;
+  stripe_price_id: string | null;
+  billing_period: string;
 }
 
 export default function Pricing() {
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { t } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
+  const [stripeKey, setStripeKey] = useState('');
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   useEffect(() => {
     supabase
@@ -40,13 +46,39 @@ export default function Pricing() {
       });
     supabase
       .from('app_settings')
-      .select('value')
-      .eq('key', 'whatsapp_number')
-      .maybeSingle()
+      .select('key, value')
+      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
       .then(({ data }) => {
-        if (data) setWhatsappNumber(data.value);
+        if (data) {
+          data.forEach((s: any) => {
+            if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
+            if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+          });
+        }
       });
   }, []);
+
+  const handleStripeCheckout = async (plan: Plan) => {
+    if (!user) {
+      toast.error('Please sign in to subscribe');
+      return;
+    }
+    setCheckoutLoading(plan.id);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await supabase.functions.invoke('create-checkout', {
+        body: { planId: plan.id },
+      });
+      if (res.error) throw new Error(res.error.message);
+      if (res.data?.url) {
+        window.location.href = res.data.url;
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start checkout');
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -65,6 +97,7 @@ export default function Pricing() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {plans.map((plan) => {
             const Icon = ICON_MAP[plan.name] || Zap;
+            const hasStripe = !!plan.stripe_price_id && !!stripeKey;
             return (
               <div
                 key={plan.id}
@@ -80,7 +113,7 @@ export default function Pricing() {
                   </div>
                   <div className="mb-1">
                     <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
-                    <span className="text-muted-foreground ms-1">MAD</span>
+                    <span className="text-muted-foreground ms-1">MAD/mo</span>
                   </div>
                   <p className="text-sm text-primary font-medium mb-1">{plan.credits} {t('pricing.credits')}</p>
                   <p className="text-xs text-muted-foreground mb-6">{plan.price_per_lp} {t('pricing.perLp')}</p>
@@ -92,18 +125,38 @@ export default function Pricing() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); }}
-                    className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                      plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                    }`}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    {t('pricing.buyWhatsApp')}
-                  </a>
+                  <div className="space-y-2">
+                    {hasStripe && (
+                      <button
+                        onClick={() => handleStripeCheckout(plan)}
+                        disabled={checkoutLoading === plan.id}
+                        className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
+                          plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        {checkoutLoading === plan.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CreditCard className="w-4 h-4" />
+                        )}
+                        Subscribe with Card
+                      </button>
+                    )}
+                    <a
+                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); }}
+                      className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
+                        hasStripe
+                          ? 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border border-emerald-500/20'
+                          : plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                      }`}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {t('pricing.buyWhatsApp')}
+                    </a>
+                  </div>
                 </div>
               </div>
             );

@@ -180,6 +180,7 @@ export type Database = {
       }
       pricing_plans: {
         Row: {
+          billing_period: string | null
           created_at: string
           credits: number
           features: Json | null
@@ -190,9 +191,11 @@ export type Database = {
           price_mad: number
           price_per_lp: number
           sort_order: number | null
+          stripe_price_id: string | null
           updated_at: string
         }
         Insert: {
+          billing_period?: string | null
           created_at?: string
           credits: number
           features?: Json | null
@@ -203,9 +206,11 @@ export type Database = {
           price_mad: number
           price_per_lp: number
           sort_order?: number | null
+          stripe_price_id?: string | null
           updated_at?: string
         }
         Update: {
+          billing_period?: string | null
           created_at?: string
           credits?: number
           features?: Json | null
@@ -216,6 +221,7 @@ export type Database = {
           price_mad?: number
           price_per_lp?: number
           sort_order?: number | null
+          stripe_price_id?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -230,6 +236,8 @@ export type Database = {
           id: string
           is_admin: boolean
           plan: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           updated_at: string
         }
         Insert: {
@@ -241,6 +249,8 @@ export type Database = {
           id: string
           is_admin?: boolean
           plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -252,6 +262,8 @@ export type Database = {
           id?: string
           is_admin?: boolean
           plan?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           updated_at?: string
         }
         Relationships: []
