@@ -422,8 +422,27 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits for every generation, including the first watermarked LP,
-    // so the welcome credits are consumed and the transaction is recorded.
+    // In watermark flow, grant welcome credits for the first project before deduction
+    if (isWatermarkFlow) {
+      const { count: existingCount2 } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', currentUser.id);
+      const isFirstProject = (existingCount2 ?? 0) <= 1; // 1 because current project was just inserted
+
+      if (isFirstProject) {
+        const { error: giftError } = await supabase.functions.invoke('activate-free-lp', {
+          body: { projectId },
+        });
+        if (giftError) {
+          console.error('Welcome credits gift error:', giftError);
+          // If gift fails but user somehow has credits, continue; otherwise bail
+        }
+        await refreshProfile();
+      }
+    }
+
+    // Deduct credits for every generation (welcome credits already granted above for first watermark LP)
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
       p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
     });
