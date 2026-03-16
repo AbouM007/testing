@@ -1053,12 +1053,17 @@ ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
+- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
+- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
