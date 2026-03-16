@@ -1006,7 +1006,7 @@ In the upper portion, show a before/after transformation:
 - The transition is a dramatic ${hex} luminous sweep between the two halves.
 - Editorial photography quality — cinematic lighting in both scenes.
 
-[MIDDLE AREA — customer reviews]
+In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
 - Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
