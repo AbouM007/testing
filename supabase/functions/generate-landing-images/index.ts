@@ -836,7 +836,7 @@ ${productRef}`,
       // 1 — Hero + Technical Specs
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
 
-[TOP AREA — product hero]
+In the upper portion, design a product hero:
 - The product as the undeniable hero — magazine-cover quality editorial photography.
 - ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
 - Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
