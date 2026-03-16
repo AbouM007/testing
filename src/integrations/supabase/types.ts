@@ -372,26 +372,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      add_credits:
-        | {
-            Args: {
-              p_amount: number
-              p_description: string
-              p_type: string
-              p_user_id: string
-            }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              p_amount: number
-              p_description: string
-              p_performed_by?: string
-              p_type: string
-              p_user_id: string
-            }
-            Returns: undefined
-          }
+      add_credits: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_performed_by?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       deduct_credit:
         | { Args: { p_user_id: string }; Returns: boolean }
         | {
