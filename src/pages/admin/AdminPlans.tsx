@@ -18,7 +18,7 @@ interface Plan {
   sort_order: number;
 }
 
-const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0 };
+const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', billing_period: 'monthly' };
 
 export default function AdminPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);

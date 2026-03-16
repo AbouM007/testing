@@ -4,39 +4,43 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Save, Loader2 } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function AdminPaymentMethods() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
+  const [stripeKey, setStripeKey] = useState('');
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
     supabase
       .from('app_settings')
-      .select('value')
-      .eq('key', 'whatsapp_number')
-      .maybeSingle()
+      .select('key, value')
+      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
       .then(({ data }) => {
-        if (data) setWhatsappNumber(data.value);
+        if (data) {
+          data.forEach((s: any) => {
+            if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
+            if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+          });
+        }
         setLoading(false);
       });
   }, []);
 
-  const handleSave = async () => {
-    setSaving(true);
+  const handleSave = async (key: string, value: string) => {
+    setSaving(key);
     const { error } = await supabase
       .from('app_settings')
-      .update({ value: whatsappNumber, updated_at: new Date().toISOString() })
-      .eq('key', 'whatsapp_number');
+      .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
 
     if (error) {
       toast.error('Failed to save');
     } else {
-      toast.success('WhatsApp number updated!');
+      toast.success('Saved!');
     }
-    setSaving(false);
+    setSaving(null);
   };
 
   if (loading) {
@@ -55,6 +59,46 @@ export default function AdminPaymentMethods() {
           Configure payment channels for your pricing plans.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <CreditCard className="w-5 h-5 text-primary" />
+            Stripe (Monthly Subscriptions)
+          </CardTitle>
+          <CardDescription>
+            Enter your Stripe publishable key to enable card payments. The secret key is already configured securely.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="stripe-key">Publishable Key</Label>
+            <Input
+              id="stripe-key"
+              placeholder="pk_live_... or pk_test_..."
+              value={stripeKey}
+              onChange={(e) => setStripeKey(e.target.value)}
+              className="max-w-lg font-mono text-xs"
+            />
+            <p className="text-xs text-muted-foreground">
+              Find this in your Stripe Dashboard → Developers → API Keys
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label>Webhook URL</Label>
+            <code className="block text-xs bg-muted px-3 py-2 rounded-lg text-foreground break-all max-w-lg">
+              {`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/stripe-webhook`}
+            </code>
+            <p className="text-xs text-muted-foreground">
+              Add this URL in Stripe Dashboard → Developers → Webhooks. Listen for: checkout.session.completed, invoice.paid, customer.subscription.deleted, customer.subscription.updated
+            </p>
+          </div>
+          <Button onClick={() => handleSave('stripe_publishable_key', stripeKey)} disabled={saving === 'stripe_publishable_key'} className="gap-2">
+            {saving === 'stripe_publishable_key' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Save Stripe Key
+          </Button>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
@@ -80,8 +124,8 @@ export default function AdminPaymentMethods() {
               Example: 212651652855 (Morocco), 966501234567 (Saudi Arabia)
             </p>
           </div>
-          <Button onClick={handleSave} disabled={saving} className="gap-2">
-            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          <Button onClick={() => handleSave('whatsapp_number', whatsappNumber)} disabled={saving === 'whatsapp_number'} className="gap-2">
+            {saving === 'whatsapp_number' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save
           </Button>
         </CardContent>
