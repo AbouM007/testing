@@ -588,9 +588,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : productIdentityBase;
 
     const socialProofTypography = `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Social proof subtitle (smaller, below title): "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const typographyRules = isRTL
