@@ -160,7 +160,7 @@ export default function Pricing() {
                         }`}
                       >
                         <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </a>
                     )}
                     {hasStripe && (
