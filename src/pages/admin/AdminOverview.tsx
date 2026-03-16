@@ -37,7 +37,7 @@ export default function AdminOverview() {
         supabase.from('user_roles').select('user_id').eq('role', 'admin'),
         // Fetch actual plan_purchase transactions from the start date
         supabase.from('credit_transactions')
-          .select('amount, description, created_at')
+          .select('user_id, amount, description, created_at')
           .eq('type', 'plan_purchase')
           .gte('created_at', REVENUE_START_DATE),
       ]);
