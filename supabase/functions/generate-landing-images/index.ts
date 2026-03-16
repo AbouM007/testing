@@ -663,7 +663,7 @@ In the upper portion of the composition, design a product hero:
 - The flag of ${targetCountry} appears as a small, elegant metallic badge or holographic sticker — premium, not cheap-looking.
 - Background: rich dark gradient with subtle geometric patterns or mesh gradients using ${hex} tones.
 
-[BOTTOM AREA — feature close-ups]
+Transitioning into the lower portion, show feature close-ups:
 - Seamlessly transitioning from the hero, show 2-3 extreme macro close-up details of the product revealing:
   * Material quality and texture (grain of metal, weave of fabric, precision of components)
   * Key differentiating features with elegant annotation lines pointing to specific areas
