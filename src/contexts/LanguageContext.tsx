@@ -472,6 +472,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'gen.creditsNeeded': 'تحتاج على الأقل {needed} اعتماد لإنشاء صفحة الهبوط. لديك {have}. اشترِ اعتمادات من لوحة التحكم.',
     'gen.startError': 'فشل بدء الإنشاء. يرجى المحاولة مرة أخرى.',
     'gen.creditError': 'فشل خصم الاعتمادات. يرجى المحاولة مرة أخرى.',
+    'gen.insufficientCredits': 'رصيدك غير كافٍ! تحتاج {needed} اعتماد لكن لديك فقط {have}. يرجى شراء خطة.',
     'gen.failed': 'فشل الإنشاء. تم استرداد اعتماداتك.',
     'gen.tooLong': 'الإنشاء يستغرق وقتًا طويلاً. تحقق من لوحة التحكم للنتيجة.',
 
