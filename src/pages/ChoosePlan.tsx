@@ -4,8 +4,9 @@ import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Gift, MessageCircle, Check } from 'lucide-react';
+import { Loader2, Gift, MessageCircle, Check, CreditCard } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 
 interface PricingPlan {
   id: string;
@@ -15,6 +16,7 @@ interface PricingPlan {
   price_per_lp: number;
   features: any;
   is_popular: boolean;
+  stripe_price_id: string | null;
 }
 
 export default function ChoosePlan() {
@@ -24,6 +26,8 @@ export default function ChoosePlan() {
   const [plans, setPlans] = useState<PricingPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
+  const [stripeKey, setStripeKey] = useState('');
+  const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) { navigate('/auth'); return; }
@@ -31,10 +35,15 @@ export default function ChoosePlan() {
     const fetchData = async () => {
       const [plansRes, settingsRes] = await Promise.all([
         supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order'),
-        supabase.from('app_settings').select('value').eq('key', 'whatsapp_number').single(),
+        supabase.from('app_settings').select('key, value').in('key', ['whatsapp_number', 'stripe_publishable_key']),
       ]);
       if (plansRes.data) setPlans(plansRes.data as PricingPlan[]);
-      if (settingsRes.data) setWhatsappNumber(settingsRes.data.value);
+      if (settingsRes.data) {
+        settingsRes.data.forEach((s: any) => {
+          if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
+          if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+        });
+      }
       setLoading(false);
     };
     fetchData();
@@ -43,15 +52,31 @@ export default function ChoosePlan() {
   const buildWhatsAppUrl = (plan: PricingPlan) => {
     const msg = lang === 'ar'
       ? `مرحبا، أريد الاشتراك في خطة ${plan.name} (${plan.price_mad} درهم / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
-      : `Hi, I want to subscribe to the ${plan.name} plan (${plan.price_mad} MAD / ${plan.credits} credits). My email: ${profile?.email || ''}`;
+      : `Hi, I want to subscribe to the ${plan.name} plan (${plan.price_mad} MAD/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
+  };
+
+  const handleStripeCheckout = async (plan: PricingPlan) => {
+    setCheckoutLoading(plan.id);
+    try {
+      const res = await supabase.functions.invoke('create-checkout', {
+        body: { planId: plan.id },
+      });
+      if (res.error) throw new Error(res.error.message);
+      if (res.data?.url) {
+        window.location.href = res.data.url;
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start checkout');
+    } finally {
+      setCheckoutLoading(null);
+    }
   };
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-24 pb-16 px-6 max-w-4xl mx-auto">
-        {/* Free first LP banner */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -77,6 +102,7 @@ export default function ChoosePlan() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {plans.map((plan, i) => {
               const features = Array.isArray(plan.features) ? plan.features : [];
+              const hasStripe = !!plan.stripe_price_id && !!stripeKey;
               return (
                 <motion.div
                   key={plan.id}
@@ -97,7 +123,7 @@ export default function ChoosePlan() {
                   <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
                   <div className="mt-2 mb-1">
                     <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
-                    <span className="text-sm text-muted-foreground ms-1">MAD</span>
+                    <span className="text-sm text-muted-foreground ms-1">MAD/mo</span>
                   </div>
                   <p className="text-xs text-muted-foreground mb-4">
                     {plan.credits} {t('pricing.credits')} · {plan.price_per_lp} {t('pricing.perLp')}
@@ -110,15 +136,35 @@ export default function ChoosePlan() {
                       </li>
                     ))}
                   </ul>
-                  <a
-                    href={buildWhatsAppUrl(plan)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    {t('choosePlan.contactWhatsApp')}
-                  </a>
+                  <div className="space-y-2">
+                    {hasStripe && (
+                      <button
+                        onClick={() => handleStripeCheckout(plan)}
+                        disabled={checkoutLoading === plan.id}
+                        className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                      >
+                        {checkoutLoading === plan.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CreditCard className="w-4 h-4" />
+                        )}
+                        Subscribe with Card
+                      </button>
+                    )}
+                    <a
+                      href={buildWhatsAppUrl(plan)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-semibold transition-colors ${
+                        hasStripe
+                          ? 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border border-emerald-500/20'
+                          : 'bg-emerald-500 text-white hover:bg-emerald-600'
+                      }`}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {t('choosePlan.contactWhatsApp')}
+                    </a>
+                  </div>
                 </motion.div>
               );
             })}
