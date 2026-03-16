@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 export default function AdminPaymentMethods() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [stripeKey, setStripeKey] = useState('');
+  const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -18,17 +19,24 @@ export default function AdminPaymentMethods() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'onboarding_flow'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+            if (s.key === 'onboarding_flow') setOnboardingFlow(s.value as 'subscribe' | 'watermark');
           });
         }
         setLoading(false);
       });
   }, []);
+
+  const handleFlowToggle = async (checked: boolean) => {
+    const newFlow = checked ? 'watermark' : 'subscribe';
+    setOnboardingFlow(newFlow);
+    await handleSave('onboarding_flow', newFlow);
+  };
 
   const handleSave = async (key: string, value: string) => {
     setSaving(key);
