@@ -137,6 +137,11 @@ export default function Pricing() {
                       </li>
                     ))}
                   </ul>
+                  {isCurrentPlan(plan) && (
+                    <p className="text-xs text-muted-foreground mb-3">
+                      {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
+                    </p>
+                  )}
                   <div className="flex items-center gap-2">
                     {hasStripe && (
                       <button
