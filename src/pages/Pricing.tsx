@@ -202,6 +202,19 @@ export default function Pricing() {
                   <span className="text-sm text-muted-foreground ms-1">/month</span>
                 </div>
 
+                {/* Credits badge */}
+                <div className="flex justify-center mt-2 mb-1">
+                  <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-bold ${
+                    plan.is_popular
+                      ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : isBestValue
+                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                        : 'bg-primary/10 text-primary'
+                  }`}>
+                    🎯 {plan.credits} {lang === 'ar' ? 'رصيد' : 'Credits'}
+                  </span>
+                </div>
+
                 {/* Description */}
                 <p className="text-xs text-muted-foreground text-center leading-relaxed mt-1 mb-5 min-h-[40px]">
                   {getPlanDescription(plan)}
