@@ -31,8 +31,8 @@ Deno.serve(async (req) => {
   const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
   if (webhookSecret && signature) {
     try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } catch (err) {
+      event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret);
+    } catch (err: any) {
       console.error("Webhook signature verification failed:", err.message);
       return new Response(JSON.stringify({ error: "Invalid signature" }), {
         status: 400,
