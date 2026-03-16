@@ -173,7 +173,7 @@ export default function AdminPlans() {
                 <Input type="number" value={dialog.plan?.credits || 0} onChange={(e) => updateField('credits', parseInt(e.target.value) || 0)} />
               </div>
               <div>
-                <label className="text-sm font-medium text-foreground">Price (MAD)</label>
+                <label className="text-sm font-medium text-foreground">Price ($)</label>
                 <Input type="number" value={dialog.plan?.price_mad || 0} onChange={(e) => updateField('price_mad', parseFloat(e.target.value) || 0)} />
               </div>
               <div>
