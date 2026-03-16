@@ -71,14 +71,35 @@ Deno.serve(async (req) => {
       apiVersion: "2023-10-16",
     });
 
-    // Get or create Stripe customer
+    // Get or create Stripe customer, and recover automatically from stale IDs
     const { data: profile } = await adminSupabase
       .from("profiles")
       .select("stripe_customer_id")
       .eq("id", userId)
       .single();
 
-    let customerId = profile?.stripe_customer_id;
+    let customerId = profile?.stripe_customer_id ?? null;
+
+    if (customerId) {
+      try {
+        await stripe.customers.retrieve(customerId);
+      } catch (error: any) {
+        const isMissingCustomer = error?.code === "resource_missing";
+        if (!isMissingCustomer) {
+          throw error;
+        }
+        console.warn("Stored Stripe customer not found in current environment, recreating", {
+          userId,
+          customerId,
+        });
+        customerId = null;
+      }
+    }
+
+    if (!customerId && email) {
+      const existingCustomers = await stripe.customers.list({ email, limit: 1 });
+      customerId = existingCustomers.data[0]?.id ?? null;
+    }
 
     if (!customerId) {
       const customer = await stripe.customers.create({
@@ -86,6 +107,9 @@ Deno.serve(async (req) => {
         metadata: { supabase_user_id: userId },
       });
       customerId = customer.id;
+    }
+
+    if (customerId !== profile?.stripe_customer_id) {
       await adminSupabase
         .from("profiles")
         .update({ stripe_customer_id: customerId })
