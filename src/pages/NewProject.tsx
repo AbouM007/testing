@@ -161,6 +161,29 @@ export default function NewProject() {
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
 
+  // Block access if user has 0 credits and already has projects (subscribe flow)
+  useEffect(() => {
+    if (!user || !profile || onboardingFlow !== 'subscribe') return;
+    // Allow if there's pending generation data (first-time signup flow)
+    const hasPending = sessionStorage.getItem('pendingGenerationData');
+    if (hasPending) return;
+
+    const checkAccess = async () => {
+      if ((profile.credits ?? 0) > 0) return; // Has credits, allow
+
+      const { count } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+
+      if ((count ?? 0) > 0) {
+        toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
+        navigate('/choose-plan');
+      }
+    };
+    checkAccess();
+  }, [user, profile, onboardingFlow, navigate]);
+
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
     if (stored) {
