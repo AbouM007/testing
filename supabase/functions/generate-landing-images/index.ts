@@ -598,7 +598,7 @@ MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targe
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
 FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
 ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.
-MANDATORY TEXT RENDERING: Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.${rtlTypo}${advancedPromptBlock}
+MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
