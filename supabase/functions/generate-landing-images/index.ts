@@ -1021,7 +1021,7 @@ ${productRef}`,
 - Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
 - Warm, inviting photography in a ${targetCountry} home setting.
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
