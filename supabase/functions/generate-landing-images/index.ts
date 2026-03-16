@@ -777,16 +777,23 @@ In the lower portion, show trust badges:
 
 ${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1 detail (smaller): "${tc.howToUse?.step1desc || ''}"
+- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2 detail (smaller): "${tc.howToUse?.step2desc || ''}"
+- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3 detail (smaller): "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery info: "${delivery || tc.shipping?.line1 || ''}"
 - Payment info: "${tc.shipping?.line2 || ''}"
+- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust badge 1: "${tc.guarantee?.line1 || ''}"
-- Trust badge 2: "${tc.guarantee?.line2 || ''}"
-- Trust badge 3: "${tc.guarantee?.line3 || ''}"
+- Trust badge 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Trust badge 1 detail: "${tc.guarantee?.line1desc || ''}"
+- Trust badge 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust badge 2 detail: "${tc.guarantee?.line2desc || ''}"
+- Trust badge 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust badge 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
