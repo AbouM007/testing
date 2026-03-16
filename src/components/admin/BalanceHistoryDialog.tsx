@@ -31,7 +31,8 @@ const TYPE_LABELS: Record<string, string> = {
   usage: 'LP Generation',
   edit_usage: 'Image Edit',
   admin_adjustment: 'Admin Adjustment',
-  admin_gift: 'Admin Gift',
+  admin_gift: 'Credit Gift',
+  first_lp_bonus: 'Welcome Gift',
   plan_purchase: 'Plan Purchase',
   purchase: 'Purchase',
 };

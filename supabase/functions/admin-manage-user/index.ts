@@ -248,7 +248,7 @@ async function handleUpdate(
           const { error: bonusError } = await adminClient.rpc('add_credits', {
             p_user_id: userId,
             p_amount: creditCost,
-            p_type: 'first_lp_bonus',
+            p_type: 'admin_gift',
             p_description: 'Free first landing page bonus',
           });
           if (bonusError) throw bonusError;
