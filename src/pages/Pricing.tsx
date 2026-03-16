@@ -11,7 +11,7 @@ const ICON_MAP: Record<string, any> = { Tester: Zap, Starter: Zap, Pro: Crown, E
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${totalPrice} MAD/month). Please send me payment details.`
+    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for $${totalPrice}/month). Please send me payment details.`
   );
   return `https://wa.me/${number}?text=${message}`;
 }

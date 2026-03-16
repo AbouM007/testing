@@ -52,8 +52,8 @@ export default function ChoosePlan() {
 
   const buildWhatsAppUrl = (plan: PricingPlan) => {
     const msg = lang === 'ar'
-      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} (${plan.price_mad} درهم / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
-      : `Hi, I want to subscribe to the ${plan.name} plan (${plan.price_mad} MAD/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
+      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} ($${plan.price_mad} / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
+      : `Hi, I want to subscribe to the ${plan.name} plan ($${plan.price_mad}/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 
