@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Check, Zap, Crown, Users, Building2, MessageCircle, Loader2 } from 'lucide-react';
+import { Check, MessageCircle, Loader2, Gift, Crown, Star } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
-
-const ICON_MAP: Record<string, any> = { Tester: Zap, Starter: Zap, Pro: Crown, Expert: Building2, Team: Users, Studio: Building2 };
+import { motion } from 'framer-motion';
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
   const message = encodeURIComponent(
@@ -30,7 +29,7 @@ interface Plan {
 
 export default function Pricing() {
   const { user, profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
   const [stripeKey, setStripeKey] = useState('');
@@ -90,111 +89,199 @@ export default function Pricing() {
     }
   };
 
+  const isLastPlan = (index: number) => index === plans.length - 1;
+
+  const getPlanDescription = (plan: Plan) => {
+    const lps = Math.floor(plan.credits / 5);
+    if (plan.name.toLowerCase() === 'tester') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي لاختبار المنتجات.`
+        : `Generate ${lps} landing pages + 1 FREE. Perfect for testing products.`;
+    }
+    if (plan.name.toLowerCase() === 'starter') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي للبائعين المبتدئين.`
+        : `Generate ${lps} landing pages + 1 FREE. Built for growing sellers.`;
+    }
+    if (plan.name.toLowerCase() === 'pro') {
+      return lang === 'ar'
+        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للبائعين المحترفين.`
+        : `Generate ${lps} landing pages + 1 FREE. For professional sellers scaling up.`;
+    }
+    return lang === 'ar'
+      ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للوكالات والفرق الكبيرة.`
+      : `Generate ${lps} landing pages + 1 FREE. For agencies and high-volume sellers.`;
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-24 pb-20 px-6 max-w-6xl mx-auto">
-        <div className="text-center mb-14">
-          <h1 className="text-4xl font-black text-foreground tracking-tight mb-3">{t('pricing.title')}</h1>
-          <p className="text-muted-foreground text-lg max-w-xl mx-auto">{t('pricing.desc')}</p>
+      <main className="pt-24 pb-16 px-4 sm:px-6 max-w-6xl mx-auto">
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-6"
+        >
           {profile && (
-            <p className="mt-3 text-sm text-primary font-medium">
-              {t('pricing.currentBalance')} {profile.credits} {t('pricing.credits')}
+            <p className="text-sm text-muted-foreground mb-1">
+              {t('choosePlan.currentPlan')}: <span className="font-bold text-foreground capitalize">{profile?.plan || 'Free'}</span>
+              <span className="mx-2">·</span>
+              {profile.credits} {t('pricing.credits')}
             </p>
           )}
-        </div>
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 text-xs font-semibold mb-4">
+            <Gift className="w-3.5 h-3.5" />
+            {t('choosePlan.freeBanner')}
+          </div>
+          <h1 className="text-3xl font-black text-foreground tracking-tight mb-1">{t('pricing.title')}</h1>
+          <p className="text-muted-foreground text-sm max-w-xl mx-auto">{t('pricing.desc')}</p>
+        </motion.div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {plans.map((plan) => {
-            const Icon = ICON_MAP[plan.name] || Zap;
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+          {plans.map((plan, i) => {
             const hasStripe = !!plan.stripe_price_id && !!stripeKey;
+            const isBestValue = isLastPlan(i);
+            const current = isCurrentPlan(plan);
+
             return (
-              <div
+              <motion.div
                 key={plan.id}
-                className={`relative glass rounded-2xl overflow-hidden transition-all duration-300 hover:scale-[1.02] ${plan.is_popular ? 'ring-2 ring-primary' : ''}`}
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.08 }}
+                className={`relative rounded-2xl border-2 p-5 flex flex-col transition-all ${
+                  plan.is_popular
+                    ? 'border-emerald-500 bg-emerald-500/[0.03] shadow-lg shadow-emerald-500/10'
+                    : isBestValue
+                      ? 'border-amber-500 bg-amber-500/[0.03] shadow-lg shadow-amber-500/10'
+                      : current
+                        ? 'border-primary/50 bg-primary/[0.03]'
+                        : 'border-border bg-card hover:border-muted-foreground/30'
+                }`}
               >
+                {/* Badge */}
                 {plan.is_popular && (
-                  <div className="bg-primary text-primary-foreground text-xs font-bold text-center py-1.5">{t('pricing.mostPopular')}</div>
+                  <div className="absolute -top-3.5 inset-x-0 flex justify-center">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
+                      <Crown className="w-3 h-3" />
+                      {t('pricing.mostPopular')}
+                    </span>
+                  </div>
                 )}
-                <div className="p-6">
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center"><Icon className="w-5 h-5 text-primary" /></div>
-                    <h2 className="text-xl font-bold text-foreground">{plan.name}</h2>
+                {isBestValue && !plan.is_popular && (
+                  <div className="absolute -top-3.5 inset-x-0 flex justify-center">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
+                      <Star className="w-3 h-3" />
+                      {lang === 'ar' ? 'أفضل قيمة' : 'BEST VALUE'}
+                    </span>
                   </div>
-                  <div className="mb-1">
-                    <span className="text-3xl font-black text-foreground">${String(plan.price_mad).split('.')[0]}</span>
-                    {String(plan.price_mad).includes('.') && (
-                      <span className="text-lg font-bold text-foreground align-top">.{String(plan.price_mad).split('.')[1]}</span>
-                    )}
-                    <span className="text-muted-foreground ms-1">/mo</span>
-                  </div>
-                  <p className="text-sm text-primary font-medium mb-1">{plan.credits} {t('pricing.credits')}</p>
-                  <p className="text-xs text-muted-foreground mb-6">{plan.price_per_lp} {t('pricing.perLp')}</p>
-                  <ul className="space-y-2.5 mb-6">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-sm text-foreground">
-                        <Check className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {isCurrentPlan(plan) && (
-                    <p className="text-xs text-muted-foreground mb-3">
-                      {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
-                    </p>
+                )}
+
+                {/* Plan name */}
+                <h3 className={`text-xl font-black text-center mt-1 ${
+                  plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                }`}>
+                  {plan.name}
+                </h3>
+
+                {/* Price */}
+                <div className="text-center mt-3 mb-1">
+                  <span className={`text-5xl font-black tracking-tight ${
+                    plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                  }`}>
+                    ${String(plan.price_mad).split('.')[0]}
+                  </span>
+                  {String(plan.price_mad).includes('.') && (
+                    <span className={`text-xl font-bold align-top ${
+                      plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
+                    }`}>
+                      .{String(plan.price_mad).split('.')[1]}
+                    </span>
                   )}
-                  <div className="flex items-center gap-2">
-                    {hasStripe && (
-                      <button
-                        onClick={() => handleStripeCheckout(plan)}
-                        disabled={checkoutLoading === plan.id}
-                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                          isCurrentPlan(plan)
-                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                            : plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                        }`}
-                      >
-                        {checkoutLoading === plan.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <CardPaymentIcon className="w-4 h-4" />
-                        )}
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-                      </button>
-                    )}
-                    {!hasStripe && (
-                      <a
-                        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                          plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                        }`}
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-                      </a>
-                    )}
-                    {hasStripe && (
-                      <a
-                        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'USD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'USD', content_name: plan.name }); }}
-                        className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
-                        title={t('pricing.buyWhatsApp')}
-                      >
-                        <MessageCircle className="w-5 h-5" />
-                      </a>
-                    )}
-                  </div>
+                  <span className="text-sm text-muted-foreground ms-1">/month</span>
                 </div>
-              </div>
+
+                {/* Description */}
+                <p className="text-xs text-muted-foreground text-center leading-relaxed mt-1 mb-5 min-h-[40px]">
+                  {getPlanDescription(plan)}
+                </p>
+
+                {/* Divider */}
+                <div className="h-px bg-border mb-4" />
+
+                {/* Features */}
+                <ul className="space-y-2.5 mb-6 flex-1">
+                  {plan.features.map((f, fi) => (
+                    <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
+                      <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
+                        plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
+                      }`} />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Cancel note */}
+                {current && (
+                  <p className="text-[11px] text-muted-foreground mb-3 text-center">
+                    {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
+                  </p>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 mt-auto">
+                  {hasStripe && (
+                    <button
+                      onClick={() => handleStripeCheckout(plan)}
+                      disabled={checkoutLoading === plan.id}
+                      className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                        current
+                          ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                          : plan.is_popular
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                            : isBestValue
+                              ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                              : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                      }`}
+                    >
+                      {checkoutLoading === plan.id ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <CardPaymentIcon className="w-4 h-4" />
+                      )}
+                      {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                    </button>
+                  )}
+                  {!hasStripe && (
+                    <a
+                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                    </a>
+                  )}
+                  {hasStripe && (
+                    <a
+                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
+                      title={t('pricing.buyWhatsApp')}
+                    >
+                      <MessageCircle className="w-5 h-5" />
+                    </a>
+                  )}
+                </div>
+              </motion.div>
             );
           })}
         </div>
 
-        <p className="text-center text-xs text-muted-foreground mt-10 max-w-lg mx-auto">{t('pricing.footer')}</p>
+        <p className="text-center text-xs text-muted-foreground mt-8 max-w-lg mx-auto">{t('pricing.footer')}</p>
       </main>
     </div>
   );
