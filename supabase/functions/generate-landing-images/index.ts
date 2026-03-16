@@ -346,11 +346,11 @@ Return ONLY valid JSON (no markdown fences):
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "quote1": "<short testimonial in ${language}, max 12 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name1": "<local name>",
-    "quote2": "<short testimonial in ${language}, max 12 words>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name2": "<local name>",
-    "quote3": "<short testimonial in ${language}, max 12 words>",
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name3": "<local name>"
   },
   "comparison": {
