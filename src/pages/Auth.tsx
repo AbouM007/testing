@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Mail, Lock, User, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Loader2, ShieldCheck } from 'lucide-react';
 import authLogo from '@/assets/logo.png';
 import { supabase } from '@/integrations/supabase/client';
 import { lovable } from '@/integrations/lovable/index';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -16,6 +17,9 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [form, setForm] = useState({ email: '', password: '', name: '' });
+  const [otpStep, setOtpStep] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   const getRedirectPath = () => {
     const hasPending = sessionStorage.getItem('pendingGenerationData');
@@ -33,11 +37,43 @@ export default function Auth() {
       } else {
         const { error } = await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.name } } });
         if (error) throw error;
-        toast.success(t('auth.accountCreated'));
-        navigate(getRedirectPath());
+        toast.success('A verification code has been sent to your email');
+        setOtpStep(true);
       }
     } catch (err: any) {
       toast.error(err.message || 'Authentication failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (otp.length !== 6) return;
+    setVerifying(true);
+    try {
+      const { error } = await supabase.auth.verifyOtp({
+        email: form.email,
+        token: otp,
+        type: 'signup',
+      });
+      if (error) throw error;
+      toast.success('Email verified successfully!');
+      navigate(getRedirectPath());
+    } catch (err: any) {
+      toast.error(err.message || 'Invalid verification code');
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: form.email });
+      if (error) throw error;
+      toast.success('Verification code resent!');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to resend code');
     } finally {
       setLoading(false);
     }
@@ -55,6 +91,59 @@ export default function Auth() {
       setGoogleLoading(false);
     }
   };
+
+  if (otpStep) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
+              <ShieldCheck className="w-7 h-7 text-primary" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground">Verify your email</h1>
+            <p className="text-muted-foreground text-sm mt-2">
+              We sent a 6-digit code to <span className="font-medium text-foreground">{form.email}</span>
+            </p>
+          </div>
+
+          <div className="flex justify-center mb-6">
+            <InputOTP maxLength={6} value={otp} onChange={setOtp}>
+              <InputOTPGroup>
+                <InputOTPSlot index={0} />
+                <InputOTPSlot index={1} />
+                <InputOTPSlot index={2} />
+                <InputOTPSlot index={3} />
+                <InputOTPSlot index={4} />
+                <InputOTPSlot index={5} />
+              </InputOTPGroup>
+            </InputOTP>
+          </div>
+
+          <button
+            onClick={handleVerifyOtp}
+            disabled={verifying || otp.length !== 6}
+            className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+          >
+            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Continue'}
+          </button>
+
+          <p className="text-center text-sm text-muted-foreground mt-4">
+            Didn't receive the code?{' '}
+            <button onClick={handleResendOtp} disabled={loading} className="text-primary font-medium hover:underline">
+              {loading ? 'Sending...' : 'Resend'}
+            </button>
+          </p>
+
+          <button
+            onClick={() => { setOtpStep(false); setOtp(''); }}
+            className="w-full text-center text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
+          >
+            ← Back to sign up
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4">
