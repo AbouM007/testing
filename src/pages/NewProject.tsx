@@ -194,7 +194,7 @@ export default function NewProject() {
                 .select('id', { count: 'exact', head: true })
                 .eq('user_id', user.id);
               if ((count ?? 0) > 0 && credits < creditCost) {
-                toast.error(t('gen.insufficientCredits') || `You need ${creditCost} credits to generate. Your balance: ${credits}. Please purchase a plan.`);
+                toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(credits) }));
                 navigate('/pricing');
                 return;
               }
