@@ -244,8 +244,18 @@ export default function NewProject() {
       return;
     }
 
-    // In watermark flow, skip all credit/plan checks — go straight to generate
+    // In watermark flow, first LP is free; after that require credits
     if (onboardingFlow === 'watermark') {
+      const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+      const { count } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', user.id);
+      if ((count ?? 0) > 0 && (profile?.credits ?? 0) < creditCost) {
+        toast.error(t('gen.insufficientCredits') || `You need ${creditCost} credits to generate. Your balance: ${profile?.credits ?? 0}. Please purchase a plan.`);
+        navigate('/pricing');
+        return;
+      }
       await doGenerate(data);
       return;
     }
