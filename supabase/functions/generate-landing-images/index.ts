@@ -865,50 +865,34 @@ ${typoHeader}
 ${productRef}`,
     ];
 
-    // Simple (2 blocks) — LP split into two 9:30 images for quality & continuity
+    // Simple (3 blocks) — fast, high-impact, great value
     const simplePrompts = [
-      // ── BLOCK 1: Hero + Benefits + Feature + Before/After + Social Proof ──
-      `${vStitch}${TALL_RATIO}\n\nCreate a SEAMLESS ultra-tall vertical composition for "${productName}" — this is the TOP HALF of a mobile landing page. It must flow as ONE continuous cinematic scene with NO visible dividers, lines, borders, or section breaks. Every zone melts into the next through lighting, gradients, and atmospheric effects.
+      // ── BLOCK 1: Hero + Benefits + Feature Zoom ──
+      `${vStitch}${TALL_RATIO}\n\nCreate a stunning vertical composition for "${productName}" — this is the FIRST image of a 3-part landing page. It must grab attention instantly and showcase the product's appeal.
 
-=== UPPER THIRD — HERO IMPACT ===
-- The product dominates the frame in a breathtaking ${lightingStyle} lit environment. It floats or rests on a reflective surface with ${hex}-tinted rim lights carving its silhouette.
-- Behind the product: volumetric fog, softly glowing ${hex} particles, cinematic bokeh, subtle lens flare.
-- The flag of ${targetCountry} as a tiny premium metallic/holographic badge — subtle but visible.
-- Headline text floats above/beside the product. Price in a sleek glass-morphism pill.
+UPPER THIRD — HERO IMPACT:
+- The product is THE STAR — positioned center-stage with ${lightingStyle} lighting. ${hex}-tinted rim lights sculpt the silhouette against volumetric fog.
+- Behind/around the product: floating ${hex} particles, cinematic bokeh orbs, subtle lens flare, atmospheric haze.
+- The product sits on or floats above a reflective surface with realistic reflections.
+- Flag of ${targetCountry} as a small premium metallic badge — subtle but visible.
+- Headline text rendered MASSIVE and bold. Price in a frosted glass pill with ${hex} border.
 
-SEAMLESS TRANSITION — atmospheric fog thins, camera pulls back to reveal benefits...
+MIDDLE THIRD — BENEFITS:
+- Four key benefits as floating glass-morphism cards (frosted glass, thin ${hex} border glow) with clean line-art icons and bold text.
+- Cards staggered at different depths, connected by ultra-thin luminous ${hex} threads forming a constellation.
+- Product subtly visible in background maintaining visual context.
 
-=== UPPER-MIDDLE — BENEFIT CONSTELLATION ===
-- Four key benefits as floating glass-morphism chips (frosted glass, thin ${hex} border glow) with line-art icons and bold text.
-- Staggered at different depths, connected by ultra-thin luminous ${hex} threads.
-- Product subtly visible in background, maintaining visual anchor.
-
-SEAMLESS TRANSITION — camera shifts closer into product details...
-
-=== MIDDLE — FEATURE REVEAL ===
-- Macro close-up of the product's most impressive feature/detail.
+LOWER THIRD — FEATURE CLOSE-UP:
+- Macro detail shot of the product's most impressive feature — material quality, texture, precision engineering.
 - Glass-morphism annotation card with feature headline floating beside the detail.
-- Dramatic ${lightingStyle} lighting emphasizes texture and craftsmanship.
+- Dramatic ${lightingStyle} lighting emphasizes craftsmanship and premium quality.
+- Bottom edge fades to deep atmospheric darkness for seamless connection to next image.
 
-SEAMLESS TRANSITION — detail view warms into human story...
-
-=== LOWER-MIDDLE — TRANSFORMATION ===
-- Cinematic before/after split as one photograph with two moods (NOT two boxes):
-  * Upper portion: desaturated, cool-toned, person struggling without product. "Before" label faded.
-  * ${hex} luminous gradient sweeps diagonally across.
-  * Lower portion: vibrant, warm, person confident with product. "After" label glows ${hex}.
-
-SEAMLESS TRANSITION — warm atmosphere carries into trust voices...
-
-=== LOWER THIRD — SOCIAL PROOF ===
-- Three testimonial glass-morphism cards at staggered depths. Each: portrait circle, 5 gold stars, quote text, name.
-- Float in ${hex}-tinted ambient light with soft bokeh.
-- The bottom edge fades into deep atmospheric darkness — this image will continue in a second block below.
-
-CRITICAL: ZERO visible lines, rules, dividers, or section headers. ONE continuous vertical photograph: hero → benefits → feature → before/after → testimonials. Dark atmospheric background flows uninterrupted. Bottom edge must fade to near-black (#111113) for seamless continuation.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+CRITICAL: ONE continuous vertical scene — hero drama flows into benefits into intimate detail. Zero dividers, zero borders.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label (bold, LARGE): "${productTextLabel || ''}"
+- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
@@ -917,60 +901,78 @@ ${typoHeader}
 - Benefit 3: "${tc.features?.f3 || ''}"
 - Benefit 4: "${tc.features?.f4 || ''}"
 - Feature headline: "${tc.featureZoom?.headline || ''}"
-- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
-- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"
+${productRef}`,
+
+      // ── BLOCK 2: Before/After + Social Proof + How to Use ──
+      `${vStitch}${TALL_RATIO}\n\nThis is the SECOND image of a 3-part landing page for "${productName}". CRITICAL: Maintain the EXACT same dark atmospheric background, ${hex} color palette, ${lightingStyle} lighting style, and premium design language. Top edge starts from atmospheric darkness for seamless connection with the image above.
+
+UPPER THIRD — TRANSFORMATION:
+- Cinematic before/after as ONE continuous photograph with two emotional zones (NOT two separate boxes):
+  * Before zone: desaturated, cold blue-grey tones, slight grain — a person/scene struggling WITHOUT the product. "Before" label faded and muted.
+  * A dramatic diagonal ${hex} luminous sweep cuts through — like a blade of light.
+  * After zone: vivid, warm, saturated — the same person/scene THRIVING WITH the product. "After" label glows ${hex}.
+
+MIDDLE THIRD — SOCIAL PROOF:
+- Section title bold and centered.
+- Three testimonial glass-morphism cards at staggered depths.
+- Each card: realistic portrait circle of a person from ${targetCountry}, 5 gold/amber stars, quote text, customer name.
+- ${isRTL ? 'Quotes should be ultra-short endorsement chips (2-4 words), not sentences.' : 'Quotes should be concise and impactful.'}
+- Cards float in ${hex}-tinted ambient light with soft bokeh. Warm, authentic feel.
+
+LOWER THIRD — HOW TO USE:
+- Title bold at top of this zone.
+- Three steps flowing vertically: large ${hex} gradient-filled circled numbers (1, 2, 3).
+- Each step has a warm lifestyle photo of someone from ${targetCountry} using the product, plus a glass-morphism instruction card.
+- A flowing ${hex} luminous ribbon connects the steps.
+- Bottom edge fades to darkness for connection to the final image.
+
+${typoHeader}
+- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
+- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 ${socialProofTypography}
-${productRef}`,
-
-      // ── BLOCK 2: How to Use + Trust + Offer + CTA ──
-      `${vStitch}${TALL_RATIO}\n\nThis is the CONTINUATION (bottom half) of a mobile landing page for "${productName}". CRITICAL: Maintain the EXACT same dark atmospheric background (#111113), ${hex} color palette, ${lightingStyle} lighting style, and premium design language from the previous image. The top edge must begin from near-black darkness, as if seamlessly continuing from the block above.
-
-=== UPPER THIRD — HOW TO USE ===
-- Three steps presented as an elegant sequence: ${hex} circled numbers (1, 2, 3), each with a lifestyle photo showing the step in action, and a glass-morphism instruction card.
-- Connected by a flowing ${hex} luminous ribbon that guides the eye downward.
-- Clean, instructional feel but still cinematic — not clinical.
-
-SEAMLESS TRANSITION — clarity transitions to trust assurance, ribbon dissolves into shield shapes...
-
-=== UPPER-MIDDLE — TRUST & DELIVERY ===
-- Three trust badges as glass-morphism cards arranged horizontally: shield icon (guarantee), truck icon (fast delivery), circular arrow icon (returns).
-- ${hex} accent icons with subtle glow.
-- Below: premium branded delivery package scene — box with ribbon/seal, atmospheric lighting.
-- Delivery timeline or badge with shipping info.
-
-SEAMLESS TRANSITION — trust builds to excitement, ${hex} glow intensifies dramatically...
-
-=== LOWER-MIDDLE — OFFER STACK ===
-- Product glamorously lit from above, floating bonus feature chips with checkmark icons orbit around it.
-- Original price with visible strikethrough → final price ENORMOUS in ${hex} with outer glow and sparkle effects.
-- Savings badge with animated-look sparkle. Glass-morphism offer card summarizing the deal.
-
-SEAMLESS TRANSITION — excitement peaks, light rays burst outward...
-
-=== LOWER THIRD — FINAL CTA ===
-- ${hex} light rays burst like supernova. Volumetric beams, lens flares, swirling particles create maximum energy.
-- CTA headline rendered MASSIVE with gradient ${hex} text.
-- Large pill-shaped button: ${hex} fill, white bold text, 3D depth effect, pulsing glow ring around it.
-- Urgency element: countdown timer look or limited-stock badge with amber/gold accent.
-- This is the ABSOLUTE BOTTOM of the landing page — end with finality and impact.
-
-CRITICAL: ZERO visible lines, rules, dividers, or section headers. ONE continuous vertical photograph: how-to-use → trust/delivery → offer stack → final CTA. Dark atmospheric background (#111113) flows uninterrupted. Top edge must start from near-black for seamless connection with block above.${deliveryPrompt}${offerPrompt}${variantsPrompt}
-
-${typoHeader}
-- Usage title: "${tc.howToUse?.title || ''}"
+- Usage title (bold): "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
+${productRef}`,
+
+      // ── BLOCK 3: Trust/Shipping + Offer Stack + Final CTA ──
+      `${vStitch}${TALL_RATIO}\n\nThis is the THIRD and FINAL image of a 3-part landing page for "${productName}". CRITICAL: Same dark atmospheric background, ${hex} palette, ${lightingStyle} lighting. Top edge starts from darkness. This image must CLOSE THE SALE — maximum conversion energy.
+
+UPPER THIRD — TRUST & DELIVERY:
+- Three trust badges as glass-morphism cards: shield icon (guarantee), truck icon (fast delivery), circular arrow (returns/refund). ${hex} accent icons with subtle glow.
+- Flag of ${targetCountry} displayed prominently — realistic waving flag or premium metallic badge.
+- Premium delivery visualization: branded package with ${hex} accents, delivery timeline or speed badge.
+- Payment method icons as glass badges.
+
+MIDDLE THIRD — THE OFFER:
+- Offer headline rendered large and commanding.
+- The product at its most glamorous angle, bathed in ${hex} light from above.
+- Floating bonus chips orbit the product — glass-morphism cards with green ✓ checkmarks and bonus text.
+- Dramatic price comparison:
+  * Original price: large text with bold red strikethrough
+  * Final price: ENORMOUS, ${hex} colored, outer glow effect, impossible to miss
+  * Savings badge with sparkle effect
+
+LOWER THIRD — FINAL CTA:
+- Maximum visual energy: ${hex} light rays burst like a supernova. Volumetric beams, lens flares, swirling particles.
+- CTA headline rendered MASSIVE with ${hex} gradient text.
+- Action button: very large rounded pill, solid ${hex} fill, white bold text, 3D depth shadow, glowing ring.
+- Urgency element: countdown-style timer or limited-stock badge with amber/gold accent.
+- This is the ABSOLUTE BOTTOM — end with finality, power, and irresistible energy.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+
+${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
-- Guarantee title: "${tc.guarantee?.title || ''}"
+- Guarantee title (bold): "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
-- Offer headline (${hex}): "${tc.offerStack?.headline || ''}"
+- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
