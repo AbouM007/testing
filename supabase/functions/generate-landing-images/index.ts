@@ -603,8 +603,8 @@ ${colorPalettePrompt}
     const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed in a highlighted banner or badge): "${offer}"` : '';
     const deliveryPrompt = delivery ? `\nDELIVERY INFO (display with a delivery truck or package icon): "${delivery}"` : '';
 
-    // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
-    const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
+    // ── V-Stitch Blocks — 3 LP Types (all use 9:60 ultra-tall ratio) ──
+    const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:60 portrait ratio (approximately 6.7× taller than wide, like scrolling through several phone screens). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
     const typoHeader = `Typography (render ALL text in ${language}):`;
 
