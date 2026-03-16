@@ -329,7 +329,7 @@ export default function NewProject() {
         .select('id', { count: 'exact', head: true })
         .eq('user_id', currentUser.id);
       if ((existingCount ?? 0) > 0 && freshProfile.credits < creditCost) {
-        toast.error(t('gen.insufficientCredits') || `You need ${creditCost} credits to generate. Your balance: ${freshProfile.credits}. Please purchase a plan.`);
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }));
         navigate('/pricing');
         generationInProgress.current = false;
         return;
