@@ -37,9 +37,9 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 
 // Configuration
 const SITE_NAME = "PageZ Solutions"
-const SENDER_DOMAIN = "notify.pagez.live"
+const SENDER_DOMAIN = "noreply.pagez.live"
 const ROOT_DOMAIN = "pagez.live"
-const FROM_DOMAIN = "pagez.live" // Domain shown in From address (may be root or sender subdomain)
+const FROM_DOMAIN = "noreply.pagez.live"
 
 // Sample data for preview mode ONLY (not used in actual email sending).
 // URLs are baked in at scaffold time from the project's real data.
