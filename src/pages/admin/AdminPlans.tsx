@@ -132,7 +132,7 @@ export default function AdminPlans() {
                   </TableCell>
                   <TableCell>{p.credits}</TableCell>
                   <TableCell>{p.price_mad}</TableCell>
-                  <TableCell>{p.price_per_lp} MAD</TableCell>
+                  <TableCell>${p.price_per_lp}</TableCell>
                   <TableCell>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                       p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'
