@@ -367,7 +367,7 @@ export default function AdminUsers() {
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                     </div>
                     <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
-                    <div className="text-xs text-primary font-medium">{plan.price_mad} MAD</div>
+                    <div className="text-xs text-primary font-medium">${plan.price_mad}</div>
                   </button>
                 );
               })}

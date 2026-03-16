@@ -180,7 +180,7 @@ export default function Pricing() {
                         href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); }}
+                        onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'USD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'USD', content_name: plan.name }); }}
                         className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
                         title={t('pricing.buyWhatsApp')}
                       >
