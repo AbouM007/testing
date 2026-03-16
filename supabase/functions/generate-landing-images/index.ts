@@ -547,6 +547,23 @@ ${JSON.stringify(tc, null, 2)}`;
     const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
     const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
 
+    const compactArabicReview = (value: unknown) => {
+      if (typeof value !== 'string') return '';
+      return value
+        .replace(/[“”"'`.,!?:;،؛…()\[\]{}]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .slice(0, 4)
+        .join(' ');
+    };
+
+    if (isRTL && tc?.socialProof) {
+      tc.socialProof.quote1 = compactArabicReview(tc.socialProof.quote1);
+      tc.socialProof.quote2 = compactArabicReview(tc.socialProof.quote2);
+      tc.socialProof.quote3 = compactArabicReview(tc.socialProof.quote3);
+    }
+
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
 You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
@@ -556,6 +573,24 @@ The product name, shape, category, and all details must match EXACTLY what the u
       ? `${productIdentityBase}
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
+
+    const rtlTestimonialRules = isRTL
+      ? `\nRTL TESTIMONIAL CARD RULES:
+- NEVER render sentence-length review paragraphs inside testimonial cards.
+- Each testimonial card may contain ONLY: a portrait, 5 stars, the customer name, and ONE short endorsement chip.
+- The endorsement chip must be 2-4 words max, large, bold, and highly legible.
+- If the quote needs more than one short line, omit it completely.`
+      : '';
+
+    const socialProofTypography = isRTL
+      ? `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Review chip 1 (2-4 words max): "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Review chip 2 (2-4 words max): "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Review chip 3 (2-4 words max): "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`
+      : `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const rtlTypo = isRTL
@@ -579,7 +614,7 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   
   RENDERING: Copy exact Arabic from Typography below letter-by-letter. Proper connected contextual forms. Never disconnected letters or pseudo-Arabic. Fonts: Noto Sans Arabic, Tajawal, Cairo. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text.
   
-  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.`
+  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.${rtlTestimonialRules}`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
@@ -599,7 +634,7 @@ MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targe
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
 FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
 ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.
-MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
+MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA, or one short review chip). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
