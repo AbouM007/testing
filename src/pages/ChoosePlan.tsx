@@ -173,7 +173,7 @@ export default function ChoosePlan() {
                         className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
                       >
                         <MessageCircle className="w-4 h-4" />
-                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </a>
                     )}
                     {hasStripe && (
