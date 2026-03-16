@@ -170,11 +170,13 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       setForm(updated);
       onChange?.(updated);
 
+      // Always show manual fields in review mode for user approval
+      setShowManual(true);
+      setReviewMode(true);
+
       if (isBadName) {
-        setShowManual(true);
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
-      } else {
-        setStep(1);
+        setReviewMode(false);
       }
     } catch (err: any) {
       setFetchError(t('intake.fetchError'));
