@@ -168,8 +168,8 @@ Deno.serve(async (req) => {
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;
     const textBlockH = 7 * scale;
-    const spacingX = textBlockW + Math.round(w * 0.45); // much more horizontal spacing (was 0.22)
-    const spacingY = textBlockH + Math.round(h * 0.28); // much more vertical spacing (was 0.16)
+    const spacingX = textBlockW + Math.round(w * 0.22); // tighter horizontal spacing for 2x density
+    const spacingY = textBlockH + Math.round(h * 0.14); // tighter vertical spacing for 2x density
 
     let textIdx = 0;
     for (let row = 0; row * spacingY < h + textBlockH; row++) {
