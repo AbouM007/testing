@@ -187,6 +187,16 @@ export default function AdminPlans() {
                 onChange={(e) => setFeaturesText(e.target.value)}
               />
             </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Stripe Price ID</label>
+              <Input
+                placeholder="price_..."
+                value={dialog.plan?.stripe_price_id || ''}
+                onChange={(e) => updateField('stripe_price_id', e.target.value)}
+                className="font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground mt-1">From Stripe Dashboard → Products → Price ID</p>
+            </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={dialog.plan?.is_popular || false} onChange={(e) => updateField('is_popular', e.target.checked)} />
