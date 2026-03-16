@@ -157,6 +157,24 @@ export default function AdminPaymentMethods() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                {showWhatsappButton ? 'Floating Button Visible' : 'Floating Button Hidden'}
+              </p>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                Show or hide the sticky WhatsApp contact button on all pages.
+              </p>
+            </div>
+            <Switch
+              checked={showWhatsappButton}
+              onCheckedChange={async (checked) => {
+                setShowWhatsappButton(checked);
+                await handleSave('show_whatsapp_button', checked ? 'true' : 'false');
+              }}
+              disabled={saving === 'show_whatsapp_button'}
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="whatsapp">WhatsApp Number (with country code, no +)</Label>
             <Input

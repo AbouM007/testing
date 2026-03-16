@@ -5,16 +5,23 @@ import { useLanguage } from '@/contexts/LanguageContext';
 export function WhatsAppButton() {
   const [number, setNumber] = useState('212657426296');
   const [showText, setShowText] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const { lang } = useLanguage();
 
   useEffect(() => {
     supabase
       .from('app_settings')
-      .select('value')
-      .eq('key', 'whatsapp_number')
-      .maybeSingle()
+      .select('key, value')
+      .in('key', ['whatsapp_number', 'show_whatsapp_button'])
       .then(({ data }) => {
-        if (data) setNumber(data.value);
+        if (data) {
+          data.forEach((s: any) => {
+            if (s.key === 'whatsapp_number') setNumber(s.value);
+            if (s.key === 'show_whatsapp_button') setVisible(s.value !== 'false');
+          });
+        }
+        setLoaded(true);
       });
   }, []);
 
@@ -27,6 +34,8 @@ export function WhatsAppButton() {
     const interval = setInterval(show, 10000);
     return () => clearInterval(interval);
   }, []);
+
+  if (!loaded || !visible) return null;
 
   const message = encodeURIComponent(
     lang === 'ar'
