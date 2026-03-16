@@ -118,7 +118,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
     };
     fetchImage();
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
-  }, [projectId, blockIndex, shouldLoad, imageUrl]);
+  }, [projectId, blockIndex, shouldLoad, imageUrl, cacheKey]);
 
   const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
 
