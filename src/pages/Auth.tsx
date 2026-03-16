@@ -46,7 +46,9 @@ export default function Auth() {
   const handleGoogle = async () => {
     setGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+      const hasPending = sessionStorage.getItem('pendingGenerationData');
+      const redirectPath = hasPending ? '/new' : '/dashboard';
+      const { error } = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin + redirectPath });
       if (error) throw error;
     } catch (err: any) {
       toast.error(err.message || 'Google sign-in failed');
