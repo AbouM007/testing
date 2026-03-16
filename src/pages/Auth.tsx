@@ -17,6 +17,11 @@ export default function Auth() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [form, setForm] = useState({ email: '', password: '', name: '' });
 
+  const getRedirectPath = () => {
+    const hasPending = sessionStorage.getItem('pendingGenerationData');
+    return hasPending ? '/new' : '/dashboard';
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -24,12 +29,12 @@ export default function Auth() {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email: form.email, password: form.password });
         if (error) throw error;
-        navigate('/dashboard');
+        navigate(getRedirectPath());
       } else {
         const { error } = await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.name } } });
         if (error) throw error;
         toast.success(t('auth.accountCreated'));
-        navigate('/dashboard');
+        navigate(getRedirectPath());
       }
     } catch (err: any) {
       toast.error(err.message || 'Authentication failed');
@@ -41,7 +46,9 @@ export default function Auth() {
   const handleGoogle = async () => {
     setGoogleLoading(true);
     try {
-      const { error } = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+      const hasPending = sessionStorage.getItem('pendingGenerationData');
+      const redirectPath = hasPending ? '/new' : '/dashboard';
+      const { error } = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin + redirectPath });
       if (error) throw error;
     } catch (err: any) {
       toast.error(err.message || 'Google sign-in failed');
