@@ -244,19 +244,21 @@ export default function NewProject() {
       return;
     }
 
-    // In watermark flow, first LP is free; after that require credits
-    if (onboardingFlow === 'watermark') {
-      const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
-      const { count } = await supabase
-        .from('projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id);
-      if ((count ?? 0) > 0 && (profile?.credits ?? 0) < creditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(profile?.credits ?? 0) }));
-        navigate('/pricing');
-        return;
-      }
-      await doGenerate(data);
+    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+    const userCredits = profile?.credits ?? 0;
+
+    // Check if user already has projects (i.e. free LP already used)
+    const { count } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id);
+
+    const hasExistingProjects = (count ?? 0) > 0;
+
+    // If user has existing projects and not enough credits → block
+    if (hasExistingProjects && userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }));
+      navigate('/pricing');
       return;
     }
 
