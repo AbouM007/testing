@@ -566,7 +566,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const typographyRules = isRTL
-      ? `\n- TYPOGRAPHY: Use a premium Arabic font (Noto Sans Arabic, Tajawal, Cairo). Headlines: ultra-bold, large. Clear hierarchy via size+weight. RTL text alignment. High contrast text on all backgrounds. Copy the exact Arabic characters from Typography below — letter-by-letter, preserving proper connected contextual forms.`
+      ? `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
+  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
+  * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
+  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
+  * If you cannot render a piece of Arabic text correctly, OMIT it entirely rather than rendering garbled/broken text.
+  * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
+  * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
+  * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
@@ -584,8 +592,8 @@ TEXT RULES: All text baked into image. High contrast, immediately readable. Head
 MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
-FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
-ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.
+FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", or any English marketing phrase not in Typography below.
+ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
 MANDATORY TEXT RENDERING: Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
@@ -1110,7 +1118,7 @@ Return ONLY JSON:
           method: 'POST',
           headers: aiHeaders,
           body: JSON.stringify({
-            model: 'google/gemini-2.5-pro',
+            model: 'google/gemini-2.5-flash',
             messages: [{
               role: 'user',
               content: [
@@ -1261,8 +1269,20 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // OCR QA disabled — relying on hardened prompts for speed
-          // (QA was adding ~30s per block and causing empty blocks on failure)
+          // OCR QA for RTL: validate Arabic text, retry once if garbled
+          if (isRTL && attempt === 1) {
+            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
+            if (!qa.pass) {
+              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
+              retryGuidance = [
+                qa.latin_samples?.length ? `REMOVE these English words from the image: ${qa.latin_samples.join(', ')}` : '',
+                qa.typo_samples?.length ? `FIX these garbled/broken Arabic words: ${qa.typo_samples.join(', ')}` : '',
+                qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
+                'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.',
+              ].filter(Boolean).join('\n');
+              continue; // retry with feedback
+            }
+          }
 
           return imageUrl;
         } catch (e) {
