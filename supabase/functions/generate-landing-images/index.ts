@@ -694,10 +694,10 @@ In the upper portion, design a features showcase:
 - Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
 - Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
 
-[BOTTOM AREA — before/after transformation]
+Transitioning into the lower portion, show a before/after transformation:
 - Split into two contrasting scenes that flow naturally from the features section above:
-  * LEFT/TOP: labeled with the "before" label from Typography — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
-  * RIGHT/BOTTOM: labeled with the "after" label from Typography — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
+  * The "before" side (use the before label from Typography): desaturated, cool-toned, slightly blurred/grainy. Show the problem the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
+  * The "after" side (use the after label from Typography): vibrant, warm, sharp, glowing. Show the solution with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
 - The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
 - Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
 
