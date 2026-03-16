@@ -325,64 +325,92 @@ Return ONLY valid JSON (no markdown fences):
   "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
     "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
-    "subtitle": "<1 sentence benefit, in ${language}>"
+    "subtitle": "<1 sentence benefit, in ${language}>",
+    "tagline": "<short persuasive tagline about the product's unique value, 6-10 words, in ${language}>"
   },
   "featureZoom": {
     "headline": "<max 5 words about key feature, in ${language}>",
-    "subtitle": "<1 short sentence, in ${language}>"
+    "subtitle": "<1 short sentence, in ${language}>",
+    "detail": "<1 sentence explaining what makes this feature special, in ${language}>"
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
     "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
+    "f1desc": "<1 sentence explaining feature 1 benefit, in ${language}, max 12 words>",
     "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
+    "f2desc": "<1 sentence explaining feature 2 benefit, in ${language}, max 12 words>",
     "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
-    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>"
+    "f3desc": "<1 sentence explaining feature 3 benefit, in ${language}, max 12 words>",
+    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>",
+    "f4desc": "<1 sentence explaining feature 4 benefit, in ${language}, max 12 words>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
     "problemLine": "<short problem statement in ${language}>",
-    "solutionLine": "<short solution statement in ${language}>"
+    "problemDetail": "<1 sentence expanding on the problem, in ${language}, max 15 words>",
+    "solutionLine": "<short solution statement in ${language}>",
+    "solutionDetail": "<1 sentence expanding on the solution, in ${language}, max 15 words>"
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
+    "subtitle": "<short social proof subtitle, e.g. 'trusted by thousands' in ${language}, max 8 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
-    "name3": "<local name>"
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "name3": "<local name>",
+    "statsLine": "<impressive stat about the product, e.g. '10,000+ happy customers' in ${language}, max 8 words>"
   },
   "comparison": {
-    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>"
+    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>",
+    "subtitle": "<1 sentence about why this product beats competition, in ${language}, max 12 words>"
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
     "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
+    "line1desc": "<brief expansion of shipping promise, in ${language}, max 10 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
-    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
+    "line2desc": "<brief expansion of guarantee, in ${language}, max 10 words>",
+    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
+    "line3desc": "<brief expansion of payment security, in ${language}, max 10 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
     "step1": "<step 1 short instruction in ${language}, max 6 words>",
+    "step1desc": "<1 sentence expanding step 1, in ${language}, max 12 words>",
     "step2": "<step 2 short instruction in ${language}, max 6 words>",
-    "step3": "<step 3 short instruction in ${language}, max 6 words>"
+    "step2desc": "<1 sentence expanding step 2, in ${language}, max 12 words>",
+    "step3": "<step 3 short instruction in ${language}, max 6 words>",
+    "step3desc": "<1 sentence expanding step 3, in ${language}, max 12 words>"
   },
   "shipping": {
     "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
     "line1": "<delivery time estimate in ${language}, max 8 words>",
-    "line2": "<cash on delivery or payment info in ${language}, max 8 words>"
+    "line2": "<cash on delivery or payment info in ${language}, max 8 words>",
+    "detail": "<additional shipping detail, e.g. 'tracked delivery with updates' in ${language}, max 10 words>"
+  },
+  "specs": {
+    "title": "<specifications/details title in ${language}, max 4 words>",
+    "s1": "<spec 1, e.g. material/size/weight, in ${language}, max 8 words>",
+    "s2": "<spec 2, e.g. dimensions/capacity/power, in ${language}, max 8 words>",
+    "s3": "<spec 3, e.g. compatibility/warranty, in ${language}, max 8 words>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
+    "subtitle": "<1 sentence about the offer value, in ${language}, max 12 words>",
     "bonus1": "<bonus item or perk in ${language}, max 8 words>",
     "bonus2": "<another bonus/perk in ${language}, max 8 words>",
+    "bonus3": "<a third bonus/perk in ${language}, max 8 words>",
     "originalPrice": "${fakeOriginal} ${currency}",
     "finalPrice": "${price} ${currency}",
-    "savings": "<you save X in ${language}>"
+    "savings": "<you save X in ${language}>",
+    "limitedStock": "<limited stock urgency phrase in ${language}, max 8 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
+    "subtitle": "<1 persuasive sentence pushing to action, in ${language}, max 12 words>",
     "price": "${price} ${currency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
     "urgency": "<limited stock/time urgency line in ${language}, max 10 words>"
@@ -428,20 +456,20 @@ Return ONLY valid JSON (no markdown fences):
       }
     } catch (e) {
       console.error('Text parse error:', e);
-// Fallback: leave text empty to avoid leaking English into generated visuals
       tc = {
         productLabel: '',
-        hero: { headline: '', subtitle: '' },
-        featureZoom: { headline: '', subtitle: '' },
-        features: { title: '', f1: '', f2: '', f3: '', f4: '' },
-        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
-        socialProof: { title: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '' },
-        comparison: { title: '' },
-        guarantee: { title: '', line1: '', line2: '', line3: '' },
-        howToUse: { title: '', step1: '', step2: '', step3: '' },
-        shipping: { title: '', line1: '', line2: '' },
-        offerStack: { headline: '', bonus1: '', bonus2: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '' },
-        cta: { headline: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
+        hero: { headline: '', subtitle: '', tagline: '' },
+        featureZoom: { headline: '', subtitle: '', detail: '' },
+        features: { title: '', f1: '', f1desc: '', f2: '', f2desc: '', f3: '', f3desc: '', f4: '', f4desc: '' },
+        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', problemDetail: '', solutionLine: '', solutionDetail: '' },
+        socialProof: { title: '', subtitle: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '', statsLine: '' },
+        comparison: { title: '', subtitle: '' },
+        guarantee: { title: '', line1: '', line1desc: '', line2: '', line2desc: '', line3: '', line3desc: '' },
+        howToUse: { title: '', step1: '', step1desc: '', step2: '', step2desc: '', step3: '', step3desc: '' },
+        shipping: { title: '', line1: '', line2: '', detail: '' },
+        specs: { title: '', s1: '', s2: '', s3: '' },
+        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '', limitedStock: '' },
+        cta: { headline: '', subtitle: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
       };
     }
 
@@ -560,9 +588,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       : productIdentityBase;
 
     const socialProofTypography = `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Social proof subtitle (smaller, below title): "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+- Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const typographyRules = isRTL
@@ -635,9 +665,11 @@ ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
+- Tagline (medium weight, positioned below subtitle): "${tc.hero?.tagline || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
 - Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
 - Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
+- Feature detail (small text below subtitle): "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
@@ -663,14 +695,20 @@ Features flow naturally into the before/after — perhaps the product at center 
 
 ${typoHeader}
 - Features title (bold, centered): "${tc.features?.title || ''}"
-- Feature 1 (glass card): "${tc.features?.f1 || ''}"
-- Feature 2 (glass card): "${tc.features?.f2 || ''}"
-- Feature 3 (glass card): "${tc.features?.f3 || ''}"
-- Feature 4 (glass card): "${tc.features?.f4 || ''}"
+- Feature 1 (glass card, bold title): "${tc.features?.f1 || ''}"
+- Feature 1 description (smaller text below): "${tc.features?.f1desc || ''}"
+- Feature 2 (glass card, bold title): "${tc.features?.f2 || ''}"
+- Feature 2 description (smaller text below): "${tc.features?.f2desc || ''}"
+- Feature 3 (glass card, bold title): "${tc.features?.f3 || ''}"
+- Feature 3 description (smaller text below): "${tc.features?.f3desc || ''}"
+- Feature 4 (glass card, bold title): "${tc.features?.f4 || ''}"
+- Feature 4 description (smaller text below): "${tc.features?.f4desc || ''}"
 - Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail (smaller, below problem): "${tc.beforeAfter?.problemDetail || ''}"
 - Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail (smaller, below solution): "${tc.beforeAfter?.solutionDetail || ''}"
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
@@ -706,6 +744,7 @@ Testimonials above naturally lead to the comparison below — the social proof b
 ${typoHeader}
 ${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison subtitle (smaller, below title): "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
@@ -738,16 +777,23 @@ In the lower portion, show trust badges:
 
 ${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1 detail (smaller): "${tc.howToUse?.step1desc || ''}"
+- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2 detail (smaller): "${tc.howToUse?.step2desc || ''}"
+- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3 detail (smaller): "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery info: "${delivery || tc.shipping?.line1 || ''}"
 - Payment info: "${tc.shipping?.line2 || ''}"
+- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust badge 1: "${tc.guarantee?.line1 || ''}"
-- Trust badge 2: "${tc.guarantee?.line2 || ''}"
-- Trust badge 3: "${tc.guarantee?.line3 || ''}"
+- Trust badge 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Trust badge 1 detail: "${tc.guarantee?.line1desc || ''}"
+- Trust badge 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust badge 2 detail: "${tc.guarantee?.line2desc || ''}"
+- Trust badge 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust badge 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
@@ -775,12 +821,16 @@ In the lower portion, design the call-to-action:
 
 ${typoHeader}
 - Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
+- Offer subtitle (medium, below headline): "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3 (with ✓): "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge: "${tc.offerStack?.savings || ''}"
+- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Action subtitle (persuasive line below): "${tc.cta?.subtitle || ''}"
 - Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
 - Action button text (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
@@ -810,12 +860,21 @@ ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
+- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Spec 1: "${tc.features?.f1 || ''}"
-- Spec 2: "${tc.features?.f2 || ''}"
-- Spec 3: "${tc.features?.f3 || ''}"
-- Spec 4: "${tc.features?.f4 || ''}"
+- Spec 1 (bold): "${tc.features?.f1 || ''}"
+- Spec 1 detail: "${tc.features?.f1desc || ''}"
+- Spec 2 (bold): "${tc.features?.f2 || ''}"
+- Spec 2 detail: "${tc.features?.f2desc || ''}"
+- Spec 3 (bold): "${tc.features?.f3 || ''}"
+- Spec 3 detail: "${tc.features?.f3desc || ''}"
+- Spec 4 (bold): "${tc.features?.f4 || ''}"
+- Spec 4 detail: "${tc.features?.f4desc || ''}"
+- Specifications title: "${tc.specs?.title || ''}"
+- Spec detail 1: "${tc.specs?.s1 || ''}"
+- Spec detail 2: "${tc.specs?.s2 || ''}"
+- Spec detail 3: "${tc.specs?.s3 || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
@@ -844,9 +903,12 @@ ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
@@ -871,16 +933,23 @@ In the lower portion, show trust badges:
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
+- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
+- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
+- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
+- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
+- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
@@ -901,12 +970,16 @@ In the lower portion, design the call-to-action:
 
 ${typoHeader}
 - Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
+- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
@@ -939,13 +1012,19 @@ In the lower portion, show a feature close-up:
 ${typoHeader}
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
+- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Benefit 1: "${tc.features?.f1 || ''}"
-- Benefit 2: "${tc.features?.f2 || ''}"
-- Benefit 3: "${tc.features?.f3 || ''}"
-- Benefit 4: "${tc.features?.f4 || ''}"
+- Benefit 1 (bold): "${tc.features?.f1 || ''}"
+- Benefit 1 detail: "${tc.features?.f1desc || ''}"
+- Benefit 2 (bold): "${tc.features?.f2 || ''}"
+- Benefit 2 detail: "${tc.features?.f2desc || ''}"
+- Benefit 3 (bold): "${tc.features?.f3 || ''}"
+- Benefit 3 detail: "${tc.features?.f3desc || ''}"
+- Benefit 4 (bold): "${tc.features?.f4 || ''}"
+- Benefit 4 detail: "${tc.features?.f4desc || ''}"
 - Feature detail headline: "${tc.featureZoom?.headline || ''}"
+- Feature detail description: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
@@ -974,12 +1053,17 @@ ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
+- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
+- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
@@ -1010,15 +1094,25 @@ ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
+- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
+- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
+- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 - Offer headline: "${tc.offerStack?.headline || ''}"
+- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
+- Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock (urgent): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency (amber): "${tc.cta?.urgency || ''}"
 - Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
