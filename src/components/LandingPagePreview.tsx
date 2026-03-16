@@ -169,6 +169,7 @@ interface LandingPagePreviewProps {
   onEditBlock?: (blockIndex: number, currentImageUrl: string) => void;
   editingBlock?: number | null;
   showWatermark?: boolean;
+  imageOnlyPreview?: boolean;
 }
 
 export function LandingPagePreview({
@@ -185,6 +186,7 @@ export function LandingPagePreview({
   onEditBlock,
   editingBlock,
   showWatermark = false,
+  imageOnlyPreview = false,
 }: LandingPagePreviewProps) {
   const hex = getPrimaryHex(styleSeed.hex);
   const pageT = getTranslations(language);
@@ -343,38 +345,42 @@ export function LandingPagePreview({
         })}
       </div>
 
-      <OrderForm
-        language={language}
-        productName={productName}
-        projectId={projectId}
-        price={price}
-        currency={currency}
-        styleSeed={styleSeed}
-      />
+      {!imageOnlyPreview && (
+        <>
+          <OrderForm
+            language={language}
+            productName={productName}
+            projectId={projectId}
+            price={price}
+            currency={currency}
+            styleSeed={styleSeed}
+          />
 
-      {isGenerating && (
-        <div className="py-8 flex items-center justify-center gap-2 text-sm" style={{ color: '#999' }}>
-          <Loader2 className="w-4 h-4 animate-spin" />
-          {lang === 'ar' ? 'جارٍ إنشاء الصور…' : 'Generating V-Stitch visuals…'}
-        </div>
+          {isGenerating && (
+            <div className="py-8 flex items-center justify-center gap-2 text-sm" style={{ color: '#999' }}>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              {lang === 'ar' ? 'جارٍ إنشاء الصور…' : 'Generating V-Stitch visuals…'}
+            </div>
+          )}
+
+          <div
+            className="sticky bottom-0 z-50 p-3"
+            style={{
+              paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+              background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)',
+            }}
+          >
+            <button
+              onClick={scrollToOrder}
+              className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
+              style={{ background: hex }}
+            >
+              <ShoppingBag className="w-5 h-5" />
+              {pageT.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
+            </button>
+          </div>
+        </>
       )}
-
-      <div
-        className="sticky bottom-0 z-50 p-3"
-        style={{
-          paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-          background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)',
-        }}
-      >
-        <button
-          onClick={scrollToOrder}
-          className="w-full py-4 rounded-2xl text-base font-bold text-white flex items-center justify-center gap-2 shadow-2xl active:scale-[0.98] transition-transform touch-manipulation"
-          style={{ background: hex }}
-        >
-          <ShoppingBag className="w-5 h-5" />
-          {pageT.buyNow} {price && currency ? `— ${price} ${currency}` : ''}
-        </button>
-      </div>
     </div>
   );
 }
