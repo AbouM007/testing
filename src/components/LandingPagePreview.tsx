@@ -97,7 +97,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
         const { data: { session } } = await supabase.auth.getSession();
         const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
         const res = await fetch(
-          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}`,
+          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&v=${encodeURIComponent(cacheKey || 'default')}`,
           {
             headers: {
               Authorization: `Bearer ${session?.access_token || ''}`,
