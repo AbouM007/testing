@@ -908,7 +908,7 @@ In the upper portion, design a step-by-step usage guide:
   * Glass-morphism card with step instruction
   * Connecting lines/gradient flow between steps
 
-[MIDDLE AREA — delivery]
+In the middle portion, show delivery information:
 - ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
 - Delivery visualization: sleek package, route illustration, timeline graphic.
 - Payment method icons as glass badges.
