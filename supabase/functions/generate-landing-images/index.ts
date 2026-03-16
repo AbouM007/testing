@@ -325,64 +325,92 @@ Return ONLY valid JSON (no markdown fences):
   "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
     "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
-    "subtitle": "<1 sentence benefit, in ${language}>"
+    "subtitle": "<1 sentence benefit, in ${language}>",
+    "tagline": "<short persuasive tagline about the product's unique value, 6-10 words, in ${language}>"
   },
   "featureZoom": {
     "headline": "<max 5 words about key feature, in ${language}>",
-    "subtitle": "<1 short sentence, in ${language}>"
+    "subtitle": "<1 short sentence, in ${language}>",
+    "detail": "<1 sentence explaining what makes this feature special, in ${language}>"
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
     "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
+    "f1desc": "<1 sentence explaining feature 1 benefit, in ${language}, max 12 words>",
     "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
+    "f2desc": "<1 sentence explaining feature 2 benefit, in ${language}, max 12 words>",
     "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
-    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>"
+    "f3desc": "<1 sentence explaining feature 3 benefit, in ${language}, max 12 words>",
+    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>",
+    "f4desc": "<1 sentence explaining feature 4 benefit, in ${language}, max 12 words>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
     "problemLine": "<short problem statement in ${language}>",
-    "solutionLine": "<short solution statement in ${language}>"
+    "problemDetail": "<1 sentence expanding on the problem, in ${language}, max 15 words>",
+    "solutionLine": "<short solution statement in ${language}>",
+    "solutionDetail": "<1 sentence expanding on the solution, in ${language}, max 15 words>"
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
+    "subtitle": "<short social proof subtitle, e.g. 'trusted by thousands' in ${language}, max 8 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
-    "name3": "<local name>"
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "name3": "<local name>",
+    "statsLine": "<impressive stat about the product, e.g. '10,000+ happy customers' in ${language}, max 8 words>"
   },
   "comparison": {
-    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>"
+    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>",
+    "subtitle": "<1 sentence about why this product beats competition, in ${language}, max 12 words>"
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
     "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
+    "line1desc": "<brief expansion of shipping promise, in ${language}, max 10 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
-    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>"
+    "line2desc": "<brief expansion of guarantee, in ${language}, max 10 words>",
+    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
+    "line3desc": "<brief expansion of payment security, in ${language}, max 10 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
     "step1": "<step 1 short instruction in ${language}, max 6 words>",
+    "step1desc": "<1 sentence expanding step 1, in ${language}, max 12 words>",
     "step2": "<step 2 short instruction in ${language}, max 6 words>",
-    "step3": "<step 3 short instruction in ${language}, max 6 words>"
+    "step2desc": "<1 sentence expanding step 2, in ${language}, max 12 words>",
+    "step3": "<step 3 short instruction in ${language}, max 6 words>",
+    "step3desc": "<1 sentence expanding step 3, in ${language}, max 12 words>"
   },
   "shipping": {
     "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
     "line1": "<delivery time estimate in ${language}, max 8 words>",
-    "line2": "<cash on delivery or payment info in ${language}, max 8 words>"
+    "line2": "<cash on delivery or payment info in ${language}, max 8 words>",
+    "detail": "<additional shipping detail, e.g. 'tracked delivery with updates' in ${language}, max 10 words>"
+  },
+  "specs": {
+    "title": "<specifications/details title in ${language}, max 4 words>",
+    "s1": "<spec 1, e.g. material/size/weight, in ${language}, max 8 words>",
+    "s2": "<spec 2, e.g. dimensions/capacity/power, in ${language}, max 8 words>",
+    "s3": "<spec 3, e.g. compatibility/warranty, in ${language}, max 8 words>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
+    "subtitle": "<1 sentence about the offer value, in ${language}, max 12 words>",
     "bonus1": "<bonus item or perk in ${language}, max 8 words>",
     "bonus2": "<another bonus/perk in ${language}, max 8 words>",
+    "bonus3": "<a third bonus/perk in ${language}, max 8 words>",
     "originalPrice": "${fakeOriginal} ${currency}",
     "finalPrice": "${price} ${currency}",
-    "savings": "<you save X in ${language}>"
+    "savings": "<you save X in ${language}>",
+    "limitedStock": "<limited stock urgency phrase in ${language}, max 8 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
+    "subtitle": "<1 persuasive sentence pushing to action, in ${language}, max 12 words>",
     "price": "${price} ${currency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
     "urgency": "<limited stock/time urgency line in ${language}, max 10 words>"
