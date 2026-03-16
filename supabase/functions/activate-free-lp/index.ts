@@ -122,32 +122,45 @@ Deno.serve(async (req) => {
       return json({ error: 'Project is not waiting for activation' }, 409);
     }
 
-    const { data: existingFreeBonus, error: existingBonusError } = await adminClient
-      .from('credit_transactions')
-      .select('id')
-      .eq('user_id', requester.id)
-      .eq('type', 'admin_gift')
-      .eq('description', 'Free first landing page bonus')
-      .limit(1);
-
-    if (existingBonusError) throw existingBonusError;
-    if ((existingFreeBonus?.length ?? 0) > 0) {
-      return json({ error: 'Your free LP was already used' }, 409);
-    }
-
     const intakeInputs = (project.text_content as any)?.intake_inputs || {};
     const lpType = intakeInputs.lpType || 'simple';
     const creditCost = getCreditCost(lpType);
 
-    const { error: bonusError } = await adminClient.rpc('add_credits', {
-      p_user_id: requester.id,
-      p_amount: creditCost,
-      p_type: 'admin_gift',
-      p_description: 'Free first landing page bonus',
-      p_performed_by: requester.id,
-    });
+    if (!isWatermarkFlow) {
+      // Subscribe flow: grant a one-time free LP bonus
+      const { data: existingFreeBonus, error: existingBonusError } = await adminClient
+        .from('credit_transactions')
+        .select('id')
+        .eq('user_id', requester.id)
+        .eq('type', 'admin_gift')
+        .eq('description', 'Free first landing page bonus')
+        .limit(1);
 
-    if (bonusError) throw bonusError;
+      if (existingBonusError) throw existingBonusError;
+      if ((existingFreeBonus?.length ?? 0) > 0) {
+        return json({ error: 'Your free LP was already used' }, 409);
+      }
+
+      const { error: bonusError } = await adminClient.rpc('add_credits', {
+        p_user_id: requester.id,
+        p_amount: creditCost,
+        p_type: 'admin_gift',
+        p_description: 'Free first landing page bonus',
+        p_performed_by: requester.id,
+      });
+      if (bonusError) throw bonusError;
+    }
+
+    // Check user has enough credits (from welcome credits in watermark flow, or from bonus/plan in subscribe flow)
+    const { data: currentProfile } = await adminClient
+      .from('profiles')
+      .select('credits')
+      .eq('id', requester.id)
+      .single();
+
+    if (!currentProfile || currentProfile.credits < creditCost) {
+      return json({ error: 'Insufficient credits' }, 403);
+    }
 
     const { data: deducted, error: deductError } = await adminClient.rpc('deduct_credit', {
       p_user_id: requester.id,
