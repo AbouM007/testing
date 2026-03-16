@@ -1344,7 +1344,8 @@ Return ONLY JSON:
 
     const sections = selectedType === 'simple'
       ? [
-          { id: '1', type: 'full', content: { ...tc.hero, ...tc.features, ...tc.featureZoom, ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse, ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom, ...tc.beforeAfter, ...tc.socialProof } },
+          { id: '2', type: 'cta', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
         ]
       : selectedType === 'detailed'
       ? [
