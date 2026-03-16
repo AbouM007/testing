@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info, DollarSign } from 'lucide-react';
+import { Search, ExternalLink, Eye, MousePointer, ShoppingCart, Info, DollarSign, LayoutGrid, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import CostBreakdownDialog from '@/components/admin/CostBreakdownDialog';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminPagination from '@/components/admin/AdminPagination';
 
 interface ProjectRow {
   id: string;
@@ -34,51 +36,25 @@ function normalizeUrl(url: string) {
 }
 
 function pickProductUrl(intake: any) {
-  return (
-    intake?.productUrl ||
-    intake?.productURL ||
-    intake?.product_link ||
-    intake?.productLink ||
-    intake?.link ||
-    intake?.url ||
-    ''
-  );
+  return intake?.productUrl || intake?.productURL || intake?.product_link || intake?.productLink || intake?.link || intake?.url || '';
 }
 
-function IntakeInfoRow({
-  label,
-  value,
-  alwaysShow = false,
-  link,
-}: {
-  label: string;
-  value?: string | null;
-  alwaysShow?: boolean;
-  link?: string;
-}) {
+function IntakeInfoRow({ label, value, alwaysShow = false, link }: { label: string; value?: string | null; alwaysShow?: boolean; link?: string }) {
   if (!value && !alwaysShow) return null;
-
   const resolvedLink = value && link ? normalizeUrl(link) : '';
-
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
       {value ? (
         resolvedLink ? (
-          <a
-            href={resolvedLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm break-all text-primary hover:underline inline-flex items-center gap-1"
-          >
-            {value}
-            <ExternalLink className="w-3 h-3 shrink-0" />
+          <a href={resolvedLink} target="_blank" rel="noopener noreferrer" className="text-sm break-all text-primary hover:underline inline-flex items-center gap-1">
+            {value} <ExternalLink className="w-3 h-3 shrink-0" />
           </a>
         ) : (
           <span className="text-sm break-all text-foreground">{value}</span>
         )
       ) : (
-        <span className="text-sm break-all text-muted-foreground italic">Not provided</span>
+        <span className="text-sm text-muted-foreground italic">Not provided</span>
       )}
     </div>
   );
@@ -86,7 +62,6 @@ function IntakeInfoRow({
 
 function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow | null; open: boolean; onClose: () => void }) {
   if (!project) return null;
-
   const intake = project.text_content?.intake_inputs || {};
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
@@ -98,16 +73,13 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           <DialogTitle>Project Inputs</DialogTitle>
           <DialogDescription>{project.name}</DialogDescription>
         </DialogHeader>
-
         <div className="space-y-4 mt-2">
-          {/* Product image */}
           {project.image_url && (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-muted-foreground">Product Image</span>
               <img src={project.image_url} alt="" className="w-full max-w-[200px] rounded-lg object-cover border border-border" />
             </div>
           )}
-
           <div className="grid grid-cols-2 gap-3">
             <IntakeInfoRow label="Product Name" value={project.name} alwaysShow />
             <IntakeInfoRow label="Owner" value={project.ownerEmail} alwaysShow />
@@ -116,18 +88,14 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             <IntakeInfoRow label="Language" value={project.language} alwaysShow />
             <IntakeInfoRow label="Brand Color" value={project.brand_color || undefined} alwaysShow />
           </div>
-
           {project.brand_color && (
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 rounded-md border border-border" style={{ backgroundColor: project.brand_color }} />
               <span className="text-xs text-muted-foreground">{project.brand_color}</span>
             </div>
           )}
-
           <IntakeInfoRow label="Description" value={project.description} alwaysShow />
           <IntakeInfoRow label="Product URL" value={productUrl || undefined} link={productUrl || undefined} alwaysShow />
-
-          {/* Advanced fields */}
           <div className="border-t border-border pt-3 space-y-3">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
             <div className="grid grid-cols-2 gap-3">
@@ -139,15 +107,8 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             <IntakeInfoRow label="Variants" value={intake.variants} alwaysShow />
             <IntakeInfoRow label="Special Request" value={intake.specialRequest} alwaysShow />
           </div>
-
-          {/* Product URL as link */}
           {resolvedProductUrl && (
-            <a
-              href={resolvedProductUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline"
-            >
+            <a href={resolvedProductUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline">
               <ExternalLink className="w-3.5 h-3.5" /> Open Product URL
             </a>
           )}
@@ -157,94 +118,115 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   );
 }
 
+const STATUS_STYLES: Record<string, string> = {
+  published: 'bg-emerald-500/10 text-emerald-600',
+  ready: 'bg-blue-500/10 text-blue-600',
+  generating: 'bg-amber-500/10 text-amber-600',
+  pending_payment: 'bg-orange-500/10 text-orange-600',
+  failed: 'bg-destructive/10 text-destructive',
+};
+
+const PAGE_SIZE = 25;
+
 export default function AdminProjects() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [selectedProject, setSelectedProject] = useState<ProjectRow | null>(null);
   const [costProject, setCostProject] = useState<{ id: string; name: string } | null>(null);
 
+  const load = useCallback(async () => {
+    setLoading(true);
+
+    // Count
+    let countQuery = supabase.from('projects').select('id', { count: 'exact', head: true });
+    if (search) {
+      countQuery = countQuery.ilike('name', `%${search}%`);
+    }
+    const { count } = await countQuery;
+    setTotalCount(count || 0);
+
+    // Paginated data
+    const from = (page - 1) * PAGE_SIZE;
+    let query = supabase
+      .from('projects')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (search) {
+      query = query.ilike('name', `%${search}%`);
+    }
+
+    const { data: projData } = await query;
+    if (!projData) { setLoading(false); return; }
+
+    // Fetch profiles for emails
+    const userIds = [...new Set(projData.map((p: any) => p.user_id))];
+    const { data: profiles } = await supabase.from('profiles').select('id, email').in('id', userIds);
+    const emailMap = new Map((profiles || []).map((p: any) => [p.id, p.email]));
+
+    // Fetch analytics counts for this page's projects only
+    const projectIds = projData.map((p: any) => p.id);
+    const [{ data: analytics }, { data: orderData }, { data: costData }] = await Promise.all([
+      supabase.from('analytics_events').select('project_id, event_type').in('project_id', projectIds),
+      supabase.from('orders').select('project_id').in('project_id', projectIds),
+      supabase.rpc('get_project_costs', { p_project_ids: projectIds }),
+    ]);
+
+    const countMap = new Map<string, { views: number; clicks: number; orders: number }>();
+    (analytics || []).forEach((e: any) => {
+      if (!countMap.has(e.project_id)) countMap.set(e.project_id, { views: 0, clicks: 0, orders: 0 });
+      const c = countMap.get(e.project_id)!;
+      if (e.event_type === 'view') c.views++;
+      else if (e.event_type === 'click') c.clicks++;
+      else if (e.event_type === 'order') c.orders++;
+    });
+
+    const orderCountMap = new Map<string, number>();
+    (orderData || []).forEach((o: any) => {
+      orderCountMap.set(o.project_id, (orderCountMap.get(o.project_id) || 0) + 1);
+    });
+
+    const costMap = new Map<string, number>();
+    (costData || []).forEach((c: any) => { costMap.set(c.project_id, Number(c.total_cost) || 0); });
+
+    setProjects(projData.map((p: any) => ({
+      ...p,
+      ownerEmail: emailMap.get(p.user_id) || '—',
+      views: countMap.get(p.id)?.views || 0,
+      clicks: countMap.get(p.id)?.clicks || 0,
+      orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
+      cost: costMap.get(p.id) || 0,
+    })));
+    setLoading(false);
+  }, [page, search]);
+
+  useEffect(() => { load(); }, [page]);
+
   useEffect(() => {
-    const load = async () => {
-      // Fetch projects
-      const { data: projData } = await supabase
-        .from('projects')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (!projData) { setLoading(false); return; }
-
-      // Fetch profiles for emails
-      const userIds = [...new Set(projData.map((p: any) => p.user_id))];
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('id, email')
-        .in('id', userIds);
-
-      const emailMap = new Map((profiles || []).map((p: any) => [p.id, p.email]));
-
-      // Fetch analytics counts
-      const projectIds = projData.map((p: any) => p.id);
-      const { data: analytics } = await supabase
-        .from('analytics_events')
-        .select('project_id, event_type')
-        .in('project_id', projectIds);
-
-      const countMap = new Map<string, { views: number; clicks: number; orders: number }>();
-      (analytics || []).forEach((e: any) => {
-        if (!countMap.has(e.project_id)) countMap.set(e.project_id, { views: 0, clicks: 0, orders: 0 });
-        const c = countMap.get(e.project_id)!;
-        if (e.event_type === 'view') c.views++;
-        else if (e.event_type === 'click') c.clicks++;
-        else if (e.event_type === 'order') c.orders++;
-      });
-
-      // Fetch order counts from orders table too
-      const { data: orderData } = await supabase
-        .from('orders')
-        .select('project_id')
-        .in('project_id', projectIds);
-
-      const orderCountMap = new Map<string, number>();
-      (orderData || []).forEach((o: any) => {
-        orderCountMap.set(o.project_id, (orderCountMap.get(o.project_id) || 0) + 1);
-      });
-
-      // Fetch aggregated generation costs via DB function (avoids 1000-row limit)
-      const { data: costData } = await supabase
-        .rpc('get_project_costs', { p_project_ids: projectIds });
-
-      const costMap = new Map<string, number>();
-      (costData || []).forEach((c: any) => {
-        costMap.set(c.project_id, Number(c.total_cost) || 0);
-      });
-
-      setProjects(projData.map((p: any) => ({
-        ...p,
-        ownerEmail: emailMap.get(p.user_id) || '—',
-        views: countMap.get(p.id)?.views || 0,
-        clicks: countMap.get(p.id)?.clicks || 0,
-        orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
-        cost: costMap.get(p.id) || 0,
-      })));
-      setLoading(false);
-    };
-    load();
-  }, []);
-
-  const filtered = projects.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase()) ||
-    (p.ownerEmail || '').toLowerCase().includes(search.toLowerCase())
-  );
+    setPage(1);
+    const timeout = setTimeout(() => load(), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
   return (
     <div>
-      <h1 className="text-2xl font-bold text-foreground mb-6">Projects</h1>
+      <AdminPageHeader
+        title="Projects"
+        description="All generated landing pages"
+        icon={<LayoutGrid className="w-5 h-5 text-primary" />}
+        onRefresh={load}
+        refreshing={loading}
+        count={totalCount}
+      />
 
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
-          placeholder="Search by name or owner..."
+          placeholder="Search by project name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="pl-9"
@@ -252,98 +234,101 @@ export default function AdminProjects() {
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Product</TableHead>
-              <TableHead>Owner</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>
-                <span className="flex items-center gap-1"><Eye className="w-3.5 h-3.5" /> Views</span>
-              </TableHead>
-              <TableHead>
-                <span className="flex items-center gap-1"><MousePointer className="w-3.5 h-3.5" /> Clicks</span>
-              </TableHead>
-              <TableHead>
-                <span className="flex items-center gap-1"><ShoppingCart className="w-3.5 h-3.5" /> Orders</span>
-              </TableHead>
-              <TableHead>
-                <span className="flex items-center gap-1"><DollarSign className="w-3.5 h-3.5" /> Cost</span>
-              </TableHead>
-              <TableHead>Created</TableHead>
-              <TableHead></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground">No projects found</TableCell></TableRow>
-            ) : (
-              filtered.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      {p.image_url && (
-                        <img src={p.image_url} alt="" className="w-10 h-10 rounded-lg object-cover" />
-                      )}
-                      <div>
-                        <p className="font-medium text-foreground">{p.name}</p>
-                        <p className="text-xs text-muted-foreground truncate max-w-[200px]">{p.description}</p>
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-sm">{p.ownerEmail}</TableCell>
-                  <TableCell>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      p.status === 'published'
-                        ? 'bg-green-500/10 text-green-600'
-                        : 'bg-muted text-muted-foreground'
-                    }`}>
-                      {p.status}
-                    </span>
-                  </TableCell>
-                  <TableCell className="font-medium">{p.views}</TableCell>
-                  <TableCell className="font-medium">{p.clicks}</TableCell>
-                  <TableCell className="font-medium">{p.orders}</TableCell>
-                  <TableCell className="text-sm font-medium">
-                    {p.cost > 0 ? (
-                      <button
-                        onClick={() => setCostProject({ id: p.id, name: p.name })}
-                        className="text-primary hover:underline cursor-pointer"
-                        title="View cost breakdown"
-                      >
-                        ${p.cost.toFixed(3)}
-                      </button>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {new Date(p.created_at).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setSelectedProject(p)}
-                        className="inline-flex items-center gap-1 text-muted-foreground text-xs font-medium hover:text-foreground transition-colors"
-                        title="View inputs"
-                      >
-                        <Info className="w-3.5 h-3.5" />
-                      </button>
-                      <Link
-                        to={`/project/${p.id}`}
-                        className="inline-flex items-center gap-1 text-primary text-xs font-medium hover:underline"
-                      >
-                        <ExternalLink className="w-3 h-3" /> View
-                      </Link>
-                    </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/30">
+                <TableHead className="text-xs">Product</TableHead>
+                <TableHead className="text-xs">Owner</TableHead>
+                <TableHead className="text-xs">Status</TableHead>
+                <TableHead className="text-xs"><span className="flex items-center gap-1"><Eye className="w-3 h-3" /> Views</span></TableHead>
+                <TableHead className="text-xs"><span className="flex items-center gap-1"><MousePointer className="w-3 h-3" /> Clicks</span></TableHead>
+                <TableHead className="text-xs"><span className="flex items-center gap-1"><ShoppingCart className="w-3 h-3" /> Orders</span></TableHead>
+                <TableHead className="text-xs"><span className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Cost</span></TableHead>
+                <TableHead className="text-xs">Created</TableHead>
+                <TableHead className="text-xs"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center py-12">
+                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : projects.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={9} className="text-center text-muted-foreground py-12 text-sm">No projects found</TableCell>
+                </TableRow>
+              ) : (
+                projects.map((p) => (
+                  <TableRow key={p.id} className="hover:bg-muted/20">
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        {p.image_url && (
+                          <img src={p.image_url} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" />
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-medium text-sm text-foreground truncate max-w-[180px]">{p.name}</p>
+                          <p className="text-xs text-muted-foreground truncate max-w-[180px]">{p.description}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
+                    <TableCell>
+                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
+                        {p.status}
+                      </span>
+                    </TableCell>
+                    <TableCell className="font-medium text-sm">{p.views}</TableCell>
+                    <TableCell className="font-medium text-sm">{p.clicks}</TableCell>
+                    <TableCell className="font-medium text-sm">{p.orders}</TableCell>
+                    <TableCell className="text-sm">
+                      {p.cost > 0 ? (
+                        <button
+                          onClick={() => setCostProject({ id: p.id, name: p.name })}
+                          className="text-primary hover:underline cursor-pointer font-medium"
+                        >
+                          ${p.cost.toFixed(3)}
+                        </button>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {new Date(p.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setSelectedProject(p)}
+                          className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+                          title="View inputs"
+                        >
+                          <Info className="w-3.5 h-3.5 text-muted-foreground" />
+                        </button>
+                        <Link
+                          to={`/project/${p.id}`}
+                          className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors"
+                          title="View project"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                        </Link>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <AdminPagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={totalCount}
+          onPageChange={setPage}
+        />
       </div>
 
       <ProjectDetailsDialog

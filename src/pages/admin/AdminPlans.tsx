@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Plus, Pencil, Trash2, Star } from 'lucide-react';
+import { Plus, Pencil, Trash2, Star, Tag, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
 interface Plan {
   id: string;
@@ -28,17 +29,14 @@ export default function AdminPlans() {
   const [dialog, setDialog] = useState<{ open: boolean; plan: Partial<Plan> | null; isNew: boolean }>({ open: false, plan: null, isNew: true });
   const [featuresText, setFeaturesText] = useState('');
 
-  const fetchPlans = async () => {
-    // Admin policy allows reading all plans (active+inactive)
-    const { data } = await supabase
-      .from('pricing_plans')
-      .select('*')
-      .order('sort_order');
+  const fetchPlans = useCallback(async () => {
+    setLoading(true);
+    const { data } = await supabase.from('pricing_plans').select('*').order('sort_order');
     if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
     setLoading(false);
-  };
+  }, []);
 
-  useEffect(() => { fetchPlans(); }, []);
+  useEffect(() => { fetchPlans(); }, [fetchPlans]);
 
   const openEdit = (plan: Plan) => {
     setDialog({ open: true, plan: { ...plan }, isNew: false });
@@ -55,16 +53,10 @@ export default function AdminPlans() {
     if (!p || !p.name) return;
     const features = featuresText.split('\n').map(f => f.trim()).filter(Boolean);
     const payload = {
-      name: p.name,
-      credits: p.credits || 0,
-      price_mad: p.price_mad || 0,
-      price_per_lp: p.price_per_lp || 0,
-      features,
-      is_popular: p.is_popular || false,
-      is_active: p.is_active !== false,
-      sort_order: p.sort_order || 0,
-      stripe_price_id: p.stripe_price_id || null,
-      billing_period: p.billing_period || 'monthly',
+      name: p.name, credits: p.credits || 0, price_mad: p.price_mad || 0,
+      price_per_lp: p.price_per_lp || 0, features, is_popular: p.is_popular || false,
+      is_active: p.is_active !== false, sort_order: p.sort_order || 0,
+      stripe_price_id: p.stripe_price_id || null, billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
 
@@ -94,58 +86,69 @@ export default function AdminPlans() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Pricing Plans</h1>
-        <button
-          onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="w-4 h-4" /> Add Plan
-        </button>
-      </div>
+      <AdminPageHeader
+        title="Pricing Plans"
+        description="Manage subscription tiers and pricing"
+        icon={<Tag className="w-5 h-5 text-primary" />}
+        onRefresh={fetchPlans}
+        refreshing={loading}
+        count={plans.length}
+        actions={
+          <button
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="w-4 h-4" /> Add Plan
+          </button>
+        }
+      />
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Plan</TableHead>
-              <TableHead>Credits</TableHead>
-              <TableHead>Price ($)</TableHead>
-              <TableHead>Per LP</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Actions</TableHead>
+            <TableRow className="bg-muted/30">
+              <TableHead className="text-xs">Plan</TableHead>
+              <TableHead className="text-xs">Credits</TableHead>
+              <TableHead className="text-xs">Price ($)</TableHead>
+              <TableHead className="text-xs">Per LP</TableHead>
+              <TableHead className="text-xs">Status</TableHead>
+              <TableHead className="text-xs">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
+              <TableRow>
+                <TableCell colSpan={6} className="text-center py-12">
+                  <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+                </TableCell>
+              </TableRow>
             ) : plans.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No plans</TableCell></TableRow>
+              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-12 text-sm">No plans</TableCell></TableRow>
             ) : (
               plans.map((p) => (
-                <TableRow key={p.id}>
+                <TableRow key={p.id} className="hover:bg-muted/20">
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">{p.name}</span>
-                      {p.is_popular && <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500" />}
+                      <span className="font-semibold text-sm">{p.name}</span>
+                      {p.is_popular && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />}
                     </div>
                   </TableCell>
-                  <TableCell>{p.credits}</TableCell>
-                  <TableCell>{p.price_mad}</TableCell>
-                  <TableCell>${p.price_per_lp}</TableCell>
+                  <TableCell className="font-medium text-sm">{p.credits}</TableCell>
+                  <TableCell className="text-sm">{p.price_mad}</TableCell>
+                  <TableCell className="text-sm">${p.price_per_lp}</TableCell>
                   <TableCell>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                      p.is_active ? 'bg-green-500/10 text-green-600' : 'bg-muted text-muted-foreground'
+                    <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                      p.is_active ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'
                     }`}>
                       {p.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                      <button onClick={() => openEdit(p)} className="p-1.5 rounded-lg hover:bg-muted transition-colors" title="Edit">
                         <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
                       </button>
-                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors">
+                      <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 transition-colors" title="Delete">
                         <Trash2 className="w-3.5 h-3.5 text-destructive" />
                       </button>
                     </div>
