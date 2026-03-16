@@ -472,7 +472,7 @@ ${JSON.stringify(tc, null, 2)}`;
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-pro',
+          model: 'google/gemini-2.5-flash',
           messages: [{ role: 'user', content: proofreadPrompt }],
         }),
       });
@@ -489,12 +489,12 @@ ${JSON.stringify(tc, null, 2)}`;
           const usage = proofData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          // Gemini 2.5 Pro: $1.25/1M input, $5.00/1M output
-          const costUsd = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 5.00;
+          // Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
+          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'proofread',
-            model: 'google/gemini-2.5-pro',
+            model: 'google/gemini-2.5-flash',
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
@@ -556,87 +556,28 @@ The product name, shape, category, and all details must match EXACTLY what the u
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    // ── V-Stitch Design System ──
+    // ── V-Stitch Design System (condensed for token efficiency) ──
     const rtlTypo = isRTL
-      ? `\n- ARABIC / RTL TEXT RENDERING — CRITICAL MANDATORY RULES:
-- TEXT SOURCE: Use ONLY the exact Arabic text provided in the "Typography" section below. These texts have been professionally proofread. Do NOT rephrase, re-translate, simplify, or modify ANY word.
-- EXACT SCRIPT ENFORCEMENT: You MUST copy each Arabic string EXACTLY as provided — letter by letter, word by word. Do NOT attempt to "re-render" or "re-type" the Arabic. Treat each Arabic string as a FROZEN ASSET that must appear pixel-perfect in the image. If a string says "صوت نقي بلا حدود", render exactly "صوت نقي بلا حدود" — not a re-interpretation, not a similar phrase, not a broken version.
-- CHARACTER ACCURACY: Arabic letters MUST be properly connected in their correct contextual forms (initial, medial, final, isolated). Example: ب + ا + ب = باب (connected). Never output disconnected Arabic letters, reversed text, or meaningless character sequences.
-- FORBIDDEN: Never generate pseudo-Arabic (random squiggles that look like Arabic but aren't real words). Never use placeholder Arabic text. Never mix Arabic with Latin characters in the same word. If you cannot render a specific Arabic word correctly, omit that entire text element rather than showing garbled text.
-- FONT CHOICE: Use ONLY clean, modern, well-supported Arabic fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic. NEVER use decorative, calligraphic, or handwritten Arabic fonts — they cause rendering errors.
-- TEXT SIZE: Use LARGE, BOLD Arabic text. Minimum font size equivalent to 48pt for headlines, 28pt for body text. Bigger text = fewer rendering errors.
-- WORD COUNT PER LINE: Maximum 3-4 Arabic words per line. If a phrase is longer than 4 words, split it across multiple lines while preserving the exact words.
-- LEGIBILITY: White or very light text on dark backgrounds, or dark text on light backgrounds. Minimum contrast ratio of 7:1. No text on busy/textured backgrounds without a solid or semi-transparent backing panel.
-- LAYOUT: Arabic text flows RIGHT-TO-LEFT. Align all Arabic text to the right side. Numbers can remain in Western format (123) or Eastern (١٢٣).
-- NO DECORATIVE TEXT: No calligraphic styles, no curved text paths, no text on angles, no warped text, no text with heavy effects that reduce readability.
-- GLASS PANELS: Place Arabic text inside clean glass-morphism or solid-color panels/cards to ensure maximum readability.
-- MANDATORY TEXT PRESENCE: Do NOT omit Arabic text. Every image MUST contain visible Arabic text from the Typography list.
-- MINIMUM COVERAGE: Render at least 5 non-empty Typography lines per image (or all non-empty lines if fewer than 5).
-- PRIORITY LINES (must appear when provided): main headline/title, one supporting line, price, and CTA/button text.
-- NO MICRO-CAPTIONS: Do NOT add tiny helper captions, texture tags, or extra labels (e.g., "metal texture", "premium", "before/after") unless they are EXACTLY present in Typography.
-- NO EXTRA TEXT POLICY: If a label is not in Typography, do not render it at all.
-- SELF-CHECK: After composing the image, re-read every visible Arabic word. If ANY word does not match the Typography list exactly, fix it or remove it. Zero tolerance for garbled, misspelled, or fabricated Arabic text.`
-      : `\n- LATIN-SCRIPT TYPOGRAPHY (MANDATORY):
-- Use modern, premium sans-serif typography — think Helvetica Neue, SF Pro, Montserrat, or similar clean geometric fonts.
-- Headlines: Ultra-bold/Black weight, tight tracking, large impactful sizes. Use ALL CAPS for short headlines when it enhances impact.
-- Body text: Medium weight, generous line-height, excellent readability.
-- Hierarchy: Create clear visual contrast between headline, subtitle, and body with size + weight differences.
-- Letter-spacing: Tight on headlines (-0.02em feel), relaxed on body text.
-- Avoid thin/light font weights for headlines — always bold or heavier.
-- Text should look like a premium brand campaign (Apple, Nike, Samsung level).
-- Use elegant text effects where appropriate: subtle gradients on text, glass-morphism text containers, or neon glow on key words.`;
+      ? `\n- ARABIC/RTL RULES: Use ONLY exact Arabic text from Typography below — copy letter-by-letter, no rephrasing. Proper connected contextual forms required. Never output disconnected letters, pseudo-Arabic, or garbled text. Fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic only. Large bold text (48pt+ headlines, 28pt+ body). Max 3-4 words/line. High contrast (7:1+). RTL alignment. Glass panels for readability. Render at least 5 Typography lines per image. Priority: headline, price, CTA. No extra labels/captions not in Typography. Self-check all visible Arabic against Typography list.`
+      : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
-DESIGN RULES — ULTRA-PREMIUM E-COMMERCE CAMPAIGN IMAGE (WORLD-CLASS QUALITY):
-You are generating an image for a HIGH-CONVERTING e-commerce landing page. This must look like it was designed by a top-tier creative agency (Wieden+Kennedy, BBDO, Droga5 level).
+DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
+Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
 
-CANVAS & COMPOSITION:
-- Portrait orientation (taller than wide). Fill the ENTIRE canvas edge-to-edge — ZERO black bars, ZERO empty margins, ZERO letterboxing anywhere.
-- Every pixel must contain intentional design. Dark areas MUST have visible texture: subtle gradients, film grain, particle dust, ambient light glow, or geometric patterns. NEVER flat solid black.
-- Use a layered depth approach: foreground elements (product, text), mid-ground (supporting visuals, floating elements), background (atmospheric effects, gradients, textures).
-- Apply the rule of thirds for key focal points. Create visual flow that guides the eye from top to bottom naturally.
+CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Dark areas need texture (gradients, grain, particles). Layered depth: foreground→mid→background. Rule of thirds.
 
-PHOTOGRAPHY & LIGHTING:
-- Cinematic product photography quality — this should look like a real photoshoot with post-production retouching.
-- Lighting: ${lightingStyle} as primary, with dramatic rim/edge lights creating product separation from background.
-- Add ${hex}-tinted colored light spills, volumetric god rays, soft atmospheric haze, and subtle lens flares for depth.
-- Product surfaces should show realistic reflections, specular highlights, and material textures (metal sheen, plastic gloss, fabric weave, etc.).
-- Shadows must be soft and realistic — no harsh cutout shadows. Use ambient occlusion-style shadow contact.
+PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
 
-VISUAL EFFECTS & ATMOSPHERE:
-- Floating micro-particles, dust motes catching light, subtle bokeh circles in background.
-- Glass-morphism panels for text containers: frosted glass effect with subtle border, backdrop blur, soft inner glow.
-- Gradient meshes and organic color blobs in background for depth and richness.
-- Subtle vignette darkening at edges to focus attention on center content.
-- Use ${hex} as the dominant accent color for all glow effects, highlights, buttons, badges, and decorative elements.
+EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, ${hex} border, backdrop blur). Gradient meshes in background. Subtle vignette. ${hex} as dominant accent for all glow/highlights/buttons/badges.
 
-TYPOGRAPHY RULES:
-- ALL text is baked directly into the image as part of the design — this is NOT a wireframe or template.
-- Text must be HIGH CONTRAST and IMMEDIATELY READABLE at any size.
-- Headlines: Massive, bold, commanding — they should be the first thing you see.
-- Price displays: Large, prominent, with the brand color. Original prices use strikethrough styling.
-- CTA buttons: Rounded pill shape, solid ${hex} background, bold white text, subtle shadow for depth.
-- Badges/labels: Small glass-morphism pills with icon + text for trust signals, features, etc.
-- Clean spacing between text elements — never cramped, never overlapping with product photography.
-- Photoreal quality with premium post-production feel — think Apple.com product pages meets Instagram ad perfection.
+TEXT RULES: All text baked into image. High contrast, immediately readable. Headlines: massive, bold. Price: large, ${hex}. CTA buttons: ${hex} pill, white bold text, shadow. Badges: glass-morphism pills. Clean spacing, never overlapping product.
 
-MOOD & STYLE:
-- Overall mood: ${mood} — every element should reinforce this feeling.
-- The image should trigger an immediate "I WANT THIS" emotional response in the viewer.
-- Premium without being pretentious — aspirational but accessible to ${targetCountry} consumers.
-- Color temperature: Warm highlights on product, cool shadows in background for depth contrast.
+MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
-ABSOLUTE LANGUAGE RULE (MANDATORY — NO EXCEPTIONS):
-- EVERY single piece of visible text in this image MUST be written in ${language}. ZERO English allowed.
-- This includes: headlines, subtitles, labels, button text, badge text, captions, testimonial quotes, feature names, step instructions, comparison table headers, trust badge labels, section titles — ALL visible text.
-- The ONLY exception: a truly global brand token (e.g., iPhone, Samsung, Nike) may remain unchanged.
-- Do NOT use English, Latin placeholder text, or any other language besides ${language}. ONLY ${language}.
-- If the provided copy below is already in ${language}, use it EXACTLY as given — copy it character-by-character. Do not modify, rephrase, or "improve" it.
-- CRITICAL — DO NOT RENDER STRUCTURAL INSTRUCTIONS: This prompt contains structural/layout instructions in English (like descriptions of what each part of the image should contain). These are INSTRUCTIONS FOR YOU, not text to display. NEVER render ANY English instruction text, layout description, section label, or organizational phrase as visible text in the image. The ONLY text that should be visible are the exact strings listed in the "Typography" section below.
-- HARD FORBIDDEN TOKENS: NEVER render these exact strings or any variation of them anywhere in the image: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "MASSIVE CTA", "MAXIMUM VISUAL DRAMA", "MAXIMUM DRAMA", "VISUAL DRAMA", "CTA BUTTON", "FINAL CTA", "OFFER STACK", "EXCLUSIVE OFFER", "EXCLUSIVE LIMITED OFFER", "LIMITED OFFER", "LIMITED TIME", "LIMITED EDITION", "SPECIAL OFFER", "PRODUCT HERO", "FEATURES SHOWCASE", "SOCIAL PROOF", "TRUST BADGES", "STEP BY STEP", "BEFORE AFTER", "HERO SECTION", "GRAND FINALE", "ORDER NOW", "BUY NOW", "SHOP NOW", "ACT NOW", "DON'T MISS", "HURRY". This also applies to any English promotional/marketing phrase that is NOT explicitly listed in the Typography section below.
-- ABSOLUTE RULE: The ONLY visible text allowed in the image are the EXACT strings from the Typography bullets below. ANY text not found in the Typography list — whether English promotional phrases, labels, badges, watermarks, zone markers, section headers, marketing slogans, or filler text — must NOT appear. If you feel the urge to add decorative text like "EXCLUSIVE" or "LIMITED OFFER", STOP — only Typography items are allowed.
-- NON-EMPTY TYPOGRAPHY ENFORCEMENT: Any non-empty Typography line provided below must be rendered as visible text (you may split across lines for readability but must preserve words exactly).
-- Zero tolerance: if even ONE word (other than a true global brand token) is in the wrong language, the image is REJECTED and must be regenerated.${rtlTypo}${advancedPromptBlock}
+LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
+FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
+ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 

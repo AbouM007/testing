@@ -32,7 +32,7 @@ function estimateCost(entry: CostEntry): number {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
     return tokenCost + 0.0315;
   }
-  // Gemini 2.5 Pro (proofreading)
+  // Gemini 2.5 Pro (legacy proofreading) or Flash (current proofreading)
   if (entry.model === 'google/gemini-2.5-pro') {
     return ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
   }
