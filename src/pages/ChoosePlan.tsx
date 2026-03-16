@@ -60,6 +60,12 @@ export default function ChoosePlan() {
     return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
   };
 
+  const hasAnyPlan = () => {
+    if (!profile?.plan) return false;
+    const p = profile.plan.toLowerCase();
+    return p !== 'starter' && p !== 'free' && p !== '';
+  };
+
   const handleStripeCheckout = async (plan: PricingPlan) => {
     setCheckoutLoading(plan.id);
     try {

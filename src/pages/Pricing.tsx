@@ -62,6 +62,12 @@ export default function Pricing() {
     return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
   };
 
+  const hasAnyPlan = () => {
+    if (!profile?.plan) return false;
+    const p = profile.plan.toLowerCase();
+    return p !== 'starter' && p !== 'free' && p !== '';
+  };
+
   const handleStripeCheckout = async (plan: Plan) => {
     if (!user) {
       toast.error('Please sign in to subscribe');
