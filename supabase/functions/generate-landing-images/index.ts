@@ -912,8 +912,8 @@ ${typoHeader}
 ${productRef}`,
     ];
 
-    // Simple (1 mega-block) — entire LP in a single ultra-tall 2:20 image for speed & cost
-    const SIMPLE_RATIO = `\nCRITICAL ASPECT RATIO: This image must be a 2:20 portrait ratio (extremely tall — 10× taller than wide, like scrolling through an entire mobile landing page). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom — wall-to-wall premium design content covering every inch.`;
+    // Simple (1 mega-block) — entire LP in a single ultra-tall 9:60 image for speed & cost
+    const SIMPLE_RATIO = `\nCRITICAL ASPECT RATIO: This image must be a 9:60 portrait ratio (approximately 6.7× taller than wide, like scrolling through an entire mobile landing page). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom — wall-to-wall premium design content covering every inch.`;
 
     const simplePrompts = [
       `${vStitch}${SIMPLE_RATIO}\n\nCreate a SINGLE SEAMLESS ultra-tall vertical composition for "${productName}" — this is the ENTIRE landing page in ONE image. It must flow as ONE continuous cinematic scene with NO visible dividers, lines, borders, or section breaks. Every zone melts into the next through lighting, gradients, and atmospheric effects.
