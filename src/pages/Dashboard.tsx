@@ -38,9 +38,9 @@ export default function Dashboard() {
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
 
-  // Redirect admin users to admin panel
+  // Redirect admin users to admin panel (unless explicitly coming from admin)
   useEffect(() => {
-    if (!adminLoading && isAdmin) {
+    if (!adminLoading && isAdmin && !searchParams.has('from')) {
       navigate('/admin', { replace: true });
     }
   }, [isAdmin, adminLoading, navigate]);
