@@ -701,7 +701,7 @@ Transitioning into the lower portion, show a before/after transformation:
 - The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
 - Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
 
-VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
+Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 ${typoHeader}
 - Features title (bold, centered): "${tc.features?.title || ''}"
