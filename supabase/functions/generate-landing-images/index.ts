@@ -744,6 +744,7 @@ Testimonials above naturally lead to the comparison below — the social proof b
 ${typoHeader}
 ${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison subtitle (smaller, below title): "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
