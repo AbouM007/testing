@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Check, Zap, Crown, Users, Building2, MessageCircle, CreditCard, Loader2 } from 'lucide-react';
+import { Check, Zap, Crown, Users, Building2, MessageCircle, Loader2 } from 'lucide-react';
+import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
@@ -156,7 +157,7 @@ export default function Pricing() {
                         {checkoutLoading === plan.id ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <CreditCard className="w-4 h-4" />
+                          <CardPaymentIcon className="w-4 h-4" />
                         )}
                         {isCurrentPlan(plan) ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </button>
