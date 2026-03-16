@@ -1,0 +1,1 @@
+UPDATE app_settings SET value = 'pk_test_51TBOylAD4cYzpBXW0cAdBHE9YlIK8tgkYqPhQAqJZ0OXGJqP2S2MiZLPc0V4lQHEwCgCbkJzNmMYv0ByJPl0gfW00aNchuwS7', updated_at = now() WHERE key = 'stripe_publishable_key';
