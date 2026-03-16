@@ -359,7 +359,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.upgrade': 'ترقية',
     'pricing.subscribe': 'اشتراك',
     'pricing.cancelNote': 'للإلغاء، تواصل معنا على:',
-    'pricing.footer': 'بعد تأكيد الدفع عبر واتساب، سيتم إضافة الاعتمادات لحسابك خلال دقائق. جميع المدفوعات بالدرهم المغربي.',
+    'pricing.footer': 'بعد تأكيد الدفع، سيتم إضافة الاعتمادات لحسابك فوراً. جميع المدفوعات بالدولار الأمريكي ($).',
 
     // Auth
     'auth.welcomeBack': 'مرحبًا مجددًا',
