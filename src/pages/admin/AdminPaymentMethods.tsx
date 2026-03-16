@@ -12,6 +12,7 @@ export default function AdminPaymentMethods() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [stripeKey, setStripeKey] = useState('');
   const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
+  const [showWhatsappButton, setShowWhatsappButton] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -19,13 +20,14 @@ export default function AdminPaymentMethods() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'onboarding_flow'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'onboarding_flow', 'show_whatsapp_button'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
             if (s.key === 'onboarding_flow') setOnboardingFlow(s.value as 'subscribe' | 'watermark');
+            if (s.key === 'show_whatsapp_button') setShowWhatsappButton(s.value !== 'false');
           });
         }
         setLoading(false);
@@ -155,6 +157,24 @@ export default function AdminPaymentMethods() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                {showWhatsappButton ? 'Floating Button Visible' : 'Floating Button Hidden'}
+              </p>
+              <p className="text-xs text-muted-foreground max-w-sm">
+                Show or hide the sticky WhatsApp contact button on all pages.
+              </p>
+            </div>
+            <Switch
+              checked={showWhatsappButton}
+              onCheckedChange={async (checked) => {
+                setShowWhatsappButton(checked);
+                await handleSave('show_whatsapp_button', checked ? 'true' : 'false');
+              }}
+              disabled={saving === 'show_whatsapp_button'}
+            />
+          </div>
           <div className="space-y-2">
             <Label htmlFor="whatsapp">WhatsApp Number (with country code, no +)</Label>
             <Input
