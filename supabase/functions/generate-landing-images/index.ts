@@ -746,7 +746,7 @@ Testimonials above naturally lead to the comparison below — the social proof b
 ${typoHeader}
 ${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
-${productRef}`
+${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
