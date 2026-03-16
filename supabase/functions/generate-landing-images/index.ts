@@ -685,7 +685,7 @@ ${productRef}`,
       // 2 — Features Grid + Before/After
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
 
-[TOP AREA — features showcase]
+In the upper portion, design a features showcase:
 - Display the features section title (from Typography below) prominently at the top.
 - The product centered with 4 key features radiating outward as elegant callout cards.
 - Each feature has: a minimal line/icon, short bold title, and the product shown at an angle that highlights that specific feature.
