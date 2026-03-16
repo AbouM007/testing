@@ -76,14 +76,14 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.desc': '5 credits = 1 landing page. Each AI edit costs 1 credit.',
     'pricing.currentBalance': 'Current balance:',
     'pricing.credits': 'credits',
-    'pricing.perLp': 'MAD per landing page',
+    'pricing.perLp': '$ per landing page',
     'pricing.buyWhatsApp': 'Buy via WhatsApp',
     'pricing.mostPopular': 'MOST POPULAR',
     'pricing.subscribed': 'Subscribed',
     'pricing.upgrade': 'Upgrade',
     'pricing.subscribe': 'Subscribe',
     'pricing.cancelNote': 'To cancel, contact us at:',
-    'pricing.footer': 'After payment confirmation via WhatsApp, credits will be added to your account within minutes. All payments are in Moroccan Dirham (MAD).',
+    'pricing.footer': 'After payment confirmation, credits will be added to your account within minutes. All payments are in USD ($).',
 
     // Auth
     'auth.welcomeBack': 'Welcome back',
