@@ -6,7 +6,7 @@ import { lovable } from '@/integrations/lovable/index';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import { Input } from '@/components/ui/input';
 
 interface AuthModalProps {
   open: boolean;
@@ -68,12 +68,13 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
   };
 
   const handleVerifyOtp = async () => {
-    if (otp.length !== 6) return;
+    const normalizedOtp = otp.trim();
+    if (normalizedOtp.length < 4) return;
     setVerifying(true);
     try {
       const { error } = await supabase.auth.verifyOtp({
         email: form.email,
-        token: otp,
+        token: normalizedOtp,
         type: 'signup',
       });
       if (error) throw error;
@@ -147,26 +148,23 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
                   </div>
                   <h2 className="text-xl font-bold text-foreground">Verify your email</h2>
                   <p className="text-sm text-muted-foreground mt-1">
-                    We sent a 6-digit code to <span className="font-medium text-foreground">{form.email}</span>
+                    Enter the verification code we sent to <span className="font-medium text-foreground">{form.email}</span>
                   </p>
                 </div>
 
-                <div className="flex justify-center mb-6">
-                  <InputOTP maxLength={6} value={otp} onChange={setOtp}>
-                    <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
-                    </InputOTPGroup>
-                  </InputOTP>
+                <div className="mb-6">
+                  <Input
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                    placeholder="Paste or type your code"
+                    autoComplete="one-time-code"
+                    className="h-12 text-center text-base tracking-[0.2em]"
+                  />
                 </div>
 
                 <button
                   onClick={handleVerifyOtp}
-                  disabled={verifying || otp.length !== 6}
+                  disabled={verifying || otp.trim().length < 4}
                   className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Continue'}

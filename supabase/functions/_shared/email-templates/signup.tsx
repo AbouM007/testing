@@ -45,7 +45,7 @@ export const SignupEmail = ({
         </div>
         <Heading style={h1}>Verify your email</Heading>
         <Text style={text}>
-          Enter this 6-digit code to verify your account for <strong>{recipient}</strong>:
+          Enter this verification code to verify your account for <strong>{recipient}</strong>:
         </Text>
         <div style={codeBox}>
           <Text style={codeStyle}>{token}</Text>
