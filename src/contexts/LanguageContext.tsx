@@ -197,6 +197,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'gen.startError': 'Failed to start generation. Please try again.',
     'gen.creditError': 'Credit deduction failed. Please try again.',
     'gen.insufficientCredits': 'Insufficient credits! You need {needed} credits but only have {have}. Please purchase a plan.',
+    'gen.needPlan': 'You need to subscribe to a plan before generating more landing pages.',
     'gen.failed': 'Generation failed. Your credits have been refunded.',
     'gen.tooLong': 'Generation is taking too long. Check your dashboard for the result.',
 
@@ -473,6 +474,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'gen.startError': 'فشل بدء الإنشاء. يرجى المحاولة مرة أخرى.',
     'gen.creditError': 'فشل خصم الاعتمادات. يرجى المحاولة مرة أخرى.',
     'gen.insufficientCredits': 'رصيدك غير كافٍ! تحتاج {needed} اعتماد لكن لديك فقط {have}. يرجى شراء خطة.',
+    'gen.needPlan': 'يجب عليك الاشتراك في خطة قبل إنشاء المزيد من صفحات الهبوط.',
     'gen.failed': 'فشل الإنشاء. تم استرداد اعتماداتك.',
     'gen.tooLong': 'الإنشاء يستغرق وقتًا طويلاً. تحقق من لوحة التحكم للنتيجة.',
 
