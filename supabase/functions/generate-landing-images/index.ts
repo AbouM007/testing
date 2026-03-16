@@ -860,12 +860,21 @@ ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
+- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
 - Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Spec 1: "${tc.features?.f1 || ''}"
-- Spec 2: "${tc.features?.f2 || ''}"
-- Spec 3: "${tc.features?.f3 || ''}"
-- Spec 4: "${tc.features?.f4 || ''}"
+- Spec 1 (bold): "${tc.features?.f1 || ''}"
+- Spec 1 detail: "${tc.features?.f1desc || ''}"
+- Spec 2 (bold): "${tc.features?.f2 || ''}"
+- Spec 2 detail: "${tc.features?.f2desc || ''}"
+- Spec 3 (bold): "${tc.features?.f3 || ''}"
+- Spec 3 detail: "${tc.features?.f3desc || ''}"
+- Spec 4 (bold): "${tc.features?.f4 || ''}"
+- Spec 4 detail: "${tc.features?.f4desc || ''}"
+- Specifications title: "${tc.specs?.title || ''}"
+- Spec detail 1: "${tc.specs?.s1 || ''}"
+- Spec detail 2: "${tc.specs?.s2 || ''}"
+- Spec detail 3: "${tc.specs?.s3 || ''}"
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
