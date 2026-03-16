@@ -870,7 +870,7 @@ In the upper portion, show a before/after transformation:
 In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
-- Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
+- ${isRTL ? 'Glass-morphism cards with 5-star ratings, customer names, and one short endorsement chip only.' : 'Glass-morphism quote cards with 5-star ratings, customer quotes, and names.'}
 - Warm, authentic feel — these should look like real satisfied customers.
 
 In the lower portion, show a comparison table:
