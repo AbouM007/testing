@@ -854,7 +854,7 @@ ${productRef}`,
 - Subtle X-ray/cutaway hints revealing internal quality and precision engineering.
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
