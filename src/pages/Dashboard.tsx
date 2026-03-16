@@ -7,6 +7,7 @@ import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 interface ProjectRow {
   id: string;
