@@ -52,8 +52,8 @@ export default function ChoosePlan() {
 
   const buildWhatsAppUrl = (plan: PricingPlan) => {
     const msg = lang === 'ar'
-      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} (${plan.price_mad} درهم / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
-      : `Hi, I want to subscribe to the ${plan.name} plan (${plan.price_mad} MAD/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
+      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} ($${plan.price_mad} / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
+      : `Hi, I want to subscribe to the ${plan.name} plan ($${plan.price_mad}/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 
@@ -133,8 +133,11 @@ export default function ChoosePlan() {
                   )}
                   <h3 className="text-lg font-bold text-foreground">{plan.name}</h3>
                   <div className="mt-2 mb-1">
-                    <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
-                    <span className="text-sm text-muted-foreground ms-1">MAD/mo</span>
+                    <span className="text-3xl font-black text-foreground">${String(plan.price_mad).split('.')[0]}</span>
+                    {String(plan.price_mad).includes('.') && (
+                      <span className="text-lg font-bold text-foreground align-top">.{String(plan.price_mad).split('.')[1]}</span>
+                    )}
+                    <span className="text-sm text-muted-foreground ms-1">/mo</span>
                   </div>
                   <p className="text-xs text-muted-foreground mb-4">
                     {plan.credits} {t('pricing.credits')} · {plan.price_per_lp} {t('pricing.perLp')}
