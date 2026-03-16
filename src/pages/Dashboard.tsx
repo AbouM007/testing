@@ -213,7 +213,7 @@ export default function Dashboard() {
 
               return (
                 <div key={project.id} className="relative">
-                  {isPending && onboardingFlow === 'subscribe' && (
+                  {isPending && (
                     <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
                       <Clock className="w-3 h-3" />
                       {t('dashboard.pendingPayment')}

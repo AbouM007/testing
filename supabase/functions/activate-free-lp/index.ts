@@ -83,6 +83,27 @@ Deno.serve(async (req) => {
       return json({ error: 'Please activate a plan first' }, 403);
     }
 
+    // In watermark flow, grant welcome credits if user hasn't received them yet
+    if (isWatermarkFlow) {
+      const { data: existingWelcome } = await adminClient
+        .from('credit_transactions')
+        .select('id')
+        .eq('user_id', requester.id)
+        .eq('type', 'admin_gift')
+        .eq('description', 'Welcome credits (watermark flow)')
+        .limit(1);
+
+      if ((existingWelcome?.length ?? 0) === 0) {
+        await adminClient.rpc('add_credits', {
+          p_user_id: requester.id,
+          p_amount: 5,
+          p_type: 'admin_gift',
+          p_description: 'Welcome credits (watermark flow)',
+          p_performed_by: requester.id,
+        });
+      }
+    }
+
     const { data: project, error: projectError } = await adminClient
       .from('projects')
       .select('id, user_id, status, name, description, target_country, price, currency, language, style_seed, image_url, text_content')
