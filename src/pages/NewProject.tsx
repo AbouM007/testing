@@ -549,16 +549,7 @@ export default function NewProject() {
           } catch (refundErr) {
             console.error('Credit refund failed:', refundErr);
           }
-
-          const failureReason = project.text_content && typeof project.text_content === 'object'
-            ? (project.text_content as any).failure_reason
-            : undefined;
-
-          if (failureReason === 'provider_overloaded') {
-            toast.error('Generation could not start because the image provider is temporarily overloaded. Your credits were refunded. Please try again in a minute.');
-          } else {
-            toast.error(t('gen.failed'));
-          }
+          toast.error(t('gen.failed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);

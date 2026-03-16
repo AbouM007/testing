@@ -384,7 +384,6 @@ export default function ProjectPreview() {
               generatedImages={localImages} language={project.language || 'English'}
               price={project.price} currency={project.currency} projectId={project.id}
               editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={isFree}
-              imageOnlyPreview={false}
             />
           </div>
         </div>
