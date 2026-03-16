@@ -558,6 +558,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً ويمكنك إنشاء صفحة الهبوط المجانية الأولى مباشرة.',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
     'choosePlan.footer': 'يتم تفعيل خطتك تلقائياً بعد الدفع. توجه إلى لوحة المشاريع لإنشاء صفحة الهبوط الأولى!',
+    'choosePlan.currentPlan': 'الخطة الحالية',
 
     // Dashboard pending
     'dashboard.pendingPayment': 'بانتظار الدفع',
