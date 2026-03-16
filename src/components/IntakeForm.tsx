@@ -498,7 +498,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                         type="button"
                         onClick={() => {
                           if (isLocked) {
-                            toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(userCredits) }));
+                            toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;
                           }
                           update('lpType', lpType.value);
