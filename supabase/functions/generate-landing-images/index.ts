@@ -903,9 +903,12 @@ ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
