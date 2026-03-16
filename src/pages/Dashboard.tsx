@@ -30,11 +30,20 @@ export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const navigate = useNavigate();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+
+  // Redirect admin users to admin panel
+  useEffect(() => {
+    if (!adminLoading && isAdmin) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAdmin, adminLoading, navigate]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
