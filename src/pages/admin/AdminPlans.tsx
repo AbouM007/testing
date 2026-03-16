@@ -174,11 +174,11 @@ export default function AdminPlans() {
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground">Price ($)</label>
-                <Input type="number" value={dialog.plan?.price_mad || 0} onChange={(e) => updateField('price_mad', parseFloat(e.target.value) || 0)} />
+                <Input type="number" step="0.01" value={dialog.plan?.price_mad ?? ''} onChange={(e) => updateField('price_mad', e.target.value === '' ? 0 : parseFloat(e.target.value))} />
               </div>
               <div>
                 <label className="text-sm font-medium text-foreground">Per LP</label>
-                <Input type="number" value={dialog.plan?.price_per_lp || 0} onChange={(e) => updateField('price_per_lp', parseFloat(e.target.value) || 0)} />
+                <Input type="number" step="0.01" value={dialog.plan?.price_per_lp ?? ''} onChange={(e) => updateField('price_per_lp', e.target.value === '' ? 0 : parseFloat(e.target.value))} />
               </div>
             </div>
             <div>
