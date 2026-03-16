@@ -272,7 +272,7 @@ export default function Pricing() {
                   )}
                   {!hasStripe && (
                     <a
-                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, profile?.email || '')}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
