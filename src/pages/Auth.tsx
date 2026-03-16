@@ -55,12 +55,13 @@ export default function Auth() {
   };
 
   const handleVerifyOtp = async () => {
-    if (otp.length !== 6) return;
+    const normalizedOtp = otp.trim();
+    if (normalizedOtp.length < 4) return;
     setVerifying(true);
     try {
       const { error } = await supabase.auth.verifyOtp({
         email: form.email,
-        token: otp,
+        token: normalizedOtp,
         type: 'signup',
       });
       if (error) throw error;
