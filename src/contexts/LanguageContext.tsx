@@ -82,6 +82,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.subscribed': 'Subscribed',
     'pricing.upgrade': 'Upgrade',
     'pricing.subscribe': 'Subscribe',
+    'pricing.cancelNote': 'To cancel, contact us at:',
     'pricing.footer': 'After payment confirmation via WhatsApp, credits will be added to your account within minutes. All payments are in Moroccan Dirham (MAD).',
 
     // Auth
