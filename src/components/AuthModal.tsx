@@ -39,7 +39,15 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
           email: form.email,
           password: form.password,
         });
-        if (error) throw error;
+        if (error) {
+          if (error.message?.toLowerCase().includes('email not confirmed')) {
+            await supabase.auth.resend({ type: 'signup', email: form.email });
+            toast.info('Your email is not verified yet. We sent a new verification code.');
+            setOtpStep(true);
+            return;
+          }
+          throw error;
+        }
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: form.email,

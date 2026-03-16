@@ -32,7 +32,16 @@ export default function Auth() {
     try {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email: form.email, password: form.password });
-        if (error) throw error;
+        if (error) {
+          if (error.message?.toLowerCase().includes('email not confirmed')) {
+            // Resend OTP and show verification screen
+            await supabase.auth.resend({ type: 'signup', email: form.email });
+            toast.info('Your email is not verified yet. We sent a new verification code.');
+            setOtpStep(true);
+            return;
+          }
+          throw error;
+        }
         navigate(getRedirectPath());
       } else {
         const { data, error } = await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.name } } });
