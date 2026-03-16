@@ -232,7 +232,13 @@ export default function NewProject() {
       return;
     }
 
-    // If user has 0 credits, check if they already have a pending_payment project
+    // In watermark flow, skip all credit/plan checks — go straight to generate
+    if (onboardingFlow === 'watermark') {
+      await doGenerate(data);
+      return;
+    }
+
+    // Subscribe flow: existing credit gate logic
     if ((profile?.credits ?? 0) <= 0) {
       const { data: existingPending } = await supabase
         .from('projects')
@@ -247,7 +253,6 @@ export default function NewProject() {
         return;
       }
 
-      // Also check if they already used their free LP (have any project at all)
       const { count } = await supabase
         .from('projects')
         .select('id', { count: 'exact', head: true })
