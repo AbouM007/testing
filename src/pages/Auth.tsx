@@ -35,8 +35,16 @@ export default function Auth() {
         if (error) throw error;
         navigate(getRedirectPath());
       } else {
-        const { error } = await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.name } } });
+        const { data, error } = await supabase.auth.signUp({ email: form.email, password: form.password, options: { data: { full_name: form.name } } });
         if (error) throw error;
+        // If user already exists and is confirmed, treat as login error
+        if (data.user?.identities?.length === 0) {
+          toast.error('An account with this email already exists. Please sign in.');
+          setIsLogin(true);
+          return;
+        }
+        // Sign out any partial session so the auth listener doesn't redirect
+        await supabase.auth.signOut();
         toast.success('A verification code has been sent to your email');
         setOtpStep(true);
       }
