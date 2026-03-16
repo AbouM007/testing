@@ -50,7 +50,7 @@ function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; br
   );
 }
 
-function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex }: {
+function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex, cacheKey }: {
   projectId: string;
   blockIndex: number;
   imageUrl: string;
@@ -58,6 +58,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
   isEditing: boolean;
   lazy: boolean;
   brandHex?: string;
+  cacheKey?: string;
 }) {
   const [blobUrl, setBlobUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
