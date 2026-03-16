@@ -320,8 +320,21 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // In watermark flow, skip credit checks entirely — always generate directly
+    // In watermark flow, check if this is first LP (free) or user has enough credits
     const isWatermarkFlow = onboardingFlow === 'watermark';
+
+    if (isWatermarkFlow) {
+      const { count: existingCount } = await supabase
+        .from('projects')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', currentUser.id);
+      if ((existingCount ?? 0) > 0 && freshProfile.credits < creditCost) {
+        toast.error(t('gen.insufficientCredits') || `You need ${creditCost} credits to generate. Your balance: ${freshProfile.credits}. Please purchase a plan.`);
+        navigate('/pricing');
+        generationInProgress.current = false;
+        return;
+      }
+    }
 
     // Subscribe flow: Check if user has credits — if not, save as pending_payment and redirect
     if (!isWatermarkFlow && freshProfile.credits < creditCost) {
