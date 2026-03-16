@@ -536,6 +536,19 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          // Refund credits on failed generation
+          try {
+            await supabase.rpc('add_credits', {
+              p_user_id: currentUser!.id,
+              p_amount: creditCost,
+              p_type: 'refund',
+              p_description: 'Refund: generation failed',
+              p_performed_by: currentUser!.id,
+            });
+            await refreshProfile();
+          } catch (refundErr) {
+            console.error('Credit refund failed:', refundErr);
+          }
           toast.error(t('gen.failed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
