@@ -196,6 +196,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'gen.creditsNeeded': 'You need at least {needed} credits to generate this landing page. You have {have}. Buy credits from your dashboard.',
     'gen.startError': 'Failed to start generation. Please try again.',
     'gen.creditError': 'Credit deduction failed. Please try again.',
+    'gen.insufficientCredits': 'Insufficient credits! You need {needed} credits but only have {have}. Please purchase a plan.',
     'gen.failed': 'Generation failed. Your credits have been refunded.',
     'gen.tooLong': 'Generation is taking too long. Check your dashboard for the result.',
 
