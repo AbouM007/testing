@@ -65,13 +65,15 @@ export default function Pricing() {
     }
     setCheckoutLoading(plan.id);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       const res = await supabase.functions.invoke('create-checkout', {
         body: { planId: plan.id },
       });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) {
-        window.location.href = res.data.url;
+        const checkoutWindow = window.open(res.data.url, '_blank', 'noopener,noreferrer');
+        if (!checkoutWindow) {
+          window.location.href = res.data.url;
+        }
       }
     } catch (err: any) {
       toast.error(err.message || 'Failed to start checkout');
