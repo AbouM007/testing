@@ -76,7 +76,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.desc': '5 credits = 1 landing page. Each AI edit costs 1 credit.',
     'pricing.currentBalance': 'Current balance:',
     'pricing.credits': 'credits',
-    'pricing.perLp': 'MAD per landing page',
+    'pricing.perLp': '$ per landing page',
     'pricing.buyWhatsApp': 'Buy via WhatsApp',
     'pricing.mostPopular': 'MOST POPULAR',
     'pricing.subscribed': 'Subscribed',
