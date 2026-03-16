@@ -83,7 +83,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.upgrade': 'Upgrade',
     'pricing.subscribe': 'Subscribe',
     'pricing.cancelNote': 'To cancel, contact us at:',
-    'pricing.footer': 'After payment confirmation, credits will be added to your account within minutes. All payments are in USD ($).',
+    'pricing.footer': 'After payment confirmation, credits will be added to your account instantly. All payments are in USD ($).',
 
     // Auth
     'auth.welcomeBack': 'Welcome back',
