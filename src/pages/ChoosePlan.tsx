@@ -56,6 +56,10 @@ export default function ChoosePlan() {
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 
+  const isCurrentPlan = (plan: PricingPlan) => {
+    return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  };
+
   const handleStripeCheckout = async (plan: PricingPlan) => {
     setCheckoutLoading(plan.id);
     try {
@@ -136,34 +140,47 @@ export default function ChoosePlan() {
                       </li>
                     ))}
                   </ul>
-                  <div className="space-y-2">
+                  <div className="flex items-center gap-2">
                     {hasStripe && (
                       <button
                         onClick={() => handleStripeCheckout(plan)}
                         disabled={checkoutLoading === plan.id}
-                        className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-colors ${
+                          isCurrentPlan(plan)
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                            : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        }`}
                       >
                         {checkoutLoading === plan.id ? (
                           <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
                           <CreditCard className="w-4 h-4" />
                         )}
-                        Subscribe with Card
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
                       </button>
                     )}
-                    <a
-                      href={buildWhatsAppUrl(plan)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-semibold transition-colors ${
-                        hasStripe
-                          ? 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border border-emerald-500/20'
-                          : 'bg-emerald-500 text-white hover:bg-emerald-600'
-                      }`}
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      {t('choosePlan.contactWhatsApp')}
-                    </a>
+                    {!hasStripe && (
+                      <a
+                        href={buildWhatsAppUrl(plan)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                      </a>
+                    )}
+                    {hasStripe && (
+                      <a
+                        href={buildWhatsAppUrl(plan)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
+                        title={t('choosePlan.contactWhatsApp')}
+                      >
+                        <MessageCircle className="w-5 h-5" />
+                      </a>
+                    )}
                   </div>
                 </motion.div>
               );

@@ -58,6 +58,10 @@ export default function Pricing() {
       });
   }, []);
 
+  const isCurrentPlan = (plan: Plan) => {
+    return profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  };
+
   const handleStripeCheckout = async (plan: Plan) => {
     if (!user) {
       toast.error('Please sign in to subscribe');
@@ -127,13 +131,15 @@ export default function Pricing() {
                       </li>
                     ))}
                   </ul>
-                  <div className="space-y-2">
+                  <div className="flex items-center gap-2">
                     {hasStripe && (
                       <button
                         onClick={() => handleStripeCheckout(plan)}
                         disabled={checkoutLoading === plan.id}
-                        className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                          plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
+                          isCurrentPlan(plan)
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                            : plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                         }`}
                       >
                         {checkoutLoading === plan.id ? (
@@ -141,23 +147,34 @@ export default function Pricing() {
                         ) : (
                           <CreditCard className="w-4 h-4" />
                         )}
-                        Subscribe with Card
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
                       </button>
                     )}
-                    <a
-                      href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); }}
-                      className={`w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
-                        hasStripe
-                          ? 'bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 border border-emerald-500/20'
-                          : plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                      }`}
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      {t('pricing.buyWhatsApp')}
-                    </a>
+                    {!hasStripe && (
+                      <a
+                        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.98] ${
+                          plan.is_popular ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                        }`}
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        {isCurrentPlan(plan) ? t('pricing.subscribed') : t('pricing.upgrade')}
+                      </a>
+                    )}
+                    {hasStripe && (
+                      <a
+                        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => { window.fbq?.('track', 'Purchase', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); window.ttq?.track('CompletePayment', { value: plan.price_mad, currency: 'MAD', content_name: plan.name }); }}
+                        className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
+                        title={t('pricing.buyWhatsApp')}
+                      >
+                        <MessageCircle className="w-5 h-5" />
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
