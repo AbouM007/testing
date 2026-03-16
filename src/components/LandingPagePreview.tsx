@@ -237,7 +237,7 @@ export function LandingPagePreview({
           </div>
         </div>
       )}
-      <div className="w-full" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
+      <div className="w-full flex flex-col" style={{ margin: 0, padding: 0, lineHeight: 0, fontSize: 0 }}>
         {Array.from({ length: BLOCK_COUNT }).map((_, i) => {
           const img = generatedImages[i];
           const isEditing = editingBlock === i;
