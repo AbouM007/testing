@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
@@ -32,6 +32,22 @@ export default function Dashboard() {
   const [query, setQuery] = useState('');
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Handle checkout success - refresh profile to get updated credits/plan
+  useEffect(() => {
+    if (searchParams.get('checkout') === 'success') {
+      toast.success('Payment successful! Your plan has been updated.');
+      refreshProfile();
+      // Poll a few times to ensure webhook has processed
+      const intervals = [2000, 5000, 10000];
+      intervals.forEach(delay => {
+        setTimeout(() => refreshProfile(), delay);
+      });
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!user) return;
