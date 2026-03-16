@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
             await supabase.rpc("add_credits", {
               p_user_id: userId,
               p_amount: credits,
-              p_type: "subscription",
+              p_type: "plan_purchase",
               p_description: `${planName} plan subscription - ${credits} credits`,
             });
           }
