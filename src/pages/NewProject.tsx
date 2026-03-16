@@ -182,8 +182,14 @@ export default function NewProject() {
           const data = JSON.parse(stored);
           pendingFormData.current = null;
 
-          // Check if user already has projects (not their first) and has 0 credits
           const checkAndGenerate = async () => {
+            // In watermark flow, skip all credit/plan checks — generate directly
+            if (onboardingFlow === 'watermark') {
+              setTimeout(() => { doGenerate(data); }, 1500);
+              return;
+            }
+
+            // Subscribe flow: check credits
             const { count } = await supabase
               .from('projects')
               .select('id', { count: 'exact', head: true })
@@ -202,7 +208,7 @@ export default function NewProject() {
         } catch {}
       }
     }
-  }, [user, generating]);
+  }, [user, generating, onboardingFlow]);
 
   useEffect(() => {
     if (!generating) return;
