@@ -743,7 +743,7 @@ Transitioning into the lower portion, show a comparison table:
 - The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
 - The product clearly WINS every comparison point — visual dominance through color and layout.
 
-VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
+Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 ${typoHeader}
 - Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
