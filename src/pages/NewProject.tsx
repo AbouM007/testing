@@ -422,8 +422,16 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // In watermark flow, skip credit deduction — generate for free (watermarked)
-    if (!isWatermarkFlow) {
+    // Deduct credits — skip only for the very first LP in watermark flow (it's the free gift)
+    const { count: existingCount2 } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', currentUser.id);
+    const isFirstProject = (existingCount2 ?? 0) <= 1; // 1 because we just inserted this one
+
+    const shouldDeduct = !(isWatermarkFlow && isFirstProject);
+
+    if (shouldDeduct) {
       const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
         p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
       });
