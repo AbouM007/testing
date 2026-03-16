@@ -965,7 +965,7 @@ ${productRef}`,
       // 1 — Hero + Benefits + Feature Zoom
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
 
-[TOP AREA — product hero]
+In the upper portion, design the product hero:
 - The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
 - This must look like a professional product photoshoot — Apple keynote presentation quality.
 - The flag of ${targetCountry} as an elegant small metallic badge.
