@@ -978,7 +978,7 @@ In the middle portion, show 4 key benefits:
 - Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
 - The benefits should feel like they're orbiting the product — part of its aura.
 
-[BOTTOM AREA — feature close-up]
+In the lower portion, show a feature close-up:
 - Extreme macro close-up of the product's key differentiating feature.
 - Show material quality, texture detail, precision craftsmanship.
 - Glass-morphism info card highlighting the feature name.
