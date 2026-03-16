@@ -665,9 +665,11 @@ ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
 - Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
+- Tagline (medium weight, positioned below subtitle): "${tc.hero?.tagline || ''}"
 - Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
 - Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
 - Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
+- Feature detail (small text below subtitle): "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
