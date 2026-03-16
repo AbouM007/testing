@@ -206,8 +206,9 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filtered.map(project => {
               const isPending = project.status === 'pending_payment';
-              // In watermark flow, never show pending_payment UI — projects should never be in this state
-              const canStartFreeLp = onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free';
+              // In watermark flow, allow activating pending projects (e.g. created before flow switch)
+              const canStartFreeLpWatermark = onboardingFlow === 'watermark' && isPending;
+              const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
               const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
 
               return (
