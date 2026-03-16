@@ -51,10 +51,14 @@ export default function ChoosePlan() {
     fetchData();
   }, [user]);
 
+  const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+
   const buildWhatsAppUrl = (plan: PricingPlan) => {
+    const madPrice = MAD_PRICES[plan.name.toLowerCase()] ?? plan.price_mad;
+    const email = profile?.email || '';
     const msg = lang === 'ar'
-      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} ($${plan.price_mad} / ${plan.credits} اعتمادات). بريدي: ${profile?.email || ''}`
-      : `Hi, I want to subscribe to the ${plan.name} plan ($${plan.price_mad}/mo / ${plan.credits} credits). My email: ${profile?.email || ''}`;
+      ? `مرحبا، أريد الاشتراك في خطة ${plan.name} (${plan.credits} اعتمادات مقابل ${madPrice} درهم/شهر). بريدي: ${email}`
+      : `Hi, I want to subscribe to the ${plan.name} plan (${plan.credits} credits for ${madPrice} MAD/month). My email: ${email}`;
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(msg)}`;
   };
 

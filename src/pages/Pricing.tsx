@@ -8,9 +8,13 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 
-function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number) {
+const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+
+function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
+  const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
+  const emailPart = email ? ` My email: ${email}` : '';
   const message = encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for $${totalPrice}/month). Please send me payment details.`
+    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
   );
   return `https://wa.me/${number}?text=${message}`;
 }
