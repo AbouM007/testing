@@ -64,10 +64,7 @@ export default function ChoosePlan() {
       });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) {
-        const checkoutWindow = window.open(res.data.url, '_blank', 'noopener,noreferrer');
-        if (!checkoutWindow) {
-          window.location.href = res.data.url;
-        }
+        window.location.href = res.data.url;
       }
     } catch (err: any) {
       toast.error(err.message || 'Failed to start checkout');
