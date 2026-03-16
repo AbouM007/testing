@@ -122,8 +122,11 @@ export default function Pricing() {
                     <h2 className="text-xl font-bold text-foreground">{plan.name}</h2>
                   </div>
                   <div className="mb-1">
-                    <span className="text-3xl font-black text-foreground">{plan.price_mad}</span>
-                    <span className="text-muted-foreground ms-1">MAD/mo</span>
+                    <span className="text-3xl font-black text-foreground">${String(plan.price_mad).split('.')[0]}</span>
+                    {String(plan.price_mad).includes('.') && (
+                      <span className="text-lg font-bold text-foreground align-top">.{String(plan.price_mad).split('.')[1]}</span>
+                    )}
+                    <span className="text-muted-foreground ms-1">/mo</span>
                   </div>
                   <p className="text-sm text-primary font-medium mb-1">{plan.credits} {t('pricing.credits')}</p>
                   <p className="text-xs text-muted-foreground mb-6">{plan.price_per_lp} {t('pricing.perLp')}</p>
