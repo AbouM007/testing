@@ -1410,10 +1410,16 @@ Return ONLY JSON:
       // No retroactive logging needed here (avoids double-counting on regenerations)
 
       const hasImages = generatedImages.some(img => !!img);
+      const failureReason = providerOverloaded
+        ? 'provider_overloaded'
+        : fatalImageError
+          ? 'invalid_reference_image'
+          : null;
+
       const updateData: any = {
         sections,
         generated_images: generatedImages,
-        text_content: { ...tc, intake_inputs: existingIntake },
+        text_content: { ...tc, intake_inputs: existingIntake, ...(failureReason ? { failure_reason: failureReason } : {}) },
         is_non_latin: isRTL,
         status: hasImages ? 'ready' : 'failed',
         updated_at: new Date().toISOString(),
