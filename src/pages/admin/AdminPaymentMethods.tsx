@@ -27,6 +27,7 @@ export default function AdminPaymentMethods() {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
             if (s.key === 'onboarding_flow') setOnboardingFlow(s.value as 'subscribe' | 'watermark');
+            if (s.key === 'show_whatsapp_button') setShowWhatsappButton(s.value !== 'false');
           });
         }
         setLoading(false);
