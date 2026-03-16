@@ -1269,8 +1269,20 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // OCR QA disabled — relying on hardened prompts for speed
-          // (QA was adding ~30s per block and causing empty blocks on failure)
+          // OCR QA for RTL: validate Arabic text, retry once if garbled
+          if (isRTL && attempt === 1) {
+            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
+            if (!qa.pass) {
+              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
+              retryGuidance = [
+                qa.latin_samples?.length ? `REMOVE these English words from the image: ${qa.latin_samples.join(', ')}` : '',
+                qa.typo_samples?.length ? `FIX these garbled/broken Arabic words: ${qa.typo_samples.join(', ')}` : '',
+                qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
+                'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.',
+              ].filter(Boolean).join('\n');
+              continue; // retry with feedback
+            }
+          }
 
           return imageUrl;
         } catch (e) {
