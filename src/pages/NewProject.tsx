@@ -183,8 +183,21 @@ export default function NewProject() {
           pendingFormData.current = null;
 
           const checkAndGenerate = async () => {
-            // In watermark flow, skip all credit/plan checks — generate directly
+            const credits = profile?.credits ?? 0;
+            const lpType = data.lpType || 'simple';
+            const creditCost = LP_TYPES.find(lp => lp.value === lpType)?.credits || 5;
+
             if (onboardingFlow === 'watermark') {
+              // First LP is free; after that, need credits
+              const { count } = await supabase
+                .from('projects')
+                .select('id', { count: 'exact', head: true })
+                .eq('user_id', user.id);
+              if ((count ?? 0) > 0 && credits < creditCost) {
+                toast.error(t('gen.insufficientCredits') || `You need ${creditCost} credits to generate. Your balance: ${credits}. Please purchase a plan.`);
+                navigate('/pricing');
+                return;
+              }
               setTimeout(() => { doGenerate(data); }, 1500);
               return;
             }
@@ -195,7 +208,6 @@ export default function NewProject() {
               .select('id', { count: 'exact', head: true })
               .eq('user_id', user.id);
 
-            const credits = profile?.credits ?? 0;
             if (credits <= 0 && (count ?? 0) > 0) {
               toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
               navigate('/choose-plan');
