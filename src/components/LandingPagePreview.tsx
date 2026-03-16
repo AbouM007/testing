@@ -50,7 +50,7 @@ function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; br
   );
 }
 
-function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex }: {
+function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex, cacheKey }: {
   projectId: string;
   blockIndex: number;
   imageUrl: string;
@@ -58,6 +58,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
   isEditing: boolean;
   lazy: boolean;
   brandHex?: string;
+  cacheKey?: string;
 }) {
   const [blobUrl, setBlobUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -96,7 +97,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
         const { data: { session } } = await supabase.auth.getSession();
         const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
         const res = await fetch(
-          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}`,
+          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&v=${encodeURIComponent(cacheKey || 'default')}`,
           {
             headers: {
               Authorization: `Bearer ${session?.access_token || ''}`,
@@ -117,7 +118,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
     };
     fetchImage();
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
-  }, [projectId, blockIndex, shouldLoad, imageUrl]);
+  }, [projectId, blockIndex, shouldLoad, imageUrl, cacheKey]);
 
   const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
 
@@ -257,6 +258,7 @@ export function LandingPagePreview({
                     isEditing={isEditing}
                     lazy={i > 2}
                     brandHex={hex}
+                    cacheKey="free"
                   />
                 ) : projectId && projectId !== 'preview' ? (
                   <ServerWatermarkedImage
@@ -267,6 +269,7 @@ export function LandingPagePreview({
                     isEditing={isEditing}
                     lazy={i > 2}
                     brandHex={hex}
+                    cacheKey="paid"
                   />
                 ) : (
                   <img
