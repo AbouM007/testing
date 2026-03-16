@@ -1052,7 +1052,7 @@ In the middle portion, show the exclusive offer:
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings badge displayed prominently
 
-[BOTTOM AREA — action button]
+In the lower portion, design the call-to-action:
 - Extreme visual intensity: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
 - Very large action button: ${hex} pill, bold white text, 3D depth with shadow.
 - Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
