@@ -1150,11 +1150,17 @@ Return ONLY JSON:
       }
     };
 
+    const MODELS = [
+      'google/gemini-3.1-flash-image-preview',
+      'google/gemini-2.5-flash-image',   // fallback
+      'google/gemini-3-pro-image-preview', // last resort
+    ];
+
     const generateOne = async (prompt: string, idx: number) => {
       const expectedTypography = extractExpectedTypographyFromPrompt(prompt);
       let retryGuidance = '';
       let lastGoodUrl = '';
-      const maxAttempts = 2;
+      const maxAttempts = 3;
 
       for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
@@ -1175,7 +1181,9 @@ Return ONLY JSON:
               : promptForAttempt,
           }];
 
-          const selectedModel = 'google/gemini-3.1-flash-image-preview';
+          // Cycle through models on rate limit failures
+          const selectedModel = MODELS[Math.min(attempt - 1, MODELS.length - 1)];
+          console.log(`Block ${idx + 1} attempt ${attempt}: using model ${selectedModel}`);
 
           const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
             method: 'POST',
@@ -1195,7 +1203,7 @@ Return ONLY JSON:
             const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
             const isRateLimited = res.status === 429 || errText.includes('"code":429') || /resource exhausted/i.test(errText);
 
-            console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
+            console.error(`Block ${idx + 1} failed (attempt=${attempt}, model=${selectedModel}):`, res.status, errText.slice(0, 300));
 
             if (projectId) {
               storageClient.from('generation_costs').insert({
@@ -1220,8 +1228,9 @@ Return ONLY JSON:
             }
 
             if (isRateLimited) {
-              const waitMs = 12000 * attempt + Math.floor(Math.random() * 2500);
-              console.warn(`Block ${idx + 1} hit provider 429. Cooling down for ${waitMs}ms before retry.`);
+              // Short cooldown then try next model
+              const waitMs = 3000 + Math.floor(Math.random() * 2000);
+              console.warn(`Block ${idx + 1} hit 429 on ${selectedModel}. Switching to fallback model after ${waitMs}ms.`);
               if (attempt === maxAttempts) {
                 return '__PROVIDER_OVERLOADED__';
               }
