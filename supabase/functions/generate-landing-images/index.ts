@@ -565,28 +565,8 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
-    const rtlTypo = isRTL
-      ? `\n- ARABIC/RTL RULES:
-  CRITICAL — ARABIC TEXT IS HARD TO RENDER. Follow these rules STRICTLY:
-  
-  TEXT QUANTITY LIMIT: Render AT MOST 3-4 text elements per image. Pick ONLY the most important:
-  1. Main headline (MANDATORY — largest text, 72pt+)
-  2. Price (MANDATORY — 48pt+)
-  3. CTA button text OR subtitle (pick one — 40pt+)
-  4. ONE optional label/badge (36pt+ — ONLY if it fits cleanly)
-  SKIP everything else — use icons, imagery, and layout instead of text. DO NOT render long Arabic sentences or small captions.
-  
-  TEXT SIZE MINIMUMS (ABSOLUTE — NO EXCEPTIONS):
-  - Headlines: 72pt+
-  - Price/CTA: 48pt+
-  - Any other text: 36pt+ — if it cannot be 36pt+, DO NOT render it
-  - NEVER render Arabic text smaller than 36pt
-  
-  TEXT LENGTH: Maximum 2-3 words per text element. Break long phrases or omit them.
-  
-  RENDERING: Copy exact Arabic from Typography below letter-by-letter. Proper connected contextual forms. Never disconnected letters or pseudo-Arabic. Fonts: Noto Sans Arabic, Tajawal, Cairo. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text.
-  
-  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.${rtlTestimonialRules}`
+    const typographyRules = isRTL
+      ? `\n- TYPOGRAPHY: Use a premium Arabic font (Noto Sans Arabic, Tajawal, Cairo). Headlines: ultra-bold, large. Clear hierarchy via size+weight. RTL text alignment. High contrast text on all backgrounds. Copy the exact Arabic characters from Typography below — letter-by-letter, preserving proper connected contextual forms.`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
@@ -606,7 +586,7 @@ MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targe
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
 FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
 ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.
-MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA, or one short review chip). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
+MANDATORY TEXT RENDERING: Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
