@@ -15,6 +15,9 @@ interface PlanStats {
   revenue: number;
 }
 
+// Revenue tracking start date — everything before this is considered legacy/zero
+const REVENUE_START_DATE = '2026-03-16T00:00:00Z';
+
 export default function AdminOverview() {
   const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalProjects: 0, totalOrders: 0, totalViews: 0 });
   const [planStats, setPlanStats] = useState<PlanStats[]>([]);
@@ -24,7 +27,7 @@ export default function AdminOverview() {
 
   useEffect(() => {
     const load = async () => {
-      const [users, projects, orders, views, profiles, plans, adminRoles] = await Promise.all([
+      const [users, projects, orders, views, profiles, plans, adminRoles, revenueTransactions] = await Promise.all([
         supabase.from('profiles').select('id', { count: 'exact', head: true }),
         supabase.from('projects').select('id', { count: 'exact', head: true }),
         supabase.from('orders').select('id', { count: 'exact', head: true }),
@@ -32,6 +35,11 @@ export default function AdminOverview() {
         supabase.from('profiles').select('id, plan'),
         supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
         supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+        // Fetch actual plan_purchase transactions from the start date
+        supabase.from('credit_transactions')
+          .select('amount, description, created_at')
+          .eq('type', 'plan_purchase')
+          .gte('created_at', REVENUE_START_DATE),
       ]);
 
       setStats({
@@ -46,7 +54,7 @@ export default function AdminOverview() {
 
       const planCounts: Record<string, number> = {};
       (profiles.data || []).forEach((p) => {
-        if (adminIds.has(p.id)) return; // skip admins
+        if (adminIds.has(p.id)) return;
         const plan = (p.plan || 'free').toLowerCase();
         planCounts[plan] = (planCounts[plan] || 0) + 1;
       });
@@ -56,23 +64,37 @@ export default function AdminOverview() {
         priceMap[p.name.toLowerCase()] = p.price_mad;
       });
 
+      // Calculate real revenue from actual transactions
+      // Parse plan name from description like "Tester plan purchase (10 credits)"
+      const planRevenues: Record<string, number> = {};
+      let realRevenue = 0;
+      (revenueTransactions.data || []).forEach((tx: any) => {
+        const desc = (tx.description || '').toLowerCase();
+        // Match plan name from description
+        for (const planName of Object.keys(priceMap)) {
+          if (desc.includes(planName)) {
+            const price = priceMap[planName] || 0;
+            planRevenues[planName] = (planRevenues[planName] || 0) + price;
+            realRevenue += price;
+            break;
+          }
+        }
+      });
+
       const allPlans = Array.from(new Set([...Object.keys(planCounts), ...Object.keys(priceMap)]));
       const ordered = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'].filter((p) => allPlans.includes(p));
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
-      let revenue = 0;
       let paid = 0;
       const result: PlanStats[] = ordered.map((name) => {
         const count = planCounts[name] || 0;
-        const price = priceMap[name] || 0;
-        const planRevenue = count * price;
-        revenue += planRevenue;
+        const planRev = planRevenues[name] || 0;
         if (name !== 'free') paid += count;
-        return { name, count, revenue: planRevenue };
+        return { name, count, revenue: planRev };
       });
 
       setPlanStats(result);
-      setTotalRevenue(revenue);
+      setTotalRevenue(realRevenue);
       setTotalPaidUsers(paid);
       setLoading(false);
     };
@@ -118,11 +140,10 @@ export default function AdminOverview() {
       {/* Plan distribution */}
       <h2 className="text-lg font-semibold text-foreground mb-4 flex items-center gap-2">
         <Crown className="w-5 h-5 text-primary" />
-        Plan Distribution
+        Plan Distribution & Revenue
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        {/* Summary cards */}
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center gap-3 mb-2">
             <Users className="w-5 h-5 text-primary" />
@@ -135,11 +156,12 @@ export default function AdminOverview() {
         <div className="rounded-xl border border-border bg-card p-5">
           <div className="flex items-center gap-3 mb-2">
             <DollarSign className="w-5 h-5 text-green-500" />
-            <span className="text-sm text-muted-foreground">Total Revenue (est.)</span>
+            <span className="text-sm text-muted-foreground">Total Revenue</span>
           </div>
           <p className="text-3xl font-bold text-foreground">
             {loading ? '...' : `${totalRevenue.toLocaleString()} MAD`}
           </p>
+          <p className="text-xs text-muted-foreground mt-1">Based on actual payments</p>
         </div>
       </div>
 
@@ -148,7 +170,7 @@ export default function AdminOverview() {
           <thead>
             <tr className="border-b border-border bg-muted/50">
               <th className="text-left px-5 py-3 font-medium text-muted-foreground">Plan</th>
-              <th className="text-right px-5 py-3 font-medium text-muted-foreground">Subscribers</th>
+              <th className="text-right px-5 py-3 font-medium text-muted-foreground">Active Subscribers</th>
               <th className="text-right px-5 py-3 font-medium text-muted-foreground">Revenue (MAD)</th>
             </tr>
           </thead>
