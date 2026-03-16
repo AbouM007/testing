@@ -186,6 +186,7 @@ export function LandingPagePreview({
   onEditBlock,
   editingBlock,
   showWatermark = false,
+  imageOnlyPreview = false,
 }: LandingPagePreviewProps) {
   const hex = getPrimaryHex(styleSeed.hex);
   const pageT = getTranslations(language);
