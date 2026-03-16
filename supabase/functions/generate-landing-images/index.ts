@@ -603,8 +603,8 @@ ${colorPalettePrompt}
     const offerPrompt = offer ? `\nSPECIAL OFFER (MUST be prominently displayed in a highlighted banner or badge): "${offer}"` : '';
     const deliveryPrompt = delivery ? `\nDELIVERY INFO (display with a delivery truck or package icon): "${delivery}"` : '';
 
-    // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
-    const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
+    // ── V-Stitch Blocks — 3 LP Types (all use 9:60 ultra-tall ratio) ──
+    const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:60 portrait ratio (approximately 6.7× taller than wide, like scrolling through several phone screens). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
     const typoHeader = `Typography (render ALL text in ${language}):`;
 
@@ -912,8 +912,8 @@ ${typoHeader}
 ${productRef}`,
     ];
 
-    // Simple (1 mega-block) — entire LP in a single ultra-tall 2:20 image for speed & cost
-    const SIMPLE_RATIO = `\nCRITICAL ASPECT RATIO: This image must be a 2:20 portrait ratio (extremely tall — 10× taller than wide, like scrolling through an entire mobile landing page). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom — wall-to-wall premium design content covering every inch.`;
+    // Simple (1 mega-block) — entire LP in a single ultra-tall 9:60 image for speed & cost
+    const SIMPLE_RATIO = `\nCRITICAL ASPECT RATIO: This image must be a 9:60 portrait ratio (approximately 6.7× taller than wide, like scrolling through an entire mobile landing page). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom — wall-to-wall premium design content covering every inch.`;
 
     const simplePrompts = [
       `${vStitch}${SIMPLE_RATIO}\n\nCreate a SINGLE SEAMLESS ultra-tall vertical composition for "${productName}" — this is the ENTIRE landing page in ONE image. It must flow as ONE continuous cinematic scene with NO visible dividers, lines, borders, or section breaks. Every zone melts into the next through lighting, gradients, and atmospheric effects.
