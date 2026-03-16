@@ -723,8 +723,8 @@ In the upper portion, design a customer reviews section:
   * A realistic portrait photo of a person from ${targetCountry} (diverse ages, natural expressions of satisfaction)
   * Glass-morphism card with frosted background, subtle ${hex} border glow
   * Star rating (5 gold/yellow stars)
-  * Quote text in elegant typography
-  * Customer name below the quote
+  * ${isRTL ? 'NO paragraph quote. Show only one short endorsement chip (2-4 Arabic words max) plus the customer name.' : 'Quote text in elegant typography'}
+  * ${isRTL ? 'Customer name as the main readable text element inside the card.' : 'Customer name below the quote'}
 - Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
@@ -744,12 +744,9 @@ Transitioning into the lower portion, show a comparison table:
 Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 ${typoHeader}
-- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
-${productRef}`,
+${productRef}`
 
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
