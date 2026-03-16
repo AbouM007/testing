@@ -352,6 +352,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.mostPopular': 'الأكثر شيوعاً',
     'pricing.subscribed': 'مشترك',
     'pricing.upgrade': 'ترقية',
+    'pricing.subscribe': 'اشتراك',
     'pricing.footer': 'بعد تأكيد الدفع عبر واتساب، سيتم إضافة الاعتمادات لحسابك خلال دقائق. جميع المدفوعات بالدرهم المغربي.',
 
     // Auth
