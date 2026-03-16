@@ -1,19 +1,17 @@
 project_id = "yhcyzmdyevqcjmgvnvxz"
 
-[functions.generate-landing-images]
-verify_jwt = false
-
-[functions.edit-landing-image]
-verify_jwt = false
-
-[functions.fetch-product-url]
-verify_jwt = false
-
-[functions.sync-order-sheets]
-verify_jwt = false
-
-[functions.create-checkout]
-verify_jwt = false
-
-[functions.stripe-webhook]
-verify_jwt = false
+[functions]
+  [functions.auth-email-hook]
+    verify_jwt = false
+  [functions.create-checkout]
+    verify_jwt = false
+  [functions.edit-landing-image]
+    verify_jwt = false
+  [functions.fetch-product-url]
+    verify_jwt = false
+  [functions.generate-landing-images]
+    verify_jwt = false
+  [functions.stripe-webhook]
+    verify_jwt = false
+  [functions.sync-order-sheets]
+    verify_jwt = false
