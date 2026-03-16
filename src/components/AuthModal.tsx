@@ -6,7 +6,7 @@ import { lovable } from '@/integrations/lovable/index';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
-import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import { Input } from '@/components/ui/input';
 
 interface AuthModalProps {
   open: boolean;
