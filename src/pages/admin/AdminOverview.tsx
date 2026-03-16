@@ -187,7 +187,7 @@ export default function AdminOverview() {
                       {p.subscribers > 0 && <ChevronDown className="w-3 h-3 text-muted-foreground" />}
                     </span>
                   </td>
-                  <td className="text-right px-5 py-3 font-semibold text-foreground">{p.revenue.toLocaleString()} MAD</td>
+                  <td className="text-right px-5 py-3 font-semibold text-foreground">${p.revenue.toLocaleString()}</td>
                 </tr>
               ))
             )}
