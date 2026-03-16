@@ -349,6 +349,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'pricing.perLp': 'درهم لكل صفحة هبوط',
     'pricing.buyWhatsApp': 'اشترِ عبر واتساب',
     'pricing.mostPopular': 'الأكثر شيوعاً',
+    'pricing.subscribed': 'مشترك',
+    'pricing.upgrade': 'ترقية',
     'pricing.footer': 'بعد تأكيد الدفع عبر واتساب، سيتم إضافة الاعتمادات لحسابك خلال دقائق. جميع المدفوعات بالدرهم المغربي.',
 
     // Auth
