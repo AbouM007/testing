@@ -85,11 +85,16 @@ export default function AdminOverview() {
       const ordered = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'].filter((p) => allPlans.includes(p));
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
-      let paid = 0;
+      // Count paid users only from real transactions since start date
+      const paidUserIds = new Set<string>();
+      (revenueTransactions.data || []).forEach((tx: any) => {
+        if (tx.user_id) paidUserIds.add(tx.user_id);
+      });
+
+      let paid = paidUserIds.size;
       const result: PlanStats[] = ordered.map((name) => {
         const count = planCounts[name] || 0;
         const planRev = planRevenues[name] || 0;
-        if (name !== 'free') paid += count;
         return { name, count, revenue: planRev };
       });
 
