@@ -37,7 +37,7 @@ export default function AdminOverview() {
         supabase.from('user_roles').select('user_id').eq('role', 'admin'),
         // Fetch actual plan_purchase transactions from the start date
         supabase.from('credit_transactions')
-          .select('amount, description, created_at')
+          .select('user_id, amount, description, created_at')
           .eq('type', 'plan_purchase')
           .gte('created_at', REVENUE_START_DATE),
       ]);
@@ -85,11 +85,16 @@ export default function AdminOverview() {
       const ordered = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'].filter((p) => allPlans.includes(p));
       allPlans.forEach((p) => { if (!ordered.includes(p)) ordered.push(p); });
 
-      let paid = 0;
+      // Count paid users only from real transactions since start date
+      const paidUserIds = new Set<string>();
+      (revenueTransactions.data || []).forEach((tx: any) => {
+        if (tx.user_id) paidUserIds.add(tx.user_id);
+      });
+
+      let paid = paidUserIds.size;
       const result: PlanStats[] = ordered.map((name) => {
         const count = planCounts[name] || 0;
         const planRev = planRevenues[name] || 0;
-        if (name !== 'free') paid += count;
         return { name, count, revenue: planRev };
       });
 
