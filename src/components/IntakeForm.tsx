@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -18,6 +19,7 @@ interface IntakeFormProps {
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
   const { t, lang } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -487,7 +489,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <label className="text-sm font-medium text-foreground">{t('intake.lpStyle')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
-                    const isLocked = userCredits > 0 ? userCredits < lpType.credits : false;
+                    const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
+                    const isLocked = effectiveCredits > 0 ? effectiveCredits < lpType.credits : false;
                     const isSelected = form.lpType === lpType.value;
                     return (
                       <button
@@ -495,7 +498,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                         type="button"
                         onClick={() => {
                           if (isLocked) {
-                            toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(userCredits) }));
+                            toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;
                           }
                           update('lpType', lpType.value);
