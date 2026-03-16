@@ -61,7 +61,7 @@ export function AdminSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/dashboard" className="hover:bg-muted/50 text-muted-foreground" activeClassName="">
+                  <NavLink to="/dashboard?from=admin" className="hover:bg-muted/50 text-muted-foreground" activeClassName="">
                     <ArrowLeft className="mr-2 h-4 w-4" />
                     {!collapsed && <span>Back to App</span>}
                   </NavLink>
