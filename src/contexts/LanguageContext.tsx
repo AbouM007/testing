@@ -441,6 +441,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'intake.fetchError': 'تعذر جلب معلومات المنتج. يرجى التحقق من الرابط والمحاولة مرة أخرى.',
     'intake.creditsNeeded': 'تحتاج {needed} اعتماد لـ {label}. لديك {have}. اشترِ المزيد من الاعتمادات.',
     'intake.generatingLP': 'جارٍ إنشاء صفحة الهبوط…',
+    'intake.reviewExtracted': 'وجدنا هذا المنتج — هل هذا صحيح؟',
+    'intake.approveProduct': 'نعم، هذا صحيح',
+    'intake.rejectProduct': 'لا، دعني أعدّل',
 
     // Generation overlay
     'gen.step1': 'تحليل منتجك…',
