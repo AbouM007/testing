@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 function GeneratingOverlay() {
   const { t } = useLanguage();
