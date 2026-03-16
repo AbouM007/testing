@@ -655,7 +655,7 @@ ${colorPalettePrompt}
       // 1 — Hero + Feature Zoom
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
 
-[TOP AREA — product hero]
+In the upper portion of the composition, design a product hero:
 - The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
 - Behind/around the product: volumetric fog, floating particles catching light, subtle bokeh circles, and ${hex} light rays emanating from the product.
 - The product should appear to be floating on an invisible surface or emerging from atmospheric mist.
@@ -663,7 +663,7 @@ ${colorPalettePrompt}
 - The flag of ${targetCountry} appears as a small, elegant metallic badge or holographic sticker — premium, not cheap-looking.
 - Background: rich dark gradient with subtle geometric patterns or mesh gradients using ${hex} tones.
 
-[BOTTOM AREA — feature close-ups]
+Transitioning into the lower portion, show feature close-ups:
 - Seamlessly transitioning from the hero, show 2-3 extreme macro close-up details of the product revealing:
   * Material quality and texture (grain of metal, weave of fabric, precision of components)
   * Key differentiating features with elegant annotation lines pointing to specific areas
@@ -671,7 +671,7 @@ ${colorPalettePrompt}
 - These close-ups should feel like they're part of the same visual world — connected through shared lighting, particles, and ${hex} accent glow.
 - Between close-ups, use glass-morphism info cards with feature callouts.
 
-VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
+The entire image flows as one scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
@@ -685,7 +685,7 @@ ${productRef}`,
       // 2 — Features Grid + Before/After
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
 
-[TOP AREA — features showcase]
+In the upper portion, design a features showcase:
 - Display the features section title (from Typography below) prominently at the top.
 - The product centered with 4 key features radiating outward as elegant callout cards.
 - Each feature has: a minimal line/icon, short bold title, and the product shown at an angle that highlights that specific feature.
@@ -694,14 +694,14 @@ ${productRef}`,
 - Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
 - Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
 
-[BOTTOM AREA — before/after transformation]
+Transitioning into the lower portion, show a before/after transformation:
 - Split into two contrasting scenes that flow naturally from the features section above:
-  * LEFT/TOP: labeled with the "before" label from Typography — desaturated, cool-toned, slightly blurred/grainy. Show the PROBLEM the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
-  * RIGHT/BOTTOM: labeled with the "after" label from Typography — vibrant, warm, sharp, glowing. Show the SOLUTION with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
+  * The "before" side (use the before label from Typography): desaturated, cool-toned, slightly blurred/grainy. Show the problem the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
+  * The "after" side (use the after label from Typography): vibrant, warm, sharp, glowing. Show the solution with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
 - The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
 - Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
 
-VISUAL CONTINUITY: Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
+Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 ${typoHeader}
 - Features title (bold, centered): "${tc.features?.title || ''}"
@@ -718,7 +718,7 @@ ${productRef}`,
       // 3 — Social Proof + Comparison Chart
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
 
-[TOP AREA — customer reviews]
+In the upper portion, design a customer reviews section:
 - Display a section title (from Typography below) prominently at the top of this zone.
 - 3 customer testimonial cards arranged in an elegant editorial layout (staggered, slightly overlapping for depth).
 - Each testimonial card features:
@@ -730,7 +730,7 @@ ${productRef}`,
 - Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
-[BOTTOM AREA — comparison table]
+Transitioning into the lower portion, show a comparison table:
 - Display the comparison section title (from Typography below) above the table.
 - A sleek, modern comparison table showing this product vs 2 generic competitors.
 - CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead:
@@ -743,7 +743,7 @@ ${productRef}`,
 - The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
 - The product clearly WINS every comparison point — visual dominance through color and layout.
 
-VISUAL CONTINUITY: Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
+Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 ${typoHeader}
 - Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
@@ -756,7 +756,7 @@ ${productRef}`,
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
 
-[TOP AREA — step-by-step usage]
+In the upper portion, design a step-by-step usage guide:
 - Display the usage guide title (from Typography below) prominently.
 - Three numbered steps arranged vertically, each step in its own visual zone but flowing as one continuous scene.
 - Each step features:
@@ -767,13 +767,13 @@ ${productRef}`,
 - The photography should be warm, inviting, and show the product in a real-life ${targetCountry} home/environment.
 - Steps flow naturally top-to-bottom — the person/setting evolves from preparation to enjoyment.
 
-[MIDDLE AREA — delivery info]
+In the middle portion, show delivery information:
 - The flag of ${targetCountry} displayed prominently — a beautiful, realistic waving flag or elegant badge.
 - A premium delivery visualization: sleek package box with ${hex} branding, delivery route animation/illustration.
 - Timeline graphic showing delivery speed with dates.
 - Cash on delivery or payment method icons styled as premium glass badges.
 
-[BOTTOM AREA — trust badges]
+In the lower portion, show trust badges:
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 trust badges in a horizontal row, each with:
   * A premium icon (shield for security, truck for shipping, circular arrow for guarantee)
@@ -798,7 +798,7 @@ ${productRef}`,
       // 5 — Offer Stack + Final CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
 
-[TOP AREA — exclusive offer]
+In the upper portion, design the exclusive offer section:
 - Display the offer headline (from Typography below) prominently at the top.
 - The product displayed at its most glamorous angle, surrounded by bonus items/accessories floating in ${hex}-tinted glow.
 - Each bonus/perk listed as a floating glass-morphism card with a green checkmark (✓) and short text.
@@ -809,7 +809,7 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings amount displayed in a badge
 
-[BOTTOM AREA — action button]
+In the lower portion, design the call-to-action:
 - This is the climax of the entire landing page — extreme visual intensity:
   * Intense ${hex} light rays bursting from behind/around the product
   * Floating particles, lens flares, volumetric light beams, energy effects
@@ -836,7 +836,7 @@ ${productRef}`,
       // 1 — Hero + Technical Specs
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
 
-[TOP AREA — product hero]
+In the upper portion, design a product hero:
 - The product as the undeniable hero — magazine-cover quality editorial photography.
 - ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
 - Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
@@ -844,7 +844,7 @@ ${productRef}`,
 - Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
 - The product should look like it costs 10x its actual price — pure luxury presentation.
 
-[BOTTOM AREA — technical specifications]
+Transitioning into the lower portion, show technical specifications:
 - Engineering blueprint aesthetic meets premium Apple product page.
 - The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
 - Each spec has a glass-morphism card with icon + title (no long descriptions).
@@ -866,19 +866,19 @@ ${productRef}`,
       // 2 — Before/After + Social Proof + Comparison
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
 
-[TOP AREA — before/after transformation]
+In the upper portion, show a before/after transformation:
 - A dramatic split showing the problem vs. solution:
   * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
   * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
 - The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
 
-[MIDDLE AREA — customer reviews]
+In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
 - Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
 - Warm, authentic feel — these should look like real satisfied customers.
 
-[BOTTOM AREA — comparison table]
+In the lower portion, show a comparison table:
 - Display the comparison section title (from Typography below) above the table.
 - Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
 - CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead use dark silhouettes, blurred outlines, or question mark placeholders. Competitors must look anonymous and inferior.
@@ -900,7 +900,7 @@ ${productRef}`,
       // 3 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
 
-[TOP AREA — step-by-step usage]
+In the upper portion, design a step-by-step usage guide:
 - Display the usage guide title (from Typography below) prominently.
 - Three numbered steps flowing vertically, each with:
   * Large circled number (1, 2, 3) with ${hex} gradient fill
@@ -908,12 +908,12 @@ ${productRef}`,
   * Glass-morphism card with step instruction
   * Connecting lines/gradient flow between steps
 
-[MIDDLE AREA — delivery]
+In the middle portion, show delivery information:
 - ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
 - Delivery visualization: sleek package, route illustration, timeline graphic.
 - Payment method icons as glass badges.
 
-[BOTTOM AREA — trust badges]
+In the lower portion, show trust badges:
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
 
@@ -934,14 +934,14 @@ ${productRef}`,
       // 4 — Offer Stack + Final CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
 
-[TOP AREA — exclusive offer]
+In the upper portion, design the exclusive offer:
 - Display the offer headline (from Typography below) prominently.
 - Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
 - Each bonus as a glass card with green checkmark.
 - Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
 - Savings badge prominently displayed.
 
-[BOTTOM AREA — action button]
+In the lower portion, design the call-to-action:
 - Extreme visual intensity: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
 - Very large action button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
 - Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
@@ -965,20 +965,20 @@ ${productRef}`,
       // 1 — Hero + Benefits + Feature Zoom
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
 
-[TOP AREA — product hero]
+In the upper portion, design the product hero:
 - The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
 - This must look like a professional product photoshoot — Apple keynote presentation quality.
 - The flag of ${targetCountry} as an elegant small metallic badge.
 - The product should look irresistible, premium, and worth every penny.
 
-[MIDDLE AREA — 4 key benefits]
+In the middle portion, show 4 key benefits:
 - Display the features section title (from Typography below) if provided.
 - Four benefit callouts arranged elegantly around or below the product.
 - Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
 - Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
 - The benefits should feel like they're orbiting the product — part of its aura.
 
-[BOTTOM AREA — feature close-up]
+In the lower portion, show a feature close-up:
 - Extreme macro close-up of the product's key differentiating feature.
 - Show material quality, texture detail, precision craftsmanship.
 - Glass-morphism info card highlighting the feature name.
@@ -999,20 +999,20 @@ ${productRef}`,
       // 2 — Before/After + Social Proof + How to Use
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a clean landing page.
 
-[TOP AREA — before/after transformation]
+In the upper portion, show a before/after transformation:
 - Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
 - Before (use the before label from Typography): a person struggling without the product — muted, frustrating, lifeless.
 - After (use the after label from Typography): same person thriving with the product — warm, happy, glowing.
 - The transition is a dramatic ${hex} luminous sweep between the two halves.
 - Editorial photography quality — cinematic lighting in both scenes.
 
-[MIDDLE AREA — customer reviews]
+In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
 - Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
 - Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
 
-[BOTTOM AREA — step-by-step usage]
+In the lower portion, show step-by-step usage:
 - Display the usage guide title (from Typography below).
 - Three numbered steps arranged vertically with connecting flow lines.
 - Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
@@ -1036,14 +1036,14 @@ ${productRef}`,
       // 3 — Shipping + Trust + Offer + CTA
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
 
-[TOP AREA — delivery and trust]
+In the upper portion, show delivery and trust:
 - The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
 - Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
 - Display the guarantee section title (from Typography below) above the badges.
 - 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
 - Each badge in a glass-morphism card with ${hex} icon color.
 
-[MIDDLE AREA — exclusive offer]
+In the middle portion, show the exclusive offer:
 - Display the offer headline (from Typography below) prominently.
 - The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
 - Each bonus listed as a floating glass card with green checkmark ✓.
@@ -1052,7 +1052,7 @@ ${productRef}`,
   * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
   * Savings badge displayed prominently
 
-[BOTTOM AREA — action button]
+In the lower portion, design the call-to-action:
 - Extreme visual intensity: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
 - Very large action button: ${hex} pill, bold white text, 3D depth with shadow.
 - Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
