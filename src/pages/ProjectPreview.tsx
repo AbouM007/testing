@@ -42,6 +42,14 @@ export default function ProjectPreview() {
     t('block.guarantee'), t('block.howToUse'), t('block.shipping'), t('block.offerStack'), t('block.finalCta'),
   ];
 
+  // Refresh profile on mount and when window regains focus (e.g. returning from Stripe)
+  useEffect(() => {
+    refreshProfile();
+    const onFocus = () => refreshProfile();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+
   useEffect(() => {
     if (!id) return;
     const load = async () => {
