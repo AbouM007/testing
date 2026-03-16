@@ -558,7 +558,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const rtlTypo = isRTL
-      ? `\n- ARABIC/RTL RULES: Use ONLY exact Arabic text from Typography below — copy letter-by-letter, no rephrasing. Proper connected contextual forms required. Never output disconnected letters, pseudo-Arabic, or garbled text. Fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic only. Large bold text (48pt+ headlines, 28pt+ body). Max 3-4 words/line. High contrast (7:1+). RTL alignment. Glass panels for readability. Render at least 5 Typography lines per image. Priority: headline, price, CTA. No extra labels/captions not in Typography. Self-check all visible Arabic against Typography list.`
+      ? `\n- ARABIC/RTL RULES:
+  CRITICAL TEXT SIZE: Arabic text is EXTREMELY hard to render correctly at small sizes. Follow these STRICT minimum sizes:
+  - Headlines: 72pt+ (massive, unmissable)
+  - Subheadlines/body: 40pt+ (never smaller)
+  - Price/CTA buttons: 48pt+ (bold, clear)
+  - Badge/label text: 36pt+ (if you cannot render it at 36pt+, OMIT it entirely)
+  - ABSOLUTE MINIMUM: No Arabic text smaller than 36pt. If a text element would be smaller than 36pt, DO NOT render it. Leave that space for visual design instead.
+  - FEWER WORDS = BETTER: Use 2-3 words per line maximum. Short phrases render cleanly; long sentences break.
+  Use ONLY exact Arabic text from Typography below — copy letter-by-letter, no rephrasing. Proper connected contextual forms required. Never output disconnected letters, pseudo-Arabic, or garbled text. Fonts: Noto Sans Arabic, Tajawal, Cairo, or IBM Plex Arabic only. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text for readability. Priority: headline, price, CTA. Skip small captions/footnotes entirely — they will be unreadable. Self-check: if any Arabic text looks blurry, broken, or has disconnected letters, remove it.`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
