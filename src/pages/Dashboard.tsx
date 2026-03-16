@@ -28,6 +28,7 @@ interface ProjectRow {
 export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
