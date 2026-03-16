@@ -671,7 +671,7 @@ Transitioning into the lower portion, show feature close-ups:
 - These close-ups should feel like they're part of the same visual world — connected through shared lighting, particles, and ${hex} accent glow.
 - Between close-ups, use glass-morphism info cards with feature callouts.
 
-VISUAL CONTINUITY: The entire image flows as ONE scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
+The entire image flows as one scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
