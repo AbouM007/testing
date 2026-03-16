@@ -280,6 +280,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'choosePlan.desc': 'Pick a plan to get started. Your plan activates instantly and you can launch your first free landing page right away.',
     'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
     'choosePlan.footer': 'Your plan is activated automatically after payment. Head to your dashboard to generate your first landing page!',
+    'choosePlan.currentPlan': 'Current plan',
 
     // Dashboard pending
     'dashboard.pendingPayment': 'Waiting for payment',
@@ -557,6 +558,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً ويمكنك إنشاء صفحة الهبوط المجانية الأولى مباشرة.',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
     'choosePlan.footer': 'يتم تفعيل خطتك تلقائياً بعد الدفع. توجه إلى لوحة المشاريع لإنشاء صفحة الهبوط الأولى!',
+    'choosePlan.currentPlan': 'الخطة الحالية',
 
     // Dashboard pending
     'dashboard.pendingPayment': 'بانتظار الدفع',
