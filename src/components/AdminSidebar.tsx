@@ -1,4 +1,4 @@
-import { Users, LayoutGrid, BarChart3, Tag, Home, CreditCard } from 'lucide-react';
+import { Users, LayoutGrid, BarChart3, Tag, CreditCard, ArrowLeft } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -18,7 +18,7 @@ const items = [
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Projects', url: '/admin/projects', icon: LayoutGrid },
   { title: 'Plans', url: '/admin/plans', icon: Tag },
-  { title: 'Payment Methods', url: '/admin/payments', icon: CreditCard },
+  { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
 
 export function AdminSidebar() {
@@ -33,7 +33,7 @@ export function AdminSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>
-            {!collapsed && 'Admin Panel'}
+            {!collapsed && 'Navigation'}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -61,8 +61,8 @@ export function AdminSidebar() {
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton asChild>
-                  <NavLink to="/" className="hover:bg-muted/50" activeClassName="">
-                    <Home className="mr-2 h-4 w-4" />
+                  <NavLink to="/dashboard" className="hover:bg-muted/50 text-muted-foreground" activeClassName="">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
                     {!collapsed && <span>Back to App</span>}
                   </NavLink>
                 </SidebarMenuButton>

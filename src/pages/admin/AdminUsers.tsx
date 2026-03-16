@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Rocket } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
+import AdminPagination from '@/components/admin/AdminPagination';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -40,8 +42,12 @@ const PLAN_COLORS: Record<string, string> = {
   studio: 'bg-secondary text-secondary-foreground',
 };
 
+const PAGE_SIZE = 25;
+
 export default function AdminUsers() {
   const [users, setUsers] = useState<Profile[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [creditDialog, setCreditDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
@@ -55,12 +61,30 @@ export default function AdminUsers() {
   const [deleting, setDeleting] = useState(false);
   const [authMap, setAuthMap] = useState<Record<string, AuthInfo>>({});
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
+
+    // Get total count
+    let countQuery = supabase.from('profiles').select('id', { count: 'exact', head: true });
+    if (search) {
+      countQuery = countQuery.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+    }
+    const { count } = await countQuery;
+    setTotalCount(count || 0);
+
+    // Paginated fetch
+    const from = (page - 1) * PAGE_SIZE;
+    let query = supabase
       .from('profiles')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (search) {
+      query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+    }
+
+    const { data, error } = await query;
 
     if (error) {
       toast.error('Failed to load users');
@@ -70,7 +94,7 @@ export default function AdminUsers() {
     }
 
     setLoading(false);
-  };
+  }, [page, search]);
 
   const fetchAuthMap = async () => {
     try {
@@ -81,7 +105,7 @@ export default function AdminUsers() {
         setAuthMap(data.authMap);
       }
     } catch {
-      // silent fail – badge just won't show
+      // silent fail
     }
   };
 
@@ -94,19 +118,20 @@ export default function AdminUsers() {
       .select('id, name, credits, price_mad')
       .eq('is_active', true)
       .order('sort_order')
-      .then(({ data, error }) => {
-        if (error) {
-          toast.error('Failed to load plans');
-          return;
-        }
+      .then(({ data }) => {
         if (data) setPricingPlans(data);
       });
   }, []);
 
-  const filtered = users.filter((u) =>
-    (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
-    (u.full_name || '').toLowerCase().includes(search.toLowerCase())
-  );
+  // Re-fetch when page changes
+  useEffect(() => { fetchUsers(); }, [page]);
+
+  // Debounced search
+  useEffect(() => {
+    setPage(1);
+    const timeout = setTimeout(() => fetchUsers(), 300);
+    return () => clearTimeout(timeout);
+  }, [search]);
 
   const updateUser = async (payload: {
     userId: string;
@@ -116,25 +141,19 @@ export default function AdminUsers() {
     description?: string;
     triggerPendingGeneration?: boolean;
   }) => {
-    const { data, error } = await supabase.functions.invoke('admin-manage-user', {
-      body: payload,
-    });
-
+    const { data, error } = await supabase.functions.invoke('admin-manage-user', { body: payload });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
-
     return data;
   };
 
   const handleAddCredits = async () => {
     if (!creditDialog.user || !creditAmount) return;
-
     const amount = Number(creditAmount);
     if (!Number.isInteger(amount) || amount === 0) {
       toast.error('Enter a whole number different from 0');
       return;
     }
-
     setSavingCredits(true);
     try {
       await updateUser({
@@ -143,7 +162,6 @@ export default function AdminUsers() {
         type: 'admin_adjustment',
         description: `Admin adjusted credits by ${amount}`,
       });
-
       toast.success(`Updated credits by ${amount}`);
       setCreditDialog({ open: false, user: null });
       setCreditAmount('');
@@ -157,28 +175,18 @@ export default function AdminUsers() {
 
   const handleGrantPlan = async (plan: PricingPlan) => {
     if (!grantPlanDialog.user) return;
-
     setSavingPlanId(plan.id);
     try {
       const selectedPlan = plan.name.toLowerCase();
       const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
-
       await updateUser({
         userId: grantPlanDialog.user.id,
         plan: selectedPlan,
         creditsDelta: isSamePlan ? 0 : plan.credits,
         type: isSamePlan ? 'plan_refresh' : 'plan_purchase',
-        description: isSamePlan
-          ? `${plan.name} plan refreshed`
-          : `${plan.name} plan — ${plan.credits} credits`,
+        description: isSamePlan ? `${plan.name} plan refreshed` : `${plan.name} plan — ${plan.credits} credits`,
       });
-
-      toast.success(
-        isSamePlan
-          ? `${plan.name} already active`
-          : `${plan.name} granted successfully`
-      );
-
+      toast.success(isSamePlan ? `${plan.name} already active` : `${plan.name} granted successfully`);
       setGrantPlanDialog({ open: false, user: null });
       await fetchUsers();
     } catch (error) {
@@ -207,9 +215,61 @@ export default function AdminUsers() {
     }
   };
 
+  const getVerificationBadge = (userId: string) => {
+    const auth = authMap[userId];
+    if (!auth) return null;
+
+    if (auth.provider !== 'email') {
+      return (
+        <Tooltip>
+          <TooltipTrigger>
+            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-500/15 text-emerald-600 border-emerald-500/20">
+              <ShieldCheck className="w-3 h-3" />
+              OAuth
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent>Signed up with {auth.provider} OAuth</TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    if (auth.email_confirmed) {
+      return (
+        <Tooltip>
+          <TooltipTrigger>
+            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-blue-500/15 text-blue-600 border-blue-500/20">
+              <ShieldCheck className="w-3 h-3" />
+              OTP
+            </Badge>
+          </TooltipTrigger>
+          <TooltipContent>Verified by OTP</TooltipContent>
+        </Tooltip>
+      );
+    }
+
+    return (
+      <Tooltip>
+        <TooltipTrigger>
+          <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-amber-500/15 text-amber-600 border-amber-500/20">
+            <Mail className="w-3 h-3" />
+            Unverified
+          </Badge>
+        </TooltipTrigger>
+        <TooltipContent>Email not verified</TooltipContent>
+      </Tooltip>
+    );
+  };
+
   return (
     <div>
-      <h1 className="text-2xl font-bold text-foreground mb-6">Users</h1>
+      <AdminPageHeader
+        title="Users"
+        description="Manage platform users, credits, and plans"
+        icon={<Users className="w-5 h-5 text-primary" />}
+        onRefresh={() => { fetchUsers(); fetchAuthMap(); }}
+        refreshing={loading}
+        count={totalCount}
+      />
 
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -222,128 +282,107 @@ export default function AdminUsers() {
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Email</TableHead>
-              <TableHead>Name</TableHead>
-              <TableHead>Plan</TableHead>
-              <TableHead>Credits</TableHead>
-              <TableHead>Joined</TableHead>
-              <TableHead>Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">Loading...</TableCell></TableRow>
-            ) : filtered.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground">No users found</TableCell></TableRow>
-            ) : (
-              filtered.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-1.5">
-                      {u.email || '—'}
-                      {authMap[u.id] && authMap[u.id].provider !== 'email' ? (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-emerald-500/15 text-emerald-600 border-emerald-500/20 hover:bg-emerald-500/20">
-                              <ShieldCheck className="w-3 h-3" />
-                              OAuth {authMap[u.id].provider.charAt(0).toUpperCase() + authMap[u.id].provider.slice(1)}
-                            </Badge>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            Signed up with {authMap[u.id].provider.charAt(0).toUpperCase() + authMap[u.id].provider.slice(1)} OAuth — email verified
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : authMap[u.id]?.email_confirmed ? (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-blue-500/15 text-blue-600 border-blue-500/20 hover:bg-blue-500/20">
-                              <ShieldCheck className="w-3 h-3" />
-                              Verified (OTP)
-                            </Badge>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            Signed up with email/password — verified by OTP
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : authMap[u.id] ? (
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <Badge variant="secondary" className="gap-1 px-1.5 py-0 text-[10px] bg-amber-500/15 text-amber-600 border-amber-500/20 hover:bg-amber-500/20">
-                              <Mail className="w-3 h-3" />
-                              Unverified
-                            </Badge>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            Signed up with email/password — email not verified
-                          </TooltipContent>
-                        </Tooltip>
-                      ) : null}
-                    </div>
-                  </TableCell>
-                  <TableCell>{u.full_name || '—'}</TableCell>
-                  <TableCell>
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${PLAN_COLORS[u.plan || 'free'] || PLAN_COLORS.free}`}>
-                      {(u.plan || 'free').charAt(0).toUpperCase() + (u.plan || 'free').slice(1)}
-                    </span>
-                  </TableCell>
-                  <TableCell>{u.credits}</TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {new Date(u.created_at).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        onClick={() => setHistoryDialog({ open: true, userId: u.id, email: u.email })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-muted text-muted-foreground text-xs font-medium hover:bg-muted/80 transition-colors"
-                      >
-                        <History className="w-3 h-3" />
-                        History
-                      </button>
-                      <button
-                        onClick={() => setGrantPlanDialog({ open: true, user: u })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-accent/10 text-accent-foreground text-xs font-medium hover:bg-accent/20 transition-colors"
-                      >
-                        <Crown className="w-3 h-3" />
-                        Grant Plan
-                      </button>
-                      <button
-                        onClick={() => setCreditDialog({ open: true, user: u })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-medium hover:bg-primary/20 transition-colors"
-                      >
-                        <Coins className="w-3 h-3" />
-                        Credits
-                      </button>
-                      <button
-                        onClick={() => setDeleteDialog({ open: true, user: u })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-medium hover:bg-destructive/20 transition-colors"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Delete
-                      </button>
-                    </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/30">
+                <TableHead className="text-xs">Email</TableHead>
+                <TableHead className="text-xs">Name</TableHead>
+                <TableHead className="text-xs">Plan</TableHead>
+                <TableHead className="text-xs">Credits</TableHead>
+                <TableHead className="text-xs">Joined</TableHead>
+                <TableHead className="text-xs">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {loading ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center py-12">
+                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+              ) : users.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground py-12 text-sm">
+                    No users found
+                  </TableCell>
+                </TableRow>
+              ) : (
+                users.map((u) => (
+                  <TableRow key={u.id} className="hover:bg-muted/20">
+                    <TableCell className="font-medium text-sm">
+                      <div className="flex items-center gap-1.5">
+                        <span className="truncate max-w-[200px]">{u.email || '—'}</span>
+                        {getVerificationBadge(u.id)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{u.full_name || '—'}</TableCell>
+                    <TableCell>
+                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${PLAN_COLORS[u.plan || 'free'] || PLAN_COLORS.free}`}>
+                        {(u.plan || 'free').charAt(0).toUpperCase() + (u.plan || 'free').slice(1)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="font-semibold text-sm">{u.credits}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs">
+                      {new Date(u.created_at).toLocaleDateString()}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setHistoryDialog({ open: true, userId: u.id, email: u.email })}
+                          className="p-1.5 rounded-lg bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                          title="Balance History"
+                        >
+                          <History className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setGrantPlanDialog({ open: true, user: u })}
+                          className="p-1.5 rounded-lg bg-accent/10 text-accent-foreground hover:bg-accent/20 transition-colors"
+                          title="Grant Plan"
+                        >
+                          <Crown className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setCreditDialog({ open: true, user: u })}
+                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
+                          title="Manage Credits"
+                        >
+                          <Coins className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setDeleteDialog({ open: true, user: u })}
+                          className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
+                          title="Delete User"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </div>
+
+        <AdminPagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={totalCount}
+          onPageChange={setPage}
+        />
       </div>
 
+      {/* Grant Plan Dialog */}
       <Dialog open={grantPlanDialog.open} onOpenChange={(open) => setGrantPlanDialog({ open, user: open ? grantPlanDialog.user : null })}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Grant Plan — {grantPlanDialog.user?.email}</DialogTitle>
-            <DialogDescription>
-              Select a plan to grant. This adds the plan credits and updates the user's tier.
-              For a first pending LP, the user must click “Generate the free LP now” from their dashboard.
-            </DialogDescription>
+            <DialogTitle>Grant Plan</DialogTitle>
+            <DialogDescription>{grantPlanDialog.user?.email}</DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
             <p className="text-sm text-muted-foreground">
-              Current plan: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
+              Current: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
                 {(grantPlanDialog.user?.plan || 'free').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'free').slice(1)}
               </span>
               {' · '}{grantPlanDialog.user?.credits} credits
@@ -356,7 +395,7 @@ export default function AdminUsers() {
                     key={plan.id}
                     onClick={() => handleGrantPlan(plan)}
                     disabled={!!savingPlanId}
-                    className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] disabled:opacity-60 disabled:pointer-events-none ${
+                    className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] disabled:opacity-60 ${
                       plan.name.toLowerCase() === (grantPlanDialog.user?.plan || 'free')
                         ? 'border-primary bg-primary/5'
                         : 'border-border hover:border-primary/50'
@@ -376,38 +415,32 @@ export default function AdminUsers() {
         </DialogContent>
       </Dialog>
 
+      {/* Credit Dialog */}
       <Dialog open={creditDialog.open} onOpenChange={(open) => setCreditDialog({ open, user: open ? creditDialog.user : null })}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Manage Credits — {creditDialog.user?.email}</DialogTitle>
-            <DialogDescription>
-              Enter a whole number to add or deduct credits from this user's balance.
-            </DialogDescription>
+            <DialogTitle>Manage Credits</DialogTitle>
+            <DialogDescription>{creditDialog.user?.email}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <p className="text-sm text-muted-foreground">
-              Current balance: <span className="font-bold text-foreground">{creditDialog.user?.credits}</span>
+              Balance: <span className="font-bold text-foreground">{creditDialog.user?.credits}</span>
             </p>
             <Input
               type="number"
               step="1"
-              placeholder="Whole number (use negative to deduct)"
+              placeholder="Amount (negative to deduct)"
               value={creditAmount}
               onChange={(e) => setCreditAmount(e.target.value)}
             />
             <button
               onClick={handleAddCredits}
               disabled={savingCredits}
-              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60 disabled:pointer-events-none"
+              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
               {savingCredits ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Applying...
-                </span>
-              ) : (
-                'Apply Credits'
-              )}
+                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
+              ) : 'Apply Credits'}
             </button>
           </div>
         </DialogContent>
@@ -425,7 +458,7 @@ export default function AdminUsers() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete User</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete <span className="font-semibold text-foreground">{deleteDialog.user?.email}</span> and all their projects, orders, analytics, and transaction history. This action cannot be undone.
+              Permanently delete <span className="font-semibold text-foreground">{deleteDialog.user?.email}</span> and all their data. This cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -436,13 +469,8 @@ export default function AdminUsers() {
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               {deleting ? (
-                <span className="inline-flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Deleting...
-                </span>
-              ) : (
-                'Delete User'
-              )}
+                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Deleting...</span>
+              ) : 'Delete User'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

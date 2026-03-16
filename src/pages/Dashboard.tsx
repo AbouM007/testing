@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
 
 interface ProjectRow {
   id: string;
@@ -29,11 +30,20 @@ export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
   const { t } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const navigate = useNavigate();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+
+  // Redirect admin users to admin panel
+  useEffect(() => {
+    if (!adminLoading && isAdmin) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAdmin, adminLoading, navigate]);
 
   const [searchParams, setSearchParams] = useSearchParams();
 

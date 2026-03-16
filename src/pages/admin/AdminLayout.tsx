@@ -7,18 +7,20 @@ import adminLogo from '@/assets/logo.png';
 export default function AdminLayout() {
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full">
+      <div className="min-h-screen flex w-full bg-muted/30">
         <AdminSidebar />
-        <div className="flex-1 flex flex-col">
-          <header className="h-14 flex items-center justify-between border-b border-border px-4">
-            <div className="flex items-center gap-2">
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 flex items-center justify-between border-b border-border bg-card px-4 shrink-0">
+            <div className="flex items-center gap-3">
               <SidebarTrigger />
-              <img src={adminLogo} alt="PageZ" className="w-6 h-6 rounded object-contain" />
-              <span className="text-sm font-bold text-foreground">PageZ Admin</span>
+              <div className="flex items-center gap-2">
+                <img src={adminLogo} alt="PageZ" className="w-6 h-6 rounded object-contain" />
+                <span className="text-sm font-bold text-foreground">Admin</span>
+              </div>
             </div>
             <LanguageSwitcher />
           </header>
-          <main className="flex-1 p-6 overflow-auto">
+          <main className="flex-1 p-4 md:p-6 overflow-auto">
             <Outlet />
           </main>
         </div>
