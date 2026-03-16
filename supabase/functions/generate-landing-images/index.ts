@@ -462,6 +462,7 @@ RULES:
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
 12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
 13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
+14. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
