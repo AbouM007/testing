@@ -24,6 +24,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [reviewMode, setReviewMode] = useState(false);
 
   const [form, setForm] = useState<IntakeFormData>({
     productUrl: '',
