@@ -559,20 +559,7 @@ The product name, shape, category, and all details must match EXACTLY what the u
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    const rtlTestimonialRules = isRTL
-      ? `\nRTL TESTIMONIAL CARD RULES:
-- NEVER render sentence-length review paragraphs inside testimonial cards.
-- Each testimonial card may contain ONLY: a portrait, 5 stars, the customer name, and ONE short endorsement chip.
-- The endorsement chip must be 2-4 words max, large, bold, and highly legible.
-- If the quote needs more than one short line, omit it completely.`
-      : '';
-
-    const socialProofTypography = isRTL
-      ? `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
-- Review chip 1 (2-4 words max): "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Review chip 2 (2-4 words max): "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Review chip 3 (2-4 words max): "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`
-      : `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+    const socialProofTypography = `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
