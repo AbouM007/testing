@@ -346,11 +346,11 @@ Return ONLY valid JSON (no markdown fences):
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "quote1": "<short testimonial in ${language}, max 12 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name1": "<local name>",
-    "quote2": "<short testimonial in ${language}, max 12 words>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name2": "<local name>",
-    "quote3": "<short testimonial in ${language}, max 12 words>",
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 12 words'}>",
     "name3": "<local name>"
   },
   "comparison": {
@@ -462,6 +462,7 @@ RULES:
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
 12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
 13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
+14. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
@@ -546,6 +547,23 @@ ${JSON.stringify(tc, null, 2)}`;
     const localizedProductLabel = typeof tc?.productLabel === 'string' ? tc.productLabel.trim() : '';
     const productTextLabel = localizedProductLabel || (typeof tc?.hero?.headline === 'string' ? tc.hero.headline.trim() : '');
 
+    const compactArabicReview = (value: unknown) => {
+      if (typeof value !== 'string') return '';
+      return value
+        .replace(/[“”"'`.,!?:;،؛…()\[\]{}]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .slice(0, 4)
+        .join(' ');
+    };
+
+    if (isRTL && tc?.socialProof) {
+      tc.socialProof.quote1 = compactArabicReview(tc.socialProof.quote1);
+      tc.socialProof.quote2 = compactArabicReview(tc.socialProof.quote2);
+      tc.socialProof.quote3 = compactArabicReview(tc.socialProof.quote3);
+    }
+
     const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
 You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
@@ -555,6 +573,24 @@ The product name, shape, category, and all details must match EXACTLY what the u
       ? `${productIdentityBase}
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
+
+    const rtlTestimonialRules = isRTL
+      ? `\nRTL TESTIMONIAL CARD RULES:
+- NEVER render sentence-length review paragraphs inside testimonial cards.
+- Each testimonial card may contain ONLY: a portrait, 5 stars, the customer name, and ONE short endorsement chip.
+- The endorsement chip must be 2-4 words max, large, bold, and highly legible.
+- If the quote needs more than one short line, omit it completely.`
+      : '';
+
+    const socialProofTypography = isRTL
+      ? `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Review chip 1 (2-4 words max): "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Review chip 2 (2-4 words max): "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Review chip 3 (2-4 words max): "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`
+      : `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     const rtlTypo = isRTL
@@ -578,7 +614,7 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   
   RENDERING: Copy exact Arabic from Typography below letter-by-letter. Proper connected contextual forms. Never disconnected letters or pseudo-Arabic. Fonts: Noto Sans Arabic, Tajawal, Cairo. High contrast (7:1+). RTL alignment. Glass-morphism backing panels behind ALL text.
   
-  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.`
+  SELF-CHECK: If ANY Arabic text looks blurry, broken, disconnected, or < 36pt — REMOVE it. 2 perfect texts > 10 broken ones.${rtlTestimonialRules}`
       : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
 
     const vStitch = `
@@ -598,7 +634,7 @@ MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targe
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
 FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", or any English marketing phrase not in Typography below.
 ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.
-MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
+MANDATORY TEXT RENDERING: ${isRTL ? 'From the Typography list below, render ONLY the top 3-4 most important items (headline, price, CTA, or one short review chip). Skip all secondary text — use visual design (icons, imagery) instead. Quality over quantity.' : 'Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.'}${rtlTypo}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -687,8 +723,8 @@ In the upper portion, design a customer reviews section:
   * A realistic portrait photo of a person from ${targetCountry} (diverse ages, natural expressions of satisfaction)
   * Glass-morphism card with frosted background, subtle ${hex} border glow
   * Star rating (5 gold/yellow stars)
-  * Quote text in elegant typography
-  * Customer name below the quote
+  * ${isRTL ? 'NO paragraph quote. Show only one short endorsement chip (2-4 Arabic words max) plus the customer name.' : 'Quote text in elegant typography'}
+  * ${isRTL ? 'Customer name as the main readable text element inside the card.' : 'Customer name below the quote'}
 - Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
 - Background: warm, inviting gradient with floating particles and soft ${hex} glow.
 
@@ -708,12 +744,9 @@ Transitioning into the lower portion, show a comparison table:
 Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
 
 ${typoHeader}
-- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
-${productRef}`,
+${productRef}`
 
       // 4 — How to Use + Shipping + Trust
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
@@ -837,7 +870,7 @@ In the upper portion, show a before/after transformation:
 In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
-- Glass-morphism quote cards with 5-star ratings, customer quotes, and names.
+- ${isRTL ? 'Glass-morphism cards with 5-star ratings, customer names, and one short endorsement chip only.' : 'Glass-morphism quote cards with 5-star ratings, customer quotes, and names.'}
 - Warm, authentic feel — these should look like real satisfied customers.
 
 In the lower portion, show a comparison table:
@@ -852,10 +885,7 @@ ${typoHeader}
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Testimonials section title (bold): "${tc.socialProof?.title || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+${socialProofTypography}
 - Comparison section title (bold): "${tc.comparison?.title || ''}"
 ${productRef}`,
 
@@ -971,7 +1001,7 @@ In the upper portion, show a before/after transformation:
 In the middle portion, show customer reviews:
 - Display the testimonials section title (from Typography below) prominently.
 - Three glass-morphism testimonial cards staggered for depth.
-- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text, customer name.
+- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, ${isRTL ? 'one short endorsement chip and the customer name only' : 'quote text and customer name'}.
 - Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
 
 In the lower portion, show step-by-step usage:
@@ -985,10 +1015,7 @@ ${typoHeader}
 - After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Testimonials section title (bold): "${tc.socialProof?.title || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
+${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
