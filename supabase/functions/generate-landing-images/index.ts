@@ -1191,9 +1191,9 @@ Return ONLY JSON:
       const expectedTypography = extractExpectedTypographyFromPrompt(prompt);
       let retryGuidance = '';
       let lastGoodUrl = '';
+      const maxAttempts = 2;
 
-      // Max 2 attempts: generate → QA → if fail, regenerate with feedback → accept
-      for (let attempt = 1; attempt <= 2; attempt++) {
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
         try {
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
@@ -1229,29 +1229,44 @@ Return ONLY JSON:
 
           if (!res.ok) {
             const errText = await res.text().catch(() => '');
-            console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
-            
-            // Detect fatal image format errors — no point retrying with same image
             const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
-            
-            // Log failed attempt cost (API may still charge)
+            const isRateLimited = res.status === 429 || errText.includes('"code":429') || /resource exhausted/i.test(errText);
+
+            console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
+
             if (projectId) {
               storageClient.from('generation_costs').insert({
                 project_id: projectId,
                 call_type: 'image',
-                model: 'google/gemini-3.1-flash-image-preview',
+                model: selectedModel,
                 block_index: idx,
                 input_tokens: 0,
                 output_tokens: 0,
-                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status, fatal: isFatalImageError },
-                cost_usd: isFatalImageError ? 0 : 0.0315, // No charge for format rejection
+                raw_usage: {
+                  note: `Failed attempt ${attempt}`,
+                  status: res.status,
+                  fatal: isFatalImageError,
+                  rate_limited: isRateLimited,
+                },
+                cost_usd: isFatalImageError ? 0 : 0.0315,
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
             }
-            
+
             if (isFatalImageError) {
               return '__FATAL_IMAGE_ERROR__';
             }
-            await sleep(1000 * attempt);
+
+            if (isRateLimited) {
+              const waitMs = 12000 * attempt + Math.floor(Math.random() * 2500);
+              console.warn(`Block ${idx + 1} hit provider 429. Cooling down for ${waitMs}ms before retry.`);
+              if (attempt === maxAttempts) {
+                return '__PROVIDER_OVERLOADED__';
+              }
+              await sleep(waitMs);
+              continue;
+            }
+
+            await sleep(2500 * attempt);
             continue;
           }
 
@@ -1261,13 +1276,14 @@ Return ONLY JSON:
             data = JSON.parse(raw);
           } catch {
             console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+            await sleep(2500 * attempt);
             continue;
           }
 
           let imageUrl = extractImageUrl(data);
           if (!imageUrl) {
             console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}).`);
-            await sleep(1000 * attempt);
+            await sleep(2500 * attempt);
             continue;
           }
 
@@ -1276,7 +1292,6 @@ Return ONLY JSON:
           console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
           lastGoodUrl = imageUrl;
 
-          // Log cost
           if (projectId) {
             const usage = data?.usage || {};
             const inputT = usage.prompt_tokens || 0;
@@ -1288,7 +1303,7 @@ Return ONLY JSON:
             storageClient.from('generation_costs').insert({
               project_id: projectId,
               call_type: 'image',
-              model: 'google/gemini-3.1-flash-image-preview',
+              model: selectedModel,
               block_index: idx,
               input_tokens: inputT,
               output_tokens: outputT,
@@ -1298,7 +1313,6 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // OCR QA for RTL: validate Arabic text, retry once if garbled
           if (isRTL && attempt === 1) {
             const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
@@ -1309,40 +1323,55 @@ Return ONLY JSON:
                 qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
                 'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.',
               ].filter(Boolean).join('\n');
-              continue; // retry with feedback
+              await sleep(3000);
+              continue;
             }
           }
 
           return imageUrl;
         } catch (e) {
+          const isAbort = e instanceof Error && e.name === 'AbortError';
           console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
-          await sleep(1000 * attempt);
+          if (isAbort && attempt === maxAttempts) {
+            return '__PROVIDER_OVERLOADED__';
+          }
+          await sleep(isAbort ? 10000 * attempt : 2500 * attempt);
         }
       }
+
       return lastGoodUrl;
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
-    let nextIndex = 0;
-    let fatalImageError = false; // If true, skip remaining blocks
+    let fatalImageError = false;
+    let providerOverloaded = false;
 
-    // Concurrency of 4 for speed
-    await Promise.all(
-      Array.from({ length: 4 }).map(async () => {
-        while (nextIndex < imagePrompts.length && !fatalImageError) {
-          const i = nextIndex++;
-          const result = await generateOne(imagePrompts[i], i);
-          if (result === '__FATAL_IMAGE_ERROR__') {
-            fatalImageError = true;
-            console.error('Fatal image format error detected — aborting remaining blocks to save cost');
-            break;
-          }
-          generatedImages[i] = result;
-          await sleep(300);
-        }
-      })
-    );
+    for (let i = 0; i < imagePrompts.length; i++) {
+      if (fatalImageError || providerOverloaded) break;
+
+      const result = await generateOne(imagePrompts[i], i);
+
+      if (result === '__FATAL_IMAGE_ERROR__') {
+        fatalImageError = true;
+        console.error('Fatal image format error detected — aborting remaining blocks to save cost');
+        break;
+      }
+
+      if (result === '__PROVIDER_OVERLOADED__') {
+        providerOverloaded = true;
+        console.error('Provider remained overloaded after cooldown retries — aborting remaining blocks to avoid extra cost');
+        break;
+      }
+
+      generatedImages[i] = result;
+
+      if (i < imagePrompts.length - 1) {
+        const betweenBlocksCooldownMs = 4500;
+        console.log(`Cooling down ${betweenBlocksCooldownMs}ms before generating next block`);
+        await sleep(betweenBlocksCooldownMs);
+      }
+    }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
