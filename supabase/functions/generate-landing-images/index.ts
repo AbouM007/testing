@@ -987,7 +987,7 @@ ${productRef}`,
 - Glass-morphism info card highlighting the feature name.
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
-Typography (render ALL text in ${language}):
+${typoHeader}
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
