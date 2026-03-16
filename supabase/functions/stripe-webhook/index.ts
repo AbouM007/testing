@@ -55,9 +55,14 @@ Deno.serve(async (req) => {
         const planName = session.metadata?.plan_name?.toLowerCase() || "starter";
         const subscriptionId = session.subscription as string;
 
+        console.log("checkout.session.completed metadata:", JSON.stringify({
+          userId, credits, planName, subscriptionId,
+          allMetadata: session.metadata,
+        }));
+
         if (userId) {
           // Update profile with subscription info and plan
-          await supabase
+          const { error: profileError } = await supabase
             .from("profiles")
             .update({
               stripe_subscription_id: subscriptionId,
@@ -66,34 +71,53 @@ Deno.serve(async (req) => {
             })
             .eq("id", userId);
 
+          if (profileError) {
+            console.error("Profile update error:", JSON.stringify(profileError));
+          } else {
+            console.log("Profile updated successfully for user:", userId);
+          }
+
           // Add credits
           if (credits > 0) {
-            await supabase.rpc("add_credits", {
+            const { error: creditError } = await supabase.rpc("add_credits", {
               p_user_id: userId,
               p_amount: credits,
               p_type: "plan_purchase",
               p_description: `${planName} plan subscription - ${credits} credits`,
             });
+
+            if (creditError) {
+              console.error("add_credits error:", JSON.stringify(creditError));
+            } else {
+              console.log("Credits added successfully:", credits, "for user:", userId);
+            }
+          } else {
+            console.log("No credits to add (credits=0)");
           }
+        } else {
+          console.error("No userId found in session metadata!");
         }
         break;
       }
 
       case "invoice.paid": {
-        // Recurring payment successful - add credits for renewal
         const invoice = event.data.object as Stripe.Invoice;
         const subscriptionId = invoice.subscription as string;
+        console.log("invoice.paid:", JSON.stringify({
+          subscriptionId,
+          billing_reason: invoice.billing_reason,
+        }));
 
         if (subscriptionId && invoice.billing_reason === "subscription_cycle") {
-          // Find user by subscription ID
-          const { data: profile } = await supabase
+          const { data: profile, error: profileError } = await supabase
             .from("profiles")
             .select("id, plan")
             .eq("stripe_subscription_id", subscriptionId)
             .single();
 
+          console.log("Found profile for renewal:", JSON.stringify({ profile, profileError }));
+
           if (profile) {
-            // Get plan details to know how many credits to add
             const { data: plans } = await supabase
               .from("pricing_plans")
               .select("credits, name")
@@ -103,14 +127,17 @@ Deno.serve(async (req) => {
 
             const plan = plans?.[0];
             if (plan) {
-              await supabase.rpc("add_credits", {
+              const { error: creditError } = await supabase.rpc("add_credits", {
                 p_user_id: profile.id,
                 p_amount: plan.credits,
                 p_type: "plan_purchase",
                 p_description: `${plan.name} monthly renewal - ${plan.credits} credits`,
               });
+              console.log("Renewal credits result:", JSON.stringify({ creditError }));
             }
           }
+        } else {
+          console.log("invoice.paid skipped - not a subscription_cycle renewal");
         }
         break;
       }
