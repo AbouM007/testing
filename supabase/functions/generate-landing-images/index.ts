@@ -866,7 +866,7 @@ ${productRef}`,
       // 2 — Before/After + Social Proof + Comparison
       `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
 
-[TOP AREA — before/after transformation]
+In the upper portion, show a before/after transformation:
 - A dramatic split showing the problem vs. solution:
   * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
   * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
