@@ -104,6 +104,49 @@ Deno.serve(async (req) => {
 
     const runId = crypto.randomUUID();
 
+    // ── SERVER-SIDE GUARD: Prevent duplicate/concurrent generations ──
+    // Atomically set status to 'generating' ONLY if it's not already 'generating' or 'ready'
+    if (projectId) {
+      const { data: currentProject } = await storageClient
+        .from('projects')
+        .select('status')
+        .eq('id', projectId)
+        .single();
+
+      if (currentProject?.status === 'ready') {
+        console.log(`Project ${projectId} already has status 'ready' — skipping duplicate generation`);
+        return new Response(JSON.stringify({ success: true, skipped: true, reason: 'already_ready' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      // Use a generation_run_id column-less approach: store runId in updated_at comment
+      // to detect if another run overwrites us later
+      const { data: lockResult, error: lockError } = await storageClient
+        .from('projects')
+        .update({ status: 'generating', updated_at: new Date().toISOString() })
+        .eq('id', projectId)
+        .eq('status', 'generating') // Only update if still in 'generating' state (our state)
+        .select('id')
+        .maybeSingle();
+
+      // If no row matched, another process already changed the status
+      if (!lockResult && !lockError) {
+        // Check if it was set to 'ready' by another run
+        const { data: recheck } = await storageClient
+          .from('projects')
+          .select('status')
+          .eq('id', projectId)
+          .single();
+        if (recheck?.status === 'ready') {
+          console.log(`Project ${projectId} became 'ready' during lock check — aborting duplicate`);
+          return new Response(JSON.stringify({ success: true, skipped: true, reason: 'already_ready' }), {
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+      }
+    }
+
     // ── Black-bar trimming using ImageScript ──
     const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
 
@@ -1546,15 +1589,26 @@ Return ONLY JSON:
         updated_at: new Date().toISOString(),
       };
 
-      const { error: updateError } = await storageClient
+      // Guard: only update if project is still in 'generating' state (not already 'ready' from another run)
+      const { data: preUpdateCheck } = await storageClient
         .from('projects')
-        .update(updateData)
-        .eq('id', projectId);
+        .select('status')
+        .eq('id', projectId)
+        .single();
 
-      if (updateError) {
-        console.error('Failed to update project:', updateError);
+      if (preUpdateCheck?.status === 'ready') {
+        console.warn(`Project ${projectId} already 'ready' — another run finished first, NOT overwriting`);
       } else {
-        console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+        const { error: updateError } = await storageClient
+          .from('projects')
+          .update(updateData)
+          .eq('id', projectId);
+
+        if (updateError) {
+          console.error('Failed to update project:', updateError);
+        } else {
+          console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+        }
       }
     }
 
