@@ -301,7 +301,7 @@ ABSOLUTE LANGUAGE ACCURACY RULES:
 1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
 2. Do NOT mix languages. Zero English words allowed. Even the product name MUST be translated/adapted into ${language} unless it is an internationally recognized brand name (like "iPhone", "Samsung", "Nike"). If the product name is a generic English description (e.g., "Wireless Bluetooth Headphones"), you MUST translate it fully into ${language}.
 3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
-4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic (unless MSA is specifically requested). Darija is informal and colloquial.
+4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic. Darija is informal and colloquial — think how a young Moroccan influencer would talk. Examples of good Darija: "هاد المنتوج غادي يغير حياتك", "جربو و ماغاديش تندم", "الجودة لي كتستاهل". Avoid stiff MSA phrasing.
 5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
 6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
 7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
@@ -309,9 +309,19 @@ ABSOLUTE LANGUAGE ACCURACY RULES:
 
 HERO HEADLINE RULES — CRITICAL:
 - The hero headline is the MOST IMPORTANT text on the page. It must be SHORT (3-5 words max), CATCHY, and EMOTIONAL.
+- It must capture a FEELING or TRANSFORMATION, not describe the product. Think: desire, aspiration, relief, excitement.
 - It must be FULLY in ${language} — translate/adapt the product concept, do NOT paste the English product title.
 - It should NOT be the literal product name. Instead, create a compelling marketing headline that captures the product's key benefit or emotional appeal.
+- Think like a top copywriter: What would make someone STOP SCROLLING? What's the #1 dream/fear this product addresses?
 - Example: For "Wireless Noise Cancelling Headphones" in Arabic → "صوت نقي بلا حدود" (not "سماعات لاسلكية بإلغاء الضوضاء").
+- Example: For a skincare product in French → "Révélez Votre Éclat" (not "Crème Hydratante Pour Le Visage").
+
+COPYWRITING STYLE:
+- Write like the best direct-response copywriters: emotional, specific, benefit-driven.
+- Every line should either: build desire, remove objection, or create urgency.
+- Use power words: exclusive, proven, instant, transform, secret, limited, guaranteed.
+- Adapt power words naturally to ${language} — don't just translate English marketing clichés.
+- Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
 
 The product is: "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
 
@@ -595,8 +605,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
-    const typographyRules = isRTL
-      ? `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
+    // Universal Premium Font System — language-aware typography
+    const getFontRules = (lang: string, rtl: boolean): string => {
+      const langLower = lang.toLowerCase();
+      if (rtl) {
+        return `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
   * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
@@ -604,14 +617,59 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
   * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
   * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`
-      : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`;
+      }
+      if (langLower.includes('japanese')) {
+        return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Japanese fonts: Noto Sans JP, Zen Maru Gothic, or Hiragino Sans. NEVER use a generic Western font for Japanese text.
+  * Render all kanji, hiragana, katakana with perfect glyph accuracy — no missing strokes or garbled characters.
+  * Headlines: bold weight, clean spacing, centered or left-aligned. Size hierarchy: headline > subtitle > body.
+  * High contrast: white/light text on dark, dark text on light. Every character must be razor-sharp and instantly readable.
+  * Copy each Japanese string from Typography below CHARACTER-BY-CHARACTER — do NOT rephrase or approximate.`;
+      }
+      if (langLower.includes('korean')) {
+        return `\n- TYPOGRAPHY (KOREAN — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Korean fonts: Noto Sans KR, Pretendard, or Spoqa Han Sans Neo. NEVER use a generic Western font for Korean text.
+  * All Hangul syllable blocks must be perfectly rendered — no broken jamo or garbled characters.
+  * Headlines: bold, clean, centered or left-aligned. Clear size hierarchy.
+  * High contrast and razor-sharp readability. Copy each Korean string CHARACTER-BY-CHARACTER from Typography below.`;
+      }
+      if (langLower.includes('hindi')) {
+        return `\n- TYPOGRAPHY (HINDI — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Devanagari fonts: Noto Sans Devanagari, Poppins, or Mukta. NEVER use a generic Western font for Hindi text.
+  * Devanagari conjuncts and matras MUST be correctly formed — no broken ligatures or disconnected vowel signs.
+  * The shirorekha (headline bar) must be continuous and properly connected across each word.
+  * Headlines: bold, large, clean. Copy each Hindi string CHARACTER-BY-CHARACTER from Typography below.`;
+      }
+      // Latin-script languages: French, English, Spanish, German, Italian, Dutch, Turkish, Portuguese
+      return `\n- TYPOGRAPHY (PREMIUM FONTS MANDATORY):
+  * Use ONLY premium sans-serif fonts: Montserrat, DM Sans, Plus Jakarta Sans, or SF Pro Display. NEVER use generic system fonts like Arial or Times New Roman.
+  * Headlines: ultra-bold weight, tight letter-spacing, ALL CAPS when impactful. Maximum visual authority.
+  * Subtitles: medium weight, generous line height, elegant and readable.
+  * Body text: regular weight, clean and crisp. Every letter perfectly kerned.
+  * Size hierarchy is CRITICAL: headline must be 3-4x larger than body text. Clear visual distinction between heading levels.
+  * High contrast: white or light text on dark backgrounds, dark text on light. Text must pop and be instantly scannable.
+  * Render ALL accented characters perfectly (é, ñ, ü, ç, ö, etc.) — no missing diacritics, no substitutions.
+  * Copy each text string from Typography below CHARACTER-BY-CHARACTER — do NOT rephrase, translate, or approximate.
+  * Apple/Nike campaign quality typography — every text element should look professionally typeset.`;
+    };
+
+    const typographyRules = getFontRules(language, isRTL);
 
     const vStitch = `
 DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
 Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Dark areas need texture (gradients, grain, particles). Layered depth: foreground→mid→background. Rule of thirds.
+CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background. Rule of thirds.
+
+TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
+- Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
+- MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
+- IMPORTANT text (render if clean): subtitle, tagline, feature titles. Render these if you can do it perfectly.
+- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. OMIT these rather than rendering them small, cramped, or messy.
+- Maximum visible text elements: Hero blocks = 5-6 items. Other blocks = 8-10 items. Fewer is better.
+- Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
+- If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
 
 PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
 
@@ -622,9 +680,10 @@ TEXT RULES: All text baked into image. High contrast, immediately readable. Head
 MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
-FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", or any English marketing phrase not in Typography below.
-ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
-MANDATORY TEXT RENDERING: Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.${typographyRules}${advancedPromptBlock}
+FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", "Typography", "ZONE", "AREA", or any English marketing phrase not in Typography below.
+ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else. NEVER render placeholder text, lorem ipsum, or prompt instruction fragments.
+TEXT QUALITY GATE: If you see "Typography", "ZONE", "AREA", "CRITICAL", "MANDATORY", or any prompt instruction word in your output image, you have FAILED. Every visible word must be real ${language} text from the Typography section below.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
+MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items should appear if you can render them cleanly.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -636,12 +695,21 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
+    // Visual Style Directives per block type — breaks the "all dark moody" template
+    const visualStyles = {
+      hero: `\nVISUAL STYLE — CINEMATIC HERO: Dark, dramatic, editorial. Rich dark gradients with atmospheric depth. ${lightingStyle} lighting at its most dramatic. This is the movie poster of the landing page. Dark areas need texture (gradients, grain, particles).`,
+      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: Cleaner, more Apple-product-page aesthetic. Mix of dark and lighter sections for contrast. Use generous white/negative space in feature callout areas. Clean lines, precise layout. Think Jony Ive product reveal, not nightclub flyer.`,
+      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: Warmer color temperature than other blocks. Natural, lifestyle-oriented photography feel. Soft, inviting lighting. The testimonial zone should feel human and relatable, not cold and techy. Warm gradients (amber, warm grey) alongside ${hex} accents.`,
+      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: Professional, organized, trustworthy. Clean backgrounds (dark but not moody). Sharp iconography with clear visual hierarchy. Think premium brand shipping page — professional and reassuring. Lighter than the hero, with more structured layout.`,
+      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: Maximum visual intensity and energy. Dramatic ${hex} light rays, particles, lens flares. This is the climax — the most visually energetic block. Rich, deep backgrounds with explosive color accents. Movie poster meets luxury ad meets event energy.`,
+    };
+
     const typoHeader = `Typography (render ALL text in ${language}):`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
       // 1 — Hero + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
 
 In the upper portion of the composition, design a product hero:
 - The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
@@ -673,7 +741,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.features}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
 
 In the upper portion, design a features showcase:
 - Display the features section title (from Typography below) prominently at the top.
@@ -712,7 +780,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
 
 In the upper portion, design a customer reviews section:
 - Display a section title (from Typography below) prominently at the top of this zone.
@@ -748,7 +816,7 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
 
 In the upper portion, design a step-by-step usage guide:
 - Display the usage guide title (from Typography below) prominently.
@@ -797,7 +865,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
 
 In the upper portion, design the exclusive offer section:
 - Display the offer headline (from Typography below) prominently at the top.
@@ -839,7 +907,7 @@ ${productRef}`,
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
 
 In the upper portion, design a product hero:
 - The product as the undeniable hero — magazine-cover quality editorial photography.
@@ -878,7 +946,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
 
 In the upper portion, show a before/after transformation:
 - A dramatic split showing the problem vs. solution:
@@ -912,7 +980,7 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
 
 In the upper portion, design a step-by-step usage guide:
 - Display the usage guide title (from Typography below) prominently.
@@ -953,7 +1021,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
 
 In the upper portion, design the exclusive offer:
 - Display the offer headline (from Typography below) prominently.
@@ -988,7 +1056,7 @@ ${productRef}`,
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
 
 In the upper portion, design the product hero:
 - The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
@@ -1028,7 +1096,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a clean landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a clean landing page.
 
 In the upper portion, show a before/after transformation:
 - Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
@@ -1067,7 +1135,7 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
 
 In the upper portion, show delivery and trust:
 - The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
@@ -1174,25 +1242,26 @@ ${productRef}`,
       notes?: string;
     };
 
-    const validateArabicImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
-      if (!isRTL) {
-        return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [] };
-      }
-
+    const validateImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
       const expectedList = expectedTypography.length
         ? expectedTypography.map((line) => `- ${line}`).join('\n')
         : '- (no expected typography provided)';
+
+      const arabicRules = isRTL ? `
+4) FAIL if Arabic/Darija contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
+5) FAIL if Arabic letters are not properly connected in their contextual forms.` : `
+4) FAIL if any text contains garbled characters, placeholder text, or obviously broken rendering.
+5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.`;
 
       const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
 Inspect the attached image and validate visible text quality.
 
 MANDATORY RULES:
-1) Visible text must be ${language} only.
-2) FAIL if avoidable Latin-script words appear (e.g., "metal texture", "premium", "before", "after").
-3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
-4) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-5) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
-6) PASS only when text is clean, readable, and native.
+1) Visible text must be ${language} only (except numbers, currency codes, and true global brand names like iPhone/Samsung/Nike).
+2) FAIL if avoidable English/Latin-script words appear that are NOT in the expected typography list (e.g., "metal texture", "premium", "before", "after", "feature", "benefit").
+3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "CRITICAL", "MANDATORY".${arabicRules}
+6) FAIL if extra labels appear that are not in the expected typography list below.
+7) PASS only when ALL visible text is clean, correctly spelled, readable, and in native ${language}.
 
 EXPECTED TYPOGRAPHY:
 ${expectedList}
@@ -1363,16 +1432,16 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // OCR QA for RTL: validate Arabic text, retry once if garbled
-          if (isRTL && attempt === 1) {
-            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
+          // OCR QA for ALL languages: validate text quality, retry once if garbled
+          if (attempt === 1) {
+            const qa = await validateImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
               console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
               retryGuidance = [
-                qa.latin_samples?.length ? `REMOVE these English words from the image: ${qa.latin_samples.join(', ')}` : '',
-                qa.typo_samples?.length ? `FIX these garbled/broken Arabic words: ${qa.typo_samples.join(', ')}` : '',
+                qa.latin_samples?.length ? `REMOVE these English/Latin words from the image: ${qa.latin_samples.join(', ')}` : '',
+                qa.typo_samples?.length ? `FIX these garbled/broken text elements: ${qa.typo_samples.join(', ')}` : '',
                 qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
-                'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.',
+                isRTL ? 'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.' : `Ensure all text is perfectly rendered in ${language} with correct spelling and accents.`,
               ].filter(Boolean).join('\n');
               continue; // retry with feedback
             }
