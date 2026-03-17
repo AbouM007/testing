@@ -695,6 +695,15 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
+    // Visual Style Directives per block type — breaks the "all dark moody" template
+    const visualStyles = {
+      hero: `\nVISUAL STYLE — CINEMATIC HERO: Dark, dramatic, editorial. Rich dark gradients with atmospheric depth. ${lightingStyle} lighting at its most dramatic. This is the movie poster of the landing page. Dark areas need texture (gradients, grain, particles).`,
+      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: Cleaner, more Apple-product-page aesthetic. Mix of dark and lighter sections for contrast. Use generous white/negative space in feature callout areas. Clean lines, precise layout. Think Jony Ive product reveal, not nightclub flyer.`,
+      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: Warmer color temperature than other blocks. Natural, lifestyle-oriented photography feel. Soft, inviting lighting. The testimonial zone should feel human and relatable, not cold and techy. Warm gradients (amber, warm grey) alongside ${hex} accents.`,
+      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: Professional, organized, trustworthy. Clean backgrounds (dark but not moody). Sharp iconography with clear visual hierarchy. Think premium brand shipping page — professional and reassuring. Lighter than the hero, with more structured layout.`,
+      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: Maximum visual intensity and energy. Dramatic ${hex} light rays, particles, lens flares. This is the climax — the most visually energetic block. Rich, deep backgrounds with explosive color accents. Movie poster meets luxury ad meets event energy.`,
+    };
+
     const typoHeader = `Typography (render ALL text in ${language}):`;
 
     // Advanced (5 blocks) — the best of the best
