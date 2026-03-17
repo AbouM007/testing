@@ -50,7 +50,7 @@ export default function Terms() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">7. Limitation of Liability</h2>
           <p className="text-muted-foreground">
-            The Service is provided "as is" without warranties. SOLTIONS AGENCY LLC shall not be liable for any indirect, incidental, or consequential damages arising from your use of the Service.
+            The Service is provided "as is" without warranties. SOLUTIONS AGENCY LLC shall not be liable for any indirect, incidental, or consequential damages arising from your use of the Service.
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">8. Termination</h2>
