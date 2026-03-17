@@ -1021,7 +1021,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
 
 In the upper portion, design the exclusive offer:
 - Display the offer headline (from Typography below) prominently.
