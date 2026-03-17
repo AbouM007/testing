@@ -1,0 +1,23 @@
+import { Link } from 'react-router-dom';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+export function Footer() {
+  const { lang } = useLanguage();
+
+  return (
+    <footer className="w-full border-t border-border/50 bg-background/80 backdrop-blur-sm">
+      <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+        <p>© {new Date().getFullYear()} PageZ — {lang === 'ar' ? 'خدمة مقدمة من' : 'A service by'} <span className="font-semibold text-foreground">SOLTIONS AGENCY LLC</span></p>
+        <div className="flex items-center gap-4">
+          <Link to="/terms" className="hover:text-foreground transition-colors">
+            {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
+          </Link>
+          <span className="text-border">•</span>
+          <Link to="/privacy" className="hover:text-foreground transition-colors">
+            {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}

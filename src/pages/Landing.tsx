@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, ShoppingCart, Timer } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
+import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -246,6 +247,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 }
