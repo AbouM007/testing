@@ -16,6 +16,10 @@ export function Footer() {
           <Link to="/privacy" className="hover:text-foreground transition-colors">
             {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
           </Link>
+          <span className="text-border">•</span>
+          <Link to="/refund-policy" className="hover:text-foreground transition-colors">
+            {lang === 'ar' ? 'سياسة الاسترداد' : 'Refund Policy'}
+          </Link>
         </div>
       </div>
     </footer>
