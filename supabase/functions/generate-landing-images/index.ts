@@ -1589,15 +1589,26 @@ Return ONLY JSON:
         updated_at: new Date().toISOString(),
       };
 
-      const { error: updateError } = await storageClient
+      // Guard: only update if project is still in 'generating' state (not already 'ready' from another run)
+      const { data: preUpdateCheck } = await storageClient
         .from('projects')
-        .update(updateData)
-        .eq('id', projectId);
+        .select('status')
+        .eq('id', projectId)
+        .single();
 
-      if (updateError) {
-        console.error('Failed to update project:', updateError);
+      if (preUpdateCheck?.status === 'ready') {
+        console.warn(`Project ${projectId} already 'ready' — another run finished first, NOT overwriting`);
       } else {
-        console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+        const { error: updateError } = await storageClient
+          .from('projects')
+          .update(updateData)
+          .eq('id', projectId);
+
+        if (updateError) {
+          console.error('Failed to update project:', updateError);
+        } else {
+          console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+        }
       }
     }
 
