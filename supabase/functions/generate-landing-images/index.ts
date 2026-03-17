@@ -1331,6 +1331,8 @@ Return ONLY JSON:
           latin_samples: Array.isArray(qaParsed.latin_samples) ? qaParsed.latin_samples.map((r: any) => String(r)) : [],
           typo_samples: Array.isArray(qaParsed.typo_samples) ? qaParsed.typo_samples.map((r: any) => String(r)) : [],
           extra_text_samples: Array.isArray(qaParsed.extra_text_samples) ? qaParsed.extra_text_samples.map((r: any) => String(r)) : [],
+          missing_expected_samples: Array.isArray(qaParsed.missing_expected_samples) ? qaParsed.missing_expected_samples.map((r: any) => String(r)) : [],
+          mutated_expected_samples: Array.isArray(qaParsed.mutated_expected_samples) ? qaParsed.mutated_expected_samples.map((r: any) => String(r)) : [],
           notes: typeof qaParsed.notes === 'string' ? qaParsed.notes : '',
         };
       } catch (e) {
