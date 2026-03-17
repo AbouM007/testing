@@ -980,7 +980,7 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
 
 In the upper portion, design a step-by-step usage guide:
 - Display the usage guide title (from Typography below) prominently.
