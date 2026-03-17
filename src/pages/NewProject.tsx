@@ -278,6 +278,18 @@ export default function NewProject() {
       return;
     }
 
+    // Check if user is on cooldown
+    const cooldownUntil = (profile as any)?.generation_cooldown_until;
+    if (cooldownUntil) {
+      const cooldownEnd = new Date(cooldownUntil);
+      if (cooldownEnd > new Date()) {
+        const remainingMs = cooldownEnd.getTime() - Date.now();
+        const remainingMin = Math.ceil(remainingMs / 60000);
+        toast.error(`Try again after ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`);
+        return;
+      }
+    }
+
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
 
