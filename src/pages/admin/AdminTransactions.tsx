@@ -241,6 +241,7 @@ export default function AdminTransactions() {
                           credits: tx.amount,
                           method: method === 'stripe' ? 'Stripe' : 'Manual',
                           description: tx.description || '',
+                          paidAmount: getPaidAmount(tx),
                         })}
                       >
                         <Download className="w-4 h-4" />
