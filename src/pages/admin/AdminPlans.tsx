@@ -18,10 +18,11 @@ interface Plan {
   is_active: boolean;
   sort_order: number;
   stripe_price_id: string | null;
+  paddle_price_id: string | null;
   billing_period: string;
 }
 
-const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', billing_period: 'monthly' };
+const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', paddle_price_id: '', billing_period: 'monthly' };
 
 export default function AdminPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -56,7 +57,8 @@ export default function AdminPlans() {
       name: p.name, credits: p.credits || 0, price_mad: p.price_mad || 0,
       price_per_lp: p.price_per_lp || 0, features, is_popular: p.is_popular || false,
       is_active: p.is_active !== false, sort_order: p.sort_order || 0,
-      stripe_price_id: p.stripe_price_id || null, billing_period: p.billing_period || 'monthly',
+      stripe_price_id: p.stripe_price_id || null, paddle_price_id: p.paddle_price_id || null,
+      billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
 
@@ -201,6 +203,16 @@ export default function AdminPlans() {
                 className="font-mono text-xs"
               />
               <p className="text-xs text-muted-foreground mt-1">From Stripe Dashboard → Products → Price ID</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Paddle Price ID</label>
+              <Input
+                placeholder="pri_..."
+                value={dialog.plan?.paddle_price_id || ''}
+                onChange={(e) => updateField('paddle_price_id', e.target.value)}
+                className="font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground mt-1">From Paddle Dashboard → Catalog → Products → Price ID</p>
             </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
