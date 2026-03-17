@@ -301,7 +301,7 @@ ABSOLUTE LANGUAGE ACCURACY RULES:
 1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
 2. Do NOT mix languages. Zero English words allowed. Even the product name MUST be translated/adapted into ${language} unless it is an internationally recognized brand name (like "iPhone", "Samsung", "Nike"). If the product name is a generic English description (e.g., "Wireless Bluetooth Headphones"), you MUST translate it fully into ${language}.
 3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
-4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic (unless MSA is specifically requested). Darija is informal and colloquial.
+4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic. Darija is informal and colloquial — think how a young Moroccan influencer would talk. Examples of good Darija: "هاد المنتوج غادي يغير حياتك", "جربو و ماغاديش تندم", "الجودة لي كتستاهل". Avoid stiff MSA phrasing.
 5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
 6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
 7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
@@ -309,9 +309,19 @@ ABSOLUTE LANGUAGE ACCURACY RULES:
 
 HERO HEADLINE RULES — CRITICAL:
 - The hero headline is the MOST IMPORTANT text on the page. It must be SHORT (3-5 words max), CATCHY, and EMOTIONAL.
+- It must capture a FEELING or TRANSFORMATION, not describe the product. Think: desire, aspiration, relief, excitement.
 - It must be FULLY in ${language} — translate/adapt the product concept, do NOT paste the English product title.
 - It should NOT be the literal product name. Instead, create a compelling marketing headline that captures the product's key benefit or emotional appeal.
+- Think like a top copywriter: What would make someone STOP SCROLLING? What's the #1 dream/fear this product addresses?
 - Example: For "Wireless Noise Cancelling Headphones" in Arabic → "صوت نقي بلا حدود" (not "سماعات لاسلكية بإلغاء الضوضاء").
+- Example: For a skincare product in French → "Révélez Votre Éclat" (not "Crème Hydratante Pour Le Visage").
+
+COPYWRITING STYLE:
+- Write like the best direct-response copywriters: emotional, specific, benefit-driven.
+- Every line should either: build desire, remove objection, or create urgency.
+- Use power words: exclusive, proven, instant, transform, secret, limited, guaranteed.
+- Adapt power words naturally to ${language} — don't just translate English marketing clichés.
+- Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
 
 The product is: "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
 
