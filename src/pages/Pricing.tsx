@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navbar } from '@/components/Navbar';
+import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Check, MessageCircle, Loader2, Gift, Crown, Star } from 'lucide-react';
