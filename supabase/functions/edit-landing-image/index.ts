@@ -87,6 +87,22 @@ serve(async (req) => {
 
     const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
 
+    // Language-aware font enforcement for edits
+    const langLower = (language || '').toLowerCase();
+    const isEditRTL = langLower.includes('arabic') || langLower.includes('darija');
+    let fontEnforcement = '';
+    if (isEditRTL) {
+      fontEnforcement = `\nFONT RULES: Use ONLY premium Arabic fonts (Noto Sans Arabic, Tajawal, Cairo). Arabic letters MUST be properly connected. If you cannot render Arabic text cleanly, OMIT it. Prefer 2-4 word phrases rendered large over long messy sentences.`;
+    } else if (langLower.includes('japanese')) {
+      fontEnforcement = `\nFONT RULES: Use ONLY premium Japanese fonts (Noto Sans JP, Zen Maru Gothic). All kanji/hiragana/katakana must be perfectly rendered.`;
+    } else if (langLower.includes('korean')) {
+      fontEnforcement = `\nFONT RULES: Use ONLY premium Korean fonts (Noto Sans KR, Pretendard). All Hangul must be perfectly rendered.`;
+    } else if (langLower.includes('hindi')) {
+      fontEnforcement = `\nFONT RULES: Use ONLY premium Devanagari fonts (Noto Sans Devanagari, Poppins). Conjuncts and matras must be correctly formed.`;
+    } else if (language) {
+      fontEnforcement = `\nFONT RULES: Use ONLY premium sans-serif fonts (Montserrat, DM Sans, Plus Jakarta Sans, SF Pro Display). Headlines: ultra-bold, tight spacing. Render ALL accented characters perfectly (é, ñ, ü, ç, ö, etc.).`;
+    }
+
     const hasProductImage = productImageUrl && typeof productImageUrl === 'string' && productImageUrl.startsWith('http');
     console.log('Edit request:', { blockIndex, hasProductImage, productImageUrl: hasProductImage ? productImageUrl : 'none', editInstruction });
 
