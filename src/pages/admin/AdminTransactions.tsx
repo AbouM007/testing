@@ -111,6 +111,16 @@ export default function AdminTransactions() {
     return tx.description || '—';
   };
 
+  const getPaidAmount = (tx: TransactionRow): string => {
+    const desc = (tx.description || '').toLowerCase();
+    for (const plan of ['expert', 'pro', 'starter', 'tester']) {
+      if (desc.includes(plan) && planPrices[plan]) {
+        return `$${planPrices[plan]}`;
+      }
+    }
+    return '—';
+  };
+
   const formatDate = (d: string) => {
     const date = new Date(d);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
