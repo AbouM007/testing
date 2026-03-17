@@ -1239,7 +1239,7 @@ ${productRef}`,
       return Array.from(section.matchAll(/"([^"]+)"/g))
         .map((m) => m[1].trim())
         .filter((s) => s.length > 0)
-        .slice(0, 24);
+        .slice(0, 40);
     };
 
     type ArabicTextQa = {
@@ -1248,6 +1248,8 @@ ${productRef}`,
       latin_samples: string[];
       typo_samples: string[];
       extra_text_samples: string[];
+      missing_expected_samples: string[];
+      mutated_expected_samples: string[];
       notes?: string;
     };
 
@@ -1258,9 +1260,12 @@ ${productRef}`,
 
       const arabicRules = isRTL ? `
 4) FAIL if Arabic/Darija contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-5) FAIL if Arabic letters are not properly connected in their contextual forms.` : `
+5) FAIL if Arabic letters are not properly connected in their contextual forms.
+6) FAIL if a visible Arabic line appears to be a mutated/paraphrased version of an expected script line instead of an exact character-for-character match.
+7) For small Arabic text, be EXTRA strict: if a caption, label, badge, or chip differs by even one letter from the expected script, mark it as failure.` : `
 4) FAIL if any text contains garbled characters, placeholder text, or obviously broken rendering.
-5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.`;
+5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.
+6) FAIL if a visible line appears to be a mutated/paraphrased version of an expected script line instead of an exact match.`;
 
       const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
 Inspect the attached image and validate visible text quality.
@@ -1269,10 +1274,12 @@ MANDATORY RULES:
 1) Visible text must be ${language} only (except numbers, currency codes, and true global brand names like iPhone/Samsung/Nike).
 2) FAIL if avoidable English/Latin-script words appear that are NOT in the expected typography list (e.g., "metal texture", "premium", "before", "after", "feature", "benefit").
 3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "CRITICAL", "MANDATORY".${arabicRules}
-6) FAIL if extra labels appear that are not in the expected typography list below.
-7) PASS only when ALL visible text is clean, correctly spelled, readable, and in native ${language}.
+7) FAIL if extra labels appear that are not in the expected typography list below.
+8) FAIL if a required-looking visible text line is close to an expected line but not exactly identical.
+9) PASS when visible text is either an EXACT match from the expected typography list OR intentionally omitted. Omission is allowed; mutation is not.
+10) Be especially strict with tiny captions, chips, badges, and detail copy.
 
-EXPECTED TYPOGRAPHY:
+EXPECTED TYPOGRAPHY (ONLY THESE STRINGS ARE ALLOWED AS VISIBLE TEXT):
 ${expectedList}
 
 Return ONLY JSON:
@@ -1282,6 +1289,8 @@ Return ONLY JSON:
   "latin_samples": string[],
   "typo_samples": string[],
   "extra_text_samples": string[],
+  "missing_expected_samples": string[],
+  "mutated_expected_samples": string[],
   "notes": string
 }`;
 
