@@ -5,10 +5,11 @@ import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Gift, MessageCircle, Check, Star, Crown } from 'lucide-react';
+import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 
 interface PricingPlan {
   id: string;
@@ -19,6 +20,7 @@ interface PricingPlan {
   features: any;
   is_popular: boolean;
   stripe_price_id: string | null;
+  paddle_price_id: string | null;
   sort_order?: number;
 }
 
@@ -30,7 +32,17 @@ export default function ChoosePlan() {
   const [loading, setLoading] = useState(true);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
   const [stripeKey, setStripeKey] = useState('');
+  const [stripeEnabled, setStripeEnabled] = useState(true);
+  const [paddleEnabled, setPaddleEnabled] = useState(false);
+  const [paddleClientToken, setPaddleClientToken] = useState('');
+  const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+
+  const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
+    clientToken: paddleClientToken,
+    environment: paddleEnvironment,
+    enabled: paddleEnabled && !!paddleClientToken,
+  });
 
   useEffect(() => {
     if (!user) { navigate('/auth'); return; }
@@ -38,13 +50,20 @@ export default function ChoosePlan() {
     const fetchData = async () => {
       const [plansRes, settingsRes] = await Promise.all([
         supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order'),
-        supabase.from('app_settings').select('key, value').in('key', ['whatsapp_number', 'stripe_publishable_key']),
+        supabase.from('app_settings').select('key, value').in('key', [
+          'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
+          'paddle_enabled', 'paddle_client_token', 'paddle_environment',
+        ]),
       ]);
       if (plansRes.data) setPlans(plansRes.data as PricingPlan[]);
       if (settingsRes.data) {
         settingsRes.data.forEach((s: any) => {
           if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
           if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+          if (s.key === 'stripe_enabled') setStripeEnabled(s.value !== 'false');
+          if (s.key === 'paddle_enabled') setPaddleEnabled(s.value === 'true');
+          if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
+          if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
         });
       }
       setLoading(false);
@@ -88,6 +107,11 @@ export default function ChoosePlan() {
     } finally {
       setCheckoutLoading(null);
     }
+  };
+
+  const handlePaddleCheckout = (plan: PricingPlan) => {
+    if (!user || !plan.paddle_price_id) return;
+    openPaddleCheckout(plan.paddle_price_id, profile?.email || user.email || '', user.id);
   };
 
   const isLastPlan = (index: number) => index === plans.length - 1;
@@ -148,7 +172,9 @@ export default function ChoosePlan() {
           <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
             {plans.map((plan, i) => {
               const features = Array.isArray(plan.features) ? plan.features : [];
-              const hasStripe = !!plan.stripe_price_id && !!stripeKey;
+              const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
+              const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
+              const hasAnyPayment = hasStripe || hasPaddle;
               const isBestValue = isLastPlan(i);
               const current = isCurrentPlan(plan);
 
@@ -251,50 +277,69 @@ export default function ChoosePlan() {
                   )}
 
                   {/* Actions */}
-                  <div className="flex items-center gap-2 mt-auto">
-                    {hasStripe && (
+                  <div className="flex flex-col gap-2 mt-auto">
+                    <div className="flex items-center gap-2">
+                      {/* Stripe button */}
+                      {hasStripe && (
+                        <button
+                          onClick={() => handleStripeCheckout(plan)}
+                          disabled={checkoutLoading === plan.id}
+                          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                            current
+                              ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                              : plan.is_popular
+                                ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                                : isBestValue
+                                  ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                          }`}
+                        >
+                          {checkoutLoading === plan.id ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <CardPaymentIcon className="w-4 h-4" />
+                          )}
+                          {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                        </button>
+                      )}
+
+                      {/* WhatsApp full button when no payment methods */}
+                      {!hasAnyPayment && (
+                        <a
+                          href={buildWhatsAppUrl(plan)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                        </a>
+                      )}
+
+                      {/* WhatsApp icon when payment methods exist */}
+                      {hasAnyPayment && (
+                        <a
+                          href={buildWhatsAppUrl(plan)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
+                          title={t('choosePlan.contactWhatsApp')}
+                        >
+                          <MessageCircle className="w-5 h-5" />
+                        </a>
+                      )}
+                    </div>
+
+                    {/* Paddle button */}
+                    {hasPaddle && (
                       <button
-                        onClick={() => handleStripeCheckout(plan)}
-                        disabled={checkoutLoading === plan.id}
-                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
-                          current
-                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                            : plan.is_popular
-                              ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
-                              : isBestValue
-                                ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
-                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                        }`}
+                        onClick={() => handlePaddleCheckout(plan)}
+                        disabled={!paddleReady}
+                        className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10"
                       >
-                        {checkoutLoading === plan.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <CardPaymentIcon className="w-4 h-4" />
-                        )}
-                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                        <ShieldCheck className="w-4 h-4" />
+                        {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
                       </button>
-                    )}
-                    {!hasStripe && (
-                      <a
-                        href={buildWhatsAppUrl(plan)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
-                      >
-                        <MessageCircle className="w-4 h-4" />
-                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-                      </a>
-                    )}
-                    {hasStripe && (
-                      <a
-                        href={buildWhatsAppUrl(plan)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
-                        title={t('choosePlan.contactWhatsApp')}
-                      >
-                        <MessageCircle className="w-5 h-5" />
-                      </a>
                     )}
                   </div>
                 </motion.div>

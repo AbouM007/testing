@@ -1,0 +1,226 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+};
+
+// Paddle signature verification using HMAC-SHA256
+async function verifyPaddleSignature(
+  rawBody: string,
+  signatureHeader: string,
+  secret: string
+): Promise<boolean> {
+  // Paddle-Signature format: ts=TIMESTAMP;h1=HASH
+  const parts = signatureHeader.split(";");
+  const tsStr = parts.find((p) => p.startsWith("ts="))?.replace("ts=", "");
+  const h1 = parts.find((p) => p.startsWith("h1="))?.replace("h1=", "");
+
+  if (!tsStr || !h1) return false;
+
+  const signedPayload = `${tsStr}:${rawBody}`;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(signedPayload));
+  const computed = Array.from(new Uint8Array(sig))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  return computed === h1;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const supabase = createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+  );
+
+  const body = await req.text();
+  const signatureHeader = req.headers.get("paddle-signature");
+
+  // Verify webhook signature
+  const webhookSecret = Deno.env.get("PADDLE_WEBHOOK_SECRET");
+  if (webhookSecret && signatureHeader) {
+    const valid = await verifyPaddleSignature(body, signatureHeader, webhookSecret);
+    if (!valid) {
+      console.error("Paddle webhook signature verification failed");
+      return new Response(JSON.stringify({ error: "Invalid signature" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  } else if (webhookSecret && !signatureHeader) {
+    console.error("Missing Paddle-Signature header");
+    return new Response(JSON.stringify({ error: "Missing signature" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  let event: any;
+  try {
+    event = JSON.parse(body);
+  } catch {
+    return new Response(JSON.stringify({ error: "Invalid JSON" }), {
+      status: 400,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+
+  const eventType = event.event_type;
+  console.log("Paddle event:", eventType);
+
+  try {
+    switch (eventType) {
+      case "subscription.activated":
+      case "subscription.created": {
+        const data = event.data;
+        const customData = data.custom_data || {};
+        const userId = customData.user_id;
+        const customerId = data.customer_id;
+        const subscriptionId = data.id;
+
+        console.log("Paddle subscription activated:", JSON.stringify({
+          userId, customerId, subscriptionId, customData,
+        }));
+
+        if (!userId) {
+          console.error("No user_id in custom_data");
+          break;
+        }
+
+        // Find the plan by paddle_price_id
+        const priceId = data.items?.[0]?.price?.id;
+        let planName = "starter";
+        let credits = 0;
+
+        if (priceId) {
+          const { data: plans } = await supabase
+            .from("pricing_plans")
+            .select("name, credits")
+            .eq("paddle_price_id", priceId)
+            .eq("is_active", true)
+            .limit(1);
+
+          if (plans?.[0]) {
+            planName = plans[0].name.toLowerCase();
+            credits = plans[0].credits;
+          }
+        }
+
+        // Update profile
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .update({
+            paddle_customer_id: customerId,
+            paddle_subscription_id: subscriptionId,
+            plan: planName,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", userId);
+
+        if (profileError) {
+          console.error("Profile update error:", JSON.stringify(profileError));
+        }
+
+        // Add credits
+        if (credits > 0) {
+          const { error: creditError } = await supabase.rpc("add_credits", {
+            p_user_id: userId,
+            p_amount: credits,
+            p_type: "plan_purchase",
+            p_description: `${planName} plan (Paddle) - ${credits} credits`,
+          });
+          if (creditError) {
+            console.error("add_credits error:", JSON.stringify(creditError));
+          }
+        }
+        break;
+      }
+
+      case "subscription.canceled": {
+        const data = event.data;
+        const subscriptionId = data.id;
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("paddle_subscription_id", subscriptionId)
+          .single();
+
+        if (profile) {
+          await supabase
+            .from("profiles")
+            .update({
+              plan: "free",
+              paddle_subscription_id: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", profile.id);
+          console.log("Paddle subscription canceled for user:", profile.id);
+        }
+        break;
+      }
+
+      case "transaction.completed": {
+        const data = event.data;
+        const subscriptionId = data.subscription_id;
+
+        // Only process renewal transactions (not first payment)
+        if (!subscriptionId || data.origin === "subscription_charge") {
+          // This is a renewal
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("id, plan")
+            .eq("paddle_subscription_id", subscriptionId)
+            .single();
+
+          if (profile) {
+            const { data: plans } = await supabase
+              .from("pricing_plans")
+              .select("credits, name")
+              .ilike("name", profile.plan)
+              .eq("is_active", true)
+              .limit(1);
+
+            const plan = plans?.[0];
+            if (plan) {
+              await supabase.rpc("add_credits", {
+                p_user_id: profile.id,
+                p_amount: plan.credits,
+                p_type: "plan_purchase",
+                p_description: `${plan.name} monthly renewal (Paddle) - ${plan.credits} credits`,
+              });
+              console.log("Paddle renewal credits added for user:", profile.id);
+            }
+          }
+        }
+        break;
+      }
+
+      default:
+        console.log("Unhandled Paddle event:", eventType);
+    }
+
+    return new Response(JSON.stringify({ received: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  } catch (error: any) {
+    console.error("Paddle webhook handler error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

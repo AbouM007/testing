@@ -299,6 +299,7 @@ export type Database = {
           is_active: boolean | null
           is_popular: boolean | null
           name: string
+          paddle_price_id: string | null
           price_mad: number
           price_per_lp: number
           sort_order: number | null
@@ -314,6 +315,7 @@ export type Database = {
           is_active?: boolean | null
           is_popular?: boolean | null
           name: string
+          paddle_price_id?: string | null
           price_mad: number
           price_per_lp: number
           sort_order?: number | null
@@ -329,6 +331,7 @@ export type Database = {
           is_active?: boolean | null
           is_popular?: boolean | null
           name?: string
+          paddle_price_id?: string | null
           price_mad?: number
           price_per_lp?: number
           sort_order?: number | null
@@ -349,6 +352,8 @@ export type Database = {
           generation_cooldown_until: string | null
           id: string
           is_admin: boolean
+          paddle_customer_id: string | null
+          paddle_subscription_id: string | null
           plan: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -365,6 +370,8 @@ export type Database = {
           generation_cooldown_until?: string | null
           id: string
           is_admin?: boolean
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -381,6 +388,8 @@ export type Database = {
           generation_cooldown_until?: string | null
           id?: string
           is_admin?: boolean
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
