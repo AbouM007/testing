@@ -52,7 +52,7 @@ export default function Pricing() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
