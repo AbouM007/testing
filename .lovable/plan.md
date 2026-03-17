@@ -3,64 +3,64 @@
 ## Paddle Integration Plan (Sandbox Mode)
 
 ### Overview
-Integrate Paddle as an alternative payment processor alongside Stripe. Admin can toggle which provider is active. Start with Paddle sandbox environment.
+Add Paddle as an independent payment method alongside Stripe and WhatsApp. Each has its own enable/disable toggle. Stripe remains completely untouched. Paddle starts in sandbox mode.
 
-### How Paddle Works (vs Stripe)
-- Paddle uses a **client-side overlay** (Paddle.js script) — no server-side checkout session needed
-- Webhooks handle fulfillment (credits, plan updates)
-- Paddle acts as Merchant of Record (already mentioned in your Refund Policy)
+### Database Changes
 
----
+**Migration 1 — Add Paddle columns:**
+- `pricing_plans`: add `paddle_price_id TEXT` column
+- `profiles`: add `paddle_customer_id TEXT` and `paddle_subscription_id TEXT` columns
 
-### Changes Required
+### New Secrets Needed
+- **PADDLE_API_KEY** — from Paddle Sandbox dashboard → Developer Tools → API Keys
+- **PADDLE_WEBHOOK_SECRET** — from Paddle Sandbox dashboard → Notifications → Webhook destination secret
 
-#### 1. Database Migration
-- Add `paddle_price_id` column to `pricing_plans` table
-- Add `paddle_customer_id` and `paddle_subscription_id` columns to `profiles` table
+### New Files
 
-#### 2. App Settings (via admin panel)
-New settings keys: `paddle_enabled`, `paddle_environment` (sandbox/production), `paddle_client_token`
+**1. `supabase/functions/paddle-webhook/index.ts`**
+- Receives Paddle webhook events
+- Verifies signature using PADDLE_WEBHOOK_SECRET (HMAC-SHA256 of raw body against `Paddle-Signature` header)
+- Handles events: `subscription.activated` (set plan + add credits), `subscription.canceled` (downgrade to free), `transaction.completed` (renewal credits)
+- Updates `paddle_customer_id` and `paddle_subscription_id` on profiles
 
-#### 3. Admin Settings Page Update (`AdminPaymentMethods.tsx`)
-- Add a **Paddle** card similar to the Stripe card with:
-  - Enable/disable toggle
-  - Environment toggle (Sandbox / Production)
-  - Client-side token input (public token, safe to store in DB)
-  - Webhook URL display
+**2. `src/hooks/usePaddleCheckout.ts`**
+- Dynamically loads `https://cdn.paddle.com/paddle/v2/paddle.js`
+- Initializes with client token from `app_settings` + sandbox environment flag
+- Exposes `openCheckout(paddlePriceId, userEmail, userId)` that opens Paddle's overlay checkout
+- Success callback shows toast + refreshes page
 
-#### 4. New Edge Function: `paddle-webhook`
-- Receives Paddle webhook events (`subscription.activated`, `subscription.canceled`, `transaction.completed`)
-- Verifies webhook signature using `PADDLE_WEBHOOK_SECRET`
-- Updates profile plan, credits, and paddle IDs
-- Requires two new secrets: `PADDLE_API_KEY` and `PADDLE_WEBHOOK_SECRET`
+### Modified Files
 
-#### 5. Frontend: Paddle.js Integration
-- Load Paddle.js script dynamically when Paddle is enabled
-- Create a `usePaddleCheckout` hook that:
-  - Initializes Paddle with client token + environment
-  - Opens Paddle checkout overlay with price ID, customer email, and metadata
-  - Handles success callback
-- Update `Pricing.tsx` and `ChoosePlan.tsx` to show Paddle button when `paddle_enabled` and plan has `paddle_price_id`
+**3. `supabase/config.toml`** — Add `[functions.paddle-webhook]` with `verify_jwt = false`
 
-#### 6. Payment Method Priority Logic
-- If **both** Stripe and Paddle enabled → admin chooses default via a `payment_provider` setting (`stripe` or `paddle`)
-- If only one enabled → that one is primary
-- WhatsApp remains as secondary/fallback
+**4. `src/pages/admin/AdminPaymentMethods.tsx`** — Add a new Paddle card with:
+- Enable/disable toggle (`paddle_enabled` setting)
+- Environment toggle: Sandbox / Production (`paddle_environment` setting)
+- Client token input field (`paddle_client_token` setting)
+- Webhook URL display (pointing to `paddle-webhook` edge function)
+- All independent from the Stripe card — no changes to Stripe section
 
-#### 7. Config Updates
-- Add `paddle-webhook` to `supabase/config.toml` with `verify_jwt = false`
+**5. `src/pages/Pricing.tsx`** — Add Paddle checkout logic:
+- Fetch `paddle_enabled`, `paddle_client_token`, `paddle_environment` from `app_settings`
+- If Paddle enabled and plan has `paddle_price_id`: show Paddle pay button
+- If both Stripe and Paddle enabled: show both buttons side by side
+- If neither enabled: show WhatsApp as primary (existing behavior)
+- No changes to existing Stripe logic
 
----
+**6. `src/pages/ChoosePlan.tsx`** — Same Paddle button logic as Pricing.tsx
 
-### Secrets Needed
-- **PADDLE_API_KEY** — from Paddle dashboard (Sandbox) → Developer Tools → API Keys
-- **PADDLE_WEBHOOK_SECRET** — from Paddle dashboard → Notifications → Webhook secret
+### Payment Button Logic
+- Each method is independent with its own toggle
+- Stripe button shown when `stripe_enabled=true` AND plan has `stripe_price_id`
+- Paddle button shown when `paddle_enabled=true` AND plan has `paddle_price_id`
+- WhatsApp button always shown (as icon when other methods active, or full button when nothing else is active)
+- When both Stripe and Paddle are active, both appear as full buttons with WhatsApp as icon
 
-### Files to Create/Modify
-- **Create**: `supabase/functions/paddle-webhook/index.ts`
-- **Create**: `src/hooks/usePaddleCheckout.ts`
-- **Modify**: `src/pages/Pricing.tsx`, `src/pages/ChoosePlan.tsx` — add Paddle checkout option
-- **Modify**: `src/pages/admin/AdminPaymentMethods.tsx` — add Paddle settings card
-- **Modify**: `supabase/config.toml` — register paddle-webhook
-- **Migration**: Add columns to `pricing_plans` and `profiles`
+### Implementation Order
+1. Database migration (add columns)
+2. Request PADDLE_API_KEY and PADDLE_WEBHOOK_SECRET secrets
+3. Create `paddle-webhook` edge function + config.toml entry
+4. Create `usePaddleCheckout` hook
+5. Update Admin Settings page with Paddle card
+6. Update Pricing.tsx and ChoosePlan.tsx with Paddle button
 
