@@ -1223,25 +1223,26 @@ ${productRef}`,
       notes?: string;
     };
 
-    const validateArabicImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
-      if (!isRTL) {
-        return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [] };
-      }
-
+    const validateImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
       const expectedList = expectedTypography.length
         ? expectedTypography.map((line) => `- ${line}`).join('\n')
         : '- (no expected typography provided)';
+
+      const arabicRules = isRTL ? `
+4) FAIL if Arabic/Darija contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
+5) FAIL if Arabic letters are not properly connected in their contextual forms.` : `
+4) FAIL if any text contains garbled characters, placeholder text, or obviously broken rendering.
+5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.`;
 
       const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
 Inspect the attached image and validate visible text quality.
 
 MANDATORY RULES:
-1) Visible text must be ${language} only.
-2) FAIL if avoidable Latin-script words appear (e.g., "metal texture", "premium", "before", "after").
-3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C".
-4) FAIL if Arabic contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-5) FAIL if extra labels appear that are not in the expected typography list below (except numbers, currency tokens, or true global brand names like iPhone/Samsung/Nike).
-6) PASS only when text is clean, readable, and native.
+1) Visible text must be ${language} only (except numbers, currency codes, and true global brand names like iPhone/Samsung/Nike).
+2) FAIL if avoidable English/Latin-script words appear that are NOT in the expected typography list (e.g., "metal texture", "premium", "before", "after", "feature", "benefit").
+3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "CRITICAL", "MANDATORY".${arabicRules}
+6) FAIL if extra labels appear that are not in the expected typography list below.
+7) PASS only when ALL visible text is clean, correctly spelled, readable, and in native ${language}.
 
 EXPECTED TYPOGRAPHY:
 ${expectedList}
