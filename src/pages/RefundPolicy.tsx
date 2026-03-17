@@ -60,7 +60,7 @@ export default function RefundPolicy() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">8. Contact</h2>
           <p className="text-muted-foreground">
-            For refund inquiries, please reach out to SOLUTIONS AGENCY LLC through our WhatsApp support channel or email. We aim to resolve all refund requests promptly and fairly.
+            For refund inquiries, please reach out to SOLUTIONS AGENCY LLC at <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a> or through our WhatsApp support channel. We aim to resolve all refund requests promptly and fairly.
           </p>
         </div>
       </main>
