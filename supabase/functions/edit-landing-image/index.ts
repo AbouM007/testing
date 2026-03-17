@@ -120,7 +120,7 @@ ${productRef}
 === USER'S EDIT INSTRUCTION ===
 ${editInstruction}
 === END INSTRUCTION ===
-${langNote}${textPreservation}
+${langNote}${fontEnforcement}${textPreservation}
 
 Rules:
 1. APPLY the edit instruction above. The output MUST visibly reflect the requested change.
@@ -129,7 +129,8 @@ Rules:
 4. For text: copy character-by-character from "EXACT TEXT TO PRESERVE" above. For Arabic, reproduce every letter exactly.
 5. If the instruction asks to change text, use the NEW text from the instruction.
 6. Keep seamless dark edges (#0a0a0a) at top and bottom.
-7. Return one high-quality edited image.
+7. TEXT QUALITY: Every visible word must be a real word in the target language. No placeholder text, no prompt fragments, no garbled characters. If you cannot render text cleanly, OMIT it.
+8. Return one high-quality edited image.
 
 Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
