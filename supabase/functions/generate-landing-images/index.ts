@@ -1456,12 +1456,14 @@ Return ONLY JSON:
           if (attempt === 1) {
             const qa = await validateImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
-              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
+              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples, 'mutated:', qa.mutated_expected_samples);
               retryGuidance = [
                 qa.latin_samples?.length ? `REMOVE these English/Latin words from the image: ${qa.latin_samples.join(', ')}` : '',
                 qa.typo_samples?.length ? `FIX these garbled/broken text elements: ${qa.typo_samples.join(', ')}` : '',
                 qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
-                isRTL ? 'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.' : `Ensure all text is perfectly rendered in ${language} with correct spelling and accents.`,
+                qa.mutated_expected_samples?.length ? `These visible lines were mutated and must be replaced with the EXACT script from Typography: ${qa.mutated_expected_samples.join(', ')}` : '',
+                isRTL ? 'Arabic/Darija script lock: every visible Arabic label, caption, badge, and detail line must match the provided Typography character-by-character. If a small Arabic line cannot be exact, omit it completely.' : `Every visible text line must match the provided Typography exactly. If a small line cannot be exact, omit it instead of approximating it.`,
+                expectedTypography.length ? `ALLOWED visible text is limited to these exact script lines: ${expectedTypography.join(' | ')}` : '',
               ].filter(Boolean).join('\n');
               continue; // retry with feedback
             }
