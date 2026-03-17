@@ -780,7 +780,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
 
 In the upper portion, design a customer reviews section:
 - Display a section title (from Typography below) prominently at the top of this zone.
