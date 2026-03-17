@@ -18,6 +18,7 @@ const items = [
   { title: 'Users', url: '/admin/users', icon: Users },
   { title: 'Projects', url: '/admin/projects', icon: LayoutGrid },
   { title: 'Plans', url: '/admin/plans', icon: Tag },
+  { title: 'Transactions', url: '/admin/transactions', icon: Receipt },
   { title: 'Blocked Users', url: '/admin/blocked', icon: ShieldBan },
   { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
