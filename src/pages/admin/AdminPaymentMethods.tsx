@@ -23,7 +23,7 @@ export default function AdminPaymentMethods() {
     const { data } = await supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'onboarding_flow', 'show_whatsapp_button']);
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'onboarding_flow', 'show_whatsapp_button']);
 
     if (data) {
       data.forEach((s: any) => {
