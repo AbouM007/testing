@@ -58,6 +58,7 @@ export default function Pricing() {
           data.forEach((s: any) => {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+            if (s.key === 'stripe_enabled') setStripeEnabled(s.value !== 'false');
           });
         }
       });
