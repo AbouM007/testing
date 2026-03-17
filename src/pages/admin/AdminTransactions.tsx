@@ -66,6 +66,11 @@ export default function AdminTransactions() {
     const txs = (dataRes.data || []) as TransactionRow[];
     setTotal(countRes.count || 0);
 
+    // Build plan price map
+    const priceMap: Record<string, number> = {};
+    (plansRes.data || []).forEach((p: any) => { priceMap[p.name.toLowerCase()] = p.price_mad; });
+    setPlanPrices(priceMap);
+
     // Fetch profiles for user_ids and performed_by
     const allIds = [...new Set([
       ...txs.map(t => t.user_id),
