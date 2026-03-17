@@ -741,7 +741,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.features}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
 
 In the upper portion, design a features showcase:
 - Display the features section title (from Typography below) prominently at the top.
