@@ -307,6 +307,7 @@ export default function ChoosePlan() {
           {t('choosePlan.footer')}
         </p>
       </main>
+      <Footer />
     </div>
   );
 }

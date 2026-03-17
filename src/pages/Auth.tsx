@@ -223,6 +223,7 @@ export default function Auth() {
           </button>
         </p>
       </motion.div>
+      <Footer />
     </div>
   );
 }
