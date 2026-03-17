@@ -354,6 +354,19 @@ Deno.serve(async (req) => {
       return await handleListAuth(adminClient);
     }
 
+    if (body.action === 'unblock') {
+      const uid = typeof body.userId === 'string' ? body.userId : '';
+      if (!uid) return json({ error: 'Missing userId' }, 400);
+      const { error: unblockErr } = await adminClient
+        .from('profiles')
+        .update({ generation_blocked: false, generation_block_reason: null, updated_at: new Date().toISOString() })
+        .eq('id', uid);
+      if (unblockErr) throw unblockErr;
+      // Clear failure history
+      await adminClient.from('generation_failures').delete().eq('user_id', uid);
+      return json({ success: true });
+    }
+
     const userId = typeof body.userId === 'string' ? body.userId : '';
 
     if (!userId) {
