@@ -709,7 +709,7 @@ ${colorPalettePrompt}
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
       // 1 — Hero + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
 
 In the upper portion of the composition, design a product hero:
 - The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
