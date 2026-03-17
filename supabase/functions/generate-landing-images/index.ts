@@ -47,14 +47,14 @@ Deno.serve(async (req) => {
     const body = await req.json();
     projectId = body.projectId;
 
-    // ── Check if user is blocked from generating ──
+    // ── Check if user is blocked or on cooldown ──
     const SUPABASE_URL_CHECK = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SRK_CHECK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (SUPABASE_URL_CHECK && SUPABASE_SRK_CHECK) {
       const checkClient = createClient(SUPABASE_URL_CHECK, SUPABASE_SRK_CHECK);
       const { data: userProfile } = await checkClient
         .from('profiles')
-        .select('generation_blocked')
+        .select('generation_blocked, generation_cooldown_until')
         .eq('id', callerUserId)
         .single();
       if (userProfile?.generation_blocked) {
@@ -62,6 +62,20 @@ Deno.serve(async (req) => {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+      if (userProfile?.generation_cooldown_until) {
+        const cooldownEnd = new Date(userProfile.generation_cooldown_until);
+        if (cooldownEnd > new Date()) {
+          const remainingMs = cooldownEnd.getTime() - Date.now();
+          const remainingMin = Math.ceil(remainingMs / 60000);
+          return new Response(JSON.stringify({
+            error: `Please try again in ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`,
+            cooldown_until: userProfile.generation_cooldown_until,
+          }), {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
     const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = body;
