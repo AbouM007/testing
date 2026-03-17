@@ -303,6 +303,7 @@ export default function Pricing() {
 
         <p className="text-center text-xs text-muted-foreground mt-8 max-w-lg mx-auto">{t('pricing.footer')}</p>
       </main>
+      <Footer />
     </div>
   );
 }

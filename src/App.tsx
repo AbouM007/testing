@@ -62,6 +62,8 @@ const App = () => (
               <Route path="transactions" element={<AdminTransactions />} />
             </Route>
             <Route path="/p/:slug" element={<PublicLanding />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
