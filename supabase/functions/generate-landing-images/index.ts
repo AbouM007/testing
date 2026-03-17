@@ -595,8 +595,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 - Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
-    const typographyRules = isRTL
-      ? `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
+    // Universal Premium Font System — language-aware typography
+    const getFontRules = (lang: string, rtl: boolean): string => {
+      const langLower = lang.toLowerCase();
+      if (rtl) {
+        return `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
   * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
@@ -604,8 +607,44 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
   * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
   * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`
-      : `\n- TYPOGRAPHY: Premium sans-serif (Helvetica Neue, SF Pro, Montserrat). Headlines: ultra-bold, tight tracking, ALL CAPS when impactful. Clear hierarchy via size+weight. Apple/Nike campaign quality.`;
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`;
+      }
+      if (langLower.includes('japanese')) {
+        return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Japanese fonts: Noto Sans JP, Zen Maru Gothic, or Hiragino Sans. NEVER use a generic Western font for Japanese text.
+  * Render all kanji, hiragana, katakana with perfect glyph accuracy — no missing strokes or garbled characters.
+  * Headlines: bold weight, clean spacing, centered or left-aligned. Size hierarchy: headline > subtitle > body.
+  * High contrast: white/light text on dark, dark text on light. Every character must be razor-sharp and instantly readable.
+  * Copy each Japanese string from Typography below CHARACTER-BY-CHARACTER — do NOT rephrase or approximate.`;
+      }
+      if (langLower.includes('korean')) {
+        return `\n- TYPOGRAPHY (KOREAN — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Korean fonts: Noto Sans KR, Pretendard, or Spoqa Han Sans Neo. NEVER use a generic Western font for Korean text.
+  * All Hangul syllable blocks must be perfectly rendered — no broken jamo or garbled characters.
+  * Headlines: bold, clean, centered or left-aligned. Clear size hierarchy.
+  * High contrast and razor-sharp readability. Copy each Korean string CHARACTER-BY-CHARACTER from Typography below.`;
+      }
+      if (langLower.includes('hindi')) {
+        return `\n- TYPOGRAPHY (HINDI — PREMIUM FONTS MANDATORY):
+  * Use ONLY premium Devanagari fonts: Noto Sans Devanagari, Poppins, or Mukta. NEVER use a generic Western font for Hindi text.
+  * Devanagari conjuncts and matras MUST be correctly formed — no broken ligatures or disconnected vowel signs.
+  * The shirorekha (headline bar) must be continuous and properly connected across each word.
+  * Headlines: bold, large, clean. Copy each Hindi string CHARACTER-BY-CHARACTER from Typography below.`;
+      }
+      // Latin-script languages: French, English, Spanish, German, Italian, Dutch, Turkish, Portuguese
+      return `\n- TYPOGRAPHY (PREMIUM FONTS MANDATORY):
+  * Use ONLY premium sans-serif fonts: Montserrat, DM Sans, Plus Jakarta Sans, or SF Pro Display. NEVER use generic system fonts like Arial or Times New Roman.
+  * Headlines: ultra-bold weight, tight letter-spacing, ALL CAPS when impactful. Maximum visual authority.
+  * Subtitles: medium weight, generous line height, elegant and readable.
+  * Body text: regular weight, clean and crisp. Every letter perfectly kerned.
+  * Size hierarchy is CRITICAL: headline must be 3-4x larger than body text. Clear visual distinction between heading levels.
+  * High contrast: white or light text on dark backgrounds, dark text on light. Text must pop and be instantly scannable.
+  * Render ALL accented characters perfectly (é, ñ, ü, ç, ö, etc.) — no missing diacritics, no substitutions.
+  * Copy each text string from Typography below CHARACTER-BY-CHARACTER — do NOT rephrase, translate, or approximate.
+  * Apple/Nike campaign quality typography — every text element should look professionally typeset.`;
+    };
+
+    const typographyRules = getFontRules(language, isRTL);
 
     const vStitch = `
 DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
