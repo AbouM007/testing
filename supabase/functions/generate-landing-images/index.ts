@@ -1571,6 +1571,14 @@ Return ONLY JSON:
           console.error('Refund error:', refundErr);
         }
 
+        // Set 10-minute cooldown
+        const cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+        await storageClient
+          .from('profiles')
+          .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
+          .eq('id', callerUserId);
+        console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
+
         // Log failure
         const errorSummary = fatalImageError ? 'Fatal image format error' : `Generation failed: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
         await storageClient.from('generation_failures').insert({
@@ -1588,14 +1596,12 @@ Return ONLY JSON:
           .limit(3);
 
         if (recentFailures && recentFailures.length >= 3) {
-          // Check if user had a successful generation between these failures
-          const oldestFailure = recentFailures[recentFailures.length - 1];
           const { data: successBetween } = await storageClient
             .from('projects')
             .select('id')
             .eq('user_id', callerUserId)
             .eq('status', 'ready')
-            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) // last 24h
+            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
             .limit(1);
 
           if (!successBetween || successBetween.length === 0) {
@@ -1613,8 +1619,9 @@ Return ONLY JSON:
       }
 
       return new Response(JSON.stringify({
-        error: 'Generation failed. Credits have been refunded. Please try again later.',
+        error: 'Generation failed. Credits have been refunded. Please try again in 10 minutes.',
         refunded: true,
+        cooldown_until: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
       }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
