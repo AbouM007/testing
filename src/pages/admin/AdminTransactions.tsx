@@ -60,11 +60,9 @@ export default function AdminTransactions() {
       .order('created_at', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-    if (search.trim()) {
-      // We'll filter after fetching profiles — for now fetch all in range
-    }
+    const plansQ = supabase.from('pricing_plans').select('name, price_mad');
 
-    const [countRes, dataRes] = await Promise.all([countQ, dataQ]);
+    const [countRes, dataRes, plansRes] = await Promise.all([countQ, dataQ, plansQ]);
     const txs = (dataRes.data || []) as TransactionRow[];
     setTotal(countRes.count || 0);
 
