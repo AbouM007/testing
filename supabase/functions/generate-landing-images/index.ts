@@ -946,7 +946,7 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
 
 In the upper portion, show a before/after transformation:
 - A dramatic split showing the problem vs. solution:
