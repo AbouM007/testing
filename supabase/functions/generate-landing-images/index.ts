@@ -1413,9 +1413,9 @@ Return ONLY JSON:
             }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
 
-          // OCR QA for RTL: validate Arabic text, retry once if garbled
-          if (isRTL && attempt === 1) {
-            const qa = await validateArabicImageText(imageUrl, idx, expectedTypography);
+          // OCR QA for ALL languages: validate text quality, retry once if garbled
+          if (attempt === 1) {
+            const qa = await validateImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
               console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
               retryGuidance = [
