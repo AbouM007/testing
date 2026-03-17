@@ -273,15 +273,14 @@ export default function NewProject() {
     }
 
     // Check if user is blocked from generating
-    if ((profile as any)?.generation_blocked) {
+    if (profile?.generation_blocked) {
       toast.error(t('gen.blocked') || 'Generation is temporarily unavailable for your account. Please contact support.');
       return;
     }
 
     // Check if user is on cooldown
-    const cooldownUntil = (profile as any)?.generation_cooldown_until;
-    if (cooldownUntil) {
-      const cooldownEnd = new Date(cooldownUntil);
+    if (profile?.generation_cooldown_until) {
+      const cooldownEnd = new Date(profile.generation_cooldown_until);
       if (cooldownEnd > new Date()) {
         const remainingMs = cooldownEnd.getTime() - Date.now();
         const remainingMin = Math.ceil(remainingMs / 60000);
