@@ -1419,10 +1419,10 @@ Return ONLY JSON:
             if (!qa.pass) {
               console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
               retryGuidance = [
-                qa.latin_samples?.length ? `REMOVE these English words from the image: ${qa.latin_samples.join(', ')}` : '',
-                qa.typo_samples?.length ? `FIX these garbled/broken Arabic words: ${qa.typo_samples.join(', ')}` : '',
+                qa.latin_samples?.length ? `REMOVE these English/Latin words from the image: ${qa.latin_samples.join(', ')}` : '',
+                qa.typo_samples?.length ? `FIX these garbled/broken text elements: ${qa.typo_samples.join(', ')}` : '',
                 qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
-                'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.',
+                isRTL ? 'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.' : `Ensure all text is perfectly rendered in ${language} with correct spelling and accents.`,
               ].filter(Boolean).join('\n');
               continue; // retry with feedback
             }
