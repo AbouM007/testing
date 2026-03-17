@@ -272,6 +272,12 @@ export default function NewProject() {
       return;
     }
 
+    // Check if user is blocked from generating
+    if ((profile as any)?.generation_blocked) {
+      toast.error(t('gen.blocked') || 'Generation is temporarily unavailable for your account. Please contact support.');
+      return;
+    }
+
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
 
