@@ -907,7 +907,7 @@ ${productRef}`,
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
 
 In the upper portion, design a product hero:
 - The product as the undeniable hero — magazine-cover quality editorial photography.
