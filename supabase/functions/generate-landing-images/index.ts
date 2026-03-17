@@ -1402,141 +1402,115 @@ Return ONLY JSON:
       }
     };
 
+    let generationFailed = false; // Shared flag: if any block fails, abort all remaining
+
     const generateOne = async (prompt: string, idx: number) => {
-      const expectedTypography = extractExpectedTypographyFromPrompt(prompt);
-      let retryGuidance = '';
-      let lastGoodUrl = '';
+      // Single attempt only — no QA retry (cost control)
+      try {
+        if (generationFailed) return '';
 
-      // Max 2 attempts: generate → QA → if fail, regenerate with feedback → accept
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        try {
-          const controller = new AbortController();
-          const t = setTimeout(() => controller.abort(), 90_000);
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 90_000);
 
-          const promptForAttempt = retryGuidance
-            ? `${prompt}\n\nREGENERATION FEEDBACK (MANDATORY):\n${retryGuidance}\nUse ONLY expected Typography text. Remove every extra label or Latin micro-caption.`
-            : prompt;
+        const messages: any[] = [{
+          role: 'user',
+          content: referenceImageUrl
+            ? [
+                { type: 'text', text: prompt },
+                { type: 'image_url', image_url: { url: referenceImageUrl } },
+              ]
+            : prompt,
+        }];
 
-          const messages: any[] = [{
-            role: 'user',
-            content: referenceImageUrl
-              ? [
-                  { type: 'text', text: promptForAttempt },
-                  { type: 'image_url', image_url: { url: referenceImageUrl } },
-                ]
-              : promptForAttempt,
-          }];
+        const selectedModel = 'google/gemini-3.1-flash-image-preview';
 
-          const selectedModel = 'google/gemini-3.1-flash-image-preview';
+        const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          signal: controller.signal,
+          body: JSON.stringify({
+            model: selectedModel,
+            messages,
+            modalities: ['image', 'text'],
+          }),
+        });
 
-          const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-            method: 'POST',
-            headers: aiHeaders,
-            signal: controller.signal,
-            body: JSON.stringify({
-              model: selectedModel,
-              messages,
-              modalities: ['image', 'text'],
-            }),
-          });
+        clearTimeout(t);
 
-          clearTimeout(t);
-
-          if (!res.ok) {
-            const errText = await res.text().catch(() => '');
-            console.error(`Block ${idx + 1} failed (attempt=${attempt}):`, res.status, errText.slice(0, 300));
-            
-            // Detect fatal image format errors — no point retrying with same image
-            const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
-            
-            // Log failed attempt cost (API may still charge)
-            if (projectId) {
-              storageClient.from('generation_costs').insert({
-                project_id: projectId,
-                call_type: 'image',
-                model: 'google/gemini-3.1-flash-image-preview',
-                block_index: idx,
-                input_tokens: 0,
-                output_tokens: 0,
-                raw_usage: { note: `Failed attempt ${attempt}`, status: res.status, fatal: isFatalImageError },
-                cost_usd: isFatalImageError ? 0 : 0.0315, // No charge for format rejection
-              }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
-            }
-            
-            if (isFatalImageError) {
-              return '__FATAL_IMAGE_ERROR__';
-            }
-            await sleep(1000 * attempt);
-            continue;
-          }
-
-          const raw = await res.text();
-          let data;
-          try {
-            data = JSON.parse(raw);
-          } catch {
-            console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
-            continue;
-          }
-
-          let imageUrl = extractImageUrl(data);
-          if (!imageUrl) {
-            console.error(`Block ${idx + 1} no image extracted (attempt=${attempt}).`);
-            await sleep(1000 * attempt);
-            continue;
-          }
-
-          console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
-          imageUrl = await uploadIfDataUrl(imageUrl, idx);
-          console.log(`Block ${idx + 1} generated (attempt=${attempt}), final URL: ${imageUrl.slice(0, 100)}`);
-          lastGoodUrl = imageUrl;
-
-          // Log cost
+        if (!res.ok) {
+          const errText = await res.text().catch(() => '');
+          console.error(`Block ${idx + 1} failed:`, res.status, errText.slice(0, 300));
+          
+          const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+          
           if (projectId) {
-            const usage = data?.usage || {};
-            const inputT = usage.prompt_tokens || 0;
-            const outputT = usage.completion_tokens || 0;
-            const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
-            const costUsd = tokenCost + 0.0315;
-            const resHeaders: Record<string, string> = {};
-            res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
             storageClient.from('generation_costs').insert({
               project_id: projectId,
               call_type: 'image',
-              model: 'google/gemini-3.1-flash-image-preview',
+              model: selectedModel,
               block_index: idx,
-              input_tokens: inputT,
-              output_tokens: outputT,
-              raw_usage: usage,
-              cost_usd: costUsd,
-              response_headers: resHeaders,
-            }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
+              input_tokens: 0,
+              output_tokens: 0,
+              raw_usage: { note: 'Failed attempt', status: res.status, fatal: isFatalImageError },
+              cost_usd: isFatalImageError ? 0 : 0.0315,
+            }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
           }
-
-          // OCR QA for ALL languages: validate text quality, retry once if garbled
-          if (attempt === 1) {
-            const qa = await validateImageText(imageUrl, idx, expectedTypography);
-            if (!qa.pass) {
-              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples, 'mutated:', qa.mutated_expected_samples);
-              retryGuidance = [
-                qa.latin_samples?.length ? `REMOVE these English/Latin words from the image: ${qa.latin_samples.join(', ')}` : '',
-                qa.typo_samples?.length ? `FIX these garbled/broken text elements: ${qa.typo_samples.join(', ')}` : '',
-                qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
-                qa.mutated_expected_samples?.length ? `These visible lines were mutated and must be replaced with the EXACT script from Typography: ${qa.mutated_expected_samples.join(', ')}` : '',
-                isRTL ? 'Arabic/Darija script lock: every visible Arabic label, caption, badge, and detail line must match the provided Typography character-by-character. If a small Arabic line cannot be exact, omit it completely.' : `Every visible text line must match the provided Typography exactly. If a small line cannot be exact, omit it instead of approximating it.`,
-                expectedTypography.length ? `ALLOWED visible text is limited to these exact script lines: ${expectedTypography.join(' | ')}` : '',
-              ].filter(Boolean).join('\n');
-              continue; // retry with feedback
-            }
-          }
-
-          return imageUrl;
-        } catch (e) {
-          console.error(`Block ${idx + 1} error (attempt=${attempt}):`, e);
-          await sleep(1000 * attempt);
+          
+          // Any failure → abort everything
+          generationFailed = true;
+          if (isFatalImageError) fatalImageError = true;
+          return '';
         }
+
+        const raw = await res.text();
+        let data;
+        try {
+          data = JSON.parse(raw);
+        } catch {
+          console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+          generationFailed = true;
+          return '';
+        }
+
+        let imageUrl = extractImageUrl(data);
+        if (!imageUrl) {
+          console.error(`Block ${idx + 1} no image extracted.`);
+          generationFailed = true;
+          return '';
+        }
+
+        console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
+        imageUrl = await uploadIfDataUrl(imageUrl, idx);
+        console.log(`Block ${idx + 1} generated, final URL: ${imageUrl.slice(0, 100)}`);
+
+        // Log cost
+        if (projectId) {
+          const usage = data?.usage || {};
+          const inputT = usage.prompt_tokens || 0;
+          const outputT = usage.completion_tokens || 0;
+          const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
+          const costUsd = tokenCost + 0.0315;
+          const resHeaders: Record<string, string> = {};
+          res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
+          storageClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'image',
+            model: selectedModel,
+            block_index: idx,
+            input_tokens: inputT,
+            output_tokens: outputT,
+            raw_usage: usage,
+            cost_usd: costUsd,
+            response_headers: resHeaders,
+          }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
+        }
+
+        return imageUrl;
+      } catch (e) {
+        console.error(`Block ${idx + 1} error:`, e);
+        generationFailed = true;
+        return '';
       }
-      return lastGoodUrl;
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
