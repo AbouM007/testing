@@ -650,7 +650,16 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
 Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Dark areas need texture (gradients, grain, particles). Layered depth: foreground→mid→background. Rule of thirds.
+CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background. Rule of thirds.
+
+TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
+- Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
+- MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
+- IMPORTANT text (render if clean): subtitle, tagline, feature titles. Render these if you can do it perfectly.
+- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. OMIT these rather than rendering them small, cramped, or messy.
+- Maximum visible text elements: Hero blocks = 5-6 items. Other blocks = 8-10 items. Fewer is better.
+- Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
+- If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
 
 PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
 
@@ -661,9 +670,10 @@ TEXT RULES: All text baked into image. High contrast, immediately readable. Head
 MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
-FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", or any English marketing phrase not in Typography below.
-ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
-MANDATORY TEXT RENDERING: Every non-empty Typography line provided below MUST be rendered as visible text in the image. Do NOT skip or omit any provided text — especially headlines, subtitles, price, and CTA. If a Typography line has content, it MUST appear in the final image.${typographyRules}${advancedPromptBlock}
+FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", "Typography", "ZONE", "AREA", or any English marketing phrase not in Typography below.
+ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else. NEVER render placeholder text, lorem ipsum, or prompt instruction fragments.
+TEXT QUALITY GATE: If you see "Typography", "ZONE", "AREA", "CRITICAL", "MANDATORY", or any prompt instruction word in your output image, you have FAILED. Every visible word must be real ${language} text from the Typography section below.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
+MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items should appear if you can render them cleanly.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
