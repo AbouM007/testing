@@ -1577,11 +1577,15 @@ ${productRef}`,
         } else {
           console.log(`Project ${projectId} updated with status: ready`);
 
-          // Clear consecutive failures on success
+          // Clear consecutive failures and cooldown on success
           await storageClient
             .from('generation_failures')
             .delete()
             .eq('user_id', callerUserId);
+          await storageClient
+            .from('profiles')
+            .update({ generation_cooldown_until: null, updated_at: new Date().toISOString() })
+            .eq('id', callerUserId);
         }
       }
     }
