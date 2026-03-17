@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MessageCircle, Save, Loader2, CreditCard, Settings2 } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
@@ -15,6 +15,9 @@ export default function AdminPaymentMethods() {
   const [stripeEnabled, setStripeEnabled] = useState(true);
   const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
   const [showWhatsappButton, setShowWhatsappButton] = useState(true);
+  const [paddleEnabled, setPaddleEnabled] = useState(false);
+  const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
+  const [paddleClientToken, setPaddleClientToken] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -23,7 +26,11 @@ export default function AdminPaymentMethods() {
     const { data } = await supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'onboarding_flow', 'show_whatsapp_button']);
+      .in('key', [
+        'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
+        'onboarding_flow', 'show_whatsapp_button',
+        'paddle_enabled', 'paddle_environment', 'paddle_client_token',
+      ]);
 
     if (data) {
       data.forEach((s: any) => {
@@ -32,6 +39,9 @@ export default function AdminPaymentMethods() {
         if (s.key === 'stripe_enabled') setStripeEnabled(s.value !== 'false');
         if (s.key === 'onboarding_flow') setOnboardingFlow(s.value as 'subscribe' | 'watermark');
         if (s.key === 'show_whatsapp_button') setShowWhatsappButton(s.value !== 'false');
+        if (s.key === 'paddle_enabled') setPaddleEnabled(s.value === 'true');
+        if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
+        if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
       });
     }
     setLoading(false);
@@ -78,6 +88,7 @@ export default function AdminPaymentMethods() {
       />
 
       <div className="space-y-4 max-w-2xl">
+        {/* Onboarding Flow */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -113,6 +124,7 @@ export default function AdminPaymentMethods() {
           </CardContent>
         </Card>
 
+        {/* Stripe */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
@@ -168,6 +180,95 @@ export default function AdminPaymentMethods() {
           </CardContent>
         </Card>
 
+        {/* Paddle */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ShieldCheck className="w-4 h-4 text-blue-500" />
+              Paddle
+            </CardTitle>
+            <CardDescription className="text-xs">Paddle checkout overlay — independent from Stripe.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {paddleEnabled ? 'Paddle Payments Active' : 'Paddle Payments Disabled'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {paddleEnabled
+                    ? 'Users can pay via Paddle checkout overlay.'
+                    : 'Paddle is off. Enable to show Paddle pay buttons.'}
+                </p>
+              </div>
+              <Switch
+                checked={paddleEnabled}
+                onCheckedChange={async (checked) => {
+                  setPaddleEnabled(checked);
+                  await handleSave('paddle_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'paddle_enabled'}
+              />
+            </div>
+
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Environment: {paddleEnvironment === 'sandbox' ? '🧪 Sandbox' : '🚀 Production'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {paddleEnvironment === 'sandbox'
+                    ? 'Test mode — no real charges. Switch to Production when ready.'
+                    : 'Live mode — real payments will be processed.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">Sandbox</span>
+                <Switch
+                  checked={paddleEnvironment === 'production'}
+                  onCheckedChange={async (checked) => {
+                    const env = checked ? 'production' : 'sandbox';
+                    setPaddleEnvironment(env);
+                    await handleSave('paddle_environment', env);
+                  }}
+                  disabled={saving === 'paddle_environment'}
+                />
+                <span className="text-xs text-muted-foreground">Production</span>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="paddle-token">Client-Side Token</Label>
+              <Input
+                id="paddle-token"
+                placeholder="test_... or live_..."
+                value={paddleClientToken}
+                onChange={(e) => setPaddleClientToken(e.target.value)}
+                className="max-w-lg font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground">
+                From Paddle Dashboard → Developer Tools → Authentication → Client-side token
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Webhook URL</Label>
+              <code className="block text-xs bg-muted px-3 py-2 rounded-lg text-foreground break-all max-w-lg">
+                {`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/paddle-webhook`}
+              </code>
+              <p className="text-xs text-muted-foreground">
+                Events: subscription.activated, subscription.canceled, transaction.completed
+              </p>
+            </div>
+
+            <Button onClick={() => handleSave('paddle_client_token', paddleClientToken)} disabled={saving === 'paddle_client_token'} className="gap-2">
+              {saving === 'paddle_client_token' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* WhatsApp */}
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
