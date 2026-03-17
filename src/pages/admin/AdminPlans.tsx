@@ -57,7 +57,8 @@ export default function AdminPlans() {
       name: p.name, credits: p.credits || 0, price_mad: p.price_mad || 0,
       price_per_lp: p.price_per_lp || 0, features, is_popular: p.is_popular || false,
       is_active: p.is_active !== false, sort_order: p.sort_order || 0,
-      stripe_price_id: p.stripe_price_id || null, billing_period: p.billing_period || 'monthly',
+      stripe_price_id: p.stripe_price_id || null, paddle_price_id: p.paddle_price_id || null,
+      billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
 
