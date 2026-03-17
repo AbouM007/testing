@@ -20,12 +20,34 @@ export function usePaddleCheckout({ clientToken, environment, enabled }: UsePadd
   useEffect(() => {
     if (!enabled || !clientToken || initializedRef.current) return;
 
-    // Check if already loaded
-    if (window.Paddle) {
+    const initializePaddle = () => {
+      if (!window.Paddle) return;
+
       window.Paddle.Environment.set(environment);
-      window.Paddle.Initialize({ token: clientToken });
+      window.Paddle.Initialize({
+        token: clientToken,
+        checkout: {
+          settings: {
+            displayMode: 'overlay',
+            theme: 'light',
+            locale: 'en',
+          },
+        },
+        eventCallback: (event: any) => {
+          console.log('[Paddle event]', event);
+        },
+      });
+
       initializedRef.current = true;
       setReady(true);
+      console.log('[Paddle] initialized', {
+        environment,
+        tokenPrefix: clientToken.slice(0, 8),
+      });
+    };
+
+    if (window.Paddle) {
+      initializePaddle();
       return;
     }
 
@@ -33,15 +55,10 @@ export function usePaddleCheckout({ clientToken, environment, enabled }: UsePadd
     script.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
     script.async = true;
     script.onload = () => {
-      if (window.Paddle) {
-        window.Paddle.Environment.set(environment);
-        window.Paddle.Initialize({ token: clientToken });
-        initializedRef.current = true;
-        setReady(true);
-      }
+      initializePaddle();
     };
     script.onerror = () => {
-      console.error('Failed to load Paddle.js');
+      console.error('[Paddle] Failed to load Paddle.js');
     };
     document.head.appendChild(script);
 
@@ -51,20 +68,31 @@ export function usePaddleCheckout({ clientToken, environment, enabled }: UsePadd
   }, [enabled, clientToken, environment]);
 
   const openCheckout = useCallback(
-    (paddlePriceId: string, userEmail: string, userId: string) => {
+    (paddlePriceId: string, userEmail: string, _userId: string) => {
       if (!window.Paddle) {
         toast.error('Payment system is loading, please try again');
         return;
       }
 
-      window.Paddle.Checkout.open({
-        items: [{ priceId: paddlePriceId, quantity: 1 }],
-        customer: { email: userEmail },
-        settings: {
-          theme: 'light',
-          successUrl: window.location.origin + '/dashboard?payment=success',
-        },
-      });
+      try {
+        console.log('[Paddle] opening checkout', {
+          paddlePriceId,
+          userEmail,
+        });
+
+        window.Paddle.Checkout.open({
+          items: [{ priceId: paddlePriceId, quantity: 1 }],
+          customer: { email: userEmail },
+          settings: {
+            displayMode: 'overlay',
+            theme: 'light',
+            successUrl: window.location.origin + '/dashboard?payment=success',
+          },
+        });
+      } catch (error) {
+        console.error('[Paddle] Checkout.open failed', error);
+        toast.error('Failed to open Paddle checkout');
+      }
     },
     []
   );
