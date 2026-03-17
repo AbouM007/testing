@@ -46,6 +46,24 @@ Deno.serve(async (req) => {
 
     const body = await req.json();
     projectId = body.projectId;
+
+    // ── Check if user is blocked from generating ──
+    const SUPABASE_URL_CHECK = Deno.env.get('SUPABASE_URL');
+    const SUPABASE_SRK_CHECK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    if (SUPABASE_URL_CHECK && SUPABASE_SRK_CHECK) {
+      const checkClient = createClient(SUPABASE_URL_CHECK, SUPABASE_SRK_CHECK);
+      const { data: userProfile } = await checkClient
+        .from('profiles')
+        .select('generation_blocked')
+        .eq('id', callerUserId)
+        .single();
+      if (userProfile?.generation_blocked) {
+        return new Response(JSON.stringify({ error: 'Generation temporarily blocked for your account. Please contact support.' }), {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
     const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = body;
 
     const mood = styleSeed?.mood || 'premium';
