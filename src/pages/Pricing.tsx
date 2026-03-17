@@ -37,6 +37,7 @@ export default function Pricing() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
   const [stripeKey, setStripeKey] = useState('');
+  const [stripeEnabled, setStripeEnabled] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   useEffect(() => {
