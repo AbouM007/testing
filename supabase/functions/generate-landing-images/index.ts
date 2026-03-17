@@ -1532,6 +1532,81 @@ Return ONLY JSON:
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
+    // ── Fail-fast: if generation failed, refund credits, log failure, auto-block ──
+    const allImagesOk = generatedImages.every(img => !!img);
+    if (generationFailed || !allImagesOk) {
+      console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
+
+      if (projectId) {
+        // Mark project as failed
+        await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
+
+        // Refund credits
+        const lpType = (body.lpType || 'simple') as string;
+        const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+        try {
+          await storageClient.rpc('add_credits', {
+            p_user_id: callerUserId,
+            p_amount: creditCost,
+            p_type: 'refund',
+            p_description: `Automatic refund: generation failed (project ${projectId})`,
+            p_performed_by: callerUserId,
+          });
+          console.log(`Refunded ${creditCost} credits to user ${callerUserId}`);
+        } catch (refundErr) {
+          console.error('Refund error:', refundErr);
+        }
+
+        // Log failure
+        const errorSummary = fatalImageError ? 'Fatal image format error' : `Generation failed: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
+        await storageClient.from('generation_failures').insert({
+          user_id: callerUserId,
+          project_id: projectId,
+          error_summary: errorSummary,
+        });
+
+        // Check consecutive failures and auto-block after 3
+        const { data: recentFailures } = await storageClient
+          .from('generation_failures')
+          .select('id')
+          .eq('user_id', callerUserId)
+          .order('created_at', { ascending: false })
+          .limit(3);
+
+        if (recentFailures && recentFailures.length >= 3) {
+          // Check if user had a successful generation between these failures
+          const oldestFailure = recentFailures[recentFailures.length - 1];
+          const { data: successBetween } = await storageClient
+            .from('projects')
+            .select('id')
+            .eq('user_id', callerUserId)
+            .eq('status', 'ready')
+            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) // last 24h
+            .limit(1);
+
+          if (!successBetween || successBetween.length === 0) {
+            await storageClient
+              .from('profiles')
+              .update({
+                generation_blocked: true,
+                generation_block_reason: 'Auto-blocked: 3 consecutive generation failures',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('id', callerUserId);
+            console.warn(`User ${callerUserId} auto-blocked after 3 consecutive failures`);
+          }
+        }
+      }
+
+      return new Response(JSON.stringify({
+        error: 'Generation failed. Credits have been refunded. Please try again later.',
+        refunded: true,
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const sections = selectedType === 'simple'
       ? [
           { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
@@ -1553,9 +1628,8 @@ Return ONLY JSON:
           { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
         ];
 
-    // If projectId provided, update the project in the DB (async pattern)
+    // If projectId provided, update the project in the DB
     if (projectId) {
-      // Preserve intake_inputs from the original text_content
       const { data: existingProject } = await storageClient
         .from('projects')
         .select('text_content')
@@ -1563,20 +1637,15 @@ Return ONLY JSON:
         .single();
       const existingIntake = existingProject?.text_content?.intake_inputs || {};
 
-      // URL extraction & scrape costs are now logged directly by fetch-product-url edge function
-      // No retroactive logging needed here (avoids double-counting on regenerations)
-
-      const hasImages = generatedImages.some(img => !!img);
       const updateData: any = {
         sections,
         generated_images: generatedImages,
         text_content: { ...tc, intake_inputs: existingIntake },
         is_non_latin: isRTL,
-        status: hasImages ? 'ready' : 'failed',
+        status: 'ready',
         updated_at: new Date().toISOString(),
       };
 
-      // Guard: only update if project is still in 'generating' state (not already 'ready' from another run)
       const { data: preUpdateCheck } = await storageClient
         .from('projects')
         .select('status')
@@ -1594,7 +1663,13 @@ Return ONLY JSON:
         if (updateError) {
           console.error('Failed to update project:', updateError);
         } else {
-          console.log(`Project ${projectId} updated with status: ${updateData.status}`);
+          console.log(`Project ${projectId} updated with status: ready`);
+
+          // Clear consecutive failures on success
+          await storageClient
+            .from('generation_failures')
+            .delete()
+            .eq('user_id', callerUserId);
         }
       }
     }
@@ -1605,7 +1680,6 @@ Return ONLY JSON:
   } catch (error) {
     console.error('Error:', error);
 
-    // If projectId was parsed, mark project as failed
     if (typeof projectId === 'string' && projectId && storageClient) {
       try {
         await storageClient.from('projects').update({ status: 'failed' }).eq('id', projectId);
