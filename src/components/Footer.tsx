@@ -7,7 +7,7 @@ export function Footer() {
   return (
     <footer className="w-full border-t border-border/50 bg-background/80 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} PageZ — {lang === 'ar' ? 'خدمة مقدمة من' : 'A service by'} <span className="font-semibold text-foreground">SOLTIONS AGENCY LLC</span></p>
+        <p>© {new Date().getFullYear()} PageZ — {lang === 'ar' ? 'خدمة مقدمة من' : 'A service by'} <span className="font-semibold text-foreground">SOLUTIONS AGENCY LLC</span></p>
         <div className="flex items-center gap-4">
           <Link to="/terms" className="hover:text-foreground transition-colors">
             {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}

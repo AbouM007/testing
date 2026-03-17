@@ -95,7 +95,7 @@ export function generateInvoicePdf(data: InvoiceData) {
   <div class="footer">
     <p>Thank you for your purchase · PageZ Platform</p>
     <p style="margin-top: 4px;">This is a system-generated invoice</p>
-    <p style="margin-top: 12px; font-size: 11px; color: #999;">PageZ is a service provided by <strong style="color: #666;">SOLTIONS AGENCY LLC</strong></p>
+    <p style="margin-top: 12px; font-size: 11px; color: #999;">PageZ is a service provided by <strong style="color: #666;">SOLUTIONS AGENCY LLC</strong></p>
   </div>
 </body>
 </html>`;
