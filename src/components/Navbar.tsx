@@ -84,6 +84,7 @@ export function Navbar() {
             </Link>
           )}
 
+          <ThemeToggle />
           <LanguageSwitcher />
         </div>
       </div>

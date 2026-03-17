@@ -19,7 +19,10 @@ export default function AdminLayout() {
                 <span className="text-sm font-bold text-foreground">Admin</span>
               </div>
             </div>
-            <LanguageSwitcher />
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </header>
           <main className="flex-1 p-4 md:p-6 overflow-auto">
             <Outlet />
