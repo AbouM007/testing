@@ -18,6 +18,7 @@ interface Plan {
   is_active: boolean;
   sort_order: number;
   stripe_price_id: string | null;
+  paddle_price_id: string | null;
   billing_period: string;
 }
 
