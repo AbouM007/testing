@@ -60,7 +60,6 @@ export function usePaddleCheckout({ clientToken, environment, enabled }: UsePadd
       window.Paddle.Checkout.open({
         items: [{ priceId: paddlePriceId, quantity: 1 }],
         customer: { email: userEmail },
-        customData: { user_id: userId },
         settings: {
           theme: 'light',
           successUrl: window.location.origin + '/dashboard?payment=success',
