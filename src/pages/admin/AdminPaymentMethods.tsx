@@ -12,6 +12,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 export default function AdminPaymentMethods() {
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [stripeKey, setStripeKey] = useState('');
+  const [stripeEnabled, setStripeEnabled] = useState(true);
   const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
   const [showWhatsappButton, setShowWhatsappButton] = useState(true);
   const [loading, setLoading] = useState(true);
