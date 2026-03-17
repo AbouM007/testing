@@ -20,7 +20,7 @@ export default function Terms() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">1. Acceptance of Terms</h2>
           <p className="text-muted-foreground">
-            By accessing or using PageZ ("the Service"), a product of SOLTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.
+            By accessing or using PageZ ("the Service"), a product of SOLUTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">2. Description of Service</h2>
