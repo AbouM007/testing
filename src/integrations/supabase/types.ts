@@ -235,6 +235,30 @@ export type Database = {
         }
         Relationships: []
       }
+      generation_failures: {
+        Row: {
+          created_at: string
+          error_summary: string
+          id: string
+          project_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_summary: string
+          id?: string
+          project_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_summary?: string
+          id?: string
+          project_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: string
@@ -320,6 +344,8 @@ export type Database = {
           credits: number
           email: string | null
           full_name: string | null
+          generation_block_reason: string | null
+          generation_blocked: boolean
           id: string
           is_admin: boolean
           plan: string
@@ -333,6 +359,8 @@ export type Database = {
           credits?: number
           email?: string | null
           full_name?: string | null
+          generation_block_reason?: string | null
+          generation_blocked?: boolean
           id: string
           is_admin?: boolean
           plan?: string
@@ -346,6 +374,8 @@ export type Database = {
           credits?: number
           email?: string | null
           full_name?: string | null
+          generation_block_reason?: string | null
+          generation_blocked?: boolean
           id?: string
           is_admin?: boolean
           plan?: string
