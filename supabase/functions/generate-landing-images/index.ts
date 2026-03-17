@@ -1518,17 +1518,12 @@ Return ONLY JSON:
     let nextIndex = 0;
     let fatalImageError = false; // If true, skip remaining blocks
 
-    // Concurrency of 4 for speed
+    // Concurrency of 4 for speed, but abort early if any block fails
     await Promise.all(
       Array.from({ length: 4 }).map(async () => {
-        while (nextIndex < imagePrompts.length && !fatalImageError) {
+        while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
-          if (result === '__FATAL_IMAGE_ERROR__') {
-            fatalImageError = true;
-            console.error('Fatal image format error detected — aborting remaining blocks to save cost');
-            break;
-          }
           generatedImages[i] = result;
           await sleep(300);
         }
