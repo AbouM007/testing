@@ -43,9 +43,9 @@ export default function RefundPolicy() {
             To request a refund, please contact us via WhatsApp or email with your account email and a description of the issue. Refund requests are reviewed within 3–5 business days.
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">5. Stripe Payments</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">5. Payment Processing</h2>
           <p className="text-muted-foreground">
-            For payments made via Stripe, approved refunds will be processed back to the original payment method. It may take 5–10 business days for the refund to appear on your statement.
+            Payments are processed via Paddle, our Merchant of Record. Paddle is the authorized reseller of PageZ services. Approved refunds will be processed back to the original payment method. It may take 5–10 business days for the refund to appear on your statement.
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">6. Manual / WhatsApp Payments</h2>

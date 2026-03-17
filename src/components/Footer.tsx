@@ -7,7 +7,10 @@ export function Footer() {
   return (
     <footer className="w-full border-t border-border/50 bg-background/80 backdrop-blur-sm">
       <div className="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
-        <p>© {new Date().getFullYear()} PageZ — {lang === 'ar' ? 'خدمة مقدمة من' : 'A service by'} <span className="font-semibold text-foreground">SOLUTIONS AGENCY LLC</span></p>
+        <div className="text-center sm:text-left">
+          <p>© {new Date().getFullYear()} PageZ — {lang === 'ar' ? 'خدمة مقدمة من' : 'A service by'} <span className="font-semibold text-foreground">SOLUTIONS AGENCY LLC</span></p>
+          <p className="text-[10px] text-muted-foreground/70 mt-0.5">4979 DURSTON RD, BOZEMAN, MT 59718</p>
+        </div>
         <div className="flex items-center gap-4">
           <Link to="/terms" className="hover:text-foreground transition-colors">
             {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
