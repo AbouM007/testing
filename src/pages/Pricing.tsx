@@ -146,7 +146,7 @@ export default function Pricing() {
 
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
           {plans.map((plan, i) => {
-            const hasStripe = !!plan.stripe_price_id && !!stripeKey;
+            const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
             const isBestValue = isLastPlan(i);
             const current = isCurrentPlan(plan);
 

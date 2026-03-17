@@ -122,6 +122,26 @@ export default function AdminPaymentMethods() {
             <CardDescription className="text-xs">Monthly subscriptions via Stripe.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {stripeEnabled ? 'Stripe Payments Active' : 'Stripe Payments Disabled'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {stripeEnabled
+                    ? 'Users can pay via Stripe. WhatsApp button shown as secondary.'
+                    : 'Stripe is off. Users see a full "Buy via WhatsApp" button instead.'}
+                </p>
+              </div>
+              <Switch
+                checked={stripeEnabled}
+                onCheckedChange={async (checked) => {
+                  setStripeEnabled(checked);
+                  await handleSave('stripe_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'stripe_enabled'}
+              />
+            </div>
             <div className="space-y-2">
               <Label htmlFor="stripe-key">Publishable Key</Label>
               <Input
