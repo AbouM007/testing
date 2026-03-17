@@ -37,6 +37,7 @@ export default function Pricing() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
   const [stripeKey, setStripeKey] = useState('');
+  const [stripeEnabled, setStripeEnabled] = useState(true);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   useEffect(() => {
@@ -51,12 +52,13 @@ export default function Pricing() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
             if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
             if (s.key === 'stripe_publishable_key') setStripeKey(s.value);
+            if (s.key === 'stripe_enabled') setStripeEnabled(s.value !== 'false');
           });
         }
       });
@@ -144,7 +146,7 @@ export default function Pricing() {
 
         <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
           {plans.map((plan, i) => {
-            const hasStripe = !!plan.stripe_price_id && !!stripeKey;
+            const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
             const isBestValue = isLastPlan(i);
             const current = isCurrentPlan(plan);
 
