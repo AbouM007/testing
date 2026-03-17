@@ -27,6 +27,7 @@ import PublicLanding from "./pages/PublicLanding";
 import ChoosePlan from "./pages/ChoosePlan";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
+import RefundPolicy from "./pages/RefundPolicy";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
