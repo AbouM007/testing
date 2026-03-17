@@ -1135,7 +1135,7 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
 
 In the upper portion, show delivery and trust:
 - The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
