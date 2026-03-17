@@ -47,14 +47,14 @@ Deno.serve(async (req) => {
     const body = await req.json();
     projectId = body.projectId;
 
-    // ── Check if user is blocked from generating ──
+    // ── Check if user is blocked or on cooldown ──
     const SUPABASE_URL_CHECK = Deno.env.get('SUPABASE_URL');
     const SUPABASE_SRK_CHECK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
     if (SUPABASE_URL_CHECK && SUPABASE_SRK_CHECK) {
       const checkClient = createClient(SUPABASE_URL_CHECK, SUPABASE_SRK_CHECK);
       const { data: userProfile } = await checkClient
         .from('profiles')
-        .select('generation_blocked')
+        .select('generation_blocked, generation_cooldown_until')
         .eq('id', callerUserId)
         .single();
       if (userProfile?.generation_blocked) {
@@ -62,6 +62,20 @@ Deno.serve(async (req) => {
           status: 403,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+      if (userProfile?.generation_cooldown_until) {
+        const cooldownEnd = new Date(userProfile.generation_cooldown_until);
+        if (cooldownEnd > new Date()) {
+          const remainingMs = cooldownEnd.getTime() - Date.now();
+          const remainingMin = Math.ceil(remainingMs / 60000);
+          return new Response(JSON.stringify({
+            error: `Please try again in ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`,
+            cooldown_until: userProfile.generation_cooldown_until,
+          }), {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
       }
     }
     const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = body;
@@ -1293,115 +1307,6 @@ ${productRef}`,
       }
     };
 
-    const extractExpectedTypographyFromPrompt = (prompt: string): string[] => {
-      const marker = 'Typography (render ALL text in';
-      const start = prompt.indexOf(marker);
-      const section = start >= 0 ? prompt.slice(start) : prompt;
-      return Array.from(section.matchAll(/"([^"]+)"/g))
-        .map((m) => m[1].trim())
-        .filter((s) => s.length > 0)
-        .slice(0, 40);
-    };
-
-    type ArabicTextQa = {
-      pass: boolean;
-      reasons: string[];
-      latin_samples: string[];
-      typo_samples: string[];
-      extra_text_samples: string[];
-      missing_expected_samples: string[];
-      mutated_expected_samples: string[];
-      notes?: string;
-    };
-
-    const validateImageText = async (imageUrl: string, idx: number, expectedTypography: string[]): Promise<ArabicTextQa> => {
-      const expectedList = expectedTypography.length
-        ? expectedTypography.map((line) => `- ${line}`).join('\n')
-        : '- (no expected typography provided)';
-
-      const arabicRules = isRTL ? `
-4) FAIL if Arabic/Darija contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-5) FAIL if Arabic letters are not properly connected in their contextual forms.
-6) FAIL if a visible Arabic line appears to be a mutated/paraphrased version of an expected script line instead of an exact character-for-character match.
-7) For small Arabic text, be EXTRA strict: if a caption, label, badge, or chip differs by even one letter from the expected script, mark it as failure.` : `
-4) FAIL if any text contains garbled characters, placeholder text, or obviously broken rendering.
-5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.
-6) FAIL if a visible line appears to be a mutated/paraphrased version of an expected script line instead of an exact match.`;
-
-      const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
-Inspect the attached image and validate visible text quality.
-
-MANDATORY RULES:
-1) Visible text must be ${language} only (except numbers, currency codes, and true global brand names like iPhone/Samsung/Nike).
-2) FAIL if avoidable English/Latin-script words appear that are NOT in the expected typography list (e.g., "metal texture", "premium", "before", "after", "feature", "benefit").
-3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "CRITICAL", "MANDATORY".${arabicRules}
-7) FAIL if extra labels appear that are not in the expected typography list below.
-8) FAIL if a required-looking visible text line is close to an expected line but not exactly identical.
-9) PASS when visible text is either an EXACT match from the expected typography list OR intentionally omitted. Omission is allowed; mutation is not.
-10) Be especially strict with tiny captions, chips, badges, and detail copy.
-
-EXPECTED TYPOGRAPHY (ONLY THESE STRINGS ARE ALLOWED AS VISIBLE TEXT):
-${expectedList}
-
-Return ONLY JSON:
-{
-  "pass": boolean,
-  "reasons": string[],
-  "latin_samples": string[],
-  "typo_samples": string[],
-  "extra_text_samples": string[],
-  "missing_expected_samples": string[],
-  "mutated_expected_samples": string[],
-  "notes": string
-}`;
-
-      try {
-        const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: aiHeaders,
-          body: JSON.stringify({
-            model: 'google/gemini-2.5-flash',
-            messages: [{
-              role: 'user',
-              content: [
-                { type: 'text', text: qaPrompt },
-                { type: 'image_url', image_url: { url: imageUrl } },
-              ],
-            }],
-          }),
-        });
-
-        if (!qaRes.ok) {
-          const qaErr = await qaRes.text().catch(() => '');
-          console.warn(`Block ${idx + 1} OCR QA unavailable:`, qaRes.status, qaErr.slice(0, 250));
-          return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_unavailable' };
-        }
-
-        const qaData = await qaRes.json();
-        const qaRaw = qaData?.choices?.[0]?.message?.content || '{}';
-        const qaParsed = safeJsonParseObject(typeof qaRaw === 'string' ? qaRaw : JSON.stringify(qaRaw));
-
-        if (!qaParsed || typeof qaParsed.pass !== 'boolean') {
-          console.warn(`Block ${idx + 1} OCR QA parse failed; allowing image`);
-          return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_parse_failed' };
-        }
-
-        return {
-          pass: Boolean(qaParsed.pass),
-          reasons: Array.isArray(qaParsed.reasons) ? qaParsed.reasons.map((r: any) => String(r)) : [],
-          latin_samples: Array.isArray(qaParsed.latin_samples) ? qaParsed.latin_samples.map((r: any) => String(r)) : [],
-          typo_samples: Array.isArray(qaParsed.typo_samples) ? qaParsed.typo_samples.map((r: any) => String(r)) : [],
-          extra_text_samples: Array.isArray(qaParsed.extra_text_samples) ? qaParsed.extra_text_samples.map((r: any) => String(r)) : [],
-          missing_expected_samples: Array.isArray(qaParsed.missing_expected_samples) ? qaParsed.missing_expected_samples.map((r: any) => String(r)) : [],
-          mutated_expected_samples: Array.isArray(qaParsed.mutated_expected_samples) ? qaParsed.mutated_expected_samples.map((r: any) => String(r)) : [],
-          notes: typeof qaParsed.notes === 'string' ? qaParsed.notes : '',
-        };
-      } catch (e) {
-        console.warn(`Block ${idx + 1} OCR QA error; allowing image:`, e);
-        return { pass: true, reasons: [], latin_samples: [], typo_samples: [], extra_text_samples: [], notes: 'qa_error' };
-      }
-    };
-
     let generationFailed = false; // Shared flag: if any block fails, abort all remaining
 
     const generateOne = async (prompt: string, idx: number) => {
@@ -1557,6 +1462,14 @@ Return ONLY JSON:
           console.error('Refund error:', refundErr);
         }
 
+        // Set 10-minute cooldown
+        const cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+        await storageClient
+          .from('profiles')
+          .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
+          .eq('id', callerUserId);
+        console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
+
         // Log failure
         const errorSummary = fatalImageError ? 'Fatal image format error' : `Generation failed: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
         await storageClient.from('generation_failures').insert({
@@ -1574,14 +1487,12 @@ Return ONLY JSON:
           .limit(3);
 
         if (recentFailures && recentFailures.length >= 3) {
-          // Check if user had a successful generation between these failures
-          const oldestFailure = recentFailures[recentFailures.length - 1];
           const { data: successBetween } = await storageClient
             .from('projects')
             .select('id')
             .eq('user_id', callerUserId)
             .eq('status', 'ready')
-            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()) // last 24h
+            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
             .limit(1);
 
           if (!successBetween || successBetween.length === 0) {
@@ -1599,8 +1510,9 @@ Return ONLY JSON:
       }
 
       return new Response(JSON.stringify({
-        error: 'Generation failed. Credits have been refunded. Please try again later.',
+        error: 'Generation failed. Credits have been refunded. Please try again in 10 minutes.',
         refunded: true,
+        cooldown_until: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
       }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -1665,11 +1577,15 @@ Return ONLY JSON:
         } else {
           console.log(`Project ${projectId} updated with status: ready`);
 
-          // Clear consecutive failures on success
+          // Clear consecutive failures and cooldown on success
           await storageClient
             .from('generation_failures')
             .delete()
             .eq('user_id', callerUserId);
+          await storageClient
+            .from('profiles')
+            .update({ generation_cooldown_until: null, updated_at: new Date().toISOString() })
+            .eq('id', callerUserId);
         }
       }
     }

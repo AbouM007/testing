@@ -346,6 +346,7 @@ export type Database = {
           full_name: string | null
           generation_block_reason: string | null
           generation_blocked: boolean
+          generation_cooldown_until: string | null
           id: string
           is_admin: boolean
           plan: string
@@ -361,6 +362,7 @@ export type Database = {
           full_name?: string | null
           generation_block_reason?: string | null
           generation_blocked?: boolean
+          generation_cooldown_until?: string | null
           id: string
           is_admin?: boolean
           plan?: string
@@ -376,6 +378,7 @@ export type Database = {
           full_name?: string | null
           generation_block_reason?: string | null
           generation_blocked?: boolean
+          generation_cooldown_until?: string | null
           id?: string
           is_admin?: boolean
           plan?: string

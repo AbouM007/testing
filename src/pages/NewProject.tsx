@@ -273,9 +273,20 @@ export default function NewProject() {
     }
 
     // Check if user is blocked from generating
-    if ((profile as any)?.generation_blocked) {
+    if (profile?.generation_blocked) {
       toast.error(t('gen.blocked') || 'Generation is temporarily unavailable for your account. Please contact support.');
       return;
+    }
+
+    // Check if user is on cooldown
+    if (profile?.generation_cooldown_until) {
+      const cooldownEnd = new Date(profile.generation_cooldown_until);
+      if (cooldownEnd > new Date()) {
+        const remainingMs = cooldownEnd.getTime() - Date.now();
+        const remainingMin = Math.ceil(remainingMs / 60000);
+        toast.error(`Try again after ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`);
+        return;
+      }
     }
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;

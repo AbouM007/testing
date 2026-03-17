@@ -10,6 +10,8 @@ interface Profile {
   credits: number;
   is_admin: boolean;
   plan: string;
+  generation_blocked: boolean;
+  generation_cooldown_until: string | null;
 }
 
 interface AuthContextType {
