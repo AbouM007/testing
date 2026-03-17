@@ -666,9 +666,10 @@ TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
 - Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
 - MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
 - IMPORTANT text (render if clean): subtitle, tagline, feature titles. Render these if you can do it perfectly.
-- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. OMIT these rather than rendering them small, cramped, or messy.
+- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. If an optional line cannot be rendered EXACTLY and cleanly, OMIT the entire line.
 - Maximum visible text elements: Hero blocks = 5-6 items. Other blocks = 8-10 items. Fewer is better.
 - Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
+- Never shrink text into tiny unreadable micro-copy just to fit more words. Use fewer lines, larger sizes, and cleaner spacing.
 - If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
 
 PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
@@ -679,11 +680,19 @@ TEXT RULES: All text baked into image. High contrast, immediately readable. Head
 
 MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
+SCRIPT LOCK (NON-NEGOTIABLE):
+- Treat the Typography section below as an EXACT SCRIPT, not inspiration.
+- Every visible text string must match one of the provided Typography strings CHARACTER-FOR-CHARACTER.
+- Do NOT paraphrase, shorten, expand, respell, re-order, transliterate, or "improve" any provided line.
+- This applies to SMALL TEXT TOO: captions, chips, labels, badges, benefit details, and micro-copy must either be EXACT or be omitted entirely.
+- If a line is too small to render perfectly, OMIT the full line. Never invent a shorter replacement.
+- Never split one provided phrase into multiple altered fragments.
+
 LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
 FORBIDDEN TOKENS: Never render: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", "Typography", "ZONE", "AREA", or any English marketing phrase not in Typography below.
 ABSOLUTE RULE: ONLY Typography items below may appear as visible text. Nothing else. NEVER render placeholder text, lorem ipsum, or prompt instruction fragments.
-TEXT QUALITY GATE: If you see "Typography", "ZONE", "AREA", "CRITICAL", "MANDATORY", or any prompt instruction word in your output image, you have FAILED. Every visible word must be real ${language} text from the Typography section below.${isRTL ? '\nARABIC TEXT QUALITY: If you cannot render an Arabic phrase with properly connected letters, OMIT it entirely. Garbled or disconnected Arabic is worse than no text. Prefer fewer, larger, cleaner Arabic phrases over many small messy ones.' : ''}
-MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items should appear if you can render them cleanly.${typographyRules}${advancedPromptBlock}
+TEXT QUALITY GATE: If you see "Typography", "ZONE", "AREA", "CRITICAL", "MANDATORY", or any prompt instruction word in your output image, you have FAILED. Every visible word must be real ${language} text from the Typography section below.${isRTL ? '\nARABIC TEXT QUALITY: Arabic script must match the exact provided line character-by-character with properly connected letters. Even a one-letter mutation in small Arabic text is a failure. Prefer fewer, larger Arabic phrases over many tiny captions.' : ''}
+MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items may appear only if you can render them EXACTLY and cleanly.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -1230,7 +1239,7 @@ ${productRef}`,
       return Array.from(section.matchAll(/"([^"]+)"/g))
         .map((m) => m[1].trim())
         .filter((s) => s.length > 0)
-        .slice(0, 24);
+        .slice(0, 40);
     };
 
     type ArabicTextQa = {
@@ -1239,6 +1248,8 @@ ${productRef}`,
       latin_samples: string[];
       typo_samples: string[];
       extra_text_samples: string[];
+      missing_expected_samples: string[];
+      mutated_expected_samples: string[];
       notes?: string;
     };
 
@@ -1249,9 +1260,12 @@ ${productRef}`,
 
       const arabicRules = isRTL ? `
 4) FAIL if Arabic/Darija contains gibberish, malformed words, disconnected letters, or obvious spelling errors.
-5) FAIL if Arabic letters are not properly connected in their contextual forms.` : `
+5) FAIL if Arabic letters are not properly connected in their contextual forms.
+6) FAIL if a visible Arabic line appears to be a mutated/paraphrased version of an expected script line instead of an exact character-for-character match.
+7) For small Arabic text, be EXTRA strict: if a caption, label, badge, or chip differs by even one letter from the expected script, mark it as failure.` : `
 4) FAIL if any text contains garbled characters, placeholder text, or obviously broken rendering.
-5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.`;
+5) FAIL if text meant to be in ${language} contains wrong accented characters or missing diacritics.
+6) FAIL if a visible line appears to be a mutated/paraphrased version of an expected script line instead of an exact match.`;
 
       const qaPrompt = `You are a strict OCR QA linguist for ${language} ad creatives.
 Inspect the attached image and validate visible text quality.
@@ -1260,10 +1274,12 @@ MANDATORY RULES:
 1) Visible text must be ${language} only (except numbers, currency codes, and true global brand names like iPhone/Samsung/Nike).
 2) FAIL if avoidable English/Latin-script words appear that are NOT in the expected typography list (e.g., "metal texture", "premium", "before", "after", "feature", "benefit").
 3) FAIL immediately if any of these structural tokens appear: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "TYPOGRAPHY", "LEFT/TOP", "RIGHT/BOTTOM", "ZONE A", "ZONE B", "ZONE C", "CRITICAL", "MANDATORY".${arabicRules}
-6) FAIL if extra labels appear that are not in the expected typography list below.
-7) PASS only when ALL visible text is clean, correctly spelled, readable, and in native ${language}.
+7) FAIL if extra labels appear that are not in the expected typography list below.
+8) FAIL if a required-looking visible text line is close to an expected line but not exactly identical.
+9) PASS when visible text is either an EXACT match from the expected typography list OR intentionally omitted. Omission is allowed; mutation is not.
+10) Be especially strict with tiny captions, chips, badges, and detail copy.
 
-EXPECTED TYPOGRAPHY:
+EXPECTED TYPOGRAPHY (ONLY THESE STRINGS ARE ALLOWED AS VISIBLE TEXT):
 ${expectedList}
 
 Return ONLY JSON:
@@ -1273,6 +1289,8 @@ Return ONLY JSON:
   "latin_samples": string[],
   "typo_samples": string[],
   "extra_text_samples": string[],
+  "missing_expected_samples": string[],
+  "mutated_expected_samples": string[],
   "notes": string
 }`;
 
@@ -1313,6 +1331,8 @@ Return ONLY JSON:
           latin_samples: Array.isArray(qaParsed.latin_samples) ? qaParsed.latin_samples.map((r: any) => String(r)) : [],
           typo_samples: Array.isArray(qaParsed.typo_samples) ? qaParsed.typo_samples.map((r: any) => String(r)) : [],
           extra_text_samples: Array.isArray(qaParsed.extra_text_samples) ? qaParsed.extra_text_samples.map((r: any) => String(r)) : [],
+          missing_expected_samples: Array.isArray(qaParsed.missing_expected_samples) ? qaParsed.missing_expected_samples.map((r: any) => String(r)) : [],
+          mutated_expected_samples: Array.isArray(qaParsed.mutated_expected_samples) ? qaParsed.mutated_expected_samples.map((r: any) => String(r)) : [],
           notes: typeof qaParsed.notes === 'string' ? qaParsed.notes : '',
         };
       } catch (e) {
@@ -1436,12 +1456,14 @@ Return ONLY JSON:
           if (attempt === 1) {
             const qa = await validateImageText(imageUrl, idx, expectedTypography);
             if (!qa.pass) {
-              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples);
+              console.warn(`Block ${idx + 1} OCR QA FAILED (attempt 1):`, qa.reasons?.join('; '), 'latin:', qa.latin_samples, 'typos:', qa.typo_samples, 'mutated:', qa.mutated_expected_samples);
               retryGuidance = [
                 qa.latin_samples?.length ? `REMOVE these English/Latin words from the image: ${qa.latin_samples.join(', ')}` : '',
                 qa.typo_samples?.length ? `FIX these garbled/broken text elements: ${qa.typo_samples.join(', ')}` : '',
                 qa.extra_text_samples?.length ? `REMOVE these extra labels not in Typography: ${qa.extra_text_samples.join(', ')}` : '',
-                isRTL ? 'Render Arabic text with properly connected letters. If you cannot render a phrase correctly, omit it.' : `Ensure all text is perfectly rendered in ${language} with correct spelling and accents.`,
+                qa.mutated_expected_samples?.length ? `These visible lines were mutated and must be replaced with the EXACT script from Typography: ${qa.mutated_expected_samples.join(', ')}` : '',
+                isRTL ? 'Arabic/Darija script lock: every visible Arabic label, caption, badge, and detail line must match the provided Typography character-by-character. If a small Arabic line cannot be exact, omit it completely.' : `Every visible text line must match the provided Typography exactly. If a small line cannot be exact, omit it instead of approximating it.`,
+                expectedTypography.length ? `ALLOWED visible text is limited to these exact script lines: ${expectedTypography.join(' | ')}` : '',
               ].filter(Boolean).join('\n');
               continue; // retry with feedback
             }
