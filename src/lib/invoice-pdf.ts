@@ -7,6 +7,7 @@ interface InvoiceData {
   credits: number;
   method: string;
   description: string;
+  paidAmount: string;
 }
 
 export function generateInvoicePdf(data: InvoiceData) {
@@ -68,12 +69,13 @@ export function generateInvoicePdf(data: InvoiceData) {
     </div>
   </div>
 
-  <table>
+   <table>
     <thead>
       <tr>
         <th>Item</th>
         <th>Description</th>
         <th style="text-align: right;">Credits</th>
+        <th style="text-align: right;">Amount Paid</th>
       </tr>
     </thead>
     <tbody>
@@ -81,10 +83,11 @@ export function generateInvoicePdf(data: InvoiceData) {
         <td><strong>${data.item}</strong></td>
         <td>${data.description || '—'}</td>
         <td style="text-align: right; font-weight: 600; color: #16a34a;">+${data.credits}</td>
+        <td style="text-align: right; font-weight: 600;">${data.paidAmount}</td>
       </tr>
       <tr class="total-row">
-        <td colspan="2">Total Credits</td>
-        <td style="text-align: right; color: #7c3aed;">+${data.credits}</td>
+        <td colspan="3">Total Paid</td>
+        <td style="text-align: right; color: #7c3aed; font-size: 16px;">${data.paidAmount}</td>
       </tr>
     </tbody>
   </table>
@@ -92,6 +95,7 @@ export function generateInvoicePdf(data: InvoiceData) {
   <div class="footer">
     <p>Thank you for your purchase · PageZ Platform</p>
     <p style="margin-top: 4px;">This is a system-generated invoice</p>
+    <p style="margin-top: 12px; font-size: 11px; color: #999;">PageZ is a service provided by <strong style="color: #666;">SOLTIONS AGENCY LLC</strong></p>
   </div>
 </body>
 </html>`;

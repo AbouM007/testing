@@ -38,6 +38,7 @@ const TYPE_LABELS: Record<string, string> = {
 export default function AdminTransactions() {
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileMap>({});
+  const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -59,13 +60,16 @@ export default function AdminTransactions() {
       .order('created_at', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-    if (search.trim()) {
-      // We'll filter after fetching profiles — for now fetch all in range
-    }
+    const plansQ = supabase.from('pricing_plans').select('name, price_mad');
 
-    const [countRes, dataRes] = await Promise.all([countQ, dataQ]);
+    const [countRes, dataRes, plansRes] = await Promise.all([countQ, dataQ, plansQ]);
     const txs = (dataRes.data || []) as TransactionRow[];
     setTotal(countRes.count || 0);
+
+    // Build plan price map
+    const priceMap: Record<string, number> = {};
+    (plansRes.data || []).forEach((p: any) => { priceMap[p.name.toLowerCase()] = p.price_mad; });
+    setPlanPrices(priceMap);
 
     // Fetch profiles for user_ids and performed_by
     const allIds = [...new Set([
@@ -105,6 +109,16 @@ export default function AdminTransactions() {
       if (desc.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
     }
     return tx.description || '—';
+  };
+
+  const getPaidAmount = (tx: TransactionRow): string => {
+    const desc = (tx.description || '').toLowerCase();
+    for (const plan of ['expert', 'pro', 'starter', 'tester']) {
+      if (desc.includes(plan) && planPrices[plan]) {
+        return `$${planPrices[plan]}`;
+      }
+    }
+    return '—';
   };
 
   const formatDate = (d: string) => {
@@ -227,6 +241,7 @@ export default function AdminTransactions() {
                           credits: tx.amount,
                           method: method === 'stripe' ? 'Stripe' : 'Manual',
                           description: tx.description || '',
+                          paidAmount: getPaidAmount(tx),
                         })}
                       >
                         <Download className="w-4 h-4" />
