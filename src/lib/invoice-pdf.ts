@@ -7,6 +7,7 @@ interface InvoiceData {
   credits: number;
   method: string;
   description: string;
+  paidAmount: string;
 }
 
 export function generateInvoicePdf(data: InvoiceData) {
