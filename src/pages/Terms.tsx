@@ -65,7 +65,7 @@ export default function Terms() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">10. Contact</h2>
           <p className="text-muted-foreground">
-            For questions regarding these terms, please contact us through our WhatsApp support channel or email.
+            For questions regarding these terms, please contact us at <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a> or through our WhatsApp support channel.
           </p>
         </div>
       </main>

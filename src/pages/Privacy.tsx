@@ -65,7 +65,7 @@ export default function Privacy() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">10. Contact Us</h2>
           <p className="text-muted-foreground">
-            For privacy-related inquiries, please contact SOLUTIONS AGENCY LLC through our WhatsApp support channel or email.
+            For privacy-related inquiries, please contact SOLUTIONS AGENCY LLC at <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a> or through our WhatsApp support channel.
           </p>
         </div>
       </main>
