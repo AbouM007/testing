@@ -1056,7 +1056,7 @@ ${productRef}`,
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
 
 In the upper portion, design the product hero:
 - The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
