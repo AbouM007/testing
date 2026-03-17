@@ -38,6 +38,7 @@ const TYPE_LABELS: Record<string, string> = {
 export default function AdminTransactions() {
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileMap>({});
+  const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
