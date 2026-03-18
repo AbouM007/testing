@@ -305,9 +305,16 @@ export default function AdminProjects() {
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
                     <TableCell>
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
-                        {p.status}
-                      </span>
+                      <div>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
+                          {p.status}
+                        </span>
+                        {p.status === 'failed' && p.failureReason && (
+                          <p className="text-[11px] text-destructive mt-1 max-w-[200px] truncate" title={p.failureReason}>
+                            {p.failureReason}
+                          </p>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="font-medium text-sm">{p.views}</TableCell>
                     <TableCell className="font-medium text-sm">{p.clicks}</TableCell>
