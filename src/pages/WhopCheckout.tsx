@@ -159,6 +159,7 @@ export default function WhopCheckout() {
               key={embedKey}
               planId={plan.whop_plan_id}
               theme="light"
+              hideAddressForm
               prefill={prefillEmail ? { email: prefillEmail } : undefined}
               disableEmail={Boolean(prefillEmail)}
               returnUrl={returnUrl}
