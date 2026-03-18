@@ -48,7 +48,6 @@ export default function Pricing() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
-  const [whopCheckoutPlan, setWhopCheckoutPlan] = useState<Plan | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
