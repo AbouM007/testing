@@ -93,13 +93,15 @@ export default function AdminTransactions() {
 
   useEffect(() => { load(); }, [load]);
 
-  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'manual' => {
+  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'paddle' | 'whop' | 'manual' => {
     if (tx.performed_by) return 'manual';
     const desc = (tx.description || '').toLowerCase();
-    if (desc.includes('stripe') || tx.type === 'plan_purchase') {
-      if (tx.performed_by) return 'manual';
-      return 'stripe';
-    }
+
+    if (desc.includes('whop')) return 'whop';
+    if (desc.includes('paddle')) return 'paddle';
+    if (desc.includes('stripe')) return 'stripe';
+    if (tx.type === 'plan_purchase' || tx.type === 'purchase') return 'stripe';
+
     return 'manual';
   };
 
@@ -214,8 +216,8 @@ export default function AdminTransactions() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={method === 'stripe' ? 'default' : 'secondary'} className="text-[11px]">
-                        {method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
+                      <Badge variant={method === 'manual' ? 'secondary' : 'default'} className="text-[11px]">
+                        {method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-foreground whitespace-nowrap">
@@ -239,7 +241,7 @@ export default function AdminTransactions() {
                           userName: user?.full_name || '—',
                           item: getPlanName(tx),
                           credits: tx.amount,
-                          method: method === 'stripe' ? 'Stripe' : 'Manual',
+                          method: method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : 'Manual',
                           description: tx.description || '',
                           paidAmount: getPaidAmount(tx),
                         })}
