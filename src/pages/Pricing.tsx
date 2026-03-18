@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Check, MessageCircle, Loader2, Gift, Crown, Star, ShieldCheck } from 'lucide-react';
+import { Check, MessageCircle, Loader2, Gift, Crown, Star, ShieldCheck, Zap } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { WhopCheckoutEmbed } from '@whop/checkout/react';
 
 const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
 
