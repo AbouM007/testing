@@ -10,8 +10,6 @@ import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { WhopCheckoutEmbed } from '@whop/checkout/react';
 
 interface PricingPlan {
   id: string;
