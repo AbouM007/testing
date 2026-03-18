@@ -41,6 +41,7 @@ interface Plan {
 export default function Pricing() {
   const { user, profile } = useAuth();
   const { t, lang } = useLanguage();
+  const navigate = useNavigate();
   const [plans, setPlans] = useState<Plan[]>([]);
   const [whatsappNumber, setWhatsappNumber] = useState('212657426296');
   const [stripeKey, setStripeKey] = useState('');
@@ -48,6 +49,8 @@ export default function Pricing() {
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
+  const [whopEnabled, setWhopEnabled] = useState(false);
+  const [whopCheckoutPlan, setWhopCheckoutPlan] = useState<Plan | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
