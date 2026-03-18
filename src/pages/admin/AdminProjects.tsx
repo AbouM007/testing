@@ -217,14 +217,19 @@ export default function AdminProjects() {
       }
     });
 
-    setProjects(projData.map((p: any) => ({
-      ...p,
-      ownerEmail: emailMap.get(p.user_id) || '—',
-      views: countMap.get(p.id)?.views || 0,
-      clicks: countMap.get(p.id)?.clicks || 0,
-      orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
-      cost: costMap.get(p.id) || 0,
-    })));
+    setProjects(projData.map((p: any) => {
+      const failure = failureMap.get(p.id);
+      return {
+        ...p,
+        ownerEmail: emailMap.get(p.user_id) || '—',
+        views: countMap.get(p.id)?.views || 0,
+        clicks: countMap.get(p.id)?.clicks || 0,
+        orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
+        cost: costMap.get(p.id) || 0,
+        failureReason: failure?.reason,
+        failureDate: failure?.date,
+      };
+    }));
     setLoading(false);
   }, [page, search]);
 
