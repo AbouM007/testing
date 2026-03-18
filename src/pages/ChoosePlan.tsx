@@ -58,6 +58,7 @@ export default function ChoosePlan() {
         supabase.from('app_settings').select('key, value').in('key', [
           'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
           'paddle_enabled', 'paddle_client_token', 'paddle_environment',
+          'whop_enabled',
         ]),
       ]);
       if (plansRes.data) setPlans(plansRes.data as PricingPlan[]);
