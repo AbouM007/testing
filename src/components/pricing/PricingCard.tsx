@@ -141,13 +141,18 @@ export function PricingCard({
 
         {/* Price */}
         <div className="mb-5">
-          <div className="flex items-baseline gap-0.5">
+          <div className="flex items-baseline gap-1">
             <span className="text-[42px] font-extrabold leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
             <span className="text-xs text-muted-foreground ml-1">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
           </div>
+          {isYearly && (
+            <p className="text-xs text-muted-foreground mt-1 line-through">
+              ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
+            </p>
+          )}
 
           {/* Page capacity - high contrast */}
           <p className="text-sm font-bold text-foreground mt-2">
