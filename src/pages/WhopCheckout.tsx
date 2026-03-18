@@ -170,9 +170,6 @@ export default function WhopCheckout() {
                   setShowSlowMessage(false);
                 }
 
-                if (state === 'disabled') {
-                  toast.error('Secure payment form failed to initialize. Try reloading it.');
-                }
               }}
               onComplete={async () => {
                 toast.success('Payment successful! Updating your credits...');
