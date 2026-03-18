@@ -617,6 +617,14 @@ export default function NewProject() {
             <GeneratingOverlay />
           </motion.div>
         )}
+        {postAuthProcessing && !generating && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <p className="text-sm font-medium text-foreground">{t('gen.preparing') || 'Preparing your landing page...'}</p>
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       <main className="pt-14 h-screen flex overflow-hidden">
