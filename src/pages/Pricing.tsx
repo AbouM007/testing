@@ -34,6 +34,7 @@ interface Plan {
   is_popular: boolean;
   stripe_price_id: string | null;
   paddle_price_id: string | null;
+  whop_plan_id: string | null;
   billing_period: string;
 }
 
