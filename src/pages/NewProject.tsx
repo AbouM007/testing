@@ -162,8 +162,11 @@ export default function NewProject() {
   });
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
+  // But NOT during active generation (credits are already deducted)
   useEffect(() => {
     if (!user || !profile) return;
+    if (generating || generationInProgress.current) return; // Don't redirect during generation
+    
     // Allow if there's pending generation data (first-time signup flow)
     const hasPending = sessionStorage.getItem('pendingGenerationData');
     if (hasPending) return;
@@ -187,7 +190,7 @@ export default function NewProject() {
       }
     };
     checkAccess();
-  }, [user, profile, onboardingFlow, navigate]);
+  }, [user, profile, onboardingFlow, navigate, generating]);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
