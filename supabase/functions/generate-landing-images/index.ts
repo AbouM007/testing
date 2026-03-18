@@ -1307,168 +1307,217 @@ ${productRef}`,
       }
     };
 
-    let generationFailed = false; // Shared flag: if any block fails, abort all remaining
+    let generationFailed = false;
+    let fatalImageError = false;
+    let lastBlockError = '';
+    let failureStatus = 500;
+    let shouldApplyCooldown = true;
+    let shouldCountTowardFailureBlock = true;
+    let cooldownUntil: string | null = null;
+
+    const IMAGE_CONCURRENCY = 2;
+    const MAX_IMAGE_RETRIES = 2;
+    const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+    const getRetryDelay = (attempt: number, status?: number) => {
+      if (status === 429) return 4000 * attempt;
+      return 2000 * attempt;
+    };
 
     const generateOne = async (prompt: string, idx: number) => {
-      // Single attempt only — no QA retry (cost control)
-      try {
-        if (generationFailed) return '';
+      if (generationFailed) return '';
 
-        const controller = new AbortController();
-        const t = setTimeout(() => controller.abort(), 90_000);
+      const selectedModel = 'google/gemini-3.1-flash-image-preview';
+      const messages: any[] = [{
+        role: 'user',
+        content: referenceImageUrl
+          ? [
+              { type: 'text', text: prompt },
+              { type: 'image_url', image_url: { url: referenceImageUrl } },
+            ]
+          : prompt,
+      }];
 
-        const messages: any[] = [{
-          role: 'user',
-          content: referenceImageUrl
-            ? [
-                { type: 'text', text: prompt },
-                { type: 'image_url', image_url: { url: referenceImageUrl } },
-              ]
-            : prompt,
-        }];
+      for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
+        try {
+          if (generationFailed) return '';
 
-        const selectedModel = 'google/gemini-3.1-flash-image-preview';
+          const controller = new AbortController();
+          const t = setTimeout(() => controller.abort(), 90_000);
 
-        const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: aiHeaders,
-          signal: controller.signal,
-          body: JSON.stringify({
-            model: selectedModel,
-            messages,
-            modalities: ['image', 'text'],
-          }),
-        });
+          const res = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+            method: 'POST',
+            headers: aiHeaders,
+            signal: controller.signal,
+            body: JSON.stringify({
+              model: selectedModel,
+              messages,
+              modalities: ['image', 'text'],
+            }),
+          });
 
-        clearTimeout(t);
+          clearTimeout(t);
 
-        if (!res.ok) {
-          const errText = await res.text().catch(() => '');
-          console.error(`Block ${idx + 1} failed:`, res.status, errText.slice(0, 300));
-          
-          const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+          if (!res.ok) {
+            const errText = await res.text().catch(() => '');
+            console.error(`Block ${idx + 1} attempt ${attempt} failed:`, res.status, errText.slice(0, 300));
 
-          // Capture a human-readable error reason
-          if (res.status === 429) {
-            lastBlockError = 'Rate limited by AI provider (429)';
-          } else if (res.status === 402 || errText.toLowerCase().includes('insufficient') || errText.toLowerCase().includes('credit') || errText.toLowerCase().includes('quota')) {
-            lastBlockError = 'Insufficient AI credits or quota exceeded';
-          } else if (res.status === 500 || res.status === 503) {
-            lastBlockError = `AI provider error (${res.status})`;
-          } else if (isFatalImageError) {
-            lastBlockError = 'Unsupported image format uploaded';
-          } else {
-            lastBlockError = `API error ${res.status}: ${errText.slice(0, 150)}`;
+            const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+            const isRateLimitError = res.status === 429;
+            const isBillingError = res.status === 402 || errText.toLowerCase().includes('insufficient') || errText.toLowerCase().includes('credit') || errText.toLowerCase().includes('quota');
+            const isProviderCapacityError = res.status === 500 || res.status === 503;
+            const isRetryable = !isFatalImageError && RETRYABLE_STATUSES.has(res.status);
+
+            if (isRateLimitError) {
+              lastBlockError = 'Lovable AI is temporarily rate limited. Please try again in a minute.';
+              failureStatus = 429;
+              shouldApplyCooldown = false;
+              shouldCountTowardFailureBlock = false;
+            } else if (isBillingError) {
+              lastBlockError = 'Lovable AI workspace credits or quota are exhausted.';
+              failureStatus = 402;
+              shouldApplyCooldown = false;
+              shouldCountTowardFailureBlock = false;
+            } else if (isProviderCapacityError) {
+              lastBlockError = `Lovable AI image generation is temporarily unavailable (${res.status}).`;
+              failureStatus = 503;
+              shouldApplyCooldown = false;
+              shouldCountTowardFailureBlock = false;
+            } else if (isFatalImageError) {
+              lastBlockError = 'Unsupported image format uploaded';
+            } else {
+              lastBlockError = `API error ${res.status}: ${errText.slice(0, 150)}`;
+            }
+
+            if (projectId) {
+              storageClient.from('generation_costs').insert({
+                project_id: projectId,
+                call_type: 'image',
+                model: selectedModel,
+                block_index: idx,
+                input_tokens: 0,
+                output_tokens: 0,
+                raw_usage: { note: 'Failed attempt', status: res.status, fatal: isFatalImageError, attempt },
+                cost_usd: isFatalImageError ? 0 : 0.0315,
+              }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
+            }
+
+            if (isRetryable && attempt <= MAX_IMAGE_RETRIES) {
+              const delay = getRetryDelay(attempt, res.status);
+              console.warn(`Retrying block ${idx + 1} in ${delay}ms after status ${res.status}`);
+              await sleep(delay);
+              continue;
+            }
+
+            generationFailed = true;
+            if (isFatalImageError) fatalImageError = true;
+            return '';
           }
-          
+
+          const raw = await res.text();
+          let data;
+          try {
+            data = JSON.parse(raw);
+          } catch {
+            console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+            lastBlockError = 'AI response was not valid JSON';
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          let imageUrl = extractImageUrl(data);
+          if (!imageUrl) {
+            console.error(`Block ${idx + 1} no image extracted on attempt ${attempt}.`);
+            lastBlockError = 'AI returned response but no image was found in it';
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
+          imageUrl = await uploadIfDataUrl(imageUrl, idx);
+          console.log(`Block ${idx + 1} generated, final URL: ${imageUrl.slice(0, 100)}`);
+
           if (projectId) {
+            const usage = data?.usage || {};
+            const inputT = usage.prompt_tokens || 0;
+            const outputT = usage.completion_tokens || 0;
+            const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
+            const costUsd = tokenCost + 0.0315;
+            const resHeaders: Record<string, string> = {};
+            res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
             storageClient.from('generation_costs').insert({
               project_id: projectId,
               call_type: 'image',
               model: selectedModel,
               block_index: idx,
-              input_tokens: 0,
-              output_tokens: 0,
-              raw_usage: { note: 'Failed attempt', status: res.status, fatal: isFatalImageError },
-              cost_usd: isFatalImageError ? 0 : 0.0315,
-            }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
+              input_tokens: inputT,
+              output_tokens: outputT,
+              raw_usage: usage,
+              cost_usd: costUsd,
+              response_headers: resHeaders,
+            }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
           }
-          
-          // Any failure → abort everything
+
+          return imageUrl;
+        } catch (e: any) {
+          console.error(`Block ${idx + 1} attempt ${attempt} error:`, e);
+          const msg = e?.message || String(e);
+          const isTimeout = msg.includes('timed out') || msg.includes('timeout') || msg.includes('AbortError');
+
+          if (isTimeout) {
+            lastBlockError = 'AI request timed out';
+            failureStatus = 503;
+            shouldApplyCooldown = false;
+            shouldCountTowardFailureBlock = false;
+          } else if (!lastBlockError) {
+            lastBlockError = `Unexpected error: ${msg.slice(0, 150)}`;
+          }
+
+          if (attempt <= MAX_IMAGE_RETRIES) {
+            await sleep(getRetryDelay(attempt));
+            continue;
+          }
+
           generationFailed = true;
-          if (isFatalImageError) fatalImageError = true;
           return '';
         }
-
-        const raw = await res.text();
-        let data;
-        try {
-          data = JSON.parse(raw);
-        } catch {
-          console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
-          lastBlockError = 'AI response was not valid JSON';
-          generationFailed = true;
-          return '';
-        }
-
-        let imageUrl = extractImageUrl(data);
-        if (!imageUrl) {
-          console.error(`Block ${idx + 1} no image extracted.`);
-          lastBlockError = 'AI returned response but no image was found in it';
-          generationFailed = true;
-          return '';
-        }
-
-        console.log(`Block ${idx + 1} raw image type: ${imageUrl.startsWith('data:') ? 'base64 (' + imageUrl.length + ' chars)' : 'url'}`);
-        imageUrl = await uploadIfDataUrl(imageUrl, idx);
-        console.log(`Block ${idx + 1} generated, final URL: ${imageUrl.slice(0, 100)}`);
-
-        // Log cost
-        if (projectId) {
-          const usage = data?.usage || {};
-          const inputT = usage.prompt_tokens || 0;
-          const outputT = usage.completion_tokens || 0;
-          const tokenCost = (inputT / 1_000_000) * 0.10 + (outputT / 1_000_000) * 0.40;
-          const costUsd = tokenCost + 0.0315;
-          const resHeaders: Record<string, string> = {};
-          res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
-          storageClient.from('generation_costs').insert({
-            project_id: projectId,
-            call_type: 'image',
-            model: selectedModel,
-            block_index: idx,
-            input_tokens: inputT,
-            output_tokens: outputT,
-            raw_usage: usage,
-            cost_usd: costUsd,
-            response_headers: resHeaders,
-          }).then(({ error }: any) => { if (error) console.error('Cost log error:', error); });
-        }
-
-        return imageUrl;
-      } catch (e: any) {
-        console.error(`Block ${idx + 1} error:`, e);
-        const msg = e?.message || String(e);
-        if (msg.includes('timed out') || msg.includes('timeout') || msg.includes('AbortError')) {
-          lastBlockError = 'AI request timed out';
-        } else if (!lastBlockError) {
-          lastBlockError = `Unexpected error: ${msg.slice(0, 150)}`;
-        }
-        generationFailed = true;
-        return '';
       }
+
+      generationFailed = true;
+      return '';
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
-    let fatalImageError = false;
-    let lastBlockError = ''; // Capture the actual error reason
 
-    // Concurrency of 4 for speed, but abort early if any block fails
     await Promise.all(
-      Array.from({ length: 4 }).map(async () => {
+      Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS) }).map(async () => {
         while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(300);
+          await sleep(1200);
         }
       })
     );
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
-    // ── Fail-fast: if generation failed, refund credits, log failure, auto-block ──
     const allImagesOk = generatedImages.every(img => !!img);
     if (generationFailed || !allImagesOk) {
       console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
 
       if (projectId) {
-        // Mark project as failed
         await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
 
-        // Refund credits
         const lpType = (body.lpType || 'simple') as string;
         const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
         try {
@@ -1488,19 +1537,19 @@ ${productRef}`,
           console.error('Refund exception:', refundErr);
         }
 
-        // Set 10-minute cooldown
-        const cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-        await storageClient
-          .from('profiles')
-          .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
-          .eq('id', callerUserId);
-        console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
+        if (shouldApplyCooldown) {
+          cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+          await storageClient
+            .from('profiles')
+            .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
+            .eq('id', callerUserId);
+          console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
+        }
 
-        // Log failure with detailed reason
         const blocksInfo = `${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
         const reason = lastBlockError || 'Unknown error';
         const errorSummary = fatalImageError
-          ? `Fatal image format error`
+          ? 'Fatal image format error'
           : `${blocksInfo} — ${reason}`;
         await storageClient.from('generation_failures').insert({
           user_id: callerUserId,
@@ -1508,43 +1557,45 @@ ${productRef}`,
           error_summary: errorSummary,
         });
 
-        // Check consecutive failures and auto-block after 3
-        const { data: recentFailures } = await storageClient
-          .from('generation_failures')
-          .select('id')
-          .eq('user_id', callerUserId)
-          .order('created_at', { ascending: false })
-          .limit(3);
-
-        if (recentFailures && recentFailures.length >= 3) {
-          const { data: successBetween } = await storageClient
-            .from('projects')
+        if (shouldCountTowardFailureBlock) {
+          const { data: recentFailures } = await storageClient
+            .from('generation_failures')
             .select('id')
             .eq('user_id', callerUserId)
-            .eq('status', 'ready')
-            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
-            .limit(1);
+            .order('created_at', { ascending: false })
+            .limit(3);
 
-          if (!successBetween || successBetween.length === 0) {
-            await storageClient
-              .from('profiles')
-              .update({
-                generation_blocked: true,
-                generation_block_reason: 'Auto-blocked: 3 consecutive generation failures',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', callerUserId);
-            console.warn(`User ${callerUserId} auto-blocked after 3 consecutive failures`);
+          if (recentFailures && recentFailures.length >= 3) {
+            const { data: successBetween } = await storageClient
+              .from('projects')
+              .select('id')
+              .eq('user_id', callerUserId)
+              .eq('status', 'ready')
+              .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
+              .limit(1);
+
+            if (!successBetween || successBetween.length === 0) {
+              await storageClient
+                .from('profiles')
+                .update({
+                  generation_blocked: true,
+                  generation_block_reason: 'Auto-blocked: 3 consecutive generation failures',
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id', callerUserId);
+              console.warn(`User ${callerUserId} auto-blocked after 3 consecutive failures`);
+            }
           }
         }
       }
 
       return new Response(JSON.stringify({
-        error: 'Generation failed. Credits have been refunded. Please try again in 10 minutes.',
+        error: lastBlockError || 'Generation failed. Credits have been refunded.',
         refunded: true,
-        cooldown_until: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+        retryable: !shouldApplyCooldown,
+        cooldown_until: cooldownUntil,
       }), {
-        status: 500,
+        status: failureStatus,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
