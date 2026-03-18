@@ -17,25 +17,51 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
-    const event = body.action || body.event;
-    const data = body.data;
 
-    console.log("[whop-webhook] event:", event, JSON.stringify(data).slice(0, 500));
+    // Whop may send event type in headers or body
+    const event =
+      req.headers.get("x-whop-event") ||
+      body.action ||
+      body.event ||
+      inferEventFromPayload(body);
+
+    console.log("[whop-webhook] event:", event, JSON.stringify(body).slice(0, 800));
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    if (event === "membership.went_valid" || event === "membership.activated") {
-      const membership = data;
-      const userId = membership?.metadata?.user_id;
-      const planId = membership?.plan_id;
+    if (event === "membership.went_valid" || event === "membership.activated" || event === "membership_active") {
+      const membership = body.data || body;
+      const userEmail = membership?.user?.email;
+      const planId = membership?.plan?.id;
       const membershipId = membership?.id;
 
-      if (!userId || !planId) {
-        console.error("[whop-webhook] Missing user_id or plan_id in metadata");
-        return new Response(JSON.stringify({ error: "Missing metadata" }), {
+      // Try metadata user_id first, then fall back to email matching
+      let userId = membership?.metadata?.user_id;
+
+      if (!userId && userEmail) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("email", userEmail)
+          .single();
+        userId = profile?.id;
+        console.log("[whop-webhook] Matched user by email:", userEmail, "->", userId);
+      }
+
+      if (!userId) {
+        console.error("[whop-webhook] Could not identify user. email:", userEmail);
+        return new Response(JSON.stringify({ error: "User not found" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      if (!planId) {
+        console.error("[whop-webhook] Missing plan_id");
+        return new Response(JSON.stringify({ error: "Missing plan_id" }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -86,7 +112,7 @@ Deno.serve(async (req) => {
         console.error("[whop-webhook] Failed to add credits:", creditsError);
       }
 
-      console.log("[whop-webhook] membership.went_valid processed:", {
+      console.log("[whop-webhook] membership activated:", {
         userId,
         plan: plan.name,
         credits: plan.credits,
@@ -98,32 +124,33 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (event === "membership.went_invalid" || event === "membership.deactivated") {
-      const membership = data;
-      const userId = membership?.metadata?.user_id;
+    if (event === "membership.went_invalid" || event === "membership.deactivated" || event === "membership_inactive") {
+      const membership = body.data || body;
+      const userEmail = membership?.user?.email;
       const membershipId = membership?.id;
+      let userId = membership?.metadata?.user_id;
 
+      // Try email matching
+      if (!userId && userEmail) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("id")
+          .eq("email", userEmail)
+          .single();
+        userId = profile?.id;
+      }
+
+      // Try membership ID matching
       if (!userId && membershipId) {
-        // Try to find user by membership ID
         const { data: profile } = await supabase
           .from("profiles")
           .select("id")
           .eq("whop_membership_id", membershipId)
           .single();
+        userId = profile?.id;
+      }
 
-        if (profile) {
-          await supabase
-            .from("profiles")
-            .update({
-              plan: "free",
-              whop_membership_id: null,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", profile.id);
-
-          console.log("[whop-webhook] membership.went_invalid for user:", profile.id);
-        }
-      } else if (userId) {
+      if (userId) {
         await supabase
           .from("profiles")
           .update({
@@ -132,8 +159,9 @@ Deno.serve(async (req) => {
             updated_at: new Date().toISOString(),
           })
           .eq("id", userId);
-
-        console.log("[whop-webhook] membership.went_invalid for user:", userId);
+        console.log("[whop-webhook] membership deactivated for user:", userId);
+      } else {
+        console.error("[whop-webhook] Could not find user for deactivation");
       }
 
       return new Response(JSON.stringify({ ok: true }), {
@@ -155,3 +183,26 @@ Deno.serve(async (req) => {
     });
   }
 });
+
+/**
+ * Infer event type from the payload when no explicit event field is present.
+ * Whop sends the raw membership/payment object directly.
+ */
+function inferEventFromPayload(body: Record<string, unknown>): string | undefined {
+  const data = (body.data as Record<string, unknown>) || body;
+  const id = data.id as string | undefined;
+  const status = data.status as string | undefined;
+
+  // Membership objects have IDs starting with "mem_"
+  if (id?.startsWith("mem_")) {
+    if (status === "active") return "membership.went_valid";
+    if (status === "inactive" || status === "cancelled" || status === "expired") return "membership.went_invalid";
+  }
+
+  // Payment objects start with "pay_" — skip, we handle via membership events
+  if (id?.startsWith("pay_")) {
+    return "payment.processed";
+  }
+
+  return undefined;
+}
