@@ -163,7 +163,7 @@ export default function WhopCheckout() {
               theme="light"
               hideAddressForm
               prefill={prefillEmail ? { email: prefillEmail } : undefined}
-              disableEmail={Boolean(prefillEmail)}
+              hideEmail={Boolean(prefillEmail)}
               returnUrl={returnUrl}
               skipRedirect
               onStateChange={async (state) => {
