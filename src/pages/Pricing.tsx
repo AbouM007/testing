@@ -4,26 +4,52 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Check, MessageCircle, Loader2, Gift, Crown, Star, ShieldCheck, Zap, Sparkles, ChevronDown } from 'lucide-react';
+import { Check, MessageCircle, Loader2, Gift, Crown, Star, ShieldCheck, Zap, ChevronDown } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 
-/* ── Constants ── */
 const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
-const MOBILE_VISIBLE_FEATURES = 3;
+const COLLAPSED_FEATURES = 3;
 
-const TIER_COLORS: Record<string, { border: string; glow: string; text: string; badge: string; btn: string }> = {
-  tester: { border: 'border-sky-500/30', glow: 'shadow-sky-500/20', text: 'text-sky-400', badge: 'bg-sky-500/15 text-sky-400', btn: 'from-sky-500 to-sky-600' },
-  starter: { border: 'border-emerald-500/40', glow: 'shadow-emerald-500/25', text: 'text-emerald-400', badge: 'bg-emerald-500/15 text-emerald-400', btn: 'from-emerald-500 to-emerald-600' },
-  pro: { border: 'border-violet-500/30', glow: 'shadow-violet-500/20', text: 'text-violet-400', badge: 'bg-violet-500/15 text-violet-400', btn: 'from-violet-500 to-violet-600' },
-  expert: { border: 'border-amber-500/30', glow: 'shadow-amber-500/20', text: 'text-amber-400', badge: 'bg-amber-500/15 text-amber-400', btn: 'from-amber-500 to-amber-600' },
+interface TierStyle {
+  border: string;
+  text: string;
+  badge: string;
+  btnClass: string;
+}
+
+const TIER_STYLES: Record<string, TierStyle> = {
+  tester: {
+    border: 'border-border',
+    text: 'text-foreground',
+    badge: 'bg-muted text-muted-foreground',
+    btnClass: 'border border-border bg-transparent text-foreground hover:bg-muted',
+  },
+  starter: {
+    border: 'border-emerald-500/40',
+    text: 'text-emerald-500 dark:text-emerald-400',
+    badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+    btnClass: 'bg-emerald-500 text-white hover:bg-emerald-600',
+  },
+  pro: {
+    border: 'border-border',
+    text: 'text-violet-500 dark:text-violet-400',
+    badge: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+    btnClass: 'bg-secondary text-foreground hover:bg-secondary/80 dark:bg-secondary dark:text-foreground',
+  },
+  expert: {
+    border: 'border-border',
+    text: 'text-amber-500 dark:text-amber-400',
+    badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+    btnClass: 'bg-foreground text-background hover:opacity-90',
+  },
 };
 
-function getTierColor(name: string) {
-  return TIER_COLORS[name.toLowerCase()] || TIER_COLORS.tester;
+function getTier(name: string): TierStyle {
+  return TIER_STYLES[name.toLowerCase()] || TIER_STYLES.tester;
 }
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
@@ -41,7 +67,6 @@ interface Plan {
   paddle_price_id: string | null; whop_plan_id: string | null; billing_period: string;
 }
 
-/* ════════════════════════════════════════════════════════════════ */
 export default function Pricing() {
   const { user, profile } = useAuth();
   const { t, lang } = useLanguage();
@@ -81,18 +106,15 @@ export default function Pricing() {
       });
   }, []);
 
-  /* Scroll to popular card on mobile once plans load */
   useEffect(() => {
-    if (plans.length === 0) return;
+    if (plans.length === 0 || !scrollRef.current) return;
     const popularIdx = plans.findIndex(p => p.is_popular);
-    if (popularIdx < 0 || !scrollRef.current) return;
-    const container = scrollRef.current;
-    const card = container.children[popularIdx] as HTMLElement | undefined;
-    if (card) {
-      requestAnimationFrame(() => {
-        container.scrollTo({ left: card.offsetLeft - (container.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
-      });
-    }
+    if (popularIdx < 0) return;
+    const el = scrollRef.current;
+    const card = el.children[popularIdx] as HTMLElement | undefined;
+    if (card) requestAnimationFrame(() => {
+      el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+    });
   }, [plans]);
 
   const isCurrentPlan = (plan: Plan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
@@ -115,22 +137,20 @@ export default function Pricing() {
     openPaddleCheckout(plan.paddle_price_id, profile?.email || user.email || '', user.id);
   };
 
-  const isLastPlan = (index: number) => index === plans.length - 1;
+  const isLastPlan = (idx: number) => idx === plans.length - 1;
+  const toggleFeatures = (id: string) => setExpandedFeatures(p => ({ ...p, [id]: !p[id] }));
 
   const getPlanDescription = (plan: Plan) => {
     const lps = Math.floor(plan.credits / 5);
-    const key = plan.name.toLowerCase();
-    if (key === 'tester') return lang === 'ar' ? `أنشئ ${lps} صفحات هبوط + 1 مجانية.` : `Generate ${lps} landing pages + 1 FREE. Perfect for testing.`;
-    if (key === 'starter') return lang === 'ar' ? `أنشئ ${lps} صفحات هبوط + 1 مجانية.` : `Generate ${lps} landing pages + 1 FREE. Built for growing sellers.`;
-    if (key === 'pro') return lang === 'ar' ? `أنشئ ${lps} صفحات هبوط + 1 مجانية.` : `Generate ${lps} landing pages + 1 FREE. For professional sellers.`;
-    return lang === 'ar' ? `أنشئ ${lps} صفحات هبوط + 1 مجانية.` : `Generate ${lps} landing pages + 1 FREE. For agencies & high-volume.`;
+    const k = plan.name.toLowerCase();
+    if (k === 'tester') return lang === 'ar' ? `${lps} صفحات هبوط + 1 مجانية` : `${lps} landing pages + 1 FREE`;
+    if (k === 'starter') return lang === 'ar' ? `${lps} صفحات هبوط + 1 مجانية` : `${lps} landing pages + 1 FREE`;
+    if (k === 'pro') return lang === 'ar' ? `${lps} صفحات هبوط + 1 مجانية` : `${lps} landing pages + 1 FREE`;
+    return lang === 'ar' ? `${lps} صفحات هبوط + 1 مجانية` : `${lps} landing pages + 1 FREE`;
   };
 
-  const toggleFeatures = (id: string) => setExpandedFeatures(prev => ({ ...prev, [id]: !prev[id] }));
-
-  /* ── Render a single pricing card ── */
   const renderCard = (plan: Plan, i: number) => {
-    const tier = getTierColor(plan.name);
+    const tier = getTier(plan.name);
     const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
     const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
     const hasWhop = !!plan.whop_plan_id && whopEnabled;
@@ -138,149 +158,131 @@ export default function Pricing() {
     const isBestValue = isLastPlan(i);
     const current = isCurrentPlan(plan);
     const isPopular = plan.is_popular;
-    const featuresExpanded = expandedFeatures[plan.id];
-    const visibleFeatures = featuresExpanded ? plan.features : plan.features.slice(0, MOBILE_VISIBLE_FEATURES);
-    const hasHiddenFeatures = plan.features.length > MOBILE_VISIBLE_FEATURES;
+    const expanded = expandedFeatures[plan.id];
+    const visibleFeatures = expanded ? plan.features : plan.features.slice(0, COLLAPSED_FEATURES);
+    const hasMore = plan.features.length > COLLAPSED_FEATURES;
+
+    const btnLabel = current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe');
 
     return (
       <motion.div
         key={plan.id}
-        initial={{ opacity: 0, y: 30 }}
+        initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: i * 0.1, type: 'spring', stiffness: 180 }}
-        className={`relative rounded-2xl p-px flex flex-col min-w-0
-          md:min-w-0
-          ${isPopular ? 'lg:-mt-4 lg:mb-4 lg:scale-[1.03] z-10' : ''}
-        `}
+        transition={{ delay: i * 0.08, type: 'spring', stiffness: 200, damping: 22 }}
+        className={`relative rounded-2xl flex flex-col ${isPopular ? 'lg:-mt-3 lg:mb-3 z-10' : ''}`}
       >
-        {/* Glow border */}
-        <div className={`absolute inset-0 rounded-2xl ${isPopular ? 'animate-glow-border' : ''} ${tier.glow}`}
-          style={isPopular ? { boxShadow: '0 0 25px hsl(var(--neon) / 0.3)' } : {}} />
-
-        {/* Glass card */}
-        <div className={`relative rounded-2xl border ${tier.border} backdrop-blur-xl bg-card/80 dark:bg-card/60 p-6 flex flex-col flex-1 shadow-lg ${tier.glow}`}>
+        <div className={`relative rounded-2xl border ${tier.border} bg-card p-8 sm:p-10 flex flex-col flex-1`}>
 
           {/* Badges */}
           {isPopular && (
-            <div className="absolute -top-3.5 inset-x-0 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-600 text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-emerald-500/30">
+            <div className="absolute -top-3 inset-x-0 flex justify-center">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-semibold uppercase tracking-widest">
                 <Crown className="w-3 h-3" /> {t('pricing.mostPopular')}
               </span>
             </div>
           )}
           {isBestValue && !isPopular && (
-            <div className="absolute -top-3.5 inset-x-0 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-bold uppercase tracking-widest shadow-lg shadow-amber-500/30">
+            <div className="absolute -top-3 inset-x-0 flex justify-center">
+              <span className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-500 text-white text-[11px] font-semibold uppercase tracking-widest">
                 <Star className="w-3 h-3" /> {lang === 'ar' ? 'أفضل قيمة' : 'BEST VALUE'}
               </span>
             </div>
           )}
 
           {/* Plan name */}
-          <h3 className={`text-lg font-extrabold text-center mt-2 uppercase tracking-wide ${tier.text}`}>{plan.name}</h3>
+          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground text-center mt-1">{plan.name}</p>
 
           {/* Price */}
-          <div className="text-center mt-4 mb-1">
-            <span className={`text-5xl font-black tracking-tighter ${tier.text}`}>${String(plan.price_mad).split('.')[0]}</span>
+          <div className="text-center mt-5 mb-1">
+            <span className={`text-5xl font-bold tracking-tight ${tier.text}`}>
+              ${String(plan.price_mad).split('.')[0]}
+            </span>
             {String(plan.price_mad).includes('.') && (
-              <span className={`text-xl font-bold align-top ${tier.text}`}>.{String(plan.price_mad).split('.')[1]}</span>
+              <span className={`text-lg font-semibold align-top ${tier.text}`}>
+                .{String(plan.price_mad).split('.')[1]}
+              </span>
             )}
-            <span className="text-sm text-muted-foreground ms-1 font-medium">/mo</span>
+            <span className="text-sm text-muted-foreground/60 ms-1">/mo</span>
           </div>
 
           {/* Credits */}
-          <div className="flex justify-center mt-3 mb-2">
-            <span className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-sm font-bold ${tier.badge}`}>
-              🎯 {plan.credits} {lang === 'ar' ? 'رصيد' : 'Credits'}
+          <div className="flex justify-center mt-3">
+            <span className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-semibold ${tier.badge}`}>
+              {plan.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
             </span>
           </div>
 
           {/* Description */}
-          <p className="text-xs text-muted-foreground text-center leading-relaxed mt-1 mb-5 min-h-[32px]">{getPlanDescription(plan)}</p>
+          <p className="text-xs text-muted-foreground/60 text-center mt-3 mb-6">{getPlanDescription(plan)}</p>
 
-          <div className="h-px bg-border/50 mb-5" />
+          {/* Divider */}
+          <div className="h-px bg-border/60 mb-6" />
 
-          {/* Features — condensed on mobile */}
-          <ul className="space-y-3 mb-4 flex-1">
+          {/* Features */}
+          <ul className="space-y-3 flex-1">
             {visibleFeatures.map((f, fi) => (
-              <li key={fi} className="flex items-start gap-3 text-sm text-foreground/90">
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${tier.badge}`}>
-                  <Check className="w-3 h-3" />
-                </div>
+              <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground/80">
+                <Check className={`w-4 h-4 shrink-0 mt-0.5 ${tier.text}`} />
                 <span>{f}</span>
               </li>
             ))}
           </ul>
 
-          {/* View more / less — mobile only */}
-          {hasHiddenFeatures && (
-            <button
-              onClick={() => toggleFeatures(plan.id)}
-              className="md:hidden flex items-center justify-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground mb-4 mx-auto transition-colors"
-            >
-              {featuresExpanded
-                ? (lang === 'ar' ? 'عرض أقل' : 'Show less')
-                : (lang === 'ar' ? 'عرض الكل' : `View all ${plan.features.length} features`)}
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${featuresExpanded ? 'rotate-180' : ''}`} />
+          {/* Toggle */}
+          {hasMore && (
+            <button onClick={() => toggleFeatures(plan.id)}
+              className="flex items-center justify-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground mt-3 mb-2 mx-auto transition-colors">
+              {expanded ? (lang === 'ar' ? 'عرض أقل' : 'Show less') : (lang === 'ar' ? 'عرض الكل' : `View all ${plan.features.length} features`)}
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
             </button>
           )}
 
-          {/* Desktop: always show all features */}
-          <AnimatePresence>
-            {!featuresExpanded && hasHiddenFeatures && (
-              <ul className="hidden md:block space-y-3 mb-4">
-                {plan.features.slice(MOBILE_VISIBLE_FEATURES).map((f, fi) => (
-                  <li key={fi + MOBILE_VISIBLE_FEATURES} className="flex items-start gap-3 text-sm text-foreground/90">
-                    <div className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${tier.badge}`}>
-                      <Check className="w-3 h-3" />
-                    </div>
-                    <span>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </AnimatePresence>
+          {/* Spacer */}
+          <div className="mt-6" />
 
           {/* Cancel note */}
           {current && (
-            <p className="text-[11px] text-muted-foreground mb-3 text-center">
+            <p className="text-[11px] text-muted-foreground/60 mb-3 text-center">
               {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
             </p>
           )}
 
-          {/* Actions — touch-friendly on mobile */}
-          <div className="flex items-center gap-2 mt-auto">
+          {/* Action buttons — full width, stacked */}
+          <div className="space-y-2 mt-auto">
             {hasStripe && (
-              <PricingButton onClick={() => handleStripeCheckout(plan)} disabled={checkoutLoading === plan.id}
-                loading={checkoutLoading === plan.id} current={current} gradient={tier.btn}
-                icon={<CardPaymentIcon className="w-4 h-4" />}
-                label={current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')} />
+              <button onClick={() => handleStripeCheckout(plan)} disabled={checkoutLoading === plan.id}
+                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
+                  current ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30' : tier.btnClass
+                }`}>
+                {checkoutLoading === plan.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <CardPaymentIcon className="w-4 h-4" />}
+                {btnLabel}
+              </button>
             )}
             {hasPaddle && (
-              <PricingButton onClick={() => handlePaddleCheckout(plan)} disabled={!paddleReady}
-                loading={!paddleReady} current={current} gradient={tier.btn}
-                icon={<ShieldCheck className="w-4 h-4" />}
-                label={!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')} />
+              <button onClick={() => handlePaddleCheckout(plan)} disabled={!paddleReady}
+                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
+                  current ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30' : tier.btnClass
+                }`}>
+                {!paddleReady ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                {!paddleReady ? 'Loading...' : btnLabel}
+              </button>
             )}
             {hasWhop && (
-              <PricingButton onClick={() => navigate(`/checkout/whop/${plan.id}`)} current={current}
-                gradient={tier.btn} icon={<Zap className="w-4 h-4" />}
-                label={current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')} />
+              <button onClick={() => navigate(`/checkout/whop/${plan.id}`)}
+                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
+                  current ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30' : tier.btnClass
+                }`}>
+                <Zap className="w-4 h-4" /> {btnLabel}
+              </button>
             )}
             {!hasAnyPayment && (
               <a href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, profile?.email || '')}
                 target="_blank" rel="noopener noreferrer"
-                className="flex-1 flex items-center justify-center gap-2 py-3.5 md:py-3 rounded-xl bg-[#25D366] text-white text-sm font-bold hover:bg-[#20bd5a] transition-all active:scale-[0.97]">
-                <MessageCircle className="w-4 h-4" />
-                {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-              </a>
-            )}
-            {hasAnyPayment && (
-              <a href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, profile?.email || '')}
-                target="_blank" rel="noopener noreferrer"
-                className="flex items-center justify-center w-12 h-12 md:w-11 md:h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
-                title={t('pricing.buyWhatsApp')}>
-                <MessageCircle className="w-5 h-5" />
+                className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${
+                  current ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 ring-1 ring-emerald-500/30' : tier.btnClass
+                }`}>
+                <MessageCircle className="w-4 h-4" /> {btnLabel}
               </a>
             )}
           </div>
@@ -291,96 +293,86 @@ export default function Pricing() {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Sticky FREE banner — top bar */}
+      <div className="fixed top-0 inset-x-0 z-[60] bg-amber-500/10 dark:bg-amber-500/5 border-b border-amber-500/20 backdrop-blur-md">
+        <div className="flex items-center justify-center gap-2 py-2 px-4">
+          <Gift className="w-3.5 h-3.5 text-amber-500" />
+          <span className="text-xs font-semibold text-amber-700 dark:text-amber-400">{t('choosePlan.freeBanner')}</span>
+        </div>
+      </div>
+
       <Navbar />
-      <main className="pt-24 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
+
+      <main className="pt-32 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
         {/* Header */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-8">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-10">
           {profile && (
-            <p className="text-sm text-muted-foreground mb-3">
-              {t('choosePlan.currentPlan')}: <span className="font-bold text-foreground capitalize">{profile?.plan || 'Free'}</span>
-              <span className="mx-2">·</span>
+            <p className="text-sm text-muted-foreground mb-2">
+              {t('choosePlan.currentPlan')}: <span className="font-semibold text-foreground capitalize">{profile?.plan || 'Free'}</span>
+              <span className="mx-2 text-border">·</span>
               {profile.credits} {t('pricing.credits')}
             </p>
           )}
-
-          {/* Promo banner — inline on desktop, hidden here on mobile (sticky version below) */}
-          <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
-            className="hidden md:inline-flex relative items-center gap-2.5 px-6 py-2.5 rounded-full mb-6 overflow-hidden">
-            <div className="absolute inset-0 rounded-full bg-gradient-to-r from-amber-500/20 via-emerald-500/20 to-violet-500/20 animate-banner-glow" />
-            <div className="absolute inset-[1px] rounded-full bg-background/90 backdrop-blur-sm" />
-            <div className="absolute inset-0 overflow-hidden rounded-full">
-              <div className="absolute top-0 h-full w-1/3 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shine" />
-            </div>
-            <Gift className="w-4 h-4 text-amber-400 relative z-10" />
-            <span className="text-sm font-bold text-foreground relative z-10">{t('choosePlan.freeBanner')}</span>
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400 relative z-10" />
-          </motion.div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-foreground tracking-tight mb-2">{t('pricing.title')}</h1>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-xl mx-auto">{t('pricing.desc')}</p>
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-foreground tracking-tight mb-2">{t('pricing.title')}</h1>
+          <p className="text-muted-foreground/70 text-sm sm:text-base max-w-md mx-auto">{t('pricing.desc')}</p>
         </motion.div>
 
-        {/* ── Desktop grid ── */}
-        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6 items-start">
+        {/* Desktop grid */}
+        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
           {plans.map((plan, i) => renderCard(plan, i))}
         </div>
 
-        {/* ── Mobile snap carousel ── */}
+        {/* Mobile carousel */}
         <div
           ref={scrollRef}
-          className="md:hidden flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 -mx-4 px-[calc(50vw-140px)]"
+          className="md:hidden flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-4 px-4"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {plans.map((plan, i) => (
-            <div key={plan.id} className="snap-center shrink-0 w-[280px]">
+            <div key={plan.id} className="snap-center shrink-0" style={{ width: 'calc(100vw - 64px)' }}>
               {renderCard(plan, i)}
             </div>
           ))}
+          {/* Spacer so last card can center */}
+          <div className="shrink-0 w-4" />
         </div>
 
-        {/* Dot indicators — mobile */}
-        <MobileCarouselDots plans={plans} scrollRef={scrollRef} />
+        <CarouselDots plans={plans} scrollRef={scrollRef} />
 
-        <p className="text-center text-xs text-muted-foreground mt-10 max-w-lg mx-auto">{t('pricing.footer')}</p>
+        <p className="text-center text-xs text-muted-foreground/50 mt-12 max-w-lg mx-auto">{t('pricing.footer')}</p>
       </main>
 
-      {/* ── Sticky mobile banner ── */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-50 pointer-events-none">
-        <div className="pointer-events-auto mx-4 mb-4 relative overflow-hidden rounded-2xl">
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/25 via-emerald-500/25 to-violet-500/25 animate-banner-glow" />
-          <div className="absolute inset-[1px] rounded-2xl bg-background/95 backdrop-blur-md" />
-          <div className="relative z-10 flex items-center justify-center gap-2.5 px-5 py-3">
-            <Gift className="w-4 h-4 text-amber-400 animate-pulse" />
-            <span className="text-sm font-bold text-foreground">{t('choosePlan.freeBanner')}</span>
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-          </div>
-        </div>
-      </div>
+      {/* Fixed WhatsApp FAB — mobile only, above fold, never overlaps card buttons */}
+      <a
+        href={buildWhatsAppUrl(whatsappNumber, 'General', 0, 0, profile?.email || '')}
+        target="_blank" rel="noopener noreferrer"
+        className="md:hidden fixed bottom-5 right-5 z-50 flex items-center justify-center w-14 h-14 rounded-full bg-[#25D366] text-white shadow-lg shadow-black/20 active:scale-95 transition-transform"
+        aria-label="WhatsApp"
+      >
+        <MessageCircle className="w-6 h-6" />
+      </a>
 
       <Footer />
     </div>
   );
 }
 
-/* ── Mobile dot indicators ── */
-function MobileCarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null> }) {
-  const [activeIdx, setActiveIdx] = useState(0);
+/* ── Carousel dots ── */
+function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null> }) {
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     const onScroll = () => {
-      const children = Array.from(el.children) as HTMLElement[];
+      const children = Array.from(el.children).filter(c => (c as HTMLElement).dataset.spacer === undefined) as HTMLElement[];
       const center = el.scrollLeft + el.offsetWidth / 2;
-      let closest = 0;
-      let minDist = Infinity;
+      let closest = 0, minDist = Infinity;
       children.forEach((child, idx) => {
-        const childCenter = child.offsetLeft + child.offsetWidth / 2;
-        const dist = Math.abs(center - childCenter);
-        if (dist < minDist) { minDist = dist; closest = idx; }
+        const d = Math.abs(child.offsetLeft + child.offsetWidth / 2 - center);
+        if (d < minDist) { minDist = d; closest = idx; }
       });
-      setActiveIdx(closest);
+      setActive(closest);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
@@ -389,47 +381,20 @@ function MobileCarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: Re
   if (plans.length === 0) return null;
 
   return (
-    <div className="md:hidden flex justify-center gap-2 mt-3">
+    <div className="md:hidden flex justify-center gap-1.5 mt-5">
       {plans.map((_, i) => (
-        <button key={i} aria-label={`Go to plan ${i + 1}`}
+        <button key={i} aria-label={`Plan ${i + 1}`}
           onClick={() => {
             const el = scrollRef.current;
             if (!el) return;
             const card = el.children[i] as HTMLElement;
-            if (card) el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
+            el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
           }}
-          className={`h-2 rounded-full transition-all duration-300 ${
-            i === activeIdx ? 'w-6 bg-primary' : 'w-2 bg-muted-foreground/30'
+          className={`h-1.5 rounded-full transition-all duration-300 ${
+            i === active ? 'w-5 bg-foreground' : 'w-1.5 bg-muted-foreground/25'
           }`}
         />
       ))}
     </div>
-  );
-}
-
-/* ── Gradient button with shine effect ── */
-function PricingButton({
-  onClick, disabled, loading, current, gradient, icon, label,
-}: {
-  onClick: () => void; disabled?: boolean; loading?: boolean;
-  current: boolean; gradient: string; icon: React.ReactNode; label: string;
-}) {
-  return (
-    <button onClick={onClick} disabled={disabled}
-      className={`relative flex-1 flex items-center justify-center gap-2 py-3.5 md:py-3 rounded-xl text-sm font-bold text-white transition-all active:scale-[0.97] overflow-hidden ${
-        current
-          ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 ring-2 ring-emerald-400/30'
-          : `bg-gradient-to-r ${gradient} shadow-lg hover:shadow-xl hover:brightness-110`
-      }`}>
-      {!current && (
-        <span className="absolute inset-0 overflow-hidden rounded-xl">
-          <span className="absolute top-0 h-full w-1/3 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shine" />
-        </span>
-      )}
-      <span className="relative z-10 flex items-center gap-2">
-        {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : icon}
-        {label}
-      </span>
-    </button>
   );
 }
