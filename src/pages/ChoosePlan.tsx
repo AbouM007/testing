@@ -70,6 +70,7 @@ export default function ChoosePlan() {
           if (s.key === 'paddle_enabled') setPaddleEnabled(s.value === 'true');
           if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
+          if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         });
       }
       setLoading(false);
