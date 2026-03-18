@@ -104,8 +104,8 @@ Deno.serve(async (req) => {
       const { error: creditsError } = await supabase.rpc("add_credits", {
         p_user_id: userId,
         p_amount: plan.credits,
-        p_type: "subscription",
-        p_description: `Whop subscription: ${plan.name} (${plan.credits} credits)`,
+        p_type: "plan_purchase",
+        p_description: `${plan.name} plan (Whop) - ${plan.credits} credits`,
       });
 
       if (creditsError) {
