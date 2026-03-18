@@ -146,8 +146,8 @@ export default function Pricing() {
       <motion.div
         key={plan.id}
         initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: i * 0.07, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+        animate={{ opacity: 1, y: 0, scale: isMobile ? (isActive ? 1.03 : 0.97) : 1 }}
+        transition={{ delay: i * 0.07, duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
         className="relative flex flex-col h-full"
       >
         {/* Popular badge */}
