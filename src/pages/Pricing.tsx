@@ -342,7 +342,7 @@ export default function Pricing() {
         </div>
 
         {/* Dots */}
-        <CarouselDots plans={plans} scrollRef={scrollRef} />
+        <CarouselDots plans={plans} scrollRef={scrollRef} onActiveChange={setActiveCardIndex} />
 
         <p className="text-center text-xs text-muted-foreground mt-12 max-w-md mx-auto px-4">
           {t('pricing.footer')}
