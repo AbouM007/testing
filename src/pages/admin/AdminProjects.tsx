@@ -28,6 +28,8 @@ interface ProjectRow {
   clicks: number;
   orders: number;
   cost: number;
+  failureReason?: string;
+  failureDate?: string;
 }
 
 function normalizeUrl(url: string) {
@@ -96,6 +98,15 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           )}
           <IntakeInfoRow label="Description" value={project.description} alwaysShow />
           <IntakeInfoRow label="Product URL" value={productUrl || undefined} link={productUrl || undefined} alwaysShow />
+          {project.status === 'failed' && (
+            <div className="border-t border-border pt-3 space-y-1">
+              <span className="text-xs font-semibold text-destructive uppercase tracking-wide">Failure Details</span>
+              <p className="text-sm text-destructive">{project.failureReason || 'No failure details recorded'}</p>
+              {project.failureDate && (
+                <p className="text-xs text-muted-foreground">Failed at: {new Date(project.failureDate).toLocaleString()}</p>
+              )}
+            </div>
+          )}
           <div className="border-t border-border pt-3 space-y-3">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
             <div className="grid grid-cols-2 gap-3">
@@ -168,12 +179,17 @@ export default function AdminProjects() {
     const { data: profiles } = await supabase.from('profiles').select('id, email').in('id', userIds);
     const emailMap = new Map((profiles || []).map((p: any) => [p.id, p.email]));
 
-    // Fetch analytics counts for this page's projects only
+    // Fetch analytics, orders, costs, and failures for this page's projects
     const projectIds = projData.map((p: any) => p.id);
-    const [{ data: analytics }, { data: orderData }, { data: costData }] = await Promise.all([
+    const failedProjectIds = projData.filter((p: any) => p.status === 'failed').map((p: any) => p.id);
+
+    const [{ data: analytics }, { data: orderData }, { data: costData }, { data: failureData }] = await Promise.all([
       supabase.from('analytics_events').select('project_id, event_type').in('project_id', projectIds),
       supabase.from('orders').select('project_id').in('project_id', projectIds),
       supabase.rpc('get_project_costs', { p_project_ids: projectIds }),
+      failedProjectIds.length > 0
+        ? supabase.from('generation_failures').select('project_id, error_summary, created_at').in('project_id', failedProjectIds).order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
     ]);
 
     const countMap = new Map<string, { views: number; clicks: number; orders: number }>();
@@ -193,14 +209,27 @@ export default function AdminProjects() {
     const costMap = new Map<string, number>();
     (costData || []).forEach((c: any) => { costMap.set(c.project_id, Number(c.total_cost) || 0); });
 
-    setProjects(projData.map((p: any) => ({
-      ...p,
-      ownerEmail: emailMap.get(p.user_id) || '—',
-      views: countMap.get(p.id)?.views || 0,
-      clicks: countMap.get(p.id)?.clicks || 0,
-      orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
-      cost: costMap.get(p.id) || 0,
-    })));
+    // Map first (most recent) failure per project
+    const failureMap = new Map<string, { reason: string; date: string }>();
+    (failureData || []).forEach((f: any) => {
+      if (!failureMap.has(f.project_id)) {
+        failureMap.set(f.project_id, { reason: f.error_summary, date: f.created_at });
+      }
+    });
+
+    setProjects(projData.map((p: any) => {
+      const failure = failureMap.get(p.id);
+      return {
+        ...p,
+        ownerEmail: emailMap.get(p.user_id) || '—',
+        views: countMap.get(p.id)?.views || 0,
+        clicks: countMap.get(p.id)?.clicks || 0,
+        orders: (countMap.get(p.id)?.orders || 0) + (orderCountMap.get(p.id) || 0),
+        cost: costMap.get(p.id) || 0,
+        failureReason: failure?.reason,
+        failureDate: failure?.date,
+      };
+    }));
     setLoading(false);
   }, [page, search]);
 
@@ -276,9 +305,16 @@ export default function AdminProjects() {
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
                     <TableCell>
-                      <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
-                        {p.status}
-                      </span>
+                      <div>
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
+                          {p.status}
+                        </span>
+                        {p.status === 'failed' && p.failureReason && (
+                          <p className="text-[11px] text-destructive mt-1 max-w-[200px] truncate" title={p.failureReason}>
+                            {p.failureReason}
+                          </p>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="font-medium text-sm">{p.views}</TableCell>
                     <TableCell className="font-medium text-sm">{p.clicks}</TableCell>
