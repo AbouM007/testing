@@ -160,6 +160,7 @@ export default function NewProject() {
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
+  const [postAuthProcessing, setPostAuthProcessing] = useState(false);
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
   // But NOT during active generation (credits are already deducted)
@@ -208,6 +209,7 @@ export default function NewProject() {
       const stored = sessionStorage.getItem('pendingGenerationData');
       if (stored) {
         autoGenerateTriggered.current = true;
+        setPostAuthProcessing(true);
         sessionStorage.removeItem('pendingGenerationData');
         try {
           const data = JSON.parse(stored);
@@ -219,7 +221,6 @@ export default function NewProject() {
             const creditCost = LP_TYPES.find(lp => lp.value === lpType)?.credits || 5;
 
             if (onboardingFlow === 'watermark') {
-              // First LP is free; after that, need credits
               const { count } = await supabase
                 .from('projects')
                 .select('id', { count: 'exact', head: true })
@@ -229,7 +230,7 @@ export default function NewProject() {
                 navigate('/pricing');
                 return;
               }
-              setTimeout(() => { doGenerate(data); }, 1500);
+              doGenerate(data);
               return;
             }
 
@@ -240,15 +241,17 @@ export default function NewProject() {
               .eq('user_id', user.id);
 
             if (credits <= 0 && (count ?? 0) > 0) {
-              toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
+              toast.info(t('gen.needPlan') || 'You need a plan to generate. Redirecting...');
               navigate('/choose-plan');
               return;
             }
 
-            setTimeout(() => { doGenerate(data); }, 1500);
+            doGenerate(data);
           };
           checkAndGenerate();
-        } catch {}
+        } catch {
+          setPostAuthProcessing(false);
+        }
       }
     }
   }, [user, generating, onboardingFlow]);
@@ -264,7 +267,7 @@ export default function NewProject() {
 
   const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
-  const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); }, []);
+  const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
@@ -612,6 +615,14 @@ export default function NewProject() {
         {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <GeneratingOverlay />
+          </motion.div>
+        )}
+        {postAuthProcessing && !generating && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              <p className="text-sm font-medium text-foreground">{t('gen.preparing') || 'Preparing your landing page...'}</p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
