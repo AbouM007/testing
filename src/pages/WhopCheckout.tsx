@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { WhopCheckoutEmbed } from '@whop/checkout/react';
 import { Navbar } from '@/components/Navbar';
@@ -30,6 +30,7 @@ export default function WhopCheckout() {
   const [embedState, setEmbedState] = useState<EmbedState>('booting');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSlowMessage, setShowSlowMessage] = useState(false);
+  const checkoutRef = useRef<any>(null);
 
   useEffect(() => {
     if (!planId) {
@@ -156,6 +157,7 @@ export default function WhopCheckout() {
             )}
 
             <WhopCheckoutEmbed
+              ref={checkoutRef}
               key={embedKey}
               planId={plan.whop_plan_id}
               theme="light"
@@ -164,11 +166,24 @@ export default function WhopCheckout() {
               disableEmail={Boolean(prefillEmail)}
               returnUrl={returnUrl}
               skipRedirect
-              onStateChange={(state) => {
+              onStateChange={async (state) => {
                 setEmbedState(state);
 
                 if (state === 'ready') {
                   setShowSlowMessage(false);
+                  // Provide a default billing address since address form is hidden
+                  try {
+                    await checkoutRef.current?.setAddress({
+                      name: profile?.full_name || 'Customer',
+                      country: 'MA',
+                      line1: 'N/A',
+                      city: 'Casablanca',
+                      state: '',
+                      postalCode: '20000',
+                    });
+                  } catch (err) {
+                    console.warn('[Whop] setAddress failed:', err);
+                  }
                 }
 
               }}
