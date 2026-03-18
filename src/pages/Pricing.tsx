@@ -333,6 +333,25 @@ export default function Pricing() {
                     </button>
                   )}
 
+                  {/* Whop button */}
+                  {hasWhop && (
+                    <button
+                      onClick={() => setWhopCheckoutPlan(plan)}
+                      className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                        current
+                          ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                          : plan.is_popular
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                            : isBestValue
+                              ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                              : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                      }`}
+                    >
+                      <Zap className="w-4 h-4" />
+                      {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                    </button>
+                  )}
+
                   {/* WhatsApp: full button when no payment provider, small icon when beside one */}
                   {!hasAnyPayment && (
                     <a
