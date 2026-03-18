@@ -63,6 +63,7 @@ export default function AdminOverview() {
     const allPaidUserIds = new Set<string>();
 
     (revenueTransactions.data || []).forEach((tx: any) => {
+      if (adminIds.has(tx.user_id)) return;
       const desc = (tx.description || '').toLowerCase();
       for (const planName of Object.keys(priceMap)) {
         if (desc.includes(planName)) {
