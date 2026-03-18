@@ -48,19 +48,28 @@ export default function Dashboard() {
     }
   }, [isAdmin, adminLoading, navigate, searchParams]);
 
-  // Handle checkout success - refresh profile to get updated credits/plan
+  // Handle payment success from all providers and refresh profile to get updated credits/plan
   useEffect(() => {
-    if (searchParams.get('checkout') === 'success') {
-      toast.success('Payment successful! Your plan has been updated.');
-      refreshProfile();
-      // Poll a few times to ensure webhook has processed
-      const intervals = [2000, 5000, 10000];
-      intervals.forEach(delay => {
-        setTimeout(() => refreshProfile(), delay);
-      });
-      setSearchParams({}, { replace: true });
-    }
-  }, [searchParams]);
+    const checkoutSuccess = searchParams.get('checkout') === 'success';
+    const paymentSuccess = searchParams.get('payment') === 'success';
+
+    if (!checkoutSuccess && !paymentSuccess) return;
+
+    toast.success('Payment successful! Your balance is updating.');
+    refreshProfile();
+
+    const intervals = [1000, 2500, 5000, 10000];
+    intervals.forEach((delay) => {
+      setTimeout(() => {
+        refreshProfile();
+      }, delay);
+    });
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('checkout');
+    nextParams.delete('payment');
+    setSearchParams(nextParams, { replace: true });
+  }, [refreshProfile, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!user) return;
