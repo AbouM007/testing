@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (event === "membership.went_invalid") {
+    if (event === "membership.went_invalid" || event === "membership.deactivated") {
       const membership = data;
       const userId = membership?.metadata?.user_id;
       const membershipId = membership?.id;
