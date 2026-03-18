@@ -29,6 +29,7 @@ import WhopCheckout from "./pages/WhopCheckout";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import RefundPolicy from "./pages/RefundPolicy";
+import AboutUs from "./pages/AboutUs";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
@@ -68,6 +69,7 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/refund-policy" element={<RefundPolicy />} />
+            <Route path="/about" element={<AboutUs />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
