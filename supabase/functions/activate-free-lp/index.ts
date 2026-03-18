@@ -179,7 +179,10 @@ Deno.serve(async (req) => {
 
     if (statusError) throw statusError;
 
-    const generationResponse = await fetch(`${SUPABASE_URL}/functions/v1/generate-landing-images`, {
+    // Fire-and-forget: trigger generation without waiting for completion.
+    // The generate-landing-images function manages its own status updates (ready/failed).
+    // Waiting here caused timeouts that falsely set status to 'failed' while generation continued.
+    fetch(`${SUPABASE_URL}/functions/v1/generate-landing-images`, {
       method: 'POST',
       headers: {
         Authorization: authHeader,
@@ -203,27 +206,9 @@ Deno.serve(async (req) => {
         compareToPrice: intakeInputs.compareToPrice || '',
         specialRequest: intakeInputs.specialRequest || '',
       }),
+    }).catch((err) => {
+      console.error('Fire-and-forget generation trigger error:', err);
     });
-
-    let generationErrorMessage: string | null = null;
-    try {
-      const generationJson = await generationResponse.json();
-      if (generationJson?.error) generationErrorMessage = generationJson.error;
-    } catch {
-      // no-op
-    }
-
-    if (!generationResponse.ok || generationErrorMessage) {
-      await adminClient
-        .from('projects')
-        .update({ status: 'failed' })
-        .eq('id', project.id);
-
-      return json(
-        { error: generationErrorMessage || `Generation trigger failed (${generationResponse.status})` },
-        500,
-      );
-    }
 
     return json({ success: true, status: 'generating', projectId: project.id });
   } catch (error) {
