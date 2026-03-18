@@ -127,7 +127,7 @@ export default function WhopCheckout() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="rounded-2xl border border-border bg-card overflow-hidden"
+          className="rounded-2xl border border-border bg-background overflow-hidden"
         >
           <div className="relative min-h-[480px]" aria-busy={embedState !== 'ready'}>
             {embedState !== 'ready' && (
