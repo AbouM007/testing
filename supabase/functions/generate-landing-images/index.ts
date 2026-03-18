@@ -1426,8 +1426,14 @@ ${productRef}`,
         }
 
         return imageUrl;
-      } catch (e) {
+      } catch (e: any) {
         console.error(`Block ${idx + 1} error:`, e);
+        const msg = e?.message || String(e);
+        if (msg.includes('timed out') || msg.includes('timeout') || msg.includes('AbortError')) {
+          lastBlockError = 'AI request timed out';
+        } else if (!lastBlockError) {
+          lastBlockError = `Unexpected error: ${msg.slice(0, 150)}`;
+        }
         generationFailed = true;
         return '';
       }
