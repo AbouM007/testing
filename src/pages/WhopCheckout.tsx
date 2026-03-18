@@ -1,22 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { WhopCheckoutEmbed } from '@whop/checkout/react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CreditCard, Loader2 } from 'lucide-react';
+import { ArrowLeft, CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { Button } from '@/components/ui/button';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
 import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
-
-// Eagerly start loading the Whop module as soon as this file is parsed
-const whopModulePromise = import('@whop/checkout/react');
-
-const LazyWhopCheckoutEmbed = lazy(async () => {
-  const mod = await whopModulePromise;
-  return { default: mod.WhopCheckoutEmbed };
-});
 
 type Plan = {
   name: string;
@@ -25,12 +19,17 @@ type Plan = {
   price_mad: number;
 };
 
+type EmbedState = 'booting' | 'loading' | 'ready' | 'disabled';
+
 export default function WhopCheckout() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
   const { user, profile, refreshProfile } = useAuth();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
+  const [embedState, setEmbedState] = useState<EmbedState>('booting');
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [showSlowMessage, setShowSlowMessage] = useState(false);
 
   useEffect(() => {
     if (!planId) {
@@ -64,6 +63,29 @@ export default function WhopCheckout() {
   }, [planId, navigate]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
+  const embedKey = useMemo(
+    () => (plan ? `${plan.whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
+    [plan, prefillEmail, reloadNonce]
+  );
+  const returnUrl = useMemo(
+    () => `${window.location.origin}/dashboard?checkout=success&provider=whop`,
+    []
+  );
+
+  useEffect(() => {
+    if (!plan) return;
+
+    setEmbedState('booting');
+    setShowSlowMessage(false);
+
+    const timeout = window.setTimeout(() => {
+      setShowSlowMessage(true);
+    }, 5000);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [embedKey, plan]);
 
   if (loading || !plan) {
     return (
@@ -107,13 +129,55 @@ export default function WhopCheckout() {
           transition={{ delay: 0.1 }}
           className="rounded-2xl border border-border bg-card overflow-hidden"
         >
-          <Suspense fallback={<WhopCheckoutSkeleton />}>
-            <LazyWhopCheckoutEmbed
+          <div className="relative min-h-[480px]" aria-busy={embedState !== 'ready'}>
+            {embedState !== 'ready' && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-card/96 px-6 text-center backdrop-blur-sm">
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Preparing secure payment form...
+                </div>
+                <div className="w-full max-w-md rounded-2xl border border-border bg-background overflow-hidden">
+                  <WhopCheckoutSkeleton />
+                </div>
+                {showSlowMessage && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground">
+                      The preview can make third-party checkouts slow. If it feels stuck, reload the secure form.
+                    </p>
+                    <div className="flex justify-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="gap-2"
+                        onClick={() => setReloadNonce((current) => current + 1)}
+                      >
+                        <RefreshCw className="w-4 h-4" />
+                        Reload form
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <WhopCheckoutEmbed
+              key={embedKey}
               planId={plan.whop_plan_id}
-              prefill={{ email: prefillEmail }}
-              disableEmail
-              returnUrl={window.location.origin + '/dashboard?checkout=success&provider=whop'}
+              prefill={prefillEmail ? { email: prefillEmail } : undefined}
+              disableEmail={Boolean(prefillEmail)}
+              returnUrl={returnUrl}
               skipRedirect
+              onStateChange={(state) => {
+                setEmbedState(state);
+
+                if (state === 'ready') {
+                  setShowSlowMessage(false);
+                }
+
+                if (state === 'disabled') {
+                  toast.error('Secure payment form failed to initialize. Try reloading it.');
+                }
+              }}
               onComplete={async () => {
                 toast.success('Payment successful! Updating your credits...');
                 await refreshProfile();
@@ -129,7 +193,7 @@ export default function WhopCheckout() {
                 </div>
               }
             />
-          </Suspense>
+          </div>
         </motion.div>
 
         <motion.div
