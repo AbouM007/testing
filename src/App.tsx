@@ -25,6 +25,7 @@ import AdminBlockedUsers from "./pages/admin/AdminBlockedUsers";
 import AdminTransactions from "./pages/admin/AdminTransactions";
 import PublicLanding from "./pages/PublicLanding";
 import ChoosePlan from "./pages/ChoosePlan";
+import WhopCheckout from "./pages/WhopCheckout";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import RefundPolicy from "./pages/RefundPolicy";
