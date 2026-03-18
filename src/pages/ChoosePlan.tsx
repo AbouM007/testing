@@ -386,8 +386,15 @@ export default function ChoosePlan() {
             {whopCheckoutPlan?.whop_plan_id && (
               <WhopCheckoutEmbed
                 planId={whopCheckoutPlan.whop_plan_id}
-                email={profile?.email || user?.email || ''}
+                prefill={{ email: profile?.email || user?.email || '' }}
+                disableEmail
                 returnUrl={window.location.origin + '/dashboard?payment=success'}
+                skipRedirect
+                onComplete={(planId) => {
+                  setWhopCheckoutPlan(null);
+                  toast.success('Payment successful!');
+                  navigate('/dashboard?payment=success');
+                }}
                 fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>}
               />
             )}
