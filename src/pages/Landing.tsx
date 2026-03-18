@@ -11,9 +11,9 @@ import exampleLp2 from '@/assets/example-lp-2.png';
 import exampleLp3 from '@/assets/example-lp-3.png';
 
 const showcaseItems = [
-  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
-  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
+  { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
+  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
+  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
