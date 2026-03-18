@@ -119,7 +119,8 @@ export default function Pricing() {
   };
 
   /* ═══ Card Renderer ═══ */
-  const renderCard = (plan: Plan, i: number) => {
+  const renderCard = (plan: Plan, i: number, isMobile = false) => {
+    const isActive = isMobile && i === activeCardIndex;
     const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
     const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
     const hasWhop = !!plan.whop_plan_id && whopEnabled;
