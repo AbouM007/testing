@@ -28,7 +28,6 @@ export default function WhopCheckout() {
   const { user, profile, refreshProfile } = useAuth();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showCheckout, setShowCheckout] = useState(false);
 
   useEffect(() => {
     if (!planId) {
@@ -60,16 +59,6 @@ export default function WhopCheckout() {
       isMounted = false;
     };
   }, [planId, navigate]);
-
-  useEffect(() => {
-    if (!plan) return;
-
-    const timer = window.setTimeout(() => {
-      import('@whop/checkout/react').catch(() => null);
-    }, 250);
-
-    return () => window.clearTimeout(timer);
-  }, [plan]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
 
