@@ -355,7 +355,7 @@ export default function Pricing() {
 }
 
 /* ═══ Carousel Dots ═══ */
-function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null> }) {
+function CarouselDots({ plans, scrollRef, onActiveChange }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null>; onActiveChange?: (i: number) => void }) {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -370,15 +370,16 @@ function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.Re
         if (d < minDist) { minDist = d; closest = idx; }
       });
       setActive(closest);
+      onActiveChange?.(closest);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
-  }, [scrollRef, plans.length]);
+  }, [scrollRef, plans.length, onActiveChange]);
 
   if (!plans.length) return null;
 
   return (
-    <div className="md:hidden flex justify-center gap-1.5 mt-4">
+    <div className="md:hidden flex justify-center gap-2.5 mt-5">
       {plans.map((_, i) => (
         <button key={i} aria-label={`Plan ${i + 1}`}
           onClick={() => {
@@ -388,7 +389,7 @@ function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.Re
             el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
           }}
           className={`rounded-full transition-all duration-300 ${
-            i === active ? 'w-5 h-1.5 bg-primary' : 'w-1.5 h-1.5 bg-border'
+            i === active ? 'w-7 h-2 bg-primary' : 'w-2 h-2 bg-muted-foreground/30'
           }`}
         />
       ))}
