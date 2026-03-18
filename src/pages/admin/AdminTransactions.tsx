@@ -216,8 +216,8 @@ export default function AdminTransactions() {
                       </span>
                     </TableCell>
                     <TableCell>
-                      <Badge variant={method === 'stripe' ? 'default' : 'secondary'} className="text-[11px]">
-                        {method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
+                      <Badge variant={method === 'manual' ? 'secondary' : 'default'} className="text-[11px]">
+                        {method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-foreground whitespace-nowrap">
