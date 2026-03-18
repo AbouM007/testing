@@ -1492,8 +1492,12 @@ ${productRef}`,
           .eq('id', callerUserId);
         console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
 
-        // Log failure
-        const errorSummary = fatalImageError ? 'Fatal image format error' : `Generation failed: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
+        // Log failure with detailed reason
+        const blocksInfo = `${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
+        const reason = lastBlockError || 'Unknown error';
+        const errorSummary = fatalImageError
+          ? `Fatal image format error`
+          : `${blocksInfo} — ${reason}`;
         await storageClient.from('generation_failures').insert({
           user_id: callerUserId,
           project_id: projectId,
