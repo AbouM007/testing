@@ -25,6 +25,7 @@ import AdminBlockedUsers from "./pages/admin/AdminBlockedUsers";
 import AdminTransactions from "./pages/admin/AdminTransactions";
 import PublicLanding from "./pages/PublicLanding";
 import ChoosePlan from "./pages/ChoosePlan";
+import WhopCheckout from "./pages/WhopCheckout";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
 import RefundPolicy from "./pages/RefundPolicy";
@@ -53,6 +54,7 @@ const App = () => (
             <Route path="/project/:id" element={<ProjectPreview />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/choose-plan" element={<ProtectedRoute><ChoosePlan /></ProtectedRoute>} />
+            <Route path="/checkout/whop/:planId" element={<ProtectedRoute><WhopCheckout /></ProtectedRoute>} />
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminOverview />} />
               <Route path="users" element={<AdminUsers />} />

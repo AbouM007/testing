@@ -10,8 +10,6 @@ import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { WhopCheckoutEmbed } from '@whop/checkout/react';
 
 interface PricingPlan {
   id: string;
@@ -40,7 +38,6 @@ export default function ChoosePlan() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
-  const [whopCheckoutPlan, setWhopCheckoutPlan] = useState<PricingPlan | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
@@ -325,7 +322,7 @@ export default function ChoosePlan() {
                     {/* Whop button */}
                     {hasWhop && (
                       <button
-                        onClick={() => setWhopCheckoutPlan(plan)}
+                        onClick={() => navigate(`/checkout/whop/${plan.id}`)}
                         className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
                           current
                             ? 'bg-emerald-500 text-white hover:bg-emerald-600'
@@ -379,34 +376,6 @@ export default function ChoosePlan() {
       </main>
       <Footer />
 
-      {/* Whop Checkout Modal */}
-      <Dialog open={!!whopCheckoutPlan} onOpenChange={(open) => !open && setWhopCheckoutPlan(null)}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Zap className="w-5 h-5 text-purple-500" />
-              Pay with Whop — {whopCheckoutPlan?.name}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="min-h-[400px]">
-            {whopCheckoutPlan?.whop_plan_id && (
-              <WhopCheckoutEmbed
-                planId={whopCheckoutPlan.whop_plan_id}
-                prefill={{ email: profile?.email || user?.email || '' }}
-                disableEmail
-                returnUrl={window.location.origin + '/dashboard?payment=success'}
-                skipRedirect
-                onComplete={(planId) => {
-                  setWhopCheckoutPlan(null);
-                  toast.success('Payment successful!');
-                  navigate('/dashboard?payment=success');
-                }}
-                fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>}
-              />
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
