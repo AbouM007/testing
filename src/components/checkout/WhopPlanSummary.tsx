@@ -1,0 +1,44 @@
+import { CheckCircle, Clock, Shield, Zap } from 'lucide-react';
+
+interface WhopPlanSummaryProps {
+  credits: number;
+  name: string;
+  price: number;
+}
+
+export function WhopPlanSummary({ credits, name, price }: WhopPlanSummaryProps) {
+  return (
+    <div className="rounded-2xl border border-border bg-card p-5 mb-5">
+      <div className="flex items-center justify-between mb-3 gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+            <Zap className="w-4.5 h-4.5 text-primary" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-foreground leading-tight truncate">{name} Plan</h1>
+            <p className="text-sm text-muted-foreground">${price}/month</p>
+          </div>
+        </div>
+        <div className="text-right shrink-0">
+          <span className="text-2xl font-extrabold text-foreground">{credits}</span>
+          <p className="text-[11px] text-muted-foreground -mt-0.5">credits</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border">
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+          Instant activation
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Shield className="w-3.5 h-3.5 text-blue-500" />
+          Secure payment
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Clock className="w-3.5 h-3.5 text-amber-500" />
+          Cancel anytime
+        </span>
+      </div>
+    </div>
+  );
+}
