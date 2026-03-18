@@ -1538,7 +1538,7 @@ ${productRef}`,
         }
 
         if (shouldApplyCooldown) {
-          cooldownUntil = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+          cooldownUntil = new Date(Date.now() + 2 * 60 * 1000).toISOString();
           await storageClient
             .from('profiles')
             .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
