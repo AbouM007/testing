@@ -792,14 +792,15 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
-    // Visual Style Directives per block type — breaks the "all dark moody" template
+    // Visual Style Directives per block type — each enforces ONE unified background
     const visualStyles = {
-      hero: `\nVISUAL STYLE — CINEMATIC HERO: Dark, dramatic, editorial. Rich dark gradients with atmospheric depth. ${lightingStyle} lighting at its most dramatic. This is the movie poster of the landing page. Dark areas need texture (gradients, grain, particles).`,
-      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: Cleaner, more Apple-product-page aesthetic. Mix of dark and lighter sections for contrast. Use generous white/negative space in feature callout areas. Clean lines, precise layout. Think Jony Ive product reveal, not nightclub flyer.`,
-      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: Warmer color temperature than other blocks. Natural, lifestyle-oriented photography feel. Soft, inviting lighting. The testimonial zone should feel human and relatable, not cold and techy. Warm gradients (amber, warm grey) alongside ${hex} accents.`,
-      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: Professional, organized, trustworthy. Clean backgrounds (dark but not moody). Sharp iconography with clear visual hierarchy. Think premium brand shipping page — professional and reassuring. Lighter than the hero, with more structured layout.`,
-      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: Maximum visual intensity and energy. Dramatic ${hex} light rays, particles, lens flares. This is the climax — the most visually energetic block. Rich, deep backgrounds with explosive color accents. Movie poster meets luxury ad meets event energy.`,
+      hero: `\nVISUAL STYLE — CINEMATIC HERO: Use ONE continuous dark gradient background from top to bottom (e.g., deep charcoal to near-black). ${lightingStyle} lighting at its most dramatic. All content zones share the SAME atmospheric depth — particles, fog, and ${hex} light spills flow continuously across the entire image. No background changes between hero area and feature area. One unified cinematic poster.`,
+      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: ONE consistent dark-to-medium gradient background spanning the entire image. Apple product-page aesthetic with clean lines and precise layout. The background gradient should be subtle and continuous — never shifting abruptly between content zones. Glass-morphism cards float on this single unified backdrop. Particles and atmospheric effects flow from top to bottom without interruption.`,
+      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: ONE warm-toned gradient background that flows continuously from top to bottom. Warm dark tones (deep amber-grey to charcoal) with ${hex} accent lighting throughout. Natural, inviting feel. The SAME atmospheric treatment (warm particles, soft bokeh) spans all content areas — testimonials and comparison should feel like parts of one warm, cohesive scene, not separate sections.`,
+      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: ONE clean, professional dark gradient background throughout. All content (usage steps, shipping info, trust badges) sits on this SINGLE backdrop. No color band changes between zones. Sharp iconography with clear visual hierarchy. Professional and reassuring. Consistent ${hex} accent usage from top to bottom.`,
+      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: ONE intense gradient background building from dark to ${hex}-infused throughout. Maximum visual energy with ${hex} light rays, particles, and lens flares flowing across the ENTIRE image. The offer section and CTA section share the same explosive atmosphere — it's one continuous climactic scene, not two stacked sections.`,
     };
+
 
     const typoHeader = `Typography (render ALL text in ${language}):`;
 
