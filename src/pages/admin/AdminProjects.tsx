@@ -98,6 +98,15 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
           )}
           <IntakeInfoRow label="Description" value={project.description} alwaysShow />
           <IntakeInfoRow label="Product URL" value={productUrl || undefined} link={productUrl || undefined} alwaysShow />
+          {project.status === 'failed' && (
+            <div className="border-t border-border pt-3 space-y-1">
+              <span className="text-xs font-semibold text-destructive uppercase tracking-wide">Failure Details</span>
+              <p className="text-sm text-destructive">{project.failureReason || 'No failure details recorded'}</p>
+              {project.failureDate && (
+                <p className="text-xs text-muted-foreground">Failed at: {new Date(project.failureDate).toLocaleString()}</p>
+              )}
+            </div>
+          )}
           <div className="border-t border-border pt-3 space-y-3">
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Advanced Inputs</span>
             <div className="grid grid-cols-2 gap-3">
