@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    if (event === "membership.went_valid") {
+    if (event === "membership.went_valid" || event === "membership.activated") {
       const membership = data;
       const userId = membership?.metadata?.user_id;
       const planId = membership?.plan_id;
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    if (event === "membership.went_invalid") {
+    if (event === "membership.went_invalid" || event === "membership.deactivated") {
       const membership = data;
       const userId = membership?.metadata?.user_id;
       const membershipId = membership?.id;
