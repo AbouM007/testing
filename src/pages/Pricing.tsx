@@ -327,11 +327,11 @@ export default function Pricing() {
         {/* ── Mobile carousel ── */}
         <div
           ref={scrollRef}
-          className="md:hidden flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth pl-5 pr-5"
+          className="md:hidden flex gap-3 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth pl-5 pr-5 pt-4"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {plans.map((plan, i) => (
-            <div key={plan.id} className="snap-center shrink-0" style={{ width: 'calc(100vw - 48px)' }}>
+            <div key={plan.id} className="snap-center shrink-0 overflow-visible" style={{ width: 'calc(100vw - 48px)' }}>
               {renderCard(plan, i)}
             </div>
           ))}
