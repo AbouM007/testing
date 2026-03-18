@@ -225,15 +225,6 @@ export default function WhopCheckout() {
           </div>
         </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="flex items-center justify-center gap-2 mt-4 text-[11px] text-muted-foreground"
-        >
-          <CreditCard className="w-3.5 h-3.5" />
-          <span>Payments processed securely by Whop</span>
-        </motion.div>
       </main>
       <Footer />
     </div>
