@@ -305,6 +305,7 @@ export type Database = {
           sort_order: number | null
           stripe_price_id: string | null
           updated_at: string
+          whop_plan_id: string | null
         }
         Insert: {
           billing_period?: string | null
@@ -321,6 +322,7 @@ export type Database = {
           sort_order?: number | null
           stripe_price_id?: string | null
           updated_at?: string
+          whop_plan_id?: string | null
         }
         Update: {
           billing_period?: string | null
@@ -337,6 +339,7 @@ export type Database = {
           sort_order?: number | null
           stripe_price_id?: string | null
           updated_at?: string
+          whop_plan_id?: string | null
         }
         Relationships: []
       }
@@ -358,6 +361,7 @@ export type Database = {
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           updated_at: string
+          whop_membership_id: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -376,6 +380,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
+          whop_membership_id?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -394,6 +399,7 @@ export type Database = {
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
+          whop_membership_id?: string | null
         }
         Relationships: []
       }
