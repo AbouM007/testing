@@ -71,7 +71,7 @@ export default function Pricing() {
     supabase
       .from('app_settings')
       .select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled'])
       .then(({ data }) => {
         if (data) {
           data.forEach((s: any) => {
