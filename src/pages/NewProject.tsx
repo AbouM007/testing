@@ -267,7 +267,7 @@ export default function NewProject() {
 
   const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
-  const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); }, []);
+  const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
     if (!user) {
