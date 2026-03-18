@@ -158,6 +158,7 @@ export default function WhopCheckout() {
             <WhopCheckoutEmbed
               key={embedKey}
               planId={plan.whop_plan_id}
+              theme="light"
               prefill={prefillEmail ? { email: prefillEmail } : undefined}
               disableEmail={Boolean(prefillEmail)}
               returnUrl={returnUrl}
