@@ -177,7 +177,7 @@ export function PricingCard({
           )}
           {hasPaddle && (
             <button onClick={() => onPaddleCheckout(plan)} disabled={!paddleReady || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${btnClass}`}>
+              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all duration-300 active:scale-[0.98] group-hover:brightness-110 group-hover:scale-[1.02] ${btnClass}`}>
               {!paddleReady ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {!paddleReady ? 'Loading...' : btnLabel}
               {paddleReady && !isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
