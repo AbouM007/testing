@@ -737,6 +737,19 @@ Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agen
 
 CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background. Rule of thirds.
 
+SEAMLESS VISUAL CONTINUITY — CRITICAL (NON-NEGOTIABLE):
+- This image must look like ONE SINGLE UNIFIED DESIGN, not multiple sections stacked together.
+- Use ONE consistent background treatment throughout the ENTIRE image — the same gradient direction, same color temperature, same atmospheric effects from top to bottom.
+- DO NOT change backgrounds between content zones. No sudden color shifts, no visible dividers, no "section breaks", no horizontal lines, no color bands that separate areas.
+- Content zones within this image must FLOW into each other using shared atmospheric elements: continuous gradients, flowing particles, shared light sources, progressive depth changes.
+- Think of it as ONE continuous scene shot by a single camera, not a collage of separate sections pasted together.
+- The background must be a SINGLE cohesive gradient or atmospheric treatment that spans the entire canvas height.
+- Decorative elements (particles, bokeh, light rays, fog) should span across content zones — NOT be confined to individual sections.
+- If there are glass-morphism cards, they should all share the SAME style, border color, blur level, and opacity throughout.
+- Typography styling (font, weight, color scheme) must be IDENTICAL across all content areas — same headline style, same body style, same accent color usage.
+- FORBIDDEN: Horizontal divider lines, section separators, abrupt background color changes, "band" layouts where each section has its own distinct background color, any visual element that creates a "this is a different section" feeling.
+- The viewer should perceive this as a single, beautifully designed poster — not as 3 separate designs stacked vertically.
+
 TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
 - Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
 - MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
