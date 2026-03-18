@@ -1472,16 +1472,20 @@ ${productRef}`,
         const lpType = (body.lpType || 'simple') as string;
         const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
         try {
-          await storageClient.rpc('add_credits', {
+          const { error: refundError } = await storageClient.rpc('add_credits', {
             p_user_id: callerUserId,
             p_amount: creditCost,
             p_type: 'refund',
             p_description: `Automatic refund: generation failed (project ${projectId})`,
             p_performed_by: callerUserId,
           });
-          console.log(`Refunded ${creditCost} credits to user ${callerUserId}`);
+          if (refundError) {
+            console.error('Refund RPC error:', refundError);
+          } else {
+            console.log(`Refunded ${creditCost} credits to user ${callerUserId}`);
+          }
         } catch (refundErr) {
-          console.error('Refund error:', refundErr);
+          console.error('Refund exception:', refundErr);
         }
 
         // Set 10-minute cooldown
