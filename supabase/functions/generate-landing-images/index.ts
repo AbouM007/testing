@@ -1421,7 +1421,8 @@ ${productRef}`,
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
-    let fatalImageError = false; // If true, skip remaining blocks
+    let fatalImageError = false;
+    let lastBlockError = ''; // Capture the actual error reason
 
     // Concurrency of 4 for speed, but abort early if any block fails
     await Promise.all(
