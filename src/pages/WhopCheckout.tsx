@@ -131,30 +131,25 @@ export default function WhopCheckout() {
         >
           <div className="relative min-h-[480px]" aria-busy={embedState !== 'ready'}>
             {embedState !== 'ready' && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-card/96 px-6 text-center backdrop-blur-sm">
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Preparing secure payment form...
-                </div>
-                <div className="w-full max-w-md rounded-2xl border border-border bg-background overflow-hidden">
-                  <WhopCheckoutSkeleton />
-                </div>
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-6 text-center">
+                <Loader2 className="w-5 h-5 animate-spin text-primary" />
+                <p className="text-sm font-medium text-foreground">Preparing secure payment form…</p>
+                <p className="text-xs text-muted-foreground">This usually takes a few seconds</p>
                 {showSlowMessage && (
-                  <div className="space-y-3">
-                    <p className="text-sm text-muted-foreground">
-                      The preview can make third-party checkouts slow. If it feels stuck, reload the secure form.
+                  <div className="mt-2 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      Taking longer than expected. Try reloading the form.
                     </p>
-                    <div className="flex justify-center">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="gap-2"
-                        onClick={() => setReloadNonce((current) => current + 1)}
-                      >
-                        <RefreshCw className="w-4 h-4" />
-                        Reload form
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-2"
+                      onClick={() => setReloadNonce((current) => current + 1)}
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      Reload
+                    </Button>
                   </div>
                 )}
               </div>
