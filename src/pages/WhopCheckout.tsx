@@ -157,6 +157,7 @@ export default function WhopCheckout() {
             )}
 
             <WhopCheckoutEmbed
+              ref={checkoutRef}
               key={embedKey}
               planId={plan.whop_plan_id}
               theme="light"
@@ -165,11 +166,24 @@ export default function WhopCheckout() {
               disableEmail={Boolean(prefillEmail)}
               returnUrl={returnUrl}
               skipRedirect
-              onStateChange={(state) => {
+              onStateChange={async (state) => {
                 setEmbedState(state);
 
                 if (state === 'ready') {
                   setShowSlowMessage(false);
+                  // Provide a default billing address since address form is hidden
+                  try {
+                    await checkoutRef.current?.setAddress({
+                      name: profile?.full_name || 'Customer',
+                      country: 'MA',
+                      line1: 'N/A',
+                      city: 'Casablanca',
+                      state: '',
+                      postalCode: '20000',
+                    });
+                  } catch (err) {
+                    console.warn('[Whop] setAddress failed:', err);
+                  }
                 }
 
               }}
