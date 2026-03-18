@@ -1315,12 +1315,12 @@ ${productRef}`,
     let shouldCountTowardFailureBlock = true;
     let cooldownUntil: string | null = null;
 
-    const IMAGE_CONCURRENCY = 2;
-    const MAX_IMAGE_RETRIES = 2;
+    const IMAGE_CONCURRENCY = 1;
+    const MAX_IMAGE_RETRIES = 4;
     const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
     const getRetryDelay = (attempt: number, status?: number) => {
-      if (status === 429) return 4000 * attempt;
-      return 2000 * attempt;
+      if (status === 429) return 10000 * attempt; // 10s, 20s, 30s, 40s
+      return 3000 * attempt;
     };
 
     const generateOne = async (prompt: string, idx: number) => {
@@ -1504,7 +1504,7 @@ ${productRef}`,
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(1200);
+          await sleep(5000);
         }
       })
     );
