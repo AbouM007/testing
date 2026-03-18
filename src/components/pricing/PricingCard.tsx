@@ -102,8 +102,9 @@ export function PricingCard({
         opacity: 1, y: 0,
         scale: isMobile ? (isActive ? 1.03 : 0.95) : isPopular ? 1.05 : 1,
       }}
+      whileHover={{ scale: isMobile ? undefined : (isPopular ? 1.08 : 1.05) }}
       transition={{ delay: index * 0.07, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className={`relative flex flex-col h-full ${isPopular && !isMobile ? 'z-10' : ''}`}
+      className={`relative flex flex-col h-full ${isPopular && !isMobile ? 'z-10' : ''} group`}
     >
       {/* Badges */}
       {isPopular && (
