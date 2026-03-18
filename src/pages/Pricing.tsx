@@ -44,6 +44,7 @@ export default function Pricing() {
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const [activeCardIndex, setActiveCardIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
@@ -118,7 +119,8 @@ export default function Pricing() {
   };
 
   /* ═══ Card Renderer ═══ */
-  const renderCard = (plan: Plan, i: number) => {
+  const renderCard = (plan: Plan, i: number, isMobile = false) => {
+    const isActive = isMobile && i === activeCardIndex;
     const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
     const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
     const hasWhop = !!plan.whop_plan_id && whopEnabled;
@@ -144,8 +146,8 @@ export default function Pricing() {
       <motion.div
         key={plan.id}
         initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: i * 0.07, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
+        animate={{ opacity: 1, y: 0, scale: isMobile ? (isActive ? 1.03 : 0.97) : 1 }}
+        transition={{ delay: i * 0.07, duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
         className="relative flex flex-col h-full"
       >
         {/* Popular badge */}
@@ -167,11 +169,13 @@ export default function Pricing() {
         )}
 
         {/* Card */}
-        <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-shadow duration-300 ${
+        <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ${
           isPopular
-            ? 'bg-card border-2 border-primary/30 shadow-xl shadow-primary/5'
-            : 'bg-card border border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20'
-        }`}>
+            ? 'bg-card border-2 border-primary/40 shadow-lg shadow-primary/10'
+            : isBestValue
+              ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5'
+              : 'bg-card border border-border/60 shadow-md shadow-black/5 dark:shadow-black/20'
+        } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
           {/* Header */}
           <div className="mb-6">
@@ -327,18 +331,18 @@ export default function Pricing() {
         {/* ── Mobile carousel ── */}
         <div
           ref={scrollRef}
-          className="md:hidden flex gap-3 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth pl-5 pr-5 pt-4"
+          className="md:hidden flex gap-4 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth px-[10vw] pt-5 pb-2"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {plans.map((plan, i) => (
-            <div key={plan.id} className="snap-center shrink-0 overflow-visible" style={{ width: 'calc(100vw - 48px)' }}>
-              {renderCard(plan, i)}
+            <div key={plan.id} className="snap-center shrink-0 overflow-visible" style={{ width: 'calc(80vw)' }}>
+              {renderCard(plan, i, true)}
             </div>
           ))}
         </div>
 
         {/* Dots */}
-        <CarouselDots plans={plans} scrollRef={scrollRef} />
+        <CarouselDots plans={plans} scrollRef={scrollRef} onActiveChange={setActiveCardIndex} />
 
         <p className="text-center text-xs text-muted-foreground mt-12 max-w-md mx-auto px-4">
           {t('pricing.footer')}
@@ -351,7 +355,7 @@ export default function Pricing() {
 }
 
 /* ═══ Carousel Dots ═══ */
-function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null> }) {
+function CarouselDots({ plans, scrollRef, onActiveChange }: { plans: Plan[]; scrollRef: React.RefObject<HTMLDivElement | null>; onActiveChange?: (i: number) => void }) {
   const [active, setActive] = useState(0);
 
   useEffect(() => {
@@ -366,15 +370,16 @@ function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.Re
         if (d < minDist) { minDist = d; closest = idx; }
       });
       setActive(closest);
+      onActiveChange?.(closest);
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
-  }, [scrollRef, plans.length]);
+  }, [scrollRef, plans.length, onActiveChange]);
 
   if (!plans.length) return null;
 
   return (
-    <div className="md:hidden flex justify-center gap-1.5 mt-4">
+    <div className="md:hidden flex justify-center gap-2.5 mt-5">
       {plans.map((_, i) => (
         <button key={i} aria-label={`Plan ${i + 1}`}
           onClick={() => {
@@ -384,7 +389,7 @@ function CarouselDots({ plans, scrollRef }: { plans: Plan[]; scrollRef: React.Re
             el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
           }}
           className={`rounded-full transition-all duration-300 ${
-            i === active ? 'w-5 h-1.5 bg-primary' : 'w-1.5 h-1.5 bg-border'
+            i === active ? 'w-7 h-2 bg-primary' : 'w-2 h-2 bg-muted-foreground/30'
           }`}
         />
       ))}
