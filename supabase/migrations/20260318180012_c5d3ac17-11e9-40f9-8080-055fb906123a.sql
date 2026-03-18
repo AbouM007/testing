@@ -1,0 +1,1 @@
+UPDATE profiles SET generation_cooldown_until = NULL WHERE generation_cooldown_until IS NOT NULL;
