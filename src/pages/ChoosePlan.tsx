@@ -359,7 +359,7 @@ export default function ChoosePlan() {
                         <Zap className="w-4 h-4" />
                         {current ? t('pricing.subscribed') : `Pay with Whop`}
                       </button>
-                    )
+                    )}
                   </div>
                 </motion.div>
               );
@@ -372,6 +372,27 @@ export default function ChoosePlan() {
         </p>
       </main>
       <Footer />
+
+      {/* Whop Checkout Modal */}
+      <Dialog open={!!whopCheckoutPlan} onOpenChange={(open) => !open && setWhopCheckoutPlan(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-purple-500" />
+              Pay with Whop — {whopCheckoutPlan?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-[400px]">
+            {whopCheckoutPlan?.whop_plan_id && (
+              <WhopCheckoutEmbed
+                planId={whopCheckoutPlan.whop_plan_id}
+                metadata={{ user_id: user?.id || '' }}
+                fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
