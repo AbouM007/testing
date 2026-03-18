@@ -1347,6 +1347,19 @@ ${productRef}`,
           console.error(`Block ${idx + 1} failed:`, res.status, errText.slice(0, 300));
           
           const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+
+          // Capture a human-readable error reason
+          if (res.status === 429) {
+            lastBlockError = 'Rate limited by AI provider (429)';
+          } else if (res.status === 402 || errText.toLowerCase().includes('insufficient') || errText.toLowerCase().includes('credit') || errText.toLowerCase().includes('quota')) {
+            lastBlockError = 'Insufficient AI credits or quota exceeded';
+          } else if (res.status === 500 || res.status === 503) {
+            lastBlockError = `AI provider error (${res.status})`;
+          } else if (isFatalImageError) {
+            lastBlockError = 'Unsupported image format uploaded';
+          } else {
+            lastBlockError = `API error ${res.status}: ${errText.slice(0, 150)}`;
+          }
           
           if (projectId) {
             storageClient.from('generation_costs').insert({
