@@ -1394,6 +1394,7 @@ ${productRef}`,
         let imageUrl = extractImageUrl(data);
         if (!imageUrl) {
           console.error(`Block ${idx + 1} no image extracted.`);
+          lastBlockError = 'AI returned response but no image was found in it';
           generationFailed = true;
           return '';
         }
