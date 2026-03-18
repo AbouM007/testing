@@ -52,15 +52,46 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let profileChannel: ReturnType<typeof supabase.channel> | null = null;
+
+    const subscribeToProfile = (userId: string) => {
+      if (profileChannel) {
+        supabase.removeChannel(profileChannel);
+      }
+
+      profileChannel = supabase
+        .channel(`profile-${userId}`)
+        .on(
+          'postgres_changes',
+          {
+            event: 'UPDATE',
+            schema: 'public',
+            table: 'profiles',
+            filter: `id=eq.${userId}`,
+          },
+          () => {
+            fetchProfile(userId);
+          }
+        )
+        .subscribe();
+    };
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
+
         if (session?.user) {
           setTimeout(() => fetchProfile(session.user.id), 0);
+          subscribeToProfile(session.user.id);
         } else {
           setProfile(null);
+          if (profileChannel) {
+            supabase.removeChannel(profileChannel);
+            profileChannel = null;
+          }
         }
+
         setLoading(false);
       }
     );
@@ -70,11 +101,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session?.user ?? null);
       if (session?.user) {
         fetchProfile(session.user.id);
+        subscribeToProfile(session.user.id);
       }
       setLoading(false);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      if (profileChannel) {
+        supabase.removeChannel(profileChannel);
+      }
+    };
   }, []);
 
   const signOut = async () => {

@@ -25,7 +25,7 @@ type Plan = {
 export default function WhopCheckout() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
-  const { user, profile } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCheckout, setShowCheckout] = useState(false);
@@ -175,11 +175,12 @@ export default function WhopCheckout() {
                   planId={plan.whop_plan_id}
                   prefill={{ email: prefillEmail }}
                   disableEmail
-                  returnUrl={window.location.origin + '/dashboard?payment=success'}
+                  returnUrl={window.location.origin + '/dashboard?checkout=success&provider=whop'}
                   skipRedirect
-                  onComplete={() => {
-                    toast.success('Payment successful! Credits added.');
-                    navigate('/dashboard?payment=success');
+                  onComplete={async () => {
+                    toast.success('Payment successful! Updating your credits...');
+                    await refreshProfile();
+                    navigate('/dashboard?checkout=success&provider=whop');
                   }}
                   fallback={
                     <div className="p-6">
