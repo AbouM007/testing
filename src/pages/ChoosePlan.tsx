@@ -181,7 +181,8 @@ export default function ChoosePlan() {
               const features = Array.isArray(plan.features) ? plan.features : [];
               const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
               const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
-              const hasAnyPayment = hasStripe || hasPaddle;
+              const hasWhop = !!plan.whop_plan_id && whopEnabled;
+              const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
               const isBestValue = isLastPlan(i);
               const current = isCurrentPlan(plan);
 
