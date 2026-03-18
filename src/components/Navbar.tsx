@@ -100,8 +100,17 @@ export function Navbar() {
           </button>
         </div>
 
-        {/* Mobile: credits + hamburger */}
+        {/* Mobile: new button + credits + hamburger */}
         <div className="flex sm:hidden items-center gap-1.5">
+          {user && (
+            <Link
+              to="/new"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              {t('nav.new')}
+            </Link>
+          )}
           {user && profile && (
             <Link
               to="/pricing"
