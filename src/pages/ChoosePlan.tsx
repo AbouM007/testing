@@ -285,65 +285,37 @@ export default function ChoosePlan() {
                   )}
 
                   {/* Actions */}
-                  <div className="flex flex-col gap-2 mt-auto">
-                    <div className="flex items-center gap-2">
-                      {/* Stripe button */}
-                      {hasStripe && (
-                        <button
-                          onClick={() => handleStripeCheckout(plan)}
-                          disabled={checkoutLoading === plan.id}
-                          className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
-                            current
-                              ? 'bg-emerald-500 text-white hover:bg-emerald-600'
-                              : plan.is_popular
-                                ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
-                                : isBestValue
-                                  ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
-                                  : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                          }`}
-                        >
-                          {checkoutLoading === plan.id ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <CardPaymentIcon className="w-4 h-4" />
-                          )}
-                          {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-                        </button>
-                      )}
-
-                      {/* WhatsApp full button when no payment methods */}
-                      {!hasAnyPayment && (
-                        <a
-                          href={buildWhatsAppUrl(plan)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
-                        >
-                          <MessageCircle className="w-4 h-4" />
-                          {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
-                        </a>
-                      )}
-
-                      {/* WhatsApp icon when payment methods exist */}
-                      {hasAnyPayment && (
-                        <a
-                          href={buildWhatsAppUrl(plan)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
-                          title={t('choosePlan.contactWhatsApp')}
-                        >
-                          <MessageCircle className="w-5 h-5" />
-                        </a>
-                      )}
-                    </div>
+                  <div className="flex items-center gap-2 mt-auto">
+                    {/* Stripe button */}
+                    {hasStripe && (
+                      <button
+                        onClick={() => handleStripeCheckout(plan)}
+                        disabled={checkoutLoading === plan.id}
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                          current
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                            : plan.is_popular
+                              ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                              : isBestValue
+                                ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        }`}
+                      >
+                        {checkoutLoading === plan.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <CardPaymentIcon className="w-4 h-4" />
+                        )}
+                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                      </button>
+                    )}
 
                     {/* Paddle button */}
                     {hasPaddle && (
                       <button
                         onClick={() => handlePaddleCheckout(plan)}
                         disabled={!paddleReady}
-                        className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10"
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10`}
                       >
                         <ShieldCheck className="w-4 h-4" />
                         {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
@@ -354,11 +326,45 @@ export default function ChoosePlan() {
                     {hasWhop && (
                       <button
                         onClick={() => setWhopCheckoutPlan(plan)}
-                        className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-purple-500 text-purple-600 dark:text-purple-400 bg-purple-500/5 hover:bg-purple-500/10"
+                        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
+                          current
+                            ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                            : plan.is_popular
+                              ? 'bg-emerald-500 text-white hover:bg-emerald-600 shadow-md shadow-emerald-500/20'
+                              : isBestValue
+                                ? 'bg-amber-500 text-white hover:bg-amber-600 shadow-md shadow-amber-500/20'
+                                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                        }`}
                       >
                         <Zap className="w-4 h-4" />
-                        {current ? t('pricing.subscribed') : `Pay with Whop`}
+                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
                       </button>
+                    )}
+
+                    {/* WhatsApp full button when no payment methods */}
+                    {!hasAnyPayment && (
+                      <a
+                        href={buildWhatsAppUrl(plan)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-500 text-white text-sm font-bold hover:bg-emerald-600 transition-all active:scale-[0.97]"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        {current ? t('pricing.subscribed') : hasAnyPlan() ? t('pricing.upgrade') : t('pricing.subscribe')}
+                      </a>
+                    )}
+
+                    {/* WhatsApp icon when payment methods exist */}
+                    {hasAnyPayment && (
+                      <a
+                        href={buildWhatsAppUrl(plan)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center w-11 h-11 rounded-xl bg-[#25D366] text-white hover:bg-[#20bd5a] transition-all active:scale-95 shrink-0"
+                        title={t('choosePlan.contactWhatsApp')}
+                      >
+                        <MessageCircle className="w-5 h-5" />
+                      </a>
                     )}
                   </div>
                 </motion.div>

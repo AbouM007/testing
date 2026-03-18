@@ -324,7 +324,7 @@ export default function AdminPaymentMethods() {
                 {`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/whop-webhook`}
               </code>
               <p className="text-xs text-muted-foreground">
-                Events: membership.went_valid, membership.went_invalid
+                Events: membership.activated, membership.deactivated
               </p>
             </div>
 
