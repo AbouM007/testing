@@ -4,7 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CreditCard, ExternalLink, Loader2, Shield, Sparkles } from 'lucide-react';
+import { ArrowLeft, CreditCard, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
@@ -104,86 +104,29 @@ export default function WhopCheckout() {
           transition={{ delay: 0.1 }}
           className="rounded-2xl border border-border bg-card overflow-hidden"
         >
-          {!showCheckout ? (
-            <div className="p-6 sm:p-7">
-              <div className="flex items-start gap-3 mb-5">
-                <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <Sparkles className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-xl font-bold text-foreground">Fast secure checkout</h2>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    The payment form is loaded only when you need it, so this page feels instant.
-                  </p>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-border bg-muted/30 p-4 mb-5 space-y-3">
-                <div className="flex items-center gap-2 text-sm text-foreground font-medium">
-                  <CreditCard className="w-4 h-4 text-primary" />
-                  Ready to pay with your saved email
-                </div>
-                <p className="text-sm text-muted-foreground break-all">
-                  {prefillEmail || 'Your account email will be added automatically when checkout opens.'}
-                </p>
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Shield className="w-3.5 h-3.5 text-primary" />
-                  Your secure payment form opens on demand instead of slowing down the whole page.
-                </div>
-              </div>
-
-              <button
-                onClick={() => setShowCheckout(true)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3.5 text-sm font-bold transition-colors hover:bg-primary/90"
-              >
-                <ExternalLink className="w-4 h-4" />
-                Continue to secure payment
-              </button>
-
-              <p className="text-xs text-muted-foreground text-center mt-3">
-                This avoids forcing users to wait for the payment iframe before they’re ready.
-              </p>
-            </div>
-          ) : (
-            <Suspense fallback={<WhopCheckoutSkeleton />}>
-              <div className="relative">
-                <div className="px-4 pt-4 flex items-center justify-between gap-3 border-b border-border bg-card/70 backdrop-blur supports-[backdrop-filter]:bg-card/70">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Secure payment</p>
-                    <p className="text-xs text-muted-foreground">Complete your subscription below</p>
+          <Suspense fallback={<WhopCheckoutSkeleton />}>
+            <LazyWhopCheckoutEmbed
+              planId={plan.whop_plan_id}
+              prefill={{ email: prefillEmail }}
+              disableEmail
+              returnUrl={window.location.origin + '/dashboard?checkout=success&provider=whop'}
+              skipRedirect
+              onComplete={async () => {
+                toast.success('Payment successful! Updating your credits...');
+                await refreshProfile();
+                navigate('/dashboard?checkout=success&provider=whop');
+              }}
+              fallback={
+                <div className="p-6">
+                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-4">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading secure payment form...
                   </div>
-                  <button
-                    onClick={() => setShowCheckout(false)}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    Close
-                  </button>
+                  <WhopCheckoutSkeleton />
                 </div>
-
-                <LazyWhopCheckoutEmbed
-                  planId={plan.whop_plan_id}
-                  prefill={{ email: prefillEmail }}
-                  disableEmail
-                  returnUrl={window.location.origin + '/dashboard?checkout=success&provider=whop'}
-                  skipRedirect
-                  onComplete={async () => {
-                    toast.success('Payment successful! Updating your credits...');
-                    await refreshProfile();
-                    navigate('/dashboard?checkout=success&provider=whop');
-                  }}
-                  fallback={
-                    <div className="p-6">
-                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-4">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Loading secure payment form...
-                      </div>
-                      <WhopCheckoutSkeleton />
-                    </div>
-                  }
-                />
-              </div>
-            </Suspense>
-          )}
+              }
+            />
+          </Suspense>
         </motion.div>
 
         <motion.div
