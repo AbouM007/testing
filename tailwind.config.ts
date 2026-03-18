@@ -74,6 +74,18 @@ export default {
         "fade-in": { from: { opacity: "0", transform: "translateY(20px)" }, to: { opacity: "1", transform: "translateY(0)" } },
         "slide-in-right": { from: { opacity: "0", transform: "translateX(30px)" }, to: { opacity: "1", transform: "translateX(0)" } },
         "glow-pulse": { "0%, 100%": { boxShadow: "0 0 20px hsl(var(--neon) / 0.3)" }, "50%": { boxShadow: "0 0 40px hsl(var(--neon) / 0.6)" } },
+        "glow-border": {
+          "0%, 100%": { boxShadow: "0 0 15px hsl(var(--neon) / 0.4), inset 0 0 15px hsl(var(--neon) / 0.05)" },
+          "50%": { boxShadow: "0 0 30px hsl(var(--neon) / 0.6), inset 0 0 30px hsl(var(--neon) / 0.08)" },
+        },
+        "shine": {
+          "0%": { left: "-100%" },
+          "100%": { left: "200%" },
+        },
+        "banner-glow": {
+          "0%, 100%": { opacity: "0.5" },
+          "50%": { opacity: "1" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -82,6 +94,9 @@ export default {
         "fade-in": "fade-in 0.6s ease-out",
         "slide-in-right": "slide-in-right 0.5s ease-out",
         "glow-pulse": "glow-pulse 2s ease-in-out infinite",
+        "glow-border": "glow-border 3s ease-in-out infinite",
+        "shine": "shine 2s ease-in-out infinite",
+        "banner-glow": "banner-glow 2s ease-in-out infinite",
       },
     },
   },
