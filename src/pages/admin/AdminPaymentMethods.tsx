@@ -18,6 +18,8 @@ export default function AdminPaymentMethods() {
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [paddleClientToken, setPaddleClientToken] = useState('');
+  const [whopEnabled, setWhopEnabled] = useState(false);
+  const [whopApiKey, setWhopApiKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
