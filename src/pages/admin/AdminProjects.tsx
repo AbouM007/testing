@@ -28,6 +28,8 @@ interface ProjectRow {
   clicks: number;
   orders: number;
   cost: number;
+  failureReason?: string;
+  failureDate?: string;
 }
 
 function normalizeUrl(url: string) {
