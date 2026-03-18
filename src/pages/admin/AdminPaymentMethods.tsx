@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
