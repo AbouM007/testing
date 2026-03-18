@@ -1,0 +1,13 @@
+export interface PricingPlan {
+  id: string;
+  name: string;
+  credits: number;
+  price_mad: number;
+  price_per_lp: number;
+  features: string[];
+  is_popular: boolean;
+  stripe_price_id: string | null;
+  paddle_price_id: string | null;
+  whop_plan_id: string | null;
+  billing_period: string;
+}
