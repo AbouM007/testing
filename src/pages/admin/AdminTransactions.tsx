@@ -241,7 +241,7 @@ export default function AdminTransactions() {
                           userName: user?.full_name || '—',
                           item: getPlanName(tx),
                           credits: tx.amount,
-                          method: method === 'stripe' ? 'Stripe' : 'Manual',
+                          method: method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : 'Manual',
                           description: tx.description || '',
                           paidAmount: getPaidAmount(tx),
                         })}
