@@ -1330,7 +1330,7 @@ ${productRef}`,
     let cooldownUntil: string | null = null;
 
     const IMAGE_CONCURRENCY = 1;
-    const MAX_IMAGE_RETRIES = 4;
+    const MAX_IMAGE_RETRIES = 2;
     const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
     const getRetryDelay = (attempt: number, status?: number) => {
       if (status === 429) return 10000 * attempt; // 10s, 20s, 30s, 40s
