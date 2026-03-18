@@ -30,7 +30,7 @@ export default function AdminOverview() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [users, projects, orders, views, plans, revenueTransactions, profiles] = await Promise.all([
+    const [users, projects, orders, views, plans, revenueTransactions, profiles, adminRoles] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('projects').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('id', { count: 'exact', head: true }),
@@ -41,7 +41,10 @@ export default function AdminOverview() {
         .eq('type', 'plan_purchase')
         .gte('created_at', REVENUE_START_DATE),
       supabase.from('profiles').select('id, email'),
+      supabase.from('user_roles').select('user_id').eq('role', 'admin'),
     ]);
+
+    const adminIds = new Set((adminRoles.data || []).map((r: any) => r.user_id));
 
     setStats({
       totalUsers: users.count || 0,
@@ -60,6 +63,7 @@ export default function AdminOverview() {
     const allPaidUserIds = new Set<string>();
 
     (revenueTransactions.data || []).forEach((tx: any) => {
+      if (adminIds.has(tx.user_id)) return;
       const desc = (tx.description || '').toLowerCase();
       for (const planName of Object.keys(priceMap)) {
         if (desc.includes(planName)) {
