@@ -11,14 +11,12 @@ import exampleLp2 from '@/assets/example-lp-2.png';
 import exampleLp3 from '@/assets/example-lp-3.png';
 
 const showcaseItems = [
-  { url: 'https://pagez.lovable.app/p/high-power-telescopic-zoom-led-flashlight-with-cob-sidelight', name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { url: 'https://pagez.lovable.app/p/portable-multi-layer-fabric-shoe-rack-space-saving-wardrobe', name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
-  { url: 'https://pagez.lovable.app/p/mini-digital-electronic-security-safe-box-with-key-access', name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
+  { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
+  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
+  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
-function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
-  const [loaded, setLoaded] = useState(false);
-  const [inView, setInView] = useState(false);
+function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
   const [hovered, setHovered] = useState(false);
   const mobileWrapper = isMobile ? {
     position: 'absolute' as const,
@@ -32,12 +30,14 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0,
     zIndex: index === 1 ? 3 : 1,
   } : undefined;
 
+  const scrollDuration = isMobile ? '20s' : '40s';
+  const scrollDelay = `${delay * 2}s`;
+
   return (
     <div style={mobileWrapper}>
     <motion.div
       initial={{ opacity: 0, y: 40 }}
       whileInView={{ opacity: 1, y: 0 }}
-      onViewportEnter={() => setInView(true)}
       viewport={{ once: true, margin: '200px' }}
       transition={{ duration: 0.7, delay }}
       className="flex flex-col items-center gap-2 sm:gap-3"
@@ -53,38 +53,15 @@ function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0,
       >
         <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
         <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
-          {isMobile ? (
-            <div
-              className="absolute top-0 left-0 w-full"
-              style={{ animation: `mockup-scroll-img 20s ${delay * 2}s ease-in-out infinite alternate` }}
-            >
-              <img src={image} alt={name} className="w-full" loading="lazy" />
-            </div>
-          ) : (
-            <>
-              {!loaded && (
-                <div className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-black/90">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <span className="text-[10px] text-muted-foreground">Loading...</span>
-                </div>
-              )}
-              {inView && (
-                <div
-                  className="absolute top-0 left-0"
-                  style={{
-                    width: '430px', height: '8000px',
-                    transform: 'scale(0.6512)', transformOrigin: 'top left',
-                    animationName: loaded ? 'mockup-scroll' : 'none',
-                    animationDuration: '80s', animationTimingFunction: 'ease-in-out',
-                    animationIterationCount: 'infinite', animationDirection: 'alternate',
-                    animationPlayState: hovered ? 'paused' : 'running',
-                  }}
-                >
-                  <iframe src={url} title={name} className="border-0 pointer-events-none" onLoad={() => setLoaded(true)} style={{ width: '430px', height: '8000px' }} />
-                </div>
-              )}
-            </>
-          )}
+          <div
+            className="absolute top-0 left-0 w-full"
+            style={{
+              animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
+              animationPlayState: hovered ? 'paused' : 'running',
+            }}
+          >
+            <img src={image} alt={name} className="w-full" loading="lazy" />
+          </div>
         </div>
         <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
       </div>
@@ -184,7 +161,7 @@ export default function Landing() {
             </motion.div>
             <div className={`${isMobile ? 'relative h-[360px] w-full flex items-center justify-center' : 'flex flex-row items-center justify-center gap-10'}`}>
               {showcaseItems.map((item, i) => (
-                <IPhoneMockup key={item.name} url={item.url} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
+                <IPhoneMockup key={item.name} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
               ))}
             </div>
             <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.5 }} className="flex items-center justify-center mt-8">
