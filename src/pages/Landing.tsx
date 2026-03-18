@@ -17,8 +17,6 @@ const showcaseItems = [
 ];
 
 function IPhoneMockup({ url, name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { url: string; name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
-  const [loaded, setLoaded] = useState(false);
-  const [inView, setInView] = useState(false);
   const [hovered, setHovered] = useState(false);
   const mobileWrapper = isMobile ? {
     position: 'absolute' as const,
