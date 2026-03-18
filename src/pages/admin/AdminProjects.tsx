@@ -179,12 +179,17 @@ export default function AdminProjects() {
     const { data: profiles } = await supabase.from('profiles').select('id, email').in('id', userIds);
     const emailMap = new Map((profiles || []).map((p: any) => [p.id, p.email]));
 
-    // Fetch analytics counts for this page's projects only
+    // Fetch analytics, orders, costs, and failures for this page's projects
     const projectIds = projData.map((p: any) => p.id);
-    const [{ data: analytics }, { data: orderData }, { data: costData }] = await Promise.all([
+    const failedProjectIds = projData.filter((p: any) => p.status === 'failed').map((p: any) => p.id);
+
+    const [{ data: analytics }, { data: orderData }, { data: costData }, { data: failureData }] = await Promise.all([
       supabase.from('analytics_events').select('project_id, event_type').in('project_id', projectIds),
       supabase.from('orders').select('project_id').in('project_id', projectIds),
       supabase.rpc('get_project_costs', { p_project_ids: projectIds }),
+      failedProjectIds.length > 0
+        ? supabase.from('generation_failures').select('project_id, error_summary, created_at').in('project_id', failedProjectIds).order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
     ]);
 
     const countMap = new Map<string, { views: number; clicks: number; orders: number }>();
@@ -203,6 +208,14 @@ export default function AdminProjects() {
 
     const costMap = new Map<string, number>();
     (costData || []).forEach((c: any) => { costMap.set(c.project_id, Number(c.total_cost) || 0); });
+
+    // Map first (most recent) failure per project
+    const failureMap = new Map<string, { reason: string; date: string }>();
+    (failureData || []).forEach((f: any) => {
+      if (!failureMap.has(f.project_id)) {
+        failureMap.set(f.project_id, { reason: f.error_summary, date: f.created_at });
+      }
+    });
 
     setProjects(projData.map((p: any) => ({
       ...p,
