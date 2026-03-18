@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
 import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
@@ -81,12 +81,14 @@ export default function WhopCheckout() {
 
     const timeout = window.setTimeout(() => {
       setShowSlowMessage(true);
-    }, 5000);
+    }, 8000);
 
     return () => {
       window.clearTimeout(timeout);
     };
   }, [embedKey, plan]);
+
+  const isLoading = embedState !== 'ready';
 
   if (loading || !plan) {
     return (
@@ -130,78 +132,96 @@ export default function WhopCheckout() {
           transition={{ delay: 0.1 }}
           className="rounded-2xl border border-border bg-background overflow-hidden"
         >
-          <div className="relative min-h-[480px]" aria-busy={embedState !== 'ready'}>
-            {embedState !== 'ready' && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-                <Loader2 className="w-5 h-5 animate-spin text-primary" />
-                <p className="text-sm font-medium text-foreground">Preparing secure payment form…</p>
-                <p className="text-xs text-muted-foreground">This usually takes a few seconds</p>
-                {showSlowMessage && (
-                  <div className="mt-2 space-y-2">
-                    <p className="text-xs text-muted-foreground">
-                      Taking longer than expected. Try reloading the form.
-                    </p>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="gap-2"
-                      onClick={() => setReloadNonce((current) => current + 1)}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      Reload
-                    </Button>
+          <div className="relative min-h-[420px]" aria-busy={isLoading}>
+            {/* Loading overlay with smooth exit */}
+            <AnimatePresence>
+              {isLoading && (
+                <motion.div
+                  key="loading-overlay"
+                  initial={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.4, ease: 'easeOut' }}
+                  className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-background px-6 text-center"
+                >
+                  <div className="w-full max-w-sm">
+                    <WhopCheckoutSkeleton />
                   </div>
-                )}
-              </div>
-            )}
 
-            <WhopCheckoutEmbed
-              ref={checkoutRef}
-              key={embedKey}
-              planId={plan.whop_plan_id}
-              theme="light"
-              hideAddressForm
-              prefill={prefillEmail ? { email: prefillEmail } : undefined}
-              hideEmail={Boolean(prefillEmail)}
-              returnUrl={returnUrl}
-              skipRedirect
-              onStateChange={async (state) => {
-                setEmbedState(state);
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                    <span>Loading payment form…</span>
+                  </div>
 
-                if (state === 'ready') {
-                  setShowSlowMessage(false);
-                  // Provide a default billing address since address form is hidden
-                  try {
-                    await checkoutRef.current?.setAddress({
-                      name: prefillEmail || profile?.full_name || 'Customer',
-                      country: 'MA',
-                      line1: 'N/A',
-                      city: 'Casablanca',
-                      state: '',
-                      postalCode: '20000',
-                    });
-                  } catch (err) {
-                    console.warn('[Whop] setAddress failed:', err);
+                  <AnimatePresence>
+                    {showSlowMessage && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        className="mt-1 space-y-2 text-center"
+                      >
+                        <p className="text-xs text-muted-foreground">
+                          Taking longer than expected.
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="gap-2"
+                          onClick={() => setReloadNonce((c) => c + 1)}
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          Reload form
+                        </Button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Whop embed — always mounted, revealed when ready */}
+            <div
+              className="transition-opacity duration-300"
+              style={{ opacity: isLoading ? 0 : 1 }}
+            >
+              <WhopCheckoutEmbed
+                ref={checkoutRef}
+                key={embedKey}
+                planId={plan.whop_plan_id}
+                theme="light"
+                hideAddressForm
+                prefill={prefillEmail ? { email: prefillEmail } : undefined}
+                hideEmail={Boolean(prefillEmail)}
+                returnUrl={returnUrl}
+                skipRedirect
+                onStateChange={async (state) => {
+                  setEmbedState(state);
+
+                  if (state === 'ready') {
+                    setShowSlowMessage(false);
+                    try {
+                      await checkoutRef.current?.setAddress({
+                        name: prefillEmail || profile?.full_name || 'Customer',
+                        country: 'MA',
+                        line1: 'N/A',
+                        city: 'Casablanca',
+                        state: '',
+                        postalCode: '20000',
+                      });
+                    } catch (err) {
+                      console.warn('[Whop] setAddress failed:', err);
+                    }
                   }
-                }
-
-              }}
-              onComplete={async () => {
-                toast.success('Payment successful! Updating your credits...');
-                await refreshProfile();
-                navigate('/dashboard?checkout=success&provider=whop');
-              }}
-              fallback={
-                <div className="p-6">
-                  <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-4">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Loading secure payment form...
-                  </div>
-                  <WhopCheckoutSkeleton />
-                </div>
-              }
-            />
+                }}
+                onComplete={async () => {
+                  toast.success('Payment successful! Updating your credits...');
+                  await refreshProfile();
+                  navigate('/dashboard?checkout=success&provider=whop');
+                }}
+                fallback={<div className="min-h-[420px]" />}
+              />
+            </div>
           </div>
         </motion.div>
 
