@@ -160,6 +160,7 @@ export default function NewProject() {
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
+  const [postAuthProcessing, setPostAuthProcessing] = useState(false);
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
   // But NOT during active generation (credits are already deducted)
