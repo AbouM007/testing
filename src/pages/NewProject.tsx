@@ -209,6 +209,7 @@ export default function NewProject() {
       const stored = sessionStorage.getItem('pendingGenerationData');
       if (stored) {
         autoGenerateTriggered.current = true;
+        setPostAuthProcessing(true);
         sessionStorage.removeItem('pendingGenerationData');
         try {
           const data = JSON.parse(stored);
@@ -220,7 +221,6 @@ export default function NewProject() {
             const creditCost = LP_TYPES.find(lp => lp.value === lpType)?.credits || 5;
 
             if (onboardingFlow === 'watermark') {
-              // First LP is free; after that, need credits
               const { count } = await supabase
                 .from('projects')
                 .select('id', { count: 'exact', head: true })
@@ -230,7 +230,7 @@ export default function NewProject() {
                 navigate('/pricing');
                 return;
               }
-              setTimeout(() => { doGenerate(data); }, 1500);
+              doGenerate(data);
               return;
             }
 
@@ -241,15 +241,17 @@ export default function NewProject() {
               .eq('user_id', user.id);
 
             if (credits <= 0 && (count ?? 0) > 0) {
-              toast.error(t('gen.needPlan') || 'You need a plan to generate more landing pages.');
+              toast.info(t('gen.needPlan') || 'You need a plan to generate. Redirecting...');
               navigate('/choose-plan');
               return;
             }
 
-            setTimeout(() => { doGenerate(data); }, 1500);
+            doGenerate(data);
           };
           checkAndGenerate();
-        } catch {}
+        } catch {
+          setPostAuthProcessing(false);
+        }
       }
     }
   }, [user, generating, onboardingFlow]);
