@@ -1411,7 +1411,7 @@ ${productRef}`,
                 input_tokens: 0,
                 output_tokens: 0,
                 raw_usage: { note: 'Failed attempt', status: res.status, fatal: isFatalImageError, attempt },
-                cost_usd: 0,
+                cost_usd: 0.0315,
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
             }
 
