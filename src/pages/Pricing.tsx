@@ -44,6 +44,7 @@ export default function Pricing() {
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
+  const [activeCardIndex, setActiveCardIndex] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
