@@ -1504,7 +1504,7 @@ ${productRef}`,
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(1200);
+          await sleep(5000);
         }
       })
     );
