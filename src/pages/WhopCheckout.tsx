@@ -1,58 +1,42 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { WhopCheckoutEmbed } from '@whop/checkout/react';
-import { ArrowLeft, Zap, CheckCircle, Shield, Clock, CreditCard } from 'lucide-react';
+import { ArrowLeft, CreditCard, ExternalLink, Loader2, Shield, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
+import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
 
-function CheckoutSkeleton() {
-  return (
-    <div className="space-y-4 p-6 animate-pulse">
-      {/* Fake email field */}
-      <div>
-        <div className="h-3 w-16 bg-muted rounded mb-2" />
-        <div className="h-10 bg-muted rounded-lg" />
-      </div>
-      {/* Fake card fields */}
-      <div>
-        <div className="h-3 w-24 bg-muted rounded mb-2" />
-        <div className="h-10 bg-muted rounded-lg" />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <div className="h-3 w-12 bg-muted rounded mb-2" />
-          <div className="h-10 bg-muted rounded-lg" />
-        </div>
-        <div>
-          <div className="h-3 w-8 bg-muted rounded mb-2" />
-          <div className="h-10 bg-muted rounded-lg" />
-        </div>
-      </div>
-      {/* Fake button */}
-      <div className="h-12 bg-primary/20 rounded-xl mt-4" />
-      {/* Trust badges */}
-      <div className="flex justify-center gap-6 pt-2">
-        <div className="h-3 w-16 bg-muted rounded" />
-        <div className="h-3 w-20 bg-muted rounded" />
-      </div>
-    </div>
-  );
-}
+const LazyWhopCheckoutEmbed = lazy(async () => {
+  const mod = await import('@whop/checkout/react');
+  return { default: mod.WhopCheckoutEmbed };
+});
+
+type Plan = {
+  name: string;
+  whop_plan_id: string;
+  credits: number;
+  price_mad: number;
+};
 
 export default function WhopCheckout() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const [plan, setPlan] = useState<{ name: string; whop_plan_id: string; credits: number; price_mad: number } | null>(null);
+  const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
-  const [iframeReady, setIframeReady] = useState(false);
+  const [showCheckout, setShowCheckout] = useState(false);
 
   useEffect(() => {
-    if (!planId) { navigate('/pricing'); return; }
+    if (!planId) {
+      navigate('/pricing');
+      return;
+    }
+
+    let isMounted = true;
 
     supabase
       .from('pricing_plans')
@@ -60,22 +44,34 @@ export default function WhopCheckout() {
       .eq('id', planId)
       .single()
       .then(({ data, error }) => {
+        if (!isMounted) return;
+
         if (error || !data?.whop_plan_id) {
           toast.error('Plan not found');
           navigate('/pricing');
           return;
         }
+
         setPlan(data);
         setLoading(false);
       });
+
+    return () => {
+      isMounted = false;
+    };
   }, [planId, navigate]);
 
-  // Auto-hide skeleton after a max wait (iframe may not fire onLoad)
   useEffect(() => {
     if (!plan) return;
-    const timer = setTimeout(() => setIframeReady(true), 4000);
-    return () => clearTimeout(timer);
+
+    const timer = window.setTimeout(() => {
+      import('@whop/checkout/react').catch(() => null);
+    }, 250);
+
+    return () => window.clearTimeout(timer);
   }, [plan]);
+
+  const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
 
   if (loading || !plan) {
     return (
@@ -88,7 +84,7 @@ export default function WhopCheckout() {
             <div className="h-4 w-32 bg-muted rounded" />
           </div>
           <div className="rounded-2xl border border-border bg-card overflow-hidden">
-            <CheckoutSkeleton />
+            <WhopCheckoutSkeleton />
           </div>
         </main>
       </div>
@@ -99,7 +95,6 @@ export default function WhopCheckout() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
-        {/* Back button */}
         <motion.button
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
@@ -110,83 +105,97 @@ export default function WhopCheckout() {
           Back to plans
         </motion.button>
 
-        {/* Plan summary card */}
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="rounded-2xl border border-border bg-card p-5 mb-5"
-        >
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Zap className="w-4.5 h-4.5 text-primary" />
-              </div>
-              <div>
-                <h1 className="text-lg font-bold text-foreground leading-tight">{plan.name} Plan</h1>
-                <p className="text-sm text-muted-foreground">${plan.price_mad}/month</p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-2xl font-extrabold text-foreground">{plan.credits}</span>
-              <p className="text-[11px] text-muted-foreground -mt-0.5">credits</p>
-            </div>
-          </div>
-
-          {/* Trust signals */}
-          <div className="flex items-center gap-4 pt-3 border-t border-border">
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
-              Instant activation
-            </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Shield className="w-3.5 h-3.5 text-blue-500" />
-              Secure payment
-            </span>
-            <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <Clock className="w-3.5 h-3.5 text-amber-500" />
-              Cancel anytime
-            </span>
-          </div>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
+          <WhopPlanSummary credits={plan.credits} name={plan.name} price={plan.price_mad} />
         </motion.div>
 
-        {/* Checkout embed with skeleton overlay */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="rounded-2xl border border-border bg-card overflow-hidden relative"
+          className="rounded-2xl border border-border bg-card overflow-hidden"
         >
-          {/* Skeleton overlay that fades out */}
-          <AnimatePresence>
-            {!iframeReady && (
-              <motion.div
-                key="skeleton"
-                initial={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="absolute inset-0 z-10 bg-card"
-              >
-                <CheckoutSkeleton />
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {!showCheckout ? (
+            <div className="p-6 sm:p-7">
+              <div className="flex items-start gap-3 mb-5">
+                <div className="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-foreground">Fast secure checkout</h2>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    The payment form is loaded only when you need it, so this page feels instant.
+                  </p>
+                </div>
+              </div>
 
-          <WhopCheckoutEmbed
-            planId={plan.whop_plan_id}
-            prefill={{ email: profile?.email || user?.email || '' }}
-            disableEmail
-            returnUrl={window.location.origin + '/dashboard?payment=success'}
-            skipRedirect
-            onComplete={() => {
-              toast.success('Payment successful! Credits added.');
-              navigate('/dashboard?payment=success');
-            }}
-            fallback={<CheckoutSkeleton />}
-          />
+              <div className="rounded-2xl border border-border bg-muted/30 p-4 mb-5 space-y-3">
+                <div className="flex items-center gap-2 text-sm text-foreground font-medium">
+                  <CreditCard className="w-4 h-4 text-primary" />
+                  Ready to pay with your saved email
+                </div>
+                <p className="text-sm text-muted-foreground break-all">
+                  {prefillEmail || 'Your account email will be added automatically when checkout opens.'}
+                </p>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Shield className="w-3.5 h-3.5 text-primary" />
+                  Your secure payment form opens on demand instead of slowing down the whole page.
+                </div>
+              </div>
+
+              <button
+                onClick={() => setShowCheckout(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-4 py-3.5 text-sm font-bold transition-colors hover:bg-primary/90"
+              >
+                <ExternalLink className="w-4 h-4" />
+                Continue to secure payment
+              </button>
+
+              <p className="text-xs text-muted-foreground text-center mt-3">
+                This avoids forcing users to wait for the payment iframe before they’re ready.
+              </p>
+            </div>
+          ) : (
+            <Suspense fallback={<WhopCheckoutSkeleton />}>
+              <div className="relative">
+                <div className="px-4 pt-4 flex items-center justify-between gap-3 border-b border-border bg-card/70 backdrop-blur supports-[backdrop-filter]:bg-card/70">
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Secure payment</p>
+                    <p className="text-xs text-muted-foreground">Complete your subscription below</p>
+                  </div>
+                  <button
+                    onClick={() => setShowCheckout(false)}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    Close
+                  </button>
+                </div>
+
+                <LazyWhopCheckoutEmbed
+                  planId={plan.whop_plan_id}
+                  prefill={{ email: prefillEmail }}
+                  disableEmail
+                  returnUrl={window.location.origin + '/dashboard?payment=success'}
+                  skipRedirect
+                  onComplete={() => {
+                    toast.success('Payment successful! Credits added.');
+                    navigate('/dashboard?payment=success');
+                  }}
+                  fallback={
+                    <div className="p-6">
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-4">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Loading secure payment form...
+                      </div>
+                      <WhopCheckoutSkeleton />
+                    </div>
+                  }
+                />
+              </div>
+            </Suspense>
+          )}
         </motion.div>
 
-        {/* Bottom trust footer */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
