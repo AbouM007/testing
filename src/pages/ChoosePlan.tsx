@@ -349,6 +349,17 @@ export default function ChoosePlan() {
                         {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
                       </button>
                     )}
+
+                    {/* Whop button */}
+                    {hasWhop && (
+                      <button
+                        onClick={() => setWhopCheckoutPlan(plan)}
+                        className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-purple-500 text-purple-600 dark:text-purple-400 bg-purple-500/5 hover:bg-purple-500/10"
+                      >
+                        <Zap className="w-4 h-4" />
+                        {current ? t('pricing.subscribed') : `Pay with Whop`}
+                      </button>
+                    )
                   </div>
                 </motion.div>
               );
