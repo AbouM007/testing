@@ -169,11 +169,13 @@ export default function Pricing() {
         )}
 
         {/* Card */}
-        <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-shadow duration-300 ${
+        <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ${
           isPopular
-            ? 'bg-card border-2 border-primary/30 shadow-xl shadow-primary/5'
-            : 'bg-card border border-border hover:shadow-lg hover:shadow-black/5 dark:hover:shadow-black/20'
-        }`}>
+            ? 'bg-card border-2 border-primary/40 shadow-lg shadow-primary/10'
+            : isBestValue
+              ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5'
+              : 'bg-card border border-border/60 shadow-md shadow-black/5 dark:shadow-black/20'
+        } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
           {/* Header */}
           <div className="mb-6">
