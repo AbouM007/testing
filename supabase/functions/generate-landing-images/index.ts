@@ -1386,6 +1386,7 @@ ${productRef}`,
           data = JSON.parse(raw);
         } catch {
           console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+          lastBlockError = 'AI response was not valid JSON';
           generationFailed = true;
           return '';
         }
