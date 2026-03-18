@@ -5,11 +5,13 @@ import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck } from 'lucide-react';
+import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck, Zap } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { WhopCheckoutEmbed } from '@whop/checkout/react';
 
 interface PricingPlan {
   id: string;
@@ -21,6 +23,7 @@ interface PricingPlan {
   is_popular: boolean;
   stripe_price_id: string | null;
   paddle_price_id: string | null;
+  whop_plan_id: string | null;
   sort_order?: number;
 }
 
@@ -36,6 +39,8 @@ export default function ChoosePlan() {
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
+  const [whopEnabled, setWhopEnabled] = useState(false);
+  const [whopCheckoutPlan, setWhopCheckoutPlan] = useState<PricingPlan | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
@@ -53,6 +58,7 @@ export default function ChoosePlan() {
         supabase.from('app_settings').select('key, value').in('key', [
           'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
           'paddle_enabled', 'paddle_client_token', 'paddle_environment',
+          'whop_enabled',
         ]),
       ]);
       if (plansRes.data) setPlans(plansRes.data as PricingPlan[]);
@@ -64,6 +70,7 @@ export default function ChoosePlan() {
           if (s.key === 'paddle_enabled') setPaddleEnabled(s.value === 'true');
           if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
+          if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         });
       }
       setLoading(false);
@@ -174,7 +181,8 @@ export default function ChoosePlan() {
               const features = Array.isArray(plan.features) ? plan.features : [];
               const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
               const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
-              const hasAnyPayment = hasStripe || hasPaddle;
+              const hasWhop = !!plan.whop_plan_id && whopEnabled;
+              const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
               const isBestValue = isLastPlan(i);
               const current = isCurrentPlan(plan);
 
@@ -341,6 +349,17 @@ export default function ChoosePlan() {
                         {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
                       </button>
                     )}
+
+                    {/* Whop button */}
+                    {hasWhop && (
+                      <button
+                        onClick={() => setWhopCheckoutPlan(plan)}
+                        className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-purple-500 text-purple-600 dark:text-purple-400 bg-purple-500/5 hover:bg-purple-500/10"
+                      >
+                        <Zap className="w-4 h-4" />
+                        {current ? t('pricing.subscribed') : `Pay with Whop`}
+                      </button>
+                    )}
                   </div>
                 </motion.div>
               );
@@ -353,6 +372,35 @@ export default function ChoosePlan() {
         </p>
       </main>
       <Footer />
+
+      {/* Whop Checkout Modal */}
+      <Dialog open={!!whopCheckoutPlan} onOpenChange={(open) => !open && setWhopCheckoutPlan(null)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Zap className="w-5 h-5 text-purple-500" />
+              Pay with Whop — {whopCheckoutPlan?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="min-h-[400px]">
+            {whopCheckoutPlan?.whop_plan_id && (
+              <WhopCheckoutEmbed
+                planId={whopCheckoutPlan.whop_plan_id}
+                prefill={{ email: profile?.email || user?.email || '' }}
+                disableEmail
+                returnUrl={window.location.origin + '/dashboard?payment=success'}
+                skipRedirect
+                onComplete={(planId) => {
+                  setWhopCheckoutPlan(null);
+                  toast.success('Payment successful!');
+                  navigate('/dashboard?payment=success');
+                }}
+                fallback={<div className="flex items-center justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>}
+              />
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

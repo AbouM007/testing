@@ -19,3 +19,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = true
   [functions.paddle-webhook]
     verify_jwt = false
+  [functions.whop-webhook]
+    verify_jwt = false

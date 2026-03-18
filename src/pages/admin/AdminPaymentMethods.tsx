@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
@@ -18,6 +18,8 @@ export default function AdminPaymentMethods() {
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [paddleClientToken, setPaddleClientToken] = useState('');
+  const [whopEnabled, setWhopEnabled] = useState(false);
+  const [whopApiKey, setWhopApiKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -30,6 +32,7 @@ export default function AdminPaymentMethods() {
         'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
+        'whop_enabled', 'whop_api_key',
       ]);
 
     if (data) {
@@ -42,6 +45,8 @@ export default function AdminPaymentMethods() {
         if (s.key === 'paddle_enabled') setPaddleEnabled(s.value === 'true');
         if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
         if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
+        if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
+        if (s.key === 'whop_api_key') setWhopApiKey(s.value);
       });
     }
     setLoading(false);
@@ -263,6 +268,68 @@ export default function AdminPaymentMethods() {
 
             <Button onClick={() => handleSave('paddle_client_token', paddleClientToken)} disabled={saving === 'paddle_client_token'} className="gap-2">
               {saving === 'paddle_client_token' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save
+            </Button>
+          </CardContent>
+        </Card>
+
+        {/* Whop */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Zap className="w-4 h-4 text-purple-500" />
+              Whop
+            </CardTitle>
+            <CardDescription className="text-xs">Whop embedded checkout — pay directly on your site.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {whopEnabled ? 'Whop Payments Active' : 'Whop Payments Disabled'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {whopEnabled
+                    ? 'Users can pay via Whop embedded checkout.'
+                    : 'Whop is off. Enable to show Whop pay buttons.'}
+                </p>
+              </div>
+              <Switch
+                checked={whopEnabled}
+                onCheckedChange={async (checked) => {
+                  setWhopEnabled(checked);
+                  await handleSave('whop_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'whop_enabled'}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="whop-api-key">Company API Key</Label>
+              <Input
+                id="whop-api-key"
+                placeholder="ak_..."
+                value={whopApiKey}
+                onChange={(e) => setWhopApiKey(e.target.value)}
+                className="max-w-lg font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground">
+                From Whop Dashboard → Settings → API Keys → Company API Key (public, client-side)
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Webhook URL</Label>
+              <code className="block text-xs bg-muted px-3 py-2 rounded-lg text-foreground break-all max-w-lg">
+                {`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/whop-webhook`}
+              </code>
+              <p className="text-xs text-muted-foreground">
+                Events: membership.went_valid, membership.went_invalid
+              </p>
+            </div>
+
+            <Button onClick={() => handleSave('whop_api_key', whopApiKey)} disabled={saving === 'whop_api_key'} className="gap-2">
+              {saving === 'whop_api_key' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save
             </Button>
           </CardContent>
