@@ -10,8 +10,11 @@ import { motion } from 'framer-motion';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
 import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
 
+// Eagerly start loading the Whop module as soon as this file is parsed
+const whopModulePromise = import('@whop/checkout/react');
+
 const LazyWhopCheckoutEmbed = lazy(async () => {
-  const mod = await import('@whop/checkout/react');
+  const mod = await whopModulePromise;
   return { default: mod.WhopCheckoutEmbed };
 });
 
