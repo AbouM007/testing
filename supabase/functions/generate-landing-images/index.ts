@@ -1347,6 +1347,19 @@ ${productRef}`,
           console.error(`Block ${idx + 1} failed:`, res.status, errText.slice(0, 300));
           
           const isFatalImageError = res.status === 400 && errText.includes('Unsupported image format');
+
+          // Capture a human-readable error reason
+          if (res.status === 429) {
+            lastBlockError = 'Rate limited by AI provider (429)';
+          } else if (res.status === 402 || errText.toLowerCase().includes('insufficient') || errText.toLowerCase().includes('credit') || errText.toLowerCase().includes('quota')) {
+            lastBlockError = 'Insufficient AI credits or quota exceeded';
+          } else if (res.status === 500 || res.status === 503) {
+            lastBlockError = `AI provider error (${res.status})`;
+          } else if (isFatalImageError) {
+            lastBlockError = 'Unsupported image format uploaded';
+          } else {
+            lastBlockError = `API error ${res.status}: ${errText.slice(0, 150)}`;
+          }
           
           if (projectId) {
             storageClient.from('generation_costs').insert({
@@ -1373,6 +1386,7 @@ ${productRef}`,
           data = JSON.parse(raw);
         } catch {
           console.error(`Block ${idx + 1} JSON parse failed, raw:`, raw.slice(0, 500));
+          lastBlockError = 'AI response was not valid JSON';
           generationFailed = true;
           return '';
         }
@@ -1380,6 +1394,7 @@ ${productRef}`,
         let imageUrl = extractImageUrl(data);
         if (!imageUrl) {
           console.error(`Block ${idx + 1} no image extracted.`);
+          lastBlockError = 'AI returned response but no image was found in it';
           generationFailed = true;
           return '';
         }
@@ -1411,8 +1426,14 @@ ${productRef}`,
         }
 
         return imageUrl;
-      } catch (e) {
+      } catch (e: any) {
         console.error(`Block ${idx + 1} error:`, e);
+        const msg = e?.message || String(e);
+        if (msg.includes('timed out') || msg.includes('timeout') || msg.includes('AbortError')) {
+          lastBlockError = 'AI request timed out';
+        } else if (!lastBlockError) {
+          lastBlockError = `Unexpected error: ${msg.slice(0, 150)}`;
+        }
         generationFailed = true;
         return '';
       }
@@ -1421,7 +1442,8 @@ ${productRef}`,
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let nextIndex = 0;
-    let fatalImageError = false; // If true, skip remaining blocks
+    let fatalImageError = false;
+    let lastBlockError = ''; // Capture the actual error reason
 
     // Concurrency of 4 for speed, but abort early if any block fails
     await Promise.all(
@@ -1470,8 +1492,12 @@ ${productRef}`,
           .eq('id', callerUserId);
         console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
 
-        // Log failure
-        const errorSummary = fatalImageError ? 'Fatal image format error' : `Generation failed: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
+        // Log failure with detailed reason
+        const blocksInfo = `${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
+        const reason = lastBlockError || 'Unknown error';
+        const errorSummary = fatalImageError
+          ? `Fatal image format error`
+          : `${blocksInfo} — ${reason}`;
         await storageClient.from('generation_failures').insert({
           user_id: callerUserId,
           project_id: projectId,
