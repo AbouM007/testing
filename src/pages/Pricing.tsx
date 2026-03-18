@@ -333,7 +333,7 @@ export default function Pricing() {
                   {/* Whop button */}
                   {hasWhop && (
                     <button
-                      onClick={() => setWhopCheckoutPlan(plan)}
+                      onClick={() => navigate(`/checkout/whop/${plan.id}`)}
                       className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
                         current
                           ? 'bg-emerald-500 text-white hover:bg-emerald-600'
