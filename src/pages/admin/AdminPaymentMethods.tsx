@@ -32,6 +32,7 @@ export default function AdminPaymentMethods() {
         'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
+        'whop_enabled', 'whop_api_key',
       ]);
 
     if (data) {
