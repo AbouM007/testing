@@ -30,6 +30,7 @@ export default function WhopCheckout() {
   const [embedState, setEmbedState] = useState<EmbedState>('booting');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSlowMessage, setShowSlowMessage] = useState(false);
+  const checkoutRef = useRef<any>(null);
 
   useEffect(() => {
     if (!planId) {
