@@ -161,7 +161,7 @@ export default function Landing() {
             </motion.div>
             <div className={`${isMobile ? 'relative h-[360px] w-full flex items-center justify-center' : 'flex flex-row items-center justify-center gap-10'}`}>
               {showcaseItems.map((item, i) => (
-                <IPhoneMockup key={item.name} url={item.url} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
+                <IPhoneMockup key={item.name} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
               ))}
             </div>
             <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.5 }} className="flex items-center justify-center mt-8">
