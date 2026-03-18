@@ -174,7 +174,7 @@ export default function WhopCheckout() {
                   // Provide a default billing address since address form is hidden
                   try {
                     await checkoutRef.current?.setAddress({
-                      name: profile?.full_name || 'Customer',
+                      name: prefillEmail || profile?.full_name || 'Customer',
                       country: 'MA',
                       line1: 'N/A',
                       city: 'Casablanca',
