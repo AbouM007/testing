@@ -185,7 +185,7 @@ export function PricingCard({
           )}
           {hasWhop && (
             <button onClick={() => navigate(`/checkout/whop/${plan.id}`)}
-              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${btnClass}`}>
+              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all duration-300 active:scale-[0.98] group-hover:brightness-110 group-hover:scale-[1.02] ${btnClass}`}>
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
             </button>
