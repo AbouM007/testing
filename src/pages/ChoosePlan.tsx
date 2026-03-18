@@ -5,11 +5,13 @@ import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
-import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck } from 'lucide-react';
+import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck, Zap } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { WhopCheckoutEmbed } from '@whop/checkout/react';
 
 interface PricingPlan {
   id: string;

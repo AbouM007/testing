@@ -216,6 +216,16 @@ export default function AdminPlans() {
               />
               <p className="text-xs text-muted-foreground mt-1">From Paddle Dashboard → Catalog → Products → Price ID</p>
             </div>
+            <div>
+              <label className="text-sm font-medium text-foreground">Whop Plan ID</label>
+              <Input
+                placeholder="plan_..."
+                value={dialog.plan?.whop_plan_id || ''}
+                onChange={(e) => updateField('whop_plan_id', e.target.value)}
+                className="font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground mt-1">From Whop Dashboard → Products → Plan ID</p>
+            </div>
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={dialog.plan?.is_popular || false} onChange={(e) => updateField('is_popular', e.target.checked)} />
