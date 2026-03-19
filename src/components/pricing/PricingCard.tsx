@@ -193,11 +193,11 @@ export function PricingCard({
         {/* Price */}
         <div className="mb-8">
           <div className="flex items-baseline gap-0.5">
-            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
+      <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
-            <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
-            <span className="text-xs text-muted-foreground ml-1.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
+            <sup className="text-base font-medium text-muted-foreground relative -top-4">.{priceDec}</sup>
+            <span className="text-[11px] font-medium text-muted-foreground ml-1 self-end mb-1.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
           </div>
 
           {isYearly && (
