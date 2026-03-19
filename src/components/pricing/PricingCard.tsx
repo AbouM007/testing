@@ -252,19 +252,19 @@ export function PricingCard({
               ${monthlyPrice.toFixed(2)}{t('pricing.perMonth')}
             </p>
           )}
-
-          {/* Credits badge */}
-          <div className="mt-5 flex justify-center">
-            <div className="inline-flex items-baseline gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/90 to-primary/70 shadow-md shadow-primary/25">
-              <span className="text-2xl font-black text-primary-foreground leading-none">{plan.credits}</span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">{t('pricing.credits')}</span>
-            </div>
-          </div>
-          {/* Page capacity */}
-          <p className="text-sm font-bold text-foreground mt-3 mb-1 text-center">
-            {t('pricing.buildUpToPages', { count: lps + 1 })}
-          </p>
         </div>
+
+        {/* Credits badge */}
+        <div className="mt-5 flex justify-center">
+          <div className="inline-flex items-baseline gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/90 to-primary/70 shadow-md shadow-primary/25">
+            <span className="text-2xl font-black text-primary-foreground leading-none">{plan.credits}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">{t('pricing.credits')}</span>
+          </div>
+        </div>
+        {/* Page capacity */}
+        <p className="text-sm font-bold text-foreground mt-3 mb-1 text-center">
+          {t('pricing.buildUpToPages', { count: lps + 1 })}
+        </p>
 
         {/* CTA */}
         <div className="mb-6 mt-3 space-y-2.5">
