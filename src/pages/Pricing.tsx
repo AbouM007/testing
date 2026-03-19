@@ -54,6 +54,7 @@ export default function Pricing() {
       });
   }, []);
 
+  // Auto-scroll to popular plan on mobile
   useEffect(() => {
     if (!plans.length || !scrollRef.current) return;
     const idx = plans.findIndex(p => p.is_popular);
@@ -90,8 +91,7 @@ export default function Pricing() {
   };
 
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => ({
-    plan,
-    index: i,
+    plan, index: i,
     isActive: isMobile && i === activeCardIndex,
     isMobile,
     isCurrentPlan: isCurrentPlan(plan),
@@ -100,9 +100,7 @@ export default function Pricing() {
     hasStripe: !!plan.stripe_price_id && !!stripeKey && stripeEnabled,
     hasPaddle: !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken,
     hasWhop: !!plan.whop_plan_id && whopEnabled,
-    checkoutLoading,
-    paddleReady,
-    whatsappNumber,
+    checkoutLoading, paddleReady, whatsappNumber,
     userEmail: profile?.email || '',
     onStripeCheckout: handleStripeCheckout,
     onPaddleCheckout: handlePaddleCheckout,
@@ -113,31 +111,39 @@ export default function Pricing() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="pt-20 pb-20">
-        {/* Free banner */}
-        <div className="border-b border-border bg-muted/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2 py-2.5">
-            <Gift className="w-3.5 h-3.5 text-amber-500" />
-            <span className="text-xs font-medium text-muted-foreground">
+      <main className="pt-20 pb-24">
+        {/* Animated free banner */}
+        <div className="relative border-b border-border overflow-hidden bg-gradient-to-r from-amber-500/5 via-primary/5 to-amber-500/5">
+          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 animate-banner-glow" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
+            <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
+            <span className="text-xs sm:text-sm font-semibold text-foreground">
               {t('choosePlan.freeBanner')}
             </span>
+            <span className="text-xs text-amber-500 font-bold">🎁</span>
           </div>
         </div>
 
         {/* Header */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-6 sm:pt-16 sm:pb-8">
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-center">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-8 sm:pt-20 sm:pb-10">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="text-center"
+          >
             {profile && (
-              <p className="text-sm text-muted-foreground mb-4">
-                {t('choosePlan.currentPlan')}: <span className="font-medium text-foreground capitalize">{profile?.plan || 'Free'}</span>
-                <span className="mx-1.5 text-border">·</span>
-                <span className="font-medium text-foreground">{profile.credits}</span> {t('pricing.credits')}
+              <p className="text-sm text-muted-foreground mb-5">
+                {t('choosePlan.currentPlan')}:{' '}
+                <span className="font-semibold text-foreground capitalize">{profile?.plan || 'Free'}</span>
+                <span className="mx-2 text-border">·</span>
+                <span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}
               </p>
             )}
-            <h1 className="text-3xl sm:text-4xl font-semibold text-foreground tracking-tight">
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight">
               {t('pricing.title')}
             </h1>
-            <p className="text-muted-foreground text-sm sm:text-base mt-3 max-w-lg mx-auto">
+            <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
               {t('pricing.desc')}
             </p>
           </motion.div>
@@ -148,7 +154,7 @@ export default function Pricing() {
 
         {/* Desktop grid */}
         <div className="hidden md:block max-w-6xl mx-auto px-4 sm:px-6">
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
             {plans.map((plan, i) => (
               <PricingCard key={plan.id} {...cardProps(plan, i)} />
             ))}
@@ -158,7 +164,7 @@ export default function Pricing() {
         {/* Mobile carousel */}
         <div
           ref={scrollRef}
-          className="md:hidden flex gap-4 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth px-[10vw] pt-5 pb-2"
+          className="md:hidden flex gap-4 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth px-[10vw] pt-6 pb-3"
           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
         >
           {plans.map((plan, i) => (
@@ -173,10 +179,10 @@ export default function Pricing() {
         {/* Trust signals */}
         <TrustSignals />
 
-        {/* Compare features accordion */}
+        {/* Compare features */}
         <CompareFeatures />
 
-        <p className="text-center text-xs text-muted-foreground mt-10 max-w-md mx-auto px-4">
+        <p className="text-center text-xs text-muted-foreground mt-12 max-w-md mx-auto px-4">
           {t('pricing.footer')}
         </p>
       </main>
