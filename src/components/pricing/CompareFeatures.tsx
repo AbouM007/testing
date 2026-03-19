@@ -3,7 +3,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Check, Minus } from 'lucide-react';
 
 const PLAN_NAMES = ['Basic', 'Solo Seller', 'Growth', 'Agency ELITE'];
-const PLAN_NAMES_AR = ['أساسي', 'سولو سيلر', 'نمو', 'وكالات إيليت'];
+const PLAN_NAMES_AR = ['مبتدئ', 'بائع', 'نمو', 'وكالة'];
 
 interface FeatureRow {
   feature: string;
