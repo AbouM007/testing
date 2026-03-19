@@ -55,16 +55,20 @@ export default function Pricing() {
       });
   }, []);
 
-  // Auto-scroll to popular plan on mobile
+  // Start from last (most expensive) plan, then auto-scroll to first (cheapest)
   useEffect(() => {
     if (!plans.length || !scrollRef.current) return;
-    const idx = plans.findIndex(p => p.is_popular);
-    if (idx < 0) return;
     const el = scrollRef.current;
-    const card = el.children[idx] as HTMLElement | undefined;
-    if (card) requestAnimationFrame(() =>
-      el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' })
-    );
+    const lastCard = el.children[plans.length - 1] as HTMLElement | undefined;
+    if (!lastCard) return;
+    // Instantly jump to last plan
+    el.scrollTo({ left: lastCard.offsetLeft - (el.offsetWidth - lastCard.offsetWidth) / 2 });
+    // Then smoothly scroll to first plan
+    const timer = setTimeout(() => {
+      const firstCard = el.children[0] as HTMLElement | undefined;
+      if (firstCard) el.scrollTo({ left: firstCard.offsetLeft - (el.offsetWidth - firstCard.offsetWidth) / 2, behavior: 'smooth' });
+    }, 800);
+    return () => clearTimeout(timer);
   }, [plans]);
 
   const isCurrentPlan = (plan: PricingPlan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
