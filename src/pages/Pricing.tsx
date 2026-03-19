@@ -117,8 +117,10 @@ export default function Pricing() {
     };
   };
 
+  const { isRTL } = useLanguage();
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
       <Navbar />
 
       <main className="pt-20 pb-24">
