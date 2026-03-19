@@ -89,13 +89,26 @@ export default function AdminOverview() {
     setLoading(true);
     const { from, to } = getDateRange(timeRange);
 
-    // Stats cards: always all-time
-    const [users, projects, orders, views] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
-      supabase.from('projects').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }),
-      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
-    ]);
+    // Stats cards: filtered by time range
+    let usersQ = supabase.from('profiles').select('id', { count: 'exact', head: true });
+    let projectsQ = supabase.from('projects').select('id', { count: 'exact', head: true });
+    let ordersQ = supabase.from('orders').select('id', { count: 'exact', head: true });
+    let viewsQ = supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view');
+
+    if (from) {
+      usersQ = usersQ.gte('created_at', from);
+      projectsQ = projectsQ.gte('created_at', from);
+      ordersQ = ordersQ.gte('created_at', from);
+      viewsQ = viewsQ.gte('created_at', from);
+    }
+    if (to) {
+      usersQ = usersQ.lt('created_at', to);
+      projectsQ = projectsQ.lt('created_at', to);
+      ordersQ = ordersQ.lt('created_at', to);
+      viewsQ = viewsQ.lt('created_at', to);
+    }
+
+    const [users, projects, orders, views] = await Promise.all([usersQ, projectsQ, ordersQ, viewsQ]);
 
     setStats({
       totalUsers: users.count || 0,
@@ -211,6 +224,24 @@ export default function AdminOverview() {
         refreshing={loading}
       />
 
+      {/* Global Time Range Filter */}
+      <div className="flex items-center gap-1 mb-4 flex-wrap">
+        <Calendar className="w-3.5 h-3.5 text-muted-foreground mr-1" />
+        {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((key) => (
+          <button
+            key={key}
+            onClick={() => setTimeRange(key)}
+            className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+              timeRange === key
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+            }`}
+          >
+            {TIME_RANGE_LABELS[key]}
+          </button>
+        ))}
+      </div>
+
       {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
         {cards.map((c) => (
@@ -228,26 +259,10 @@ export default function AdminOverview() {
 
       {/* Revenue Section */}
       <div className="rounded-xl border border-border bg-card overflow-hidden mb-6">
-        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
             <Crown className="w-4 h-4 text-primary" />
             <h2 className="text-sm font-semibold text-foreground">Revenue & Subscribers</h2>
-          </div>
-          <div className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-muted-foreground mr-1" />
-            {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((key) => (
-              <button
-                key={key}
-                onClick={() => setTimeRange(key)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
-                  timeRange === key
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-              >
-                {TIME_RANGE_LABELS[key]}
-              </button>
-            ))}
           </div>
         </div>
 
