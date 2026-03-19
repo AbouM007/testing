@@ -492,8 +492,10 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
-                    // Simple LP is always unlocked (first LP is free); others require credits
-                    const isLocked = lpType.value === 'simple' ? false : effectiveCredits < lpType.credits;
+                    // Basic plan: only Simple LP; others: check credits
+                    const isLockedByPlan = !canSelectLPType(userPlan, lpType.value);
+                    const isLockedByCredits = !isLockedByPlan && lpType.value !== 'simple' && effectiveCredits < lpType.credits;
+                    const isLocked = isLockedByPlan || isLockedByCredits;
                     const isSelected = form.lpType === lpType.value;
                     return (
                       <button
