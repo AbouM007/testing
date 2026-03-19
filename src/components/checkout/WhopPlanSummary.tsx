@@ -4,9 +4,19 @@ interface WhopPlanSummaryProps {
   credits: number;
   name: string;
   price: number;
+  billingPeriod: 'monthly' | 'yearly';
 }
 
-export function WhopPlanSummary({ credits, name, price }: WhopPlanSummaryProps) {
+export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPlanSummaryProps) {
+  const yearlyTotal = price * 10;
+  const discountedMonthly = yearlyTotal / 12;
+  const priceLabel = billingPeriod === 'yearly'
+    ? `$${discountedMonthly.toFixed(2)}/month`
+    : `$${price.toFixed(2)}/month`;
+  const secondaryLabel = billingPeriod === 'yearly'
+    ? `Billed yearly at $${yearlyTotal.toFixed(2)}/year`
+    : 'Billed monthly';
+
   return (
     <div className="rounded-2xl border border-border bg-card p-5 mb-5">
       <div className="flex items-center justify-between mb-3 gap-4">
@@ -16,7 +26,8 @@ export function WhopPlanSummary({ credits, name, price }: WhopPlanSummaryProps) 
           </div>
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-foreground leading-tight truncate">{name} Plan</h1>
-            <p className="text-sm text-muted-foreground">${price}/month</p>
+            <p className="text-sm text-muted-foreground">{priceLabel}</p>
+            <p className="text-xs text-muted-foreground/80">{secondaryLabel}</p>
           </div>
         </div>
         <div className="text-right shrink-0">
