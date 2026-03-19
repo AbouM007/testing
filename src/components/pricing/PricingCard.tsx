@@ -59,9 +59,9 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'tester') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
-  if (k === 'starter') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
-  if (k === 'pro') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
+  if (k === 'tester' || k === 'quick_start') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
+  if (k === 'starter' || k === 'solo_seller') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
+  if (k === 'pro' || k === 'growth_master') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
   return lang === 'ar' ? 'للوكالات' : 'For agencies';
 }
 
