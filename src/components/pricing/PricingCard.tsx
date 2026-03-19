@@ -255,11 +255,11 @@ export function PricingCard({
           )}
         </div>
 
-        {/* Credits badge */}
+        {/* Credits */}
         <div className="mt-5 flex justify-center">
-          <div className="inline-flex items-baseline gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/90 to-primary/70 shadow-md shadow-primary/25">
-            <span className="text-2xl font-black text-primary-foreground leading-none">{plan.credits}</span>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">{t('pricing.credits')}</span>
+          <div className="inline-flex items-baseline gap-1.5">
+            <span className="text-2xl font-black text-foreground leading-none">{plan.credits}</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('pricing.credits')}</span>
           </div>
         </div>
         {/* Page capacity */}
