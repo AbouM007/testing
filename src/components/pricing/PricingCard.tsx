@@ -131,31 +131,32 @@ export function PricingCard({
             : 'bg-card border border-border/60 shadow-md group-hover:shadow-2xl group-hover:border-border'
       } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
-        {/* Header */}
-        <div className="mb-5">
+        {/* Header - centered */}
+        <div className="mb-5 text-center">
           <p className={`text-sm font-bold tracking-wide ${isPopular ? 'text-primary' : 'text-foreground'}`}>
             {displayName}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{getSubtitle(plan.name, lang)}</p>
+          <p className="text-[13px] text-muted-foreground mt-1">{getSubtitle(plan.name, lang)}</p>
         </div>
 
-        {/* Price */}
-        <div className="mb-5">
-          <div className="flex items-baseline gap-1">
-            <span className="text-[42px] font-extrabold leading-none tracking-tight text-foreground">
-              ${priceInt}
+        {/* Price - centered, superscript style */}
+        <div className="mb-6 text-center">
+          <div className="inline-flex items-start gap-0.5">
+            <span className="text-sm font-semibold text-muted-foreground mt-1">$</span>
+            <span className="text-[48px] font-extrabold leading-none tracking-tight text-foreground">
+              {priceInt}
             </span>
-            <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
-            <span className="text-xs text-muted-foreground ml-1">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
+            <span className="text-sm font-semibold text-muted-foreground mt-1">.{priceDec}</span>
           </div>
+          <div className="text-xs text-muted-foreground mt-0.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</div>
           {isYearly && (
             <p className="text-xs text-muted-foreground mt-1 line-through">
               ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
             </p>
           )}
 
-          {/* Page capacity - high contrast */}
-          <p className="text-sm font-bold text-foreground mt-2">
+          {/* Page capacity */}
+          <p className="text-sm font-bold text-foreground mt-3">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
