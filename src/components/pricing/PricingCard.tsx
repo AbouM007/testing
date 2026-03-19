@@ -209,12 +209,16 @@ export function PricingCard({
             {lang === 'ar' ? 'يشمل' : 'Includes'}
           </p>
           <ul className="space-y-2.5">
-            {visibleFeatures.map((f, fi) => (
-              <li key={fi} className="flex items-start gap-2.5 text-[13px] text-foreground/80">
-                <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
-                <span>{f}</span>
-              </li>
-            ))}
+            {visibleFeatures.map((f, fi) => {
+              const hasLock = f.includes('🔒');
+              const isQuickStart = plan.name.toLowerCase() === 'quick_start';
+              return (
+                <li key={fi} className={`flex items-start gap-2.5 text-[13px] ${hasLock && isQuickStart ? 'text-amber-500/90' : 'text-foreground/80'}`}>
+                  <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${hasLock && isQuickStart ? 'text-amber-500' : 'text-primary'}`} />
+                  <span>{f}</span>
+                </li>
+              );
+            })}
           </ul>
           {hasMore && (
             <button
