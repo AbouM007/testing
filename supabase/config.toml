@@ -21,3 +21,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.whop-webhook]
     verify_jwt = false
+  [functions.refresh-yearly-credits]
+    verify_jwt = false
