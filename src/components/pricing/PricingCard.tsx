@@ -302,8 +302,8 @@ export function PricingCard({
               className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground/70 hover:text-foreground mt-4 transition-colors"
             >
               {expanded
-                ? (lang === 'ar' ? 'عرض أقل' : 'Show less')
-                : (lang === 'ar' ? `عرض الكل (${plan.features.length})` : `View all features (${plan.features.length})`)}
+                ? t('pricing.showLess')
+                : t('pricing.viewAllFeatures', { count: plan.features.length })}
               <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`} />
             </button>
           )}
