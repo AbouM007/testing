@@ -503,7 +503,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                         type="button"
                         onClick={() => {
                           if (isLockedByPlan) {
-                            toast.error(lang === 'ar' ? 'هذا النوع يتطلب خطة Solo Seller أو أعلى' : `${lpType.label} LP requires Solo Seller plan or above`);
+                            toast.error(lang === 'ar' ? 'هذا النوع يتطلب خطة بائع أو أعلى' : `${lpType.label} LP requires Seller plan or above`);
                             return;
                           }
                           if (isLockedByCredits) {
