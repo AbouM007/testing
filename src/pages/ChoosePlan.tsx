@@ -334,7 +334,7 @@ export default function ChoosePlan() {
                     {/* Whop button */}
                     {hasWhop && (
                       <button
-                        onClick={() => navigate(`/checkout/whop/${plan.id}`)}
+                        onClick={() => navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`)}
                         className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] ${
                           current
                             ? 'bg-emerald-500 text-white hover:bg-emerald-600'
