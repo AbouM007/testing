@@ -2,6 +2,11 @@
  * Centralized plan tier utilities.
  * Plan names stored in DB: free, quick_start, solo_seller, growth_master, agency_elite
  * Legacy names that may still appear: starter, tester, pro, expert, team, studio
+ *
+ * FREE-plan credit tiers:
+ *   ≥10 credits → full access (like Solo Seller+)
+ *   5–9 credits → Basic access (Simple LP, WebP only)
+ *   <5 credits  → fully locked (redirect to choose-plan)
  */
 
 const BASIC_PLANS = ['free', 'starter', 'tester', 'quick_start'];
@@ -12,6 +17,13 @@ function normalize(plan?: string | null): string {
   return (plan || 'free').toLowerCase().trim();
 }
 
+/** Resolve effective tier for free users based on credits */
+function freeEffectiveTier(credits: number): 'full' | 'basic' | 'locked' {
+  if (credits >= 10) return 'full';
+  if (credits >= 5) return 'basic';
+  return 'locked';
+}
+
 /** User has no paid plan at all */
 export function isFree(plan?: string | null): boolean {
   const p = normalize(plan);
@@ -19,14 +31,21 @@ export function isFree(plan?: string | null): boolean {
 }
 
 /** User is on Basic tier (quick_start / tester) — most restrictive paid plan */
-export function isBasic(plan?: string | null): boolean {
+export function isBasic(plan?: string | null, credits?: number): boolean {
   const p = normalize(plan);
+  if (isFree(p) && credits !== undefined) {
+    return freeEffectiveTier(credits) === 'basic';
+  }
   return p === 'quick_start' || p === 'tester';
 }
 
 /** Solo Seller tier or above — unlocks all downloads, publishing, CRM */
-export function isSoloSellerPlus(plan?: string | null): boolean {
-  return SOLO_AND_ABOVE.includes(normalize(plan));
+export function isSoloSellerPlus(plan?: string | null, credits?: number): boolean {
+  const p = normalize(plan);
+  if (isFree(p) && credits !== undefined) {
+    return freeEffectiveTier(credits) === 'full';
+  }
+  return SOLO_AND_ABOVE.includes(p);
 }
 
 /** Growth tier or above — priority AI, premium support */
@@ -34,36 +53,68 @@ export function isGrowthPlus(plan?: string | null): boolean {
   return GROWTH_AND_ABOVE.includes(normalize(plan));
 }
 
-/** Can user download in the given format? Basic = WebP only */
-export function canDownloadFormat(plan?: string | null, format?: string): boolean {
-  if (isFree(plan)) return false;
-  if (isBasic(plan)) return format === 'webp';
+/** Is the free user fully locked (< 5 credits)? */
+export function isFreeLocked(plan?: string | null, credits?: number): boolean {
+  if (!isFree(plan)) return false;
+  return freeEffectiveTier(credits ?? 0) === 'locked';
+}
+
+/** Can user download in the given format? */
+export function canDownloadFormat(plan?: string | null, format?: string, credits?: number): boolean {
+  const p = normalize(plan);
+  if (isFree(p)) {
+    if (credits === undefined) return false;
+    const tier = freeEffectiveTier(credits);
+    if (tier === 'locked') return false;
+    if (tier === 'basic') return format === 'webp';
+    return true; // full
+  }
+  if (isBasic(p)) return format === 'webp';
   return true; // Solo Seller+ gets all formats
 }
 
-/** Can user publish landing pages? Requires Solo Seller+ */
-export function canPublish(plan?: string | null): boolean {
+/** Can user publish landing pages? */
+export function canPublish(plan?: string | null, credits?: number): boolean {
+  if (isFree(plan) && credits !== undefined) {
+    return freeEffectiveTier(credits) === 'full';
+  }
   return isSoloSellerPlus(plan);
 }
 
-/** Can user access CRM features (Pixels, Orders)? Requires Solo Seller+ */
-export function canAccessCRM(plan?: string | null): boolean {
+/** Can user access CRM features (Pixels, Orders)? */
+export function canAccessCRM(plan?: string | null, credits?: number): boolean {
+  if (isFree(plan) && credits !== undefined) {
+    return freeEffectiveTier(credits) === 'full';
+  }
   return isSoloSellerPlus(plan);
 }
 
-/** Can user select the given LP type? Basic = simple only */
-export function canSelectLPType(plan?: string | null, lpType?: string): boolean {
+/** Can user select the given LP type? */
+export function canSelectLPType(plan?: string | null, lpType?: string, credits?: number): boolean {
   if (lpType === 'simple') return true;
-  // Free users can still select if they have credits (first LP free flow)
-  if (isFree(plan)) return true;
-  if (isBasic(plan)) return false; // Basic only gets simple
+  const p = normalize(plan);
+  if (isFree(p)) {
+    if (credits === undefined) return true; // allow for first LP flow
+    const tier = freeEffectiveTier(credits);
+    if (tier === 'locked') return false;
+    if (tier === 'basic') return false;
+    return true; // full
+  }
+  if (isBasic(p)) return false;
   return true;
 }
 
 /** List of download formats available for the user's plan */
-export function availableFormats(plan?: string | null): ('png' | 'jpeg' | 'webp')[] {
-  if (isFree(plan)) return [];
-  if (isBasic(plan)) return ['webp'];
+export function availableFormats(plan?: string | null, credits?: number): ('png' | 'jpeg' | 'webp')[] {
+  const p = normalize(plan);
+  if (isFree(p)) {
+    if (credits === undefined) return [];
+    const tier = freeEffectiveTier(credits);
+    if (tier === 'locked') return [];
+    if (tier === 'basic') return ['webp'];
+    return ['png', 'jpeg', 'webp'];
+  }
+  if (isBasic(p)) return ['webp'];
   return ['png', 'jpeg', 'webp'];
 }
 
