@@ -93,7 +93,7 @@ export function PricingCard({
     ? 'bg-primary/10 text-primary border border-primary/20 cursor-default'
     : isPopular
       ? 'bg-gradient-to-r from-primary to-[hsl(var(--neon-pink))] text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/25 animate-[pulse_3s_ease-in-out_infinite]'
-      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border';
+      : 'bg-foreground/90 text-background hover:bg-foreground border border-foreground/20';
 
   return (
     <motion.div
