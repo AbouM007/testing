@@ -31,15 +31,23 @@ const DISPLAY_NAMES: Record<string, string> = {
   starter: 'Starter',
   pro: 'Growth',
   expert: 'Agency',
+  quick_start: 'Basic',
+  solo_seller: 'Solo Seller',
+  growth_master: 'Growth',
+  agency_elite: 'Agency ELITE',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
   tester: 'أساسي',
   starter: 'ستارتر',
   pro: 'نمو',
   expert: 'وكالات',
+  quick_start: 'أساسي',
+  solo_seller: 'سولو سيلر',
+  growth_master: 'نمو',
+  agency_elite: 'وكالات إيليت',
 };
 
-const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500, quick_start: 25, solo_seller: 100, growth_master: 200, agency_elite: 500 };
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
@@ -51,9 +59,9 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'tester') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
-  if (k === 'starter') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
-  if (k === 'pro') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
+  if (k === 'tester' || k === 'quick_start') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
+  if (k === 'starter' || k === 'solo_seller') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
+  if (k === 'pro' || k === 'growth_master') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
   return lang === 'ar' ? 'للوكالات' : 'For agencies';
 }
 
