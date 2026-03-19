@@ -11,17 +11,8 @@ import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
-const DISPLAY_NAMES: Record<string, string> = {
-  starter: 'Starter', seller: 'Seller', growth: 'Growth', 'agency elite': 'Agency ELITE',
-  tester: 'Basic', pro: 'Growth', expert: 'Agency',
-  quick_start: 'Basic', solo_seller: 'Solo Seller', growth_master: 'Growth', agency_elite: 'Agency ELITE',
-};
-const DISPLAY_NAMES_AR: Record<string, string> = {
-  starter: 'مبتدئ', seller: 'بائع', growth: 'نمو', 'agency elite': 'وكالة',
-  tester: 'مبتدئ', pro: 'نمو', expert: 'وكالة',
-  quick_start: 'مبتدئ', solo_seller: 'بائع', growth_master: 'نمو', agency_elite: 'وكالة',
-};
 const FEATURE_AR: Record<string, string> = {
   '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
   'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',

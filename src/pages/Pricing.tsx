@@ -14,11 +14,7 @@ import { TrustSignals } from '@/components/pricing/TrustSignals';
 import { CompareFeatures } from '@/components/pricing/CompareFeatures';
 import { CarouselDots } from '@/components/pricing/CarouselDots';
 import type { PricingPlan } from '@/components/pricing/types';
-
-const DISPLAY_NAMES_AR: Record<string, string> = {
-  starter: 'مبتدئ', seller: 'بائع', growth: 'نمو', 'agency elite': 'وكالة',
-  tester: 'مبتدئ', free: 'مجاني',
-};
+import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
 export default function Pricing() {
   const { user, profile } = useAuth();
