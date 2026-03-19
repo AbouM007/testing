@@ -239,7 +239,7 @@ export function PricingCard({
         </div>
 
         {/* Price */}
-        <div className="mb-8" dir="ltr">
+        <div className="mb-3" dir="ltr">
           <div className="flex items-baseline gap-0.5 justify-center">
             <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
