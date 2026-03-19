@@ -36,7 +36,7 @@ export function isBasic(plan?: string | null, credits?: number): boolean {
   if (isFree(p) && credits !== undefined) {
     return freeEffectiveTier(credits) === 'basic';
   }
-  return p === 'quick_start' || p === 'tester';
+  return BASIC_PLANS.includes(p) && !isFree(p);
 }
 
 /** Solo Seller tier or above — unlocks all downloads, publishing, CRM */
