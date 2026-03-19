@@ -185,9 +185,12 @@ export default function ChoosePlan() {
           <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
             {plans.map((plan, i) => {
               const features = Array.isArray(plan.features) ? plan.features : [];
-              const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
-              const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
-              const hasWhop = !!plan.whop_plan_id && whopEnabled;
+              const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
+              const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+              const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+              const hasStripe = !!stripePriceId && !!stripeKey && stripeEnabled;
+              const hasPaddle = !!paddlePriceId && paddleEnabled && !!paddleClientToken;
+              const hasWhop = !!whopPlanId && whopEnabled;
               const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
               const isBestValue = isLastPlan(i);
               const current = isCurrentPlan(plan);
