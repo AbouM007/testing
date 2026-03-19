@@ -139,7 +139,7 @@ export function PricingCard({
     <motion.div
       initial={{ opacity: 0, y: 30 }}
       animate={{
-        opacity: 1, y: 0,
+        opacity: 1, y: isPopular && !isMobile ? -10 : 0,
         scale: isMobile ? (isActive ? 1.02 : 0.96) : isPopular ? 1.05 : 1,
       }}
       whileHover={!isMobile ? { scale: isPopular ? 1.1 : 1.06, zIndex: 20 } : undefined}
