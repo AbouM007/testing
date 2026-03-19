@@ -158,7 +158,7 @@ export function PricingCard({
   const visibleFeatures = expanded ? plan.features : plan.features.slice(0, COLLAPSED_FEATURES);
   const hasMore = plan.features.length > COLLAPSED_FEATURES;
   const lps = Math.floor(plan.credits / 5);
-  const displayName = (lang === 'ar' ? DISPLAY_NAMES_AR : DISPLAY_NAMES)[plan.name.toLowerCase()] || plan.name;
+  const displayName = getLocalizedPlanName(plan.name, lang);
   const tierStyle = getTierStyle(plan.name);
 
   const monthlyPrice = plan.price_mad;

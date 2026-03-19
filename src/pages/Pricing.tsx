@@ -145,7 +145,7 @@ export default function Pricing() {
             {profile && (
               <p className="text-sm text-muted-foreground mb-5">
                 {t('choosePlan.currentPlan')}:{' '}
-                <span className="font-semibold text-foreground capitalize">{lang === 'ar' ? (DISPLAY_NAMES_AR[(profile?.plan || 'free').toLowerCase()] || profile?.plan || 'Free') : (profile?.plan || 'Free')}</span>
+                <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
                 <span className="mx-2 text-border">·</span>
                 <span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}
               </p>

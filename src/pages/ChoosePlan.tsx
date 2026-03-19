@@ -261,7 +261,7 @@ export default function ChoosePlan() {
                   <h3 className={`text-xl font-black text-center mt-1 ${
                     plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
                   }`}>
-                    {(lang === 'ar' ? DISPLAY_NAMES_AR : DISPLAY_NAMES)[plan.name.toLowerCase()] || plan.name}
+                    {getLocalizedPlanName(plan.name, lang)}
                   </h3>
 
                   {/* Price */}
