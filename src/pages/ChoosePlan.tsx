@@ -327,7 +327,7 @@ export default function ChoosePlan() {
                         className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10`}
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
+                        {!paddleReady ? t('pricing.loading') : current ? t('pricing.subscribed') : t('pricing.payWithPaddle')}
                       </button>
                     )}
 

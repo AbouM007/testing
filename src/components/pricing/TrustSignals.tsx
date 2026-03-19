@@ -2,12 +2,12 @@ import { ShieldCheck, XCircle, Headphones } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export function TrustSignals() {
-  const { lang } = useLanguage();
+  const { t } = useLanguage();
 
   const items = [
-    { icon: XCircle, label: lang === 'ar' ? 'إلغاء في أي وقت' : 'Cancel Anytime' },
-    { icon: ShieldCheck, label: lang === 'ar' ? 'تشفير SSL آمن' : 'Secure SSL Encryption' },
-    { icon: Headphones, label: lang === 'ar' ? 'دعم 24/7' : '24/7 Support' },
+    { icon: XCircle, label: t('pricing.cancelAnytime') },
+    { icon: ShieldCheck, label: t('pricing.secureSSL') },
+    { icon: Headphones, label: t('pricing.support247') },
   ];
 
   return (

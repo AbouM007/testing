@@ -40,7 +40,7 @@ export function CompareFeatures() {
                 <thead>
                   <tr className="border-t border-border bg-muted/40">
                     <th className="text-left px-6 py-3.5 text-[11px] font-bold text-muted-foreground uppercase tracking-wider w-[200px]">
-                      {lang === 'ar' ? 'الميزة' : 'Feature'}
+                      {t('pricing.feature')}
                     </th>
                     {names.map((name) => (
                       <th key={name} className="text-center px-4 py-3.5 text-[11px] font-bold text-foreground uppercase tracking-wider">
