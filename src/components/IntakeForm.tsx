@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, LP_TYPES, LandingPageType } from '@/types/project';
 import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry, getDefaultCurrency, getDefaultLanguage } from '@/lib/country-data';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, Lock } from 'lucide-react';
+import { canSelectLPType, isBasic as isBasicPlan } from '@/lib/plan-utils';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
@@ -15,9 +16,10 @@ interface IntakeFormProps {
   isGenerating?: boolean;
   generationStep?: string;
   userCredits?: number;
+  userPlan?: string;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free' }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
   const [step, setStep] = useState(0);
@@ -490,15 +492,21 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
-                    // Simple LP is always unlocked (first LP is free); others require credits
-                    const isLocked = lpType.value === 'simple' ? false : effectiveCredits < lpType.credits;
+                    // Basic plan: only Simple LP; others: check credits
+                    const isLockedByPlan = !canSelectLPType(userPlan, lpType.value);
+                    const isLockedByCredits = !isLockedByPlan && lpType.value !== 'simple' && effectiveCredits < lpType.credits;
+                    const isLocked = isLockedByPlan || isLockedByCredits;
                     const isSelected = form.lpType === lpType.value;
                     return (
                       <button
                         key={lpType.value}
                         type="button"
                         onClick={() => {
-                          if (isLocked) {
+                          if (isLockedByPlan) {
+                            toast.error(lang === 'ar' ? 'هذا النوع يتطلب خطة Solo Seller أو أعلى' : `${lpType.label} LP requires Solo Seller plan or above`);
+                            return;
+                          }
+                          if (isLockedByCredits) {
                             toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;
                           }

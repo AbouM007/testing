@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Project, getPrimaryHex } from '@/types/project';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList, Lock } from 'lucide-react';
+import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList } from 'lucide-react';
+import { canDownloadFormat, canPublish, canAccessCRM, availableFormats, planTierLabel } from '@/lib/plan-utils';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
@@ -38,11 +39,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const { profile } = useAuth();
   const { t } = useLanguage();
   const userPlan = profile?.plan || 'free';
-  const isFree = userPlan === 'free';
-  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
-  const isTeam = ['team', 'studio'].includes(userPlan);
   const canEdit = (profile?.credits ?? 0) >= 1;
-  const canDownload = !isFree;
+  const dlFormats = availableFormats(userPlan);
+  const canDl = dlFormats.length > 0;
+  const canPub = canPublish(userPlan);
+  const canCRM = canAccessCRM(userPlan);
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
@@ -257,18 +258,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  {isTeam && (
-                    <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
-                      <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')}
-                    </DropdownMenuItem>
-                  )}
-                  {!isTeam && (
-                    <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" /> {t('card.trackingTeamToast')}
-                    </DropdownMenuItem>
-                  )}
-                  {isPro ? (
+                  {canCRM ? (
                     <>
+                      <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
+                        <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')}
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
                         <ClipboardList className="w-4 h-4" /> {t('card.checkOrders')}
                       </DropdownMenuItem>
@@ -277,9 +271,14 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                       </DropdownMenuItem>
                     </>
                   ) : (
-                    <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" /> {t('card.ordersProToast')}
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuItem disabled className="gap-2 opacity-50">
+                        <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')} — {planTierLabel('solo_seller')}+
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled className="gap-2 opacity-50">
+                        <ClipboardList className="w-4 h-4" /> {t('card.checkOrders')} — {planTierLabel('solo_seller')}+
+                      </DropdownMenuItem>
+                    </>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
@@ -323,7 +322,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <span className="hidden sm:inline">{t('card.view')}</span>
             </Link>
 
-            {canDownload ? (
+            {canDl ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                   <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
@@ -332,9 +331,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center">
-                  <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
+                  {dlFormats.map(fmt => (
+                    <DropdownMenuItem key={fmt} onClick={() => handleDownload(fmt)}>{fmt.toUpperCase()}</DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
@@ -361,12 +360,12 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
             <button
               onClick={() => {
-                if (!isPro) { toast.error(t('card.publishProToast')); return; }
+                if (!canPub) { toast.error(t('card.publishProToast')); return; }
                 if (project.status === 'published') { setShowPublishDialog(true); } else { handlePublish(); }
               }}
               disabled={publishing}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                !canPub ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                   : project.status === 'published' ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                   : 'bg-accent text-accent-foreground hover:bg-accent/80'
               }`}
