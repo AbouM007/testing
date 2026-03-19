@@ -67,14 +67,29 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Look up the plan by whop_plan_id
-      const { data: plan, error: planError } = await supabase
+      // Look up the plan by whop_plan_id (monthly) or whop_plan_id_yearly
+      let plan: any = null;
+
+      // Try monthly first
+      const { data: monthlyPlan } = await supabase
         .from("pricing_plans")
         .select("*")
         .eq("whop_plan_id", planId)
         .single();
 
-      if (planError || !plan) {
+      if (monthlyPlan) {
+        plan = monthlyPlan;
+      } else {
+        // Try yearly
+        const { data: yearlyPlan } = await supabase
+          .from("pricing_plans")
+          .select("*")
+          .eq("whop_plan_id_yearly", planId)
+          .single();
+        plan = yearlyPlan;
+      }
+
+      if (!plan) {
         console.error("[whop-webhook] Plan not found for whop_plan_id:", planId);
         return new Response(JSON.stringify({ error: "Plan not found" }), {
           status: 404,
