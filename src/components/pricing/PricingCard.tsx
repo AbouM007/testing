@@ -27,19 +27,19 @@ interface PricingCardProps {
 
 const COLLAPSED_FEATURES = 3;
 const DISPLAY_NAMES: Record<string, string> = {
-  tester: 'Basic',
-  starter: 'Starter',
-  pro: 'Growth',
-  expert: 'Agency',
+  quick_start: 'Quick Start',
+  solo_seller: 'Solo Entrepreneur',
+  growth_master: 'Growth Master',
+  agency_elite: 'Agency Elite',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
-  tester: 'أساسي',
-  starter: 'ستارتر',
-  pro: 'نمو',
-  expert: 'وكالات',
+  quick_start: 'بداية سريعة',
+  solo_seller: 'رائد أعمال',
+  growth_master: 'نمو احترافي',
+  agency_elite: 'وكالات النخبة',
 };
 
-const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+const MAD_PRICES: Record<string, number> = { quick_start: 28, solo_seller: 130, growth_master: 250, agency_elite: 600 };
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
