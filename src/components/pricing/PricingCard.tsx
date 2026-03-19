@@ -273,7 +273,7 @@ export function PricingCard({
             <button
               onClick={() => onStripeCheckout(plan)}
               disabled={checkoutLoading === plan.id || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {checkoutLoading === plan.id && <Loader2 className="w-4 h-4 animate-spin" />}
               {btnLabel}
@@ -284,7 +284,7 @@ export function PricingCard({
             <button
               onClick={() => onPaddleCheckout(plan)}
               disabled={!paddleReady || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {!paddleReady ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {!paddleReady ? t('pricing.loading') : btnLabel}
@@ -294,7 +294,7 @@ export function PricingCard({
           {hasWhop && (
             <button
               onClick={() => navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`)}
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
@@ -305,7 +305,7 @@ export function PricingCard({
             <a
               href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
               target="_blank" rel="noopener noreferrer"
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm font-semibold transition-all active:scale-[0.98] bg-[#25D366] hover:bg-[#20BD5A] text-white`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide font-semibold transition-all active:scale-[0.98] bg-[#25D366] hover:bg-[#20BD5A] text-white`}
             >
               <WhatsAppIcon /> {btnLabel}
             </a>
