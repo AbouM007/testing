@@ -169,6 +169,9 @@ export default function ChoosePlan() {
           <p className="text-muted-foreground text-sm max-w-lg mx-auto">
             {t('choosePlan.desc')}
           </p>
+          <div className="mt-4">
+            <BillingToggle isYearly={isYearly} onToggle={setIsYearly} />
+          </div>
         </motion.div>
 
         {loading ? (
