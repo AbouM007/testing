@@ -88,8 +88,9 @@ export default function Pricing() {
 
   const handlePaddleCheckout = (plan: PricingPlan) => {
     if (!user) { toast.error('Please sign in to subscribe'); return; }
-    if (!plan.paddle_price_id) return;
-    openPaddleCheckout(plan.paddle_price_id, profile?.email || user.email || '', user.id);
+    const priceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+    if (!priceId) return;
+    openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => ({
