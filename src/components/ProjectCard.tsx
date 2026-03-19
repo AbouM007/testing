@@ -322,7 +322,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               <span className="hidden sm:inline">{t('card.view')}</span>
             </Link>
 
-            {canDownload ? (
+            {canDl ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild disabled={downloadingFormat}>
                   <button className="flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors">
@@ -331,9 +331,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="center">
-                  <DropdownMenuItem onClick={() => handleDownload('png')}>PNG</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDownload('jpeg')}>JPEG</DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDownload('webp')}>WebP</DropdownMenuItem>
+                  {dlFormats.map(fmt => (
+                    <DropdownMenuItem key={fmt} onClick={() => handleDownload(fmt)}>{fmt.toUpperCase()}</DropdownMenuItem>
+                  ))}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
