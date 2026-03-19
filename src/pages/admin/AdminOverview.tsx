@@ -113,7 +113,7 @@ export default function AdminOverview() {
 
     setPlanStats(result);
     setTotalRevenue(realRevenue);
-    setTotalPaidUsers(allPaidUserIds.size);
+    setTotalPaidUsers(todayPurchaserIds.size);
     setLoading(false);
   }, []);
 
