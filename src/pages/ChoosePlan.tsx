@@ -116,8 +116,9 @@ export default function ChoosePlan() {
   };
 
   const handlePaddleCheckout = (plan: PricingPlan) => {
-    if (!user || !plan.paddle_price_id) return;
-    openPaddleCheckout(plan.paddle_price_id, profile?.email || user.email || '', user.id);
+    const priceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+    if (!user || !priceId) return;
+    openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
   const isLastPlan = (index: number) => index === plans.length - 1;
