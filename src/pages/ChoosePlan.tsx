@@ -262,7 +262,7 @@ export default function ChoosePlan() {
                           ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                           : 'bg-primary/10 text-primary'
                     }`}>
-                      🎯 {plan.credits} {lang === 'ar' ? 'رصيد' : 'Credits'}
+                      🎯 {plan.credits} {t('pricing.credits')}
                     </span>
                   </div>
 
