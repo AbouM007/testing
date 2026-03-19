@@ -39,10 +39,10 @@ export default function AdminOverview() {
   const load = useCallback(async () => {
     setLoading(true);
     const [users, projects, orders, views, plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
-      supabase.from('projects').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
-      supabase.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
-      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view').gte('created_at', REVENUE_START_DATE),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }),
+      supabase.from('projects').select('id', { count: 'exact', head: true }),
+      supabase.from('orders').select('id', { count: 'exact', head: true }),
+      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
       supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       supabase.from('credit_transactions')
         .select('user_id, amount, description, created_at')
@@ -68,22 +68,26 @@ export default function AdminOverview() {
       priceMap[canonical] = p.price_mad;
     });
 
-    // Count real subscribers from profiles table (excluding admins & free users)
-    const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
-    const allPaidUserIds = new Set<string>();
+    // Today's subscriber analytics only: users with a plan purchase today, grouped by current plan
+    const todayPurchaserIds = new Set<string>();
+    (revenueTransactions.data || []).forEach((tx: any) => {
+      if (!adminIds.has(tx.user_id)) {
+        todayPurchaserIds.add(tx.user_id);
+      }
+    });
 
+    const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
     (allProfiles.data || []).forEach((p: any) => {
-      if (adminIds.has(p.id)) return;
+      if (adminIds.has(p.id) || !todayPurchaserIds.has(p.id)) return;
       const slug = (p.plan || 'free').toLowerCase();
       if (slug === 'free' || slug === '') return;
       const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
       if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
       planData[canonical].userIds.add(p.id);
       planData[canonical].emails.push(p.email || '—');
-      allPaidUserIds.add(p.id);
     });
 
-    // Calculate revenue from credit_transactions (kept separate from subscriber count)
+    // Today's revenue only
     const revenueByPlan: Record<string, number> = {};
     (revenueTransactions.data || []).forEach((tx: any) => {
       if (adminIds.has(tx.user_id)) return;
@@ -109,7 +113,7 @@ export default function AdminOverview() {
 
     setPlanStats(result);
     setTotalRevenue(realRevenue);
-    setTotalPaidUsers(allPaidUserIds.size);
+    setTotalPaidUsers(todayPurchaserIds.size);
     setLoading(false);
   }, []);
 
