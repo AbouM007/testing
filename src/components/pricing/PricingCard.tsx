@@ -88,10 +88,10 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'tester' || k === 'quick_start') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
-  if (k === 'starter' || k === 'solo_seller') return lang === 'ar' ? 'للبائعين النشطين' : 'For active sellers';
-  if (k === 'pro' || k === 'growth_master') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
-  return lang === 'ar' ? 'للوكالات' : 'For agencies & teams';
+  if (k === 'tester' || k === 'quick_start') return lang === 'ar' ? 'اختبار سريع لأفكار عالية الأداء' : 'Fast testing for high-performance ideas';
+  if (k === 'starter' || k === 'solo_seller') return lang === 'ar' ? 'وسّع نتائجك بتتبع وتصميم متميز' : 'Scale results with premium tracking & design';
+  if (k === 'pro' || k === 'growth_master') return lang === 'ar' ? 'حقق أقصى تحويلات بقوة الذكاء الاصطناعي' : 'Maximize conversions with priority AI power';
+  return lang === 'ar' ? 'توسع غير محدود مع دعم VIP للوكالات' : 'Unlimited scaling with VIP agency support';
 }
 
 export function PricingCard({
