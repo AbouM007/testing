@@ -107,7 +107,7 @@ export default function ChoosePlan() {
     fetchData();
   }, [user]);
 
-  const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+  const MAD_PRICES: Record<string, number> = { tester: 30, starter: 130, pro: 250, expert: 600 };
 
   const buildWhatsAppUrl = (plan: PricingPlan) => {
     const madPrice = MAD_PRICES[plan.name.toLowerCase()] ?? plan.price_mad;
