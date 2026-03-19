@@ -18,7 +18,7 @@ interface PlanStats {
   userEmails: string[];
 }
 
-const REVENUE_START_DATE = '2026-03-16T00:00:00Z';
+const REVENUE_START_DATE = '2026-03-19T00:00:00Z';
 
 export default function AdminOverview() {
   const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalProjects: 0, totalOrders: 0, totalViews: 0 });
