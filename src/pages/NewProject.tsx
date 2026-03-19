@@ -174,8 +174,16 @@ export default function NewProject() {
 
     const minCreditCost = 5; // Minimum credits needed for simplest LP
     const userCredits = profile.credits ?? 0;
+    const userPlan = profile.plan || 'free';
 
     const checkAccess = async () => {
+      // Free users with < 5 credits are fully locked → redirect to choose plan
+      if ((userPlan === 'free' || userPlan === '') && userCredits < minCreditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(minCreditCost), have: String(userCredits) }) || 'You need more credits to generate a landing page. Please choose a plan.');
+        navigate('/choose-plan');
+        return;
+      }
+
       // Check if user already has projects (first LP may be free in some flows)
       const { count } = await supabase
         .from('projects')
@@ -187,7 +195,7 @@ export default function NewProject() {
       // If user has existing projects and insufficient credits, block access
       if (hasExistingProjects && userCredits < minCreditCost) {
         toast.error(t('gen.insufficientCredits', { needed: String(minCreditCost), have: String(userCredits) }) || 'You need more credits to generate a landing page.');
-        navigate('/pricing');
+        navigate('/choose-plan');
       }
     };
     checkAccess();

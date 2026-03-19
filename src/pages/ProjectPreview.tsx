@@ -19,10 +19,11 @@ export default function ProjectPreview() {
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
-  const planIsFree = isPlanFree(userPlan);
-  const planIsBasic = isBasic(userPlan);
-  const userFormats = availableFormats(userPlan);
-  const canUserPublish = canPublish(userPlan);
+  const userCredits = profile?.credits ?? 0;
+  const planIsFree = isPlanFree(userPlan) && userCredits < 5;
+  const planIsBasic = isBasic(userPlan, userCredits);
+  const userFormats = availableFormats(userPlan, userCredits);
+  const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
