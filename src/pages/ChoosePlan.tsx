@@ -310,14 +310,17 @@ export default function ChoosePlan() {
 
                   {/* Features */}
                   <ul className="space-y-2.5 mb-6 flex-1">
-                    {features.map((f: string, fi: number) => (
-                      <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
-                        <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
-                          plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
-                        }`} />
-                        <span>{f}</span>
-                      </li>
-                    ))}
+                    {features.map((f: string, fi: number) => {
+                      const displayed = lang === 'ar' ? (FEATURE_AR[f] || f) : f;
+                      return (
+                        <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
+                          <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
+                          }`} />
+                          <span>{displayed}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
 
                   {/* Cancel note */}
