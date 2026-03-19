@@ -36,10 +36,16 @@ interface AuthInfo {
 
 const PLAN_COLORS: Record<string, string> = {
   free: 'bg-secondary text-secondary-foreground',
-  starter: 'bg-muted text-muted-foreground',
-  pro: 'bg-primary/15 text-primary',
-  team: 'bg-accent/15 text-accent-foreground',
-  studio: 'bg-secondary text-secondary-foreground',
+  tester: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+  starter: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+  quick_start: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400',
+  solo_seller: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
+  seller: 'bg-orange-100 text-orange-700 dark:bg-orange-500/15 dark:text-orange-400',
+  growth_master: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+  pro: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+  growth: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-400',
+  agency_elite: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
+  expert: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
 };
 
 const PAGE_SIZE = 25;
