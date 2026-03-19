@@ -270,7 +270,7 @@ export function PricingCard({
         {/* Features */}
         <div className="flex-1">
           <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-[0.15em] mb-3">
-            {lang === 'ar' ? 'يشمل' : 'Includes'}
+            {t('pricing.includes')}
           </p>
           <ul className="space-y-3">
             {visibleFeatures.map((f, fi) => {
