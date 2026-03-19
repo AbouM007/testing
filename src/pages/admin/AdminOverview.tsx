@@ -28,9 +28,17 @@ export default function AdminOverview() {
   const [loading, setLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<PlanStats | null>(null);
 
+  // Map DB plan slugs to canonical display names
+  const PLAN_SLUG_TO_CANONICAL: Record<string, string> = {
+    tester: 'Starter', quick_start: 'Starter', starter: 'Starter',
+    solo_seller: 'Seller', seller: 'Seller',
+    growth_master: 'Growth', pro: 'Growth', growth: 'Growth',
+    agency_elite: 'Agency', expert: 'Agency', 'agency elite': 'Agency',
+  };
+
   const load = useCallback(async () => {
     setLoading(true);
-    const [users, projects, orders, views, plans, revenueTransactions, profiles, adminRoles] = await Promise.all([
+    const [users, projects, orders, views, plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('projects').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('id', { count: 'exact', head: true }),
@@ -40,7 +48,7 @@ export default function AdminOverview() {
         .select('user_id, amount, description, created_at')
         .eq('type', 'plan_purchase')
         .gte('created_at', REVENUE_START_DATE),
-      supabase.from('profiles').select('id, email'),
+      supabase.from('profiles').select('id, email, plan'),
       supabase.from('user_roles').select('user_id').eq('role', 'admin'),
     ]);
 
@@ -53,41 +61,51 @@ export default function AdminOverview() {
       totalViews: views.count || 0,
     });
 
+    // Build price map from pricing_plans (canonical name -> price)
     const priceMap: Record<string, number> = {};
-    (plans.data || []).forEach((p) => { priceMap[p.name.toLowerCase()] = p.price_mad; });
+    (plans.data || []).forEach((p) => {
+      const canonical = PLAN_SLUG_TO_CANONICAL[p.name.toLowerCase()] || p.name;
+      priceMap[canonical] = p.price_mad;
+    });
 
-    const emailMap = new Map<string, string>();
-    (profiles.data || []).forEach((p: any) => { emailMap.set(p.id, p.email || '—'); });
-
-    const planData: Record<string, { userIds: Set<string>; revenue: number }> = {};
+    // Count real subscribers from profiles table (excluding admins & free users)
+    const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
     const allPaidUserIds = new Set<string>();
 
+    (allProfiles.data || []).forEach((p: any) => {
+      if (adminIds.has(p.id)) return;
+      const slug = (p.plan || 'free').toLowerCase();
+      if (slug === 'free' || slug === '') return;
+      const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
+      if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
+      planData[canonical].userIds.add(p.id);
+      planData[canonical].emails.push(p.email || '—');
+      allPaidUserIds.add(p.id);
+    });
+
+    // Calculate revenue from credit_transactions (kept separate from subscriber count)
+    const revenueByPlan: Record<string, number> = {};
     (revenueTransactions.data || []).forEach((tx: any) => {
       if (adminIds.has(tx.user_id)) return;
       const desc = (tx.description || '').toLowerCase();
-      for (const planName of Object.keys(priceMap)) {
-        if (desc.includes(planName)) {
-          if (!planData[planName]) planData[planName] = { userIds: new Set(), revenue: 0 };
-          planData[planName].userIds.add(tx.user_id);
-          planData[planName].revenue += priceMap[planName] || 0;
-          allPaidUserIds.add(tx.user_id);
+      for (const [slug, canonical] of Object.entries(PLAN_SLUG_TO_CANONICAL)) {
+        if (desc.includes(slug)) {
+          revenueByPlan[canonical] = (revenueByPlan[canonical] || 0) + (priceMap[canonical] || 0);
           break;
         }
       }
     });
 
     let realRevenue = 0;
-    const planOrder = ['tester', 'starter', 'pro', 'expert'];
-    const result: PlanStats[] = planOrder
-      .filter((name) => priceMap[name] !== undefined)
-      .map((name) => {
-        const data = planData[name];
-        const subscribers = data ? data.userIds.size : 0;
-        const revenue = data ? data.revenue : 0;
-        const userEmails = data ? Array.from(data.userIds).map((uid) => emailMap.get(uid) || '—') : [];
-        realRevenue += revenue;
-        return { name, subscribers, revenue, userEmails };
-      });
+    const planOrder = ['Starter', 'Seller', 'Growth', 'Agency'];
+    const result: PlanStats[] = planOrder.map((canonical) => {
+      const data = planData[canonical];
+      const subscribers = data ? data.userIds.size : 0;
+      const revenue = revenueByPlan[canonical] || 0;
+      const userEmails = data ? data.emails : [];
+      realRevenue += revenue;
+      return { name: canonical, subscribers, revenue, userEmails };
+    });
 
     setPlanStats(result);
     setTotalRevenue(realRevenue);
@@ -182,7 +200,7 @@ export default function AdminOverview() {
                 >
                   <td className="px-5 py-3">
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
-                      {p.name.charAt(0).toUpperCase() + p.name.slice(1)}
+                      {p.name}
                     </span>
                   </td>
                   <td className="text-right px-5 py-3 font-semibold text-foreground">
