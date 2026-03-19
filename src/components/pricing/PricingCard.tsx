@@ -222,7 +222,7 @@ export function PricingCard({
         </div>
 
         {/* CTA */}
-        <div className="mb-6 space-y-2.5">
+        <div className="mb-6 mt-3 space-y-2.5">
           {hasStripe && (
             <button
               onClick={() => onStripeCheckout(plan)}
