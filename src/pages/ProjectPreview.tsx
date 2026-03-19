@@ -316,7 +316,7 @@ export default function ProjectPreview() {
 
               <button
                 onClick={async () => {
-                  if (!isPro) { toast.error(t('preview.publishProToast')); return; }
+                  if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
                   if (published) return;
                   setPublishing(true);
                   try {
