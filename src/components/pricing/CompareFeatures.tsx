@@ -1,9 +1,7 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Check, Minus } from 'lucide-react';
-
-const PLAN_NAMES = ['Basic', 'Solo Seller', 'Growth', 'Agency ELITE'];
-const PLAN_NAMES_AR = ['مبتدئ', 'بائع', 'نمو', 'وكالة'];
+import { PLAN_NAMES, PLAN_NAMES_AR } from './plan-labels';
 
 interface FeatureRow {
   feature: string;

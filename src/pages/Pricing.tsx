@@ -14,11 +14,7 @@ import { TrustSignals } from '@/components/pricing/TrustSignals';
 import { CompareFeatures } from '@/components/pricing/CompareFeatures';
 import { CarouselDots } from '@/components/pricing/CarouselDots';
 import type { PricingPlan } from '@/components/pricing/types';
-
-const DISPLAY_NAMES_AR: Record<string, string> = {
-  starter: 'مبتدئ', seller: 'بائع', growth: 'نمو', 'agency elite': 'وكالة',
-  tester: 'مبتدئ', free: 'مجاني',
-};
+import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
 export default function Pricing() {
   const { user, profile } = useAuth();
@@ -149,7 +145,7 @@ export default function Pricing() {
             {profile && (
               <p className="text-sm text-muted-foreground mb-5">
                 {t('choosePlan.currentPlan')}:{' '}
-                <span className="font-semibold text-foreground capitalize">{lang === 'ar' ? (DISPLAY_NAMES_AR[(profile?.plan || 'free').toLowerCase()] || profile?.plan || 'Free') : (profile?.plan || 'Free')}</span>
+                <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
                 <span className="mx-2 text-border">·</span>
                 <span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}
               </p>
