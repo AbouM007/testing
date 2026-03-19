@@ -27,19 +27,19 @@ interface PricingCardProps {
 
 const COLLAPSED_FEATURES = 3;
 const DISPLAY_NAMES: Record<string, string> = {
-  tester: 'Basic',
-  starter: 'Starter',
-  pro: 'Growth',
-  expert: 'Agency',
+  quick_start: 'Quick Start',
+  solo_seller: 'Solo Entrepreneur',
+  growth_master: 'Growth Master',
+  agency_elite: 'Agency Elite',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
-  tester: 'أساسي',
-  starter: 'ستارتر',
-  pro: 'نمو',
-  expert: 'وكالات',
+  quick_start: 'بداية سريعة',
+  solo_seller: 'رائد أعمال',
+  growth_master: 'نمو احترافي',
+  agency_elite: 'وكالات النخبة',
 };
 
-const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+const MAD_PRICES: Record<string, number> = { quick_start: 28, solo_seller: 130, growth_master: 250, agency_elite: 600 };
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
@@ -51,10 +51,10 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'tester') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
-  if (k === 'starter') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
-  if (k === 'pro') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
-  return lang === 'ar' ? 'للوكالات' : 'For agencies';
+  if (k === 'quick_start') return lang === 'ar' ? 'لتجربة سريعة' : 'Perfect for a quick test drive';
+  if (k === 'solo_seller') return lang === 'ar' ? 'كل ما تحتاجه للبيع' : 'Start selling like a pro';
+  if (k === 'growth_master') return lang === 'ar' ? 'وسّع أعمالك أسرع' : 'Scale your business faster';
+  return lang === 'ar' ? 'للوكالات الكبرى' : 'High-volume powerhouse';
 }
 
 export function PricingCard({
