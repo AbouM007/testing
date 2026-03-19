@@ -7,6 +7,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck, Zap } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
+import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
@@ -20,8 +21,11 @@ interface PricingPlan {
   features: any;
   is_popular: boolean;
   stripe_price_id: string | null;
+  stripe_price_id_yearly: string | null;
   paddle_price_id: string | null;
+  paddle_price_id_yearly: string | null;
   whop_plan_id: string | null;
+  whop_plan_id_yearly: string | null;
   sort_order?: number;
 }
 
@@ -39,6 +43,7 @@ export default function ChoosePlan() {
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [isYearly, setIsYearly] = useState(false);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
     clientToken: paddleClientToken,
@@ -100,7 +105,7 @@ export default function ChoosePlan() {
     setCheckoutLoading(plan.id);
     try {
       const res = await supabase.functions.invoke('create-checkout', {
-        body: { planId: plan.id },
+        body: { planId: plan.id, yearly: isYearly },
       });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) {
@@ -114,8 +119,9 @@ export default function ChoosePlan() {
   };
 
   const handlePaddleCheckout = (plan: PricingPlan) => {
-    if (!user || !plan.paddle_price_id) return;
-    openPaddleCheckout(plan.paddle_price_id, profile?.email || user.email || '', user.id);
+    const priceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+    if (!user || !priceId) return;
+    openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
   const isLastPlan = (index: number) => index === plans.length - 1;
@@ -166,6 +172,9 @@ export default function ChoosePlan() {
           <p className="text-muted-foreground text-sm max-w-lg mx-auto">
             {t('choosePlan.desc')}
           </p>
+          <div className="mt-4">
+            <BillingToggle isYearly={isYearly} onChange={setIsYearly} />
+          </div>
         </motion.div>
 
         {loading ? (
@@ -176,9 +185,12 @@ export default function ChoosePlan() {
           <div className={`grid grid-cols-1 sm:grid-cols-2 ${plans.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
             {plans.map((plan, i) => {
               const features = Array.isArray(plan.features) ? plan.features : [];
-              const hasStripe = !!plan.stripe_price_id && !!stripeKey && stripeEnabled;
-              const hasPaddle = !!plan.paddle_price_id && paddleEnabled && !!paddleClientToken;
-              const hasWhop = !!plan.whop_plan_id && whopEnabled;
+              const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
+              const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+              const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+              const hasStripe = !!stripePriceId && !!stripeKey && stripeEnabled;
+              const hasPaddle = !!paddlePriceId && paddleEnabled && !!paddleClientToken;
+              const hasWhop = !!whopPlanId && whopEnabled;
               const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
               const isBestValue = isLastPlan(i);
               const current = isCurrentPlan(plan);
