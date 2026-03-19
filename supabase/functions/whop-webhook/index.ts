@@ -147,6 +147,90 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Handle monthly renewal payments
+    if (event === "payment.succeeded" || event === "payment_succeeded") {
+      const payment = body.data || body;
+      const membershipId = payment?.membership_id || payment?.membership?.id;
+      const isRenewal = payment?.is_renewal === true || payment?.billing_reason === "subscription_cycle";
+
+      console.log("[whop-webhook] payment.succeeded:", JSON.stringify({ membershipId, isRenewal }).slice(0, 500));
+
+      // Only process renewals, not first payments (those are handled by membership.went_valid)
+      if (!membershipId) {
+        console.log("[whop-webhook] payment.succeeded skipped - no membership_id");
+        return new Response(JSON.stringify({ ok: true, skipped: "no_membership_id" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Find user by membership ID
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("id, plan, billing_period")
+        .eq("whop_membership_id", membershipId)
+        .single();
+
+      if (!profile) {
+        console.log("[whop-webhook] payment.succeeded - no profile found for membership:", membershipId);
+        return new Response(JSON.stringify({ ok: true, skipped: "no_profile" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Skip if this is a yearly subscriber (they get credits via cron)
+      if (profile.billing_period === "yearly") {
+        console.log("[whop-webhook] payment.succeeded skipped - yearly subscriber, credits via cron");
+        return new Response(JSON.stringify({ ok: true, skipped: "yearly_handled_by_cron" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Look up plan credits
+      const { data: plans } = await supabase
+        .from("pricing_plans")
+        .select("credits, name")
+        .ilike("name", profile.plan)
+        .eq("is_active", true)
+        .limit(1);
+
+      const plan = plans?.[0];
+      if (!plan) {
+        console.error("[whop-webhook] Plan not found for renewal:", profile.plan);
+        return new Response(JSON.stringify({ ok: true, skipped: "plan_not_found" }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Add renewal credits
+      const { error: creditError } = await supabase.rpc("add_credits", {
+        p_user_id: profile.id,
+        p_amount: plan.credits,
+        p_type: "plan_purchase",
+        p_description: `${plan.name} monthly renewal (Whop) - ${plan.credits} credits`,
+      });
+
+      if (creditError) {
+        console.error("[whop-webhook] Failed to add renewal credits:", creditError);
+      } else {
+        // Update last_credit_refresh
+        await supabase
+          .from("profiles")
+          .update({ last_credit_refresh: new Date().toISOString() })
+          .eq("id", profile.id);
+        console.log("[whop-webhook] Renewal credits added:", plan.credits, "for user:", profile.id);
+      }
+
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+
     if (event === "membership.went_invalid" || event === "membership.deactivated" || event === "membership_inactive") {
       const membership = body.data || body;
       const userEmail = membership?.user?.email;

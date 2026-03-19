@@ -199,9 +199,8 @@ Deno.serve(async (req) => {
         const data = event.data;
         const subscriptionId = data.subscription_id;
 
-        // Only process renewal transactions (not first payment)
-        if (!subscriptionId || data.origin === "subscription_charge") {
-          // This is a renewal
+        // Only process renewal transactions (must have a subscription and be a recurring charge)
+        if (subscriptionId && data.origin === "subscription_charge") {
           const { data: profile } = await supabase
             .from("profiles")
             .select("id, plan")
@@ -227,6 +226,8 @@ Deno.serve(async (req) => {
               console.log("Paddle renewal credits added for user:", profile.id);
             }
           }
+        } else {
+          console.log("transaction.completed skipped - not a subscription renewal");
         }
         break;
       }
