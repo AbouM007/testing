@@ -197,7 +197,7 @@ export function PricingCard({
               ${priceInt}
             </span>
             <sup className="text-base font-medium text-muted-foreground relative -top-4">.{priceDec}</sup>
-            <span className="text-[11px] font-medium text-muted-foreground ml-1 self-end mb-1.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
+            <span className="text-[11px] font-medium text-muted-foreground ml-1 self-end mb-1.5">{t('pricing.perMonth')}</span>
           </div>
 
           {isYearly && (
