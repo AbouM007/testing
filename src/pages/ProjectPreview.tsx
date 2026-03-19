@@ -334,7 +334,7 @@ export default function ProjectPreview() {
                 }}
                 disabled={publishing}
                 className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
-                  !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                  !canUserPublish ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                     : published ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
                     : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
