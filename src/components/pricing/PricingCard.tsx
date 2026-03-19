@@ -177,10 +177,10 @@ export function PricingCard({
   // Button styles per tier
   const getBtnClass = () => {
     if (isCurrentPlan)
-      return 'bg-primary/10 text-primary border border-primary/30 cursor-default font-semibold';
+      return 'bg-primary/10 text-primary border-2 border-primary/30 cursor-default font-semibold';
     if (isPopular)
       return 'relative overflow-hidden bg-gradient-to-r from-primary to-neon-pink text-primary-foreground font-bold shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-shadow';
-    return 'bg-secondary hover:bg-secondary/80 text-secondary-foreground font-semibold border border-border transition-colors';
+    return 'bg-primary text-primary-foreground font-semibold hover:bg-primary/90 shadow-md shadow-primary/15 transition-all';
   };
 
   return (
