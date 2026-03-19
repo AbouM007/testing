@@ -24,7 +24,7 @@ const FEATURES: FeatureRow[] = [
 ];
 
 export function CompareFeatures() {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const names = lang === 'ar' ? PLAN_NAMES_AR : PLAN_NAMES;
 
   return (
