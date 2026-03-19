@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { WhopCheckoutEmbed } from '@whop/checkout/react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -15,6 +15,8 @@ import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton
 type Plan = {
   name: string;
   whop_plan_id: string;
+  whop_plan_id_yearly: string | null;
+  selected_whop_plan_id: string;
   credits: number;
   price_mad: number;
 };
