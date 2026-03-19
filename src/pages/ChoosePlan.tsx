@@ -271,7 +271,7 @@ export default function ChoosePlan() {
                   </h3>
 
                   {/* Price */}
-                  <div className="text-center mt-3 mb-1">
+                  <div className="text-center mt-3 mb-1" dir="ltr">
                     <span className={`text-5xl font-black tracking-tight ${
                       plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
                     }`}>
