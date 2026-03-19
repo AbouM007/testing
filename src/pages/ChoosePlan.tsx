@@ -163,24 +163,25 @@ export default function ChoosePlan() {
   const getPlanDescription = (plan: PricingPlan) => {
     const credits = plan.credits;
     const lps = Math.floor(credits / 5);
-    if (plan.name.toLowerCase() === 'tester') {
+    const k = plan.name.toLowerCase();
+    if (k === 'tester' || k === 'starter' || k === 'quick_start') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي لاختبار المنتجات.`
-        : `Generate ${lps} landing pages + 1 FREE. Perfect for testing products.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. اختبار سريع لأفكارك.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Fast testing for your ideas.`;
     }
-    if (plan.name.toLowerCase() === 'starter') {
+    if (k === 'seller' || k === 'solo_seller') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي للبائعين المبتدئين.`
-        : `Generate ${lps} landing pages + 1 FREE. Built for growing sellers.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. وسّع مبيعاتك بتتبع متقدم.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Scale with premium tracking.`;
     }
-    if (plan.name.toLowerCase() === 'pro') {
+    if (k === 'pro' || k === 'growth' || k === 'growth_master') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للبائعين المحترفين.`
-        : `Generate ${lps} landing pages + 1 FREE. For professional sellers scaling up.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. حقق أقصى تحويلات بقوة AI.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Maximize conversions with AI power.`;
     }
     return lang === 'ar'
-      ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للوكالات والفرق الكبيرة.`
-      : `Generate ${lps} landing pages + 1 FREE. For agencies and high-volume sellers.`;
+      ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. توسع غير محدود مع دعم VIP.`
+      : `Generate up to ${lps} landing pages + 1 FREE. Unlimited scaling with VIP support.`;
   };
 
   return (
