@@ -31,9 +31,11 @@ export function CarouselDots({ plans, scrollRef, onActiveChange }: CarouselDotsP
   if (!plans.length) return null;
 
   return (
-    <div className="md:hidden flex justify-center gap-3 mt-6">
+    <div className="md:hidden flex justify-center gap-2.5 mt-6">
       {plans.map((_, i) => (
-        <button key={i} aria-label={`Plan ${i + 1}`}
+        <button
+          key={i}
+          aria-label={`Plan ${i + 1}`}
           onClick={() => {
             const el = scrollRef.current;
             if (!el) return;
@@ -41,7 +43,9 @@ export function CarouselDots({ plans, scrollRef, onActiveChange }: CarouselDotsP
             el.scrollTo({ left: card.offsetLeft - (el.offsetWidth - card.offsetWidth) / 2, behavior: 'smooth' });
           }}
           className={`rounded-full transition-all duration-300 ${
-            i === active ? 'w-8 h-2.5 bg-primary shadow-sm shadow-primary/30' : 'w-2.5 h-2.5 bg-muted-foreground/30 hover:bg-muted-foreground/50'
+            i === active
+              ? 'w-8 h-2.5 bg-primary shadow-sm shadow-primary/40'
+              : 'w-2.5 h-2.5 bg-muted-foreground/25 hover:bg-muted-foreground/40'
           }`}
         />
       ))}
