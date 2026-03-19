@@ -55,20 +55,21 @@ export default function Pricing() {
       });
   }, []);
 
-  // Start from last (most expensive) plan, then auto-scroll to first (cheapest)
+  // On mobile: instantly show last (most expensive) plan, then smooth-scroll to first (cheapest)
   useEffect(() => {
     if (!plans.length || !scrollRef.current) return;
     const el = scrollRef.current;
-    const lastCard = el.children[plans.length - 1] as HTMLElement | undefined;
-    if (!lastCard) return;
-    // Instantly jump to last plan
-    el.scrollTo({ left: lastCard.offsetLeft - (el.offsetWidth - lastCard.offsetWidth) / 2 });
-    // Then smoothly scroll to first plan
-    const timer = setTimeout(() => {
-      const firstCard = el.children[0] as HTMLElement | undefined;
-      if (firstCard) el.scrollTo({ left: firstCard.offsetLeft - (el.offsetWidth - firstCard.offsetWidth) / 2, behavior: 'smooth' });
-    }, 800);
-    return () => clearTimeout(timer);
+    const last = el.children[plans.length - 1] as HTMLElement | undefined;
+    if (!last) return;
+    // Instantly position at last plan (no animation)
+    requestAnimationFrame(() => {
+      el.scrollLeft = last.offsetLeft - (el.offsetWidth - last.offsetWidth) / 2;
+      // After a pause, smoothly scroll to first plan
+      setTimeout(() => {
+        const first = el.children[0] as HTMLElement | undefined;
+        if (first) el.scrollTo({ left: first.offsetLeft - (el.offsetWidth - first.offsetWidth) / 2, behavior: 'smooth' });
+      }, 1000);
+    });
   }, [plans]);
 
   const isCurrentPlan = (plan: PricingPlan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
