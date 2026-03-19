@@ -39,11 +39,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const { profile } = useAuth();
   const { t } = useLanguage();
   const userPlan = profile?.plan || 'free';
-  const isFree = userPlan === 'free';
-  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
-  const isTeam = ['team', 'studio'].includes(userPlan);
   const canEdit = (profile?.credits ?? 0) >= 1;
-  const canDownload = !isFree;
+  const dlFormats = availableFormats(userPlan);
+  const canDl = dlFormats.length > 0;
+  const canPub = canPublish(userPlan);
+  const canCRM = canAccessCRM(userPlan);
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
