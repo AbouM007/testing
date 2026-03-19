@@ -76,6 +76,27 @@ const FEATURE_AR: Record<string, string> = {
 
 // Tier accent colors using CSS variable HSL values
 const TIER_COLORS: Record<string, { border: string; glow: string; badge: string }> = {
+  starter: {
+    border: 'border-muted-foreground/20',
+    glow: '',
+    badge: 'bg-secondary text-secondary-foreground',
+  },
+  seller: {
+    border: 'border-primary/40',
+    glow: 'shadow-[0_0_30px_hsl(var(--primary)/0.15)]',
+    badge: 'bg-gradient-to-r from-primary to-neon-pink text-primary-foreground',
+  },
+  growth: {
+    border: 'border-primary/30',
+    glow: 'shadow-[0_0_20px_hsl(var(--primary)/0.1)]',
+    badge: 'bg-gradient-to-r from-primary to-neon-cyan text-primary-foreground',
+  },
+  'agency elite': {
+    border: 'border-amber-500/30',
+    glow: 'shadow-[0_0_20px_hsl(40_100%_50%/0.1)]',
+    badge: 'bg-gradient-to-r from-amber-500 to-amber-400 text-white',
+  },
+  // Legacy keys
   quick_start: {
     border: 'border-muted-foreground/20',
     glow: '',
