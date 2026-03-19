@@ -27,19 +27,19 @@ interface PricingCardProps {
 
 const COLLAPSED_FEATURES = 3;
 const DISPLAY_NAMES: Record<string, string> = {
-  quick_start: 'Quick Start',
-  solo_seller: 'Solo Entrepreneur',
-  growth_master: 'Growth Master',
-  agency_elite: 'Agency Elite',
+  tester: 'Basic',
+  starter: 'Starter',
+  pro: 'Growth',
+  expert: 'Agency',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
-  quick_start: 'بداية سريعة',
-  solo_seller: 'رائد أعمال',
-  growth_master: 'نمو احترافي',
-  agency_elite: 'وكالات النخبة',
+  tester: 'أساسي',
+  starter: 'ستارتر',
+  pro: 'نمو',
+  expert: 'وكالات',
 };
 
-const MAD_PRICES: Record<string, number> = { quick_start: 28, solo_seller: 130, growth_master: 250, agency_elite: 600 };
+const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
@@ -51,10 +51,10 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'quick_start') return lang === 'ar' ? 'لتجربة سريعة' : 'Perfect for a quick test drive';
-  if (k === 'solo_seller') return lang === 'ar' ? 'كل ما تحتاجه للبيع' : 'Start selling like a pro';
-  if (k === 'growth_master') return lang === 'ar' ? 'وسّع أعمالك أسرع' : 'Scale your business faster';
-  return lang === 'ar' ? 'للوكالات الكبرى' : 'High-volume powerhouse';
+  if (k === 'tester') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
+  if (k === 'starter') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
+  if (k === 'pro') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
+  return lang === 'ar' ? 'للوكالات' : 'For agencies';
 }
 
 export function PricingCard({
@@ -93,7 +93,7 @@ export function PricingCard({
     ? 'bg-primary/10 text-primary border border-primary/20 cursor-default'
     : isPopular
       ? 'bg-gradient-to-r from-primary to-[hsl(var(--neon-pink))] text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/25 animate-[pulse_3s_ease-in-out_infinite]'
-      : 'bg-foreground/90 text-background hover:bg-foreground border border-foreground/20';
+      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border';
 
   return (
     <motion.div
@@ -125,38 +125,37 @@ export function PricingCard({
       {/* Card */}
       <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ease-in-out ${
         isPopular
-          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20 ring-1 ring-primary/10'
+          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20'
           : isBestValue
             ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5 group-hover:shadow-2xl group-hover:border-amber-500/50'
             : 'bg-card border border-border/60 shadow-md group-hover:shadow-2xl group-hover:border-border'
       } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
-        {/* Header - centered */}
-        <div className="mb-5 text-center">
+        {/* Header */}
+        <div className="mb-5">
           <p className={`text-sm font-bold tracking-wide ${isPopular ? 'text-primary' : 'text-foreground'}`}>
             {displayName}
           </p>
-          <p className="text-[13px] text-muted-foreground mt-1">{getSubtitle(plan.name, lang)}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{getSubtitle(plan.name, lang)}</p>
         </div>
 
-        {/* Price - centered, superscript style */}
-        <div className="mb-6 text-center">
-          <div className="inline-flex items-start gap-0.5">
-            <span className="text-sm font-semibold text-muted-foreground mt-1">$</span>
-            <span className="text-[48px] font-extrabold leading-none tracking-tight text-foreground">
-              {priceInt}
+        {/* Price */}
+        <div className="mb-5">
+          <div className="flex items-baseline gap-1">
+            <span className="text-[42px] font-extrabold leading-none tracking-tight text-foreground">
+              ${priceInt}
             </span>
-            <span className="text-sm font-semibold text-muted-foreground mt-1">.{priceDec}</span>
+            <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
+            <span className="text-xs text-muted-foreground ml-1">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
           </div>
-          <div className="text-xs text-muted-foreground mt-0.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</div>
           {isYearly && (
             <p className="text-xs text-muted-foreground mt-1 line-through">
               ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
             </p>
           )}
 
-          {/* Page capacity */}
-          <p className="text-sm font-bold text-foreground mt-3">
+          {/* Page capacity - high contrast */}
+          <p className="text-sm font-bold text-foreground mt-2">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
@@ -209,16 +208,12 @@ export function PricingCard({
             {lang === 'ar' ? 'يشمل' : 'Includes'}
           </p>
           <ul className="space-y-2.5">
-            {visibleFeatures.map((f, fi) => {
-              const hasLock = f.includes('🔒');
-              const isQuickStart = plan.name.toLowerCase() === 'quick_start';
-              return (
-                <li key={fi} className={`flex items-start gap-2.5 text-[13px] ${hasLock && isQuickStart ? 'text-amber-500/90' : 'text-foreground/80'}`}>
-                  <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${hasLock && isQuickStart ? 'text-amber-500' : 'text-primary'}`} />
-                  <span>{f}</span>
-                </li>
-              );
-            })}
+            {visibleFeatures.map((f, fi) => (
+              <li key={fi} className="flex items-start gap-2.5 text-[13px] text-foreground/80">
+                <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
+                <span>{f}</span>
+              </li>
+            ))}
           </ul>
           {hasMore && (
             <button
