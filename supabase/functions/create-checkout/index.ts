@@ -122,7 +122,7 @@ Deno.serve(async (req) => {
     const origin = req.headers.get("origin") || "https://pagez.lovable.app";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
-      line_items: [{ price: plan.stripe_price_id, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
       success_url: `${origin}/dashboard?checkout=success`,
       cancel_url: `${origin}/pricing?checkout=cancelled`,
