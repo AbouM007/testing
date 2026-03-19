@@ -93,22 +93,28 @@ export default function Pricing() {
     openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
-  const cardProps = (plan: PricingPlan, i: number, isMobile = false) => ({
-    plan, index: i,
-    isActive: isMobile && i === activeCardIndex,
-    isMobile,
-    isCurrentPlan: isCurrentPlan(plan),
-    hasAnyPlan: hasAnyPlan(),
-    isYearly,
-    hasStripe: !!stripeKey && stripeEnabled && !!plan.stripe_price_id,
-    hasPaddle: paddleEnabled && !!paddleClientToken && !!plan.paddle_price_id,
-    hasWhop: whopEnabled,
-    checkoutLoading, paddleReady, whatsappNumber,
-    userEmail: profile?.email || '',
-    onStripeCheckout: handleStripeCheckout,
-    onPaddleCheckout: handlePaddleCheckout,
-    isLast: i === plans.length - 1,
-  });
+  const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
+    const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
+    const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
+    const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+
+    return {
+      plan, index: i,
+      isActive: isMobile && i === activeCardIndex,
+      isMobile,
+      isCurrentPlan: isCurrentPlan(plan),
+      hasAnyPlan: hasAnyPlan(),
+      isYearly,
+      hasStripe: !!stripeKey && stripeEnabled && !!stripePriceId,
+      hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
+      hasWhop: whopEnabled && !!whopPlanId,
+      checkoutLoading, paddleReady, whatsappNumber,
+      userEmail: profile?.email || '',
+      onStripeCheckout: handleStripeCheckout,
+      onPaddleCheckout: handlePaddleCheckout,
+      isLast: i === plans.length - 1,
+    };
+  };
 
   return (
     <div className="min-h-screen bg-background">
