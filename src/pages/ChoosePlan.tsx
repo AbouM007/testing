@@ -224,7 +224,7 @@ export default function ChoosePlan() {
                     <div className="absolute -top-3.5 inset-x-0 flex justify-center">
                       <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
                         <Star className="w-3 h-3" />
-                        {lang === 'ar' ? 'أفضل قيمة' : 'BEST VALUE'}
+                        {t('pricing.bestValue')}
                       </span>
                     </div>
                   )}
