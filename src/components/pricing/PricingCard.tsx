@@ -284,12 +284,16 @@ export function PricingCard({
                   ) : <span key={i}>{part}</span>
                 );
               };
+              const isLocked = f.includes('🔒');
               return (
-                <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
-                  <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                <li key={fi} className={`flex items-start gap-3 text-[13px] ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
+                  <div className={`w-4 h-4 shrink-0 mt-0.5 rounded-full flex items-center justify-center ${isLocked ? 'bg-amber-500/15' : 'bg-primary/10'}`}>
+                    {isLocked
+                      ? <span className="text-[10px]">🔒</span>
+                      : <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                    }
                   </div>
-                  <span>{highlightFree(f)}</span>
+                  <span>{isLocked ? f.replace('🔒', '').trim() : highlightFree(f)}</span>
                 </li>
               );
             })}
