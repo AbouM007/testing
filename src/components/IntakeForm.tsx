@@ -16,6 +16,7 @@ interface IntakeFormProps {
   isGenerating?: boolean;
   generationStep?: string;
   userCredits?: number;
+  userPlan?: string;
 }
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: IntakeFormProps) {
