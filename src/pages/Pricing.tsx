@@ -77,7 +77,9 @@ export default function Pricing() {
     if (!user) { toast.error('Please sign in to subscribe'); return; }
     setCheckoutLoading(plan.id);
     try {
-      const res = await supabase.functions.invoke('create-checkout', { body: { planId: plan.id } });
+      const res = await supabase.functions.invoke('create-checkout', {
+        body: { planId: plan.id, yearly: isYearly },
+      });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) window.location.href = res.data.url;
     } catch (err: any) { toast.error(err.message || 'Failed to start checkout'); }
