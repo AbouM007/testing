@@ -125,7 +125,7 @@ export function PricingCard({
       {/* Card */}
       <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ease-in-out ${
         isPopular
-          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20'
+          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20 ring-1 ring-primary/10'
           : isBestValue
             ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5 group-hover:shadow-2xl group-hover:border-amber-500/50'
             : 'bg-card border border-border/60 shadow-md group-hover:shadow-2xl group-hover:border-border'
