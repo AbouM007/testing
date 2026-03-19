@@ -283,20 +283,36 @@ export default function ProjectPreview() {
                 </button>
               </div>
 
-              <button
-                onClick={() => {
-                  if (isFree) { toast.error(t('preview.downloadStarterToast')); return; }
-                  handleDownload('png');
-                }}
-                disabled={downloading || isFree}
-                className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
-                  isFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
-                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                }`}
-              >
-                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                {t('preview.download')}
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
+                    if (planIsBasic) { handleDownload('webp'); return; }
+                    setShowFormatMenu(!showFormatMenu);
+                  }}
+                  disabled={downloading || planIsFree}
+                  className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
+                    planIsFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  {planIsBasic ? 'WebP' : t('preview.download')}
+                </button>
+                {showFormatMenu && !planIsBasic && (
+                  <div className="absolute top-full right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
+                    {userFormats.map(fmt => (
+                      <button
+                        key={fmt}
+                        onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
+                        className="block w-full px-4 py-2 text-xs font-medium text-popover-foreground hover:bg-accent transition-colors text-left"
+                      >
+                        {fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               <button
                 onClick={async () => {
