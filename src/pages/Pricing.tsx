@@ -38,7 +38,7 @@ export default function Pricing() {
   });
 
   useEffect(() => {
-    supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order')
+    supabase.from('pricing_plans').select('*').eq('is_active', true).order('price_mad', { ascending: true })
       .then(({ data }) => { if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] }))); });
     supabase.from('app_settings').select('key, value')
       .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled'])
