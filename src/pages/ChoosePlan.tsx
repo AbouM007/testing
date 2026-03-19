@@ -40,6 +40,7 @@ export default function ChoosePlan() {
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
+  const [isYearly, setIsYearly] = useState(false);
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
     clientToken: paddleClientToken,
