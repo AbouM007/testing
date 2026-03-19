@@ -180,8 +180,8 @@ export function PricingCard({
         )}
 
         {/* Header */}
-        <div className="mb-6">
-          <p className={`text-sm font-bold tracking-wide uppercase ${isPopular ? 'text-primary' : 'text-foreground'}`}>
+        <div className="mb-6 text-center">
+          <p className={`text-lg font-extrabold tracking-wide ${isPopular ? 'text-primary' : 'text-foreground'}`}>
             {displayName}
           </p>
           <p className="text-xs text-muted-foreground mt-1">{getSubtitle(plan.name, lang)}</p>
