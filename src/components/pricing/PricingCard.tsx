@@ -139,6 +139,7 @@ export function PricingCard({
         opacity: 1, y: 0,
         scale: isMobile ? (isActive ? 1.02 : 0.96) : isPopular ? 1.05 : 1,
       }}
+      whileHover={!isMobile ? { scale: isPopular ? 1.1 : 1.06, zIndex: 20 } : undefined}
       transition={{ delay: index * 0.08, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className={`relative flex flex-col h-full ${isPopular && !isMobile ? 'z-10' : ''}`}
     >
