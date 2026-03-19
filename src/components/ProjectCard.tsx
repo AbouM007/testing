@@ -258,18 +258,11 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-52">
-                  {isTeam && (
-                    <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
-                      <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')}
-                    </DropdownMenuItem>
-                  )}
-                  {!isTeam && (
-                    <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" /> {t('card.trackingTeamToast')}
-                    </DropdownMenuItem>
-                  )}
-                  {isPro ? (
+                  {canCRM ? (
                     <>
+                      <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
+                        <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')}
+                      </DropdownMenuItem>
                       <DropdownMenuItem onClick={handleCheckOrders} className="gap-2">
                         <ClipboardList className="w-4 h-4" /> {t('card.checkOrders')}
                       </DropdownMenuItem>
@@ -278,9 +271,14 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                       </DropdownMenuItem>
                     </>
                   ) : (
-                    <DropdownMenuItem disabled className="gap-2 opacity-50">
-                      <Lock className="w-4 h-4" /> {t('card.ordersProToast')}
-                    </DropdownMenuItem>
+                    <>
+                      <DropdownMenuItem disabled className="gap-2 opacity-50">
+                        <Crosshair className="w-4 h-4" /> {t('card.trackingPixels')} — {planTierLabel('solo_seller')}+
+                      </DropdownMenuItem>
+                      <DropdownMenuItem disabled className="gap-2 opacity-50">
+                        <ClipboardList className="w-4 h-4" /> {t('card.checkOrders')} — {planTierLabel('solo_seller')}+
+                      </DropdownMenuItem>
+                    </>
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
