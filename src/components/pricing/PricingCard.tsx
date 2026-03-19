@@ -146,14 +146,14 @@ export function PricingCard({
       {/* Badges */}
       {isPopular && (
         <div className="absolute -top-3.5 inset-x-0 flex justify-center z-20">
-          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-lg`}>
+          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-xl shadow-primary/30 ring-1 ring-white/20`}>
             <Crown className="w-3 h-3" /> {t('pricing.mostPopular')}
           </span>
         </div>
       )}
       {isBestValue && (
         <div className="absolute -top-3.5 inset-x-0 flex justify-center z-20">
-          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-lg`}>
+          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-xl shadow-amber-500/30 ring-1 ring-white/20`}>
             <Star className="w-3 h-3" /> {lang === 'ar' ? 'أفضل قيمة' : 'Best Value'}
           </span>
         </div>
