@@ -188,9 +188,9 @@ export function PricingCard({
         </div>
 
         {/* Price */}
-        <div className="mb-6">
+        <div className="mb-8">
           <div className="flex items-baseline gap-0.5">
-            <span className="text-5xl font-extrabold leading-none tracking-tight text-foreground">
+            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
@@ -204,7 +204,7 @@ export function PricingCard({
           )}
 
           {/* Page capacity */}
-          <p className="text-sm font-bold text-foreground mt-3">
+          <p className="text-sm font-bold text-foreground mt-4 mb-1">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
