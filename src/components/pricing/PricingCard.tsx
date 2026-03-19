@@ -323,7 +323,7 @@ export function PricingCard({
           className="flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground mt-5 py-2 transition-colors"
         >
           <WhatsAppIcon className="w-4 h-4" />
-          {lang === 'ar' ? 'أو عبر واتساب' : 'Or pay via WhatsApp'}
+          {t('pricing.orPayWhatsApp')}
         </a>
       </div>
     </motion.div>
