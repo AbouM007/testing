@@ -179,6 +179,8 @@ Deno.serve(async (req) => {
           .update({
             plan: "free",
             whop_membership_id: null,
+            billing_period: "monthly",
+            last_credit_refresh: null,
             updated_at: new Date().toISOString(),
           })
           .eq("id", userId);
