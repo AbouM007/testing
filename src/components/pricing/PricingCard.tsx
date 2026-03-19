@@ -256,8 +256,8 @@ export function PricingCard({
         </div>
 
         {/* Credits */}
-        <div className="mt-5 flex justify-center">
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-muted/60 border border-border/50">
+        <div className="mt-2 flex justify-center">
+          <div className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-muted/60 border border-border/50">
             <span className="text-base">🎯</span>
             <span className="text-sm font-bold text-primary">{plan.credits} {t('pricing.credits')}</span>
           </div>
