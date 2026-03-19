@@ -215,9 +215,7 @@ export function PricingCard({
           </div>
           {/* Page capacity */}
           <p className="text-sm font-bold text-foreground mt-3 mb-1 text-center">
-            {lang === 'ar'
-              ? `أنشئ حتى ${lps + 1} صفحات`
-              : `Build up to ${lps + 1} Pages`}
+            {t('pricing.buildUpToPages', { count: lps + 1 })}
           </p>
         </div>
 
