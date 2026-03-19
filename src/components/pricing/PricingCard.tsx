@@ -223,9 +223,9 @@ export function PricingCard({
         </div>
 
         {/* Price */}
-        <div className="mb-8">
-          <div className="flex items-baseline gap-0.5">
-      <span className="text-5xl font-black leading-none tracking-tight text-foreground">
+        <div className="mb-8" dir="ltr">
+          <div className="flex items-baseline gap-0.5 justify-center">
+            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <sup className="text-base font-medium text-muted-foreground relative -top-4">.{priceDec}</sup>
