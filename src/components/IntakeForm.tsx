@@ -512,7 +512,6 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                           }
                           update('lpType', lpType.value);
                         }}
-                        }}
                         className={`p-3 rounded-lg border text-left transition-all relative ${
                           isLocked
                             ? 'border-border bg-muted/50 opacity-60 cursor-not-allowed'
