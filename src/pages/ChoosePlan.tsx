@@ -250,7 +250,7 @@ export default function ChoosePlan() {
                         .{String(plan.price_mad).split('.')[1]}
                       </span>
                     )}
-                    <span className="text-sm text-muted-foreground ms-1">/month</span>
+                    <span className="text-sm text-muted-foreground ms-1">{t('pricing.perMonth')}</span>
                   </div>
 
                   {/* Credits badge */}
