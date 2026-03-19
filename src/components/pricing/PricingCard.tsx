@@ -139,7 +139,7 @@ export function PricingCard({
     <motion.div
       initial={{ opacity: 0, y: 30 }}
       animate={{
-        opacity: 1, y: 0,
+        opacity: 1, y: isPopular && !isMobile ? -10 : 0,
         scale: isMobile ? (isActive ? 1.02 : 0.96) : isPopular ? 1.05 : 1,
       }}
       whileHover={!isMobile ? { scale: isPopular ? 1.1 : 1.06, zIndex: 20 } : undefined}
@@ -193,11 +193,11 @@ export function PricingCard({
         {/* Price */}
         <div className="mb-8">
           <div className="flex items-baseline gap-0.5">
-            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
+      <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
-            <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
-            <span className="text-xs text-muted-foreground ml-1.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
+            <sup className="text-base font-medium text-muted-foreground relative -top-4">.{priceDec}</sup>
+            <span className="text-[11px] font-medium text-muted-foreground ml-1 self-end mb-1.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
           </div>
 
           {isYearly && (
@@ -208,9 +208,9 @@ export function PricingCard({
 
           {/* Credits badge */}
           <div className="mt-5 flex justify-center">
-            <div className="inline-flex items-baseline gap-1.5 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-              <span className="text-2xl font-black text-primary leading-none">{plan.credits}</span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary/70">{lang === 'ar' ? 'رصيد' : 'Credits'}</span>
+            <div className="inline-flex items-baseline gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/90 to-primary/70 shadow-md shadow-primary/25">
+              <span className="text-2xl font-black text-primary-foreground leading-none">{plan.credits}</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">{lang === 'ar' ? 'رصيد' : 'Credits'}</span>
             </div>
           </div>
           {/* Page capacity */}
@@ -222,7 +222,7 @@ export function PricingCard({
         </div>
 
         {/* CTA */}
-        <div className="mb-6 space-y-2.5">
+        <div className="mb-6 mt-3 space-y-2.5">
           {hasStripe && (
             <button
               onClick={() => onStripeCheckout(plan)}
@@ -284,12 +284,16 @@ export function PricingCard({
                   ) : <span key={i}>{part}</span>
                 );
               };
+              const isLocked = f.includes('🔒');
               return (
-                <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
-                  <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                <li key={fi} className={`flex items-start gap-3 text-[13px] ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
+                  <div className={`w-4 h-4 shrink-0 mt-0.5 rounded-full flex items-center justify-center ${isLocked ? 'bg-amber-500/15' : 'bg-primary/10'}`}>
+                    {isLocked
+                      ? <span className="text-[10px]">🔒</span>
+                      : <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                    }
                   </div>
-                  <span>{highlightFree(f)}</span>
+                  <span>{isLocked ? f.replace('🔒', '').trim() : highlightFree(f)}</span>
                 </li>
               );
             })}
