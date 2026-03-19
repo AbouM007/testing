@@ -28,11 +28,13 @@ interface PricingCardProps {
 const COLLAPSED_FEATURES = 3;
 
 const DISPLAY_NAMES: Record<string, string> = {
-  tester: 'Basic', starter: 'Starter', pro: 'Growth', expert: 'Agency',
+  starter: 'Starter', seller: 'Seller', growth: 'Growth', 'agency elite': 'Agency ELITE',
+  tester: 'Basic', pro: 'Growth', expert: 'Agency',
   quick_start: 'Basic', solo_seller: 'Solo Seller', growth_master: 'Growth', agency_elite: 'Agency ELITE',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
-  tester: 'مبتدئ', starter: 'مبتدئ', pro: 'نمو', expert: 'وكالة',
+  starter: 'مبتدئ', seller: 'بائع', growth: 'نمو', 'agency elite': 'وكالة',
+  tester: 'مبتدئ', pro: 'نمو', expert: 'وكالة',
   quick_start: 'مبتدئ', solo_seller: 'بائع', growth_master: 'نمو', agency_elite: 'وكالة',
 };
 const MAD_PRICES: Record<string, number> = {
