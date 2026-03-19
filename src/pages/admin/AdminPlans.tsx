@@ -18,12 +18,22 @@ interface Plan {
   is_active: boolean;
   sort_order: number;
   stripe_price_id: string | null;
+  stripe_price_id_yearly: string | null;
   paddle_price_id: string | null;
+  paddle_price_id_yearly: string | null;
   whop_plan_id: string | null;
+  whop_plan_id_yearly: string | null;
   billing_period: string;
 }
 
-const emptyPlan = { name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[], is_popular: false, is_active: true, sort_order: 0, stripe_price_id: '', paddle_price_id: '', whop_plan_id: '', billing_period: 'monthly' };
+const emptyPlan = {
+  name: '', credits: 0, price_mad: 0, price_per_lp: 0, features: [] as string[],
+  is_popular: false, is_active: true, sort_order: 0,
+  stripe_price_id: '', stripe_price_id_yearly: '',
+  paddle_price_id: '', paddle_price_id_yearly: '',
+  whop_plan_id: '', whop_plan_id_yearly: '',
+  billing_period: 'monthly',
+};
 
 export default function AdminPlans() {
   const [plans, setPlans] = useState<Plan[]>([]);
@@ -58,8 +68,12 @@ export default function AdminPlans() {
       name: p.name, credits: p.credits || 0, price_mad: p.price_mad || 0,
       price_per_lp: p.price_per_lp || 0, features, is_popular: p.is_popular || false,
       is_active: p.is_active !== false, sort_order: p.sort_order || 0,
-      stripe_price_id: p.stripe_price_id || null, paddle_price_id: p.paddle_price_id || null,
+      stripe_price_id: p.stripe_price_id || null,
+      stripe_price_id_yearly: p.stripe_price_id_yearly || null,
+      paddle_price_id: p.paddle_price_id || null,
+      paddle_price_id_yearly: p.paddle_price_id_yearly || null,
       whop_plan_id: p.whop_plan_id || null,
+      whop_plan_id_yearly: p.whop_plan_id_yearly || null,
       billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
@@ -87,6 +101,36 @@ export default function AdminPlans() {
   const updateField = (key: string, value: any) => {
     setDialog(d => ({ ...d, plan: { ...d.plan!, [key]: value } }));
   };
+
+  const GatewayFields = ({ label, monthlyKey, yearlyKey, monthlyPlaceholder, yearlyPlaceholder, hint }: {
+    label: string; monthlyKey: string; yearlyKey: string;
+    monthlyPlaceholder: string; yearlyPlaceholder: string; hint: string;
+  }) => (
+    <div className="space-y-1.5">
+      <label className="text-sm font-medium text-foreground">{label}</label>
+      <div className="grid grid-cols-2 gap-2">
+        <div>
+          <Input
+            placeholder={`Monthly: ${monthlyPlaceholder}`}
+            value={(dialog.plan as any)?.[monthlyKey] || ''}
+            onChange={(e) => updateField(monthlyKey, e.target.value)}
+            className="font-mono text-xs"
+          />
+          <p className="text-[10px] text-muted-foreground mt-0.5">Monthly</p>
+        </div>
+        <div>
+          <Input
+            placeholder={`Yearly: ${yearlyPlaceholder}`}
+            value={(dialog.plan as any)?.[yearlyKey] || ''}
+            onChange={(e) => updateField(yearlyKey, e.target.value)}
+            className="font-mono text-xs"
+          />
+          <p className="text-[10px] text-muted-foreground mt-0.5">Yearly (2 months free)</p>
+        </div>
+      </div>
+      <p className="text-[10px] text-muted-foreground">{hint}</p>
+    </div>
+  );
 
   return (
     <div>
@@ -165,11 +209,11 @@ export default function AdminPlans() {
       </div>
 
       <Dialog open={dialog.open} onOpenChange={(open) => setDialog(d => ({ ...d, open }))}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{dialog.isNew ? 'New Plan' : 'Edit Plan'}</DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 pt-2">
+          <div className="space-y-4 pt-2">
             <div>
               <label className="text-sm font-medium text-foreground">Name</label>
               <Input value={dialog.plan?.name || ''} onChange={(e) => updateField('name', e.target.value)} />
@@ -196,36 +240,37 @@ export default function AdminPlans() {
                 onChange={(e) => setFeaturesText(e.target.value)}
               />
             </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Stripe Price ID</label>
-              <Input
-                placeholder="price_..."
-                value={dialog.plan?.stripe_price_id || ''}
-                onChange={(e) => updateField('stripe_price_id', e.target.value)}
-                className="font-mono text-xs"
+
+            {/* Payment Gateway Price IDs */}
+            <div className="border-t border-border pt-4 space-y-4">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Payment Gateway IDs</p>
+              
+              <GatewayFields
+                label="Stripe Price IDs"
+                monthlyKey="stripe_price_id"
+                yearlyKey="stripe_price_id_yearly"
+                monthlyPlaceholder="price_..."
+                yearlyPlaceholder="price_..."
+                hint="From Stripe Dashboard → Products → Price ID"
               />
-              <p className="text-xs text-muted-foreground mt-1">From Stripe Dashboard → Products → Price ID</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Paddle Price ID</label>
-              <Input
-                placeholder="pri_..."
-                value={dialog.plan?.paddle_price_id || ''}
-                onChange={(e) => updateField('paddle_price_id', e.target.value)}
-                className="font-mono text-xs"
+              <GatewayFields
+                label="Paddle Price IDs"
+                monthlyKey="paddle_price_id"
+                yearlyKey="paddle_price_id_yearly"
+                monthlyPlaceholder="pri_..."
+                yearlyPlaceholder="pri_..."
+                hint="From Paddle Dashboard → Catalog → Products → Price ID"
               />
-              <p className="text-xs text-muted-foreground mt-1">From Paddle Dashboard → Catalog → Products → Price ID</p>
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Whop Plan ID</label>
-              <Input
-                placeholder="plan_..."
-                value={dialog.plan?.whop_plan_id || ''}
-                onChange={(e) => updateField('whop_plan_id', e.target.value)}
-                className="font-mono text-xs"
+              <GatewayFields
+                label="Whop Plan IDs"
+                monthlyKey="whop_plan_id"
+                yearlyKey="whop_plan_id_yearly"
+                monthlyPlaceholder="plan_..."
+                yearlyPlaceholder="plan_..."
+                hint="From Whop Dashboard → Products → Plan ID"
               />
-              <p className="text-xs text-muted-foreground mt-1">From Whop Dashboard → Products → Plan ID</p>
             </div>
+
             <div className="flex items-center gap-4">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={dialog.plan?.is_popular || false} onChange={(e) => updateField('is_popular', e.target.checked)} />

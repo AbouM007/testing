@@ -300,12 +300,15 @@ export type Database = {
           is_popular: boolean | null
           name: string
           paddle_price_id: string | null
+          paddle_price_id_yearly: string | null
           price_mad: number
           price_per_lp: number
           sort_order: number | null
           stripe_price_id: string | null
+          stripe_price_id_yearly: string | null
           updated_at: string
           whop_plan_id: string | null
+          whop_plan_id_yearly: string | null
         }
         Insert: {
           billing_period?: string | null
@@ -317,12 +320,15 @@ export type Database = {
           is_popular?: boolean | null
           name: string
           paddle_price_id?: string | null
+          paddle_price_id_yearly?: string | null
           price_mad: number
           price_per_lp: number
           sort_order?: number | null
           stripe_price_id?: string | null
+          stripe_price_id_yearly?: string | null
           updated_at?: string
           whop_plan_id?: string | null
+          whop_plan_id_yearly?: string | null
         }
         Update: {
           billing_period?: string | null
@@ -334,12 +340,15 @@ export type Database = {
           is_popular?: boolean | null
           name?: string
           paddle_price_id?: string | null
+          paddle_price_id_yearly?: string | null
           price_mad?: number
           price_per_lp?: number
           sort_order?: number | null
           stripe_price_id?: string | null
+          stripe_price_id_yearly?: string | null
           updated_at?: string
           whop_plan_id?: string | null
+          whop_plan_id_yearly?: string | null
         }
         Relationships: []
       }

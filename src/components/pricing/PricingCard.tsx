@@ -115,7 +115,10 @@ export function PricingCard({
   const tierStyle = getTierStyle(plan.name);
 
   const monthlyPrice = plan.price_mad;
-  const displayPrice = isYearly ? monthlyPrice * 0.8 : monthlyPrice;
+  // Yearly = 10 months price (2 months free), shown as monthly equivalent
+  const yearlyTotal = monthlyPrice * 10;
+  const yearlyMonthly = yearlyTotal / 12;
+  const displayPrice = isYearly ? yearlyMonthly : monthlyPrice;
   const priceInt = String(displayPrice.toFixed(2)).split('.')[0];
   const priceDec = String(displayPrice.toFixed(2)).split('.')[1];
 

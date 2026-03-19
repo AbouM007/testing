@@ -23,7 +23,7 @@ export function BillingToggle({ isYearly, onChange }: BillingToggleProps) {
           ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 scale-100 opacity-100'
           : 'bg-emerald-500/10 text-emerald-600/50 dark:text-emerald-400/50 border border-emerald-500/10 scale-95 opacity-60'
       }`}>
-        {lang === 'ar' ? 'وفر 20%' : 'Save 20%'}
+        {lang === 'ar' ? '٢ شهور مجاناً' : '2 Months Free'}
       </span>
     </div>
   );
