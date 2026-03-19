@@ -26,6 +26,7 @@ type EmbedState = 'booting' | 'loading' | 'ready' | 'disabled';
 export default function WhopCheckout() {
   const { planId } = useParams<{ planId: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, profile, refreshProfile } = useAuth();
   const [plan, setPlan] = useState<Plan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,7 @@ export default function WhopCheckout() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSlowMessage, setShowSlowMessage] = useState(false);
   const checkoutRef = useRef<any>(null);
+  const billingPeriod = searchParams.get('billing') === 'yearly' ? 'yearly' : 'monthly';
 
   useEffect(() => {
     if (!planId) {
@@ -44,30 +46,37 @@ export default function WhopCheckout() {
 
     supabase
       .from('pricing_plans')
-      .select('name, whop_plan_id, credits, price_mad')
+      .select('name, whop_plan_id, whop_plan_id_yearly, credits, price_mad')
       .eq('id', planId)
       .single()
       .then(({ data, error }) => {
         if (!isMounted) return;
 
-        if (error || !data?.whop_plan_id) {
+        const selectedWhopPlanId = billingPeriod === 'yearly'
+          ? data?.whop_plan_id_yearly || null
+          : data?.whop_plan_id || null;
+
+        if (error || !data || !selectedWhopPlanId) {
           toast.error('Plan not found');
           navigate('/pricing');
           return;
         }
 
-        setPlan(data);
+        setPlan({
+          ...data,
+          selected_whop_plan_id: selectedWhopPlanId,
+        });
         setLoading(false);
       });
 
     return () => {
       isMounted = false;
     };
-  }, [planId, navigate]);
+  }, [billingPeriod, planId, navigate]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
   const embedKey = useMemo(
-    () => (plan ? `${plan.whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
+    () => (plan ? `${plan.selected_whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
     [plan, prefillEmail, reloadNonce]
   );
   const returnUrl = useMemo(
