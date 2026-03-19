@@ -164,11 +164,11 @@ export default function Pricing() {
         {/* Mobile carousel */}
         <div
           ref={scrollRef}
-          className="md:hidden flex gap-4 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth px-[10vw] pt-6 pb-3"
-          style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
+          className="md:hidden flex gap-5 overflow-x-auto overflow-y-visible snap-x snap-mandatory scroll-smooth px-[15vw] pt-6 pb-3"
+          style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch', msOverflowStyle: 'none' }}
         >
           {plans.map((plan, i) => (
-            <div key={plan.id} className="snap-center shrink-0 overflow-visible" style={{ width: 'calc(80vw)' }}>
+            <div key={plan.id} className="snap-center shrink-0 overflow-visible" style={{ width: 'calc(75vw)' }}>
               <PricingCard {...cardProps(plan, i, true)} />
             </div>
           ))}
