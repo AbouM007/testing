@@ -214,12 +214,6 @@ export function PricingCard({
               {checkoutLoading === plan.id && <Loader2 className="w-4 h-4 animate-spin" />}
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
-              {/* Shine effect on hover for popular */}
-              {isPopular && !isCurrentPlan && (
-                <span className="absolute inset-0 rounded-xl overflow-hidden pointer-events-none">
-                  <span className="absolute top-0 h-full w-1/4 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 animate-shine" />
-                </span>
-              )}
             </button>
           )}
           {hasPaddle && (
@@ -242,13 +236,14 @@ export function PricingCard({
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
             </button>
           )}
+          {/* If no payment gateway is active, WhatsApp becomes the primary CTA */}
           {!hasAnyPayment && (
             <a
               href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
               target="_blank" rel="noopener noreferrer"
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm font-semibold transition-all active:scale-[0.98] bg-[#25D366] hover:bg-[#20BD5A] text-white`}
             >
-              <MessageCircle className="w-4 h-4" /> {btnLabel}
+              <WhatsAppIcon /> {btnLabel}
             </a>
           )}
         </div>
