@@ -268,19 +268,29 @@ export function PricingCard({
             {lang === 'ar' ? 'يشمل' : 'Includes'}
           </p>
           <ul className="space-y-3">
-            {visibleFeatures.map((f, fi) => (
-              <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
-                <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
-                </div>
-                <span>{f}</span>
-              </li>
-            ))}
+            {visibleFeatures.map((f, fi) => {
+              // Highlight "FREE" or "مجانية" with accent color
+              const highlightFree = (text: string) => {
+                return text.replace(/(FREE|مجانية)/gi, '###FREE###').split('###FREE###').map((part, i, arr) =>
+                  i < arr.length - 1 ? (
+                    <span key={i}>{part}<span className="font-bold text-primary">{text.match(/(FREE|مجانية)/gi)?.[i] || 'FREE'}</span></span>
+                  ) : <span key={i}>{part}</span>
+                );
+              };
+              return (
+                <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
+                  <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                  </div>
+                  <span>{highlightFree(f)}</span>
+                </li>
+              );
+            })}
           </ul>
           {hasMore && (
             <button
               onClick={() => setExpanded(p => !p)}
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground mt-4 transition-colors"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground/70 hover:text-foreground mt-4 transition-colors"
             >
               {expanded
                 ? (lang === 'ar' ? 'عرض أقل' : 'Show less')
