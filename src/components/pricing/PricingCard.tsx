@@ -202,7 +202,7 @@ export function PricingCard({
 
           {isYearly && (
             <p className="text-xs text-muted-foreground mt-1.5 line-through">
-              ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
+              ${monthlyPrice.toFixed(2)}{t('pricing.perMonth')}
             </p>
           )}
 
