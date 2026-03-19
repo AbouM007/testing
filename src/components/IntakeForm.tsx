@@ -502,11 +502,16 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                         key={lpType.value}
                         type="button"
                         onClick={() => {
-                          if (isLocked) {
+                          if (isLockedByPlan) {
+                            toast.error(lang === 'ar' ? 'هذا النوع يتطلب خطة Solo Seller أو أعلى' : `${lpType.label} LP requires Solo Seller plan or above`);
+                            return;
+                          }
+                          if (isLockedByCredits) {
                             toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;
                           }
                           update('lpType', lpType.value);
+                        }}
                         }}
                         className={`p-3 rounded-lg border text-left transition-all relative ${
                           isLocked
