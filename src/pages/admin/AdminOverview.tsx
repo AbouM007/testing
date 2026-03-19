@@ -39,10 +39,10 @@ export default function AdminOverview() {
   const load = useCallback(async () => {
     setLoading(true);
     const [users, projects, orders, views, plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
-      supabase.from('projects').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }),
-      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
+      supabase.from('profiles').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
+      supabase.from('projects').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
+      supabase.from('orders').select('id', { count: 'exact', head: true }).gte('created_at', REVENUE_START_DATE),
+      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view').gte('created_at', REVENUE_START_DATE),
       supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       supabase.from('credit_transactions')
         .select('user_id, amount, description, created_at')
