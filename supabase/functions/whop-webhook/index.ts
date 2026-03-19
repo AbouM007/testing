@@ -69,6 +69,7 @@ Deno.serve(async (req) => {
 
       // Look up the plan by whop_plan_id (monthly) or whop_plan_id_yearly
       let plan: any = null;
+      let isYearlyPlan = false;
 
       // Try monthly first
       const { data: monthlyPlan } = await supabase
@@ -87,6 +88,7 @@ Deno.serve(async (req) => {
           .eq("whop_plan_id_yearly", planId)
           .single();
         plan = yearlyPlan;
+        isYearlyPlan = !!yearlyPlan;
       }
 
       if (!plan) {
@@ -97,13 +99,17 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Update profile
+      const now = new Date().toISOString();
+
+      // Update profile with billing period tracking
       const { error: profileError } = await supabase
         .from("profiles")
         .update({
           plan: plan.name.toLowerCase(),
           whop_membership_id: membershipId,
-          updated_at: new Date().toISOString(),
+          billing_period: isYearlyPlan ? "yearly" : "monthly",
+          last_credit_refresh: now,
+          updated_at: now,
         })
         .eq("id", userId);
 
@@ -115,12 +121,13 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add credits
+      // Add credits (first month's worth)
+      const billingLabel = isYearlyPlan ? "yearly" : "monthly";
       const { error: creditsError } = await supabase.rpc("add_credits", {
         p_user_id: userId,
         p_amount: plan.credits,
         p_type: "plan_purchase",
-        p_description: `${plan.name} plan (Whop) - ${plan.credits} credits`,
+        p_description: `${plan.name} plan (Whop, ${billingLabel}) - ${plan.credits} credits`,
       });
 
       if (creditsError) {
@@ -131,6 +138,7 @@ Deno.serve(async (req) => {
         userId,
         plan: plan.name,
         credits: plan.credits,
+        billingPeriod: billingLabel,
       });
 
       return new Response(JSON.stringify({ ok: true }), {
