@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
+import { isFree as isPlanFree, isBasic, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
 import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
@@ -18,11 +19,14 @@ export default function ProjectPreview() {
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
-  const isFree = userPlan === 'free';
-  const isPro = ['pro', 'team', 'studio'].includes(userPlan);
+  const planIsFree = isPlanFree(userPlan);
+  const planIsBasic = isBasic(userPlan);
+  const userFormats = availableFormats(userPlan);
+  const canUserPublish = canPublish(userPlan);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
+  const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [published, setPublished] = useState(false);
   const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
   const [downloading, setDownloading] = useState(false);
@@ -279,24 +283,40 @@ export default function ProjectPreview() {
                 </button>
               </div>
 
-              <button
-                onClick={() => {
-                  if (isFree) { toast.error(t('preview.downloadStarterToast')); return; }
-                  handleDownload('png');
-                }}
-                disabled={downloading || isFree}
-                className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
-                  isFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
-                    : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                }`}
-              >
-                {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                {t('preview.download')}
-              </button>
+              <div className="relative">
+                <button
+                  onClick={() => {
+                    if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
+                    if (planIsBasic) { handleDownload('webp'); return; }
+                    setShowFormatMenu(!showFormatMenu);
+                  }}
+                  disabled={downloading || planIsFree}
+                  className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
+                    planIsFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  {planIsBasic ? 'WebP' : t('preview.download')}
+                </button>
+                {showFormatMenu && !planIsBasic && (
+                  <div className="absolute top-full right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
+                    {userFormats.map(fmt => (
+                      <button
+                        key={fmt}
+                        onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
+                        className="block w-full px-4 py-2 text-xs font-medium text-popover-foreground hover:bg-accent transition-colors text-left"
+                      >
+                        {fmt.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
               <button
                 onClick={async () => {
-                  if (!isPro) { toast.error(t('preview.publishProToast')); return; }
+                  if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
                   if (published) return;
                   setPublishing(true);
                   try {
@@ -314,7 +334,7 @@ export default function ProjectPreview() {
                 }}
                 disabled={publishing}
                 className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
-                  !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                  !canUserPublish ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                     : published ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
                     : 'bg-primary text-primary-foreground hover:bg-primary/90'
                 }`}
@@ -383,7 +403,7 @@ export default function ProjectPreview() {
               sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
               generatedImages={localImages} language={project.language || 'English'}
               price={project.price} currency={project.currency} projectId={project.id}
-              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={isFree}
+              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={planIsFree}
             />
           </div>
         </div>
