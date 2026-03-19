@@ -134,7 +134,12 @@ export default function WhopCheckout() {
         </motion.button>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
-          <WhopPlanSummary credits={plan.credits} name={plan.name} price={plan.price_mad} />
+          <WhopPlanSummary
+            credits={plan.credits}
+            name={plan.name}
+            price={plan.price_mad}
+            billingPeriod={billingPeriod}
+          />
         </motion.div>
 
         <motion.div
