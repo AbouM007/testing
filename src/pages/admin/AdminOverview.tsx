@@ -89,13 +89,26 @@ export default function AdminOverview() {
     setLoading(true);
     const { from, to } = getDateRange(timeRange);
 
-    // Stats cards: always all-time
-    const [users, projects, orders, views] = await Promise.all([
-      supabase.from('profiles').select('id', { count: 'exact', head: true }),
-      supabase.from('projects').select('id', { count: 'exact', head: true }),
-      supabase.from('orders').select('id', { count: 'exact', head: true }),
-      supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
-    ]);
+    // Stats cards: filtered by time range
+    let usersQ = supabase.from('profiles').select('id', { count: 'exact', head: true });
+    let projectsQ = supabase.from('projects').select('id', { count: 'exact', head: true });
+    let ordersQ = supabase.from('orders').select('id', { count: 'exact', head: true });
+    let viewsQ = supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view');
+
+    if (from) {
+      usersQ = usersQ.gte('created_at', from);
+      projectsQ = projectsQ.gte('created_at', from);
+      ordersQ = ordersQ.gte('created_at', from);
+      viewsQ = viewsQ.gte('created_at', from);
+    }
+    if (to) {
+      usersQ = usersQ.lt('created_at', to);
+      projectsQ = projectsQ.lt('created_at', to);
+      ordersQ = ordersQ.lt('created_at', to);
+      viewsQ = viewsQ.lt('created_at', to);
+    }
+
+    const [users, projects, orders, views] = await Promise.all([usersQ, projectsQ, ordersQ, viewsQ]);
 
     setStats({
       totalUsers: users.count || 0,
