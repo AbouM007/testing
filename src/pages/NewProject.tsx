@@ -639,7 +639,7 @@ export default function NewProject() {
               </div>
               <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">{t('new.title')}</h1>
               <p className="text-sm text-muted-foreground mb-10">{t('new.desc')}</p>
-              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
             </motion.div>
           </div>
         </div>
