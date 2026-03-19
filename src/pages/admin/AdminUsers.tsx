@@ -393,6 +393,23 @@ export default function AdminUsers() {
               {' · '}{grantPlanDialog.user?.credits} credits
             </p>
             <div className="grid grid-cols-2 gap-2">
+              {/* Free plan option */}
+              <button
+                onClick={() => handleGrantPlan({ id: 'free', name: 'Free', credits: 0, price_mad: 0 })}
+                disabled={!!savingPlanId}
+                className={`p-3 rounded-xl border text-left transition-all hover:scale-[1.02] disabled:opacity-60 ${
+                  (grantPlanDialog.user?.plan || 'free') === 'free'
+                    ? 'border-primary bg-primary/5'
+                    : 'border-border hover:border-destructive/50'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-bold text-foreground">Free</div>
+                  {savingPlanId === 'free' && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
+                </div>
+                <div className="text-xs text-muted-foreground">0 credits</div>
+                <div className="text-xs text-destructive font-medium">Remove plan</div>
+              </button>
               {pricingPlans.map((plan) => {
                 const isSaving = savingPlanId === plan.id;
                 return (
