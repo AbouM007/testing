@@ -146,14 +146,14 @@ export function PricingCard({
       {/* Badges */}
       {isPopular && (
         <div className="absolute -top-3.5 inset-x-0 flex justify-center z-20">
-          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-lg`}>
+          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-xl shadow-primary/30 ring-1 ring-white/20`}>
             <Crown className="w-3 h-3" /> {t('pricing.mostPopular')}
           </span>
         </div>
       )}
       {isBestValue && (
         <div className="absolute -top-3.5 inset-x-0 flex justify-center z-20">
-          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-lg`}>
+          <span className={`inline-flex items-center gap-1.5 px-5 py-1.5 rounded-full ${tierStyle.badge} text-[10px] font-bold uppercase tracking-[0.12em] shadow-xl shadow-amber-500/30 ring-1 ring-white/20`}>
             <Star className="w-3 h-3" /> {lang === 'ar' ? 'أفضل قيمة' : 'Best Value'}
           </span>
         </div>
@@ -180,17 +180,17 @@ export function PricingCard({
         )}
 
         {/* Header */}
-        <div className="mb-6">
-          <p className={`text-sm font-bold tracking-wide uppercase ${isPopular ? 'text-primary' : 'text-foreground'}`}>
+        <div className="mb-6 text-center">
+          <p className={`text-lg font-extrabold tracking-wide ${isPopular ? 'text-primary' : 'text-foreground'}`}>
             {displayName}
           </p>
           <p className="text-xs text-muted-foreground mt-1">{getSubtitle(plan.name, lang)}</p>
         </div>
 
         {/* Price */}
-        <div className="mb-6">
+        <div className="mb-8">
           <div className="flex items-baseline gap-0.5">
-            <span className="text-5xl font-extrabold leading-none tracking-tight text-foreground">
+            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
@@ -204,7 +204,7 @@ export function PricingCard({
           )}
 
           {/* Page capacity */}
-          <p className="text-sm font-bold text-foreground mt-3">
+          <p className="text-sm font-bold text-foreground mt-4 mb-1">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
@@ -268,19 +268,29 @@ export function PricingCard({
             {lang === 'ar' ? 'يشمل' : 'Includes'}
           </p>
           <ul className="space-y-3">
-            {visibleFeatures.map((f, fi) => (
-              <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
-                <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
-                </div>
-                <span>{f}</span>
-              </li>
-            ))}
+            {visibleFeatures.map((f, fi) => {
+              // Highlight "FREE" or "مجانية" with accent color
+              const highlightFree = (text: string) => {
+                return text.replace(/(FREE|مجانية)/gi, '###FREE###').split('###FREE###').map((part, i, arr) =>
+                  i < arr.length - 1 ? (
+                    <span key={i}>{part}<span className="font-bold text-primary">{text.match(/(FREE|مجانية)/gi)?.[i] || 'FREE'}</span></span>
+                  ) : <span key={i}>{part}</span>
+                );
+              };
+              return (
+                <li key={fi} className="flex items-start gap-3 text-[13px] text-foreground/80">
+                  <div className="w-4 h-4 shrink-0 mt-0.5 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
+                  </div>
+                  <span>{highlightFree(f)}</span>
+                </li>
+              );
+            })}
           </ul>
           {hasMore && (
             <button
               onClick={() => setExpanded(p => !p)}
-              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground mt-4 transition-colors"
+              className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground/70 hover:text-foreground mt-4 transition-colors"
             >
               {expanded
                 ? (lang === 'ar' ? 'عرض أقل' : 'Show less')
