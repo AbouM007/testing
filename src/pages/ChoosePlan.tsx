@@ -102,7 +102,7 @@ export default function ChoosePlan() {
     setCheckoutLoading(plan.id);
     try {
       const res = await supabase.functions.invoke('create-checkout', {
-        body: { planId: plan.id },
+        body: { planId: plan.id, yearly: isYearly },
       });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) {
