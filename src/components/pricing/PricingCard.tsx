@@ -284,7 +284,7 @@ export function PricingCard({
             <button
               onClick={() => onPaddleCheckout(plan)}
               disabled={!paddleReady || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {!paddleReady ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {!paddleReady ? t('pricing.loading') : btnLabel}
