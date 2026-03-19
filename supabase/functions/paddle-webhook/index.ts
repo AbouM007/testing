@@ -100,24 +100,42 @@ Deno.serve(async (req) => {
           break;
         }
 
-        // Find the plan by paddle_price_id
+        // Find the plan by paddle_price_id or paddle_price_id_yearly
         const priceId = data.items?.[0]?.price?.id;
         let planName = "starter";
         let credits = 0;
+        let isYearlyPlan = false;
 
         if (priceId) {
-          const { data: plans } = await supabase
+          // Try monthly first
+          const { data: monthlyPlans } = await supabase
             .from("pricing_plans")
             .select("name, credits")
             .eq("paddle_price_id", priceId)
             .eq("is_active", true)
             .limit(1);
 
-          if (plans?.[0]) {
-            planName = plans[0].name.toLowerCase();
-            credits = plans[0].credits;
+          if (monthlyPlans?.[0]) {
+            planName = monthlyPlans[0].name.toLowerCase();
+            credits = monthlyPlans[0].credits;
+          } else {
+            // Try yearly
+            const { data: yearlyPlans } = await supabase
+              .from("pricing_plans")
+              .select("name, credits")
+              .eq("paddle_price_id_yearly", priceId)
+              .eq("is_active", true)
+              .limit(1);
+
+            if (yearlyPlans?.[0]) {
+              planName = yearlyPlans[0].name.toLowerCase();
+              credits = yearlyPlans[0].credits;
+              isYearlyPlan = true;
+            }
           }
         }
+
+        const now = new Date().toISOString();
 
         // Update profile
         const { error: profileError } = await supabase
@@ -126,7 +144,9 @@ Deno.serve(async (req) => {
             paddle_customer_id: customerId,
             paddle_subscription_id: subscriptionId,
             plan: planName,
-            updated_at: new Date().toISOString(),
+            billing_period: isYearlyPlan ? "yearly" : "monthly",
+            last_credit_refresh: now,
+            updated_at: now,
           })
           .eq("id", userId);
 
@@ -165,6 +185,8 @@ Deno.serve(async (req) => {
             .update({
               plan: "free",
               paddle_subscription_id: null,
+              billing_period: "monthly",
+              last_credit_refresh: null,
               updated_at: new Date().toISOString(),
             })
             .eq("id", profile.id);

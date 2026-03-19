@@ -61,13 +61,19 @@ Deno.serve(async (req) => {
         }));
 
         if (userId) {
+          // Determine if yearly from metadata or subscription interval
+          const isYearly = session.metadata?.yearly === 'true';
+          const now = new Date().toISOString();
+
           // Update profile with subscription info and plan
           const { error: profileError } = await supabase
             .from("profiles")
             .update({
               stripe_subscription_id: subscriptionId,
               plan: planName,
-              updated_at: new Date().toISOString(),
+              billing_period: isYearly ? "yearly" : "monthly",
+              last_credit_refresh: now,
+              updated_at: now,
             })
             .eq("id", userId);
 
@@ -157,6 +163,8 @@ Deno.serve(async (req) => {
             .update({
               plan: "free",
               stripe_subscription_id: null,
+              billing_period: "monthly",
+              last_credit_refresh: null,
               updated_at: new Date().toISOString(),
             })
             .eq("id", profile.id);
