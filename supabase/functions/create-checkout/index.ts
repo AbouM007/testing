@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
     const { data: userData } = await supabase.auth.getUser(token);
     const email = userData?.user?.email;
 
-    const { planId } = await req.json();
+    const { planId, yearly } = await req.json();
     if (!planId) {
       return new Response(JSON.stringify({ error: "planId required" }), {
         status: 400,
@@ -60,7 +60,9 @@ Deno.serve(async (req) => {
       .eq("id", planId)
       .single();
 
-    if (!plan || !plan.stripe_price_id) {
+    const priceId = yearly ? (plan?.stripe_price_id_yearly || plan?.stripe_price_id) : plan?.stripe_price_id;
+
+    if (!plan || !priceId) {
       return new Response(
         JSON.stringify({ error: "Plan not found or Stripe not configured for this plan" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
