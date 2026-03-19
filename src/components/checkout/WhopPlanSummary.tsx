@@ -38,15 +38,15 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border">
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+          <CheckCircle className="w-3.5 h-3.5 text-primary" />
           Instant activation
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Shield className="w-3.5 h-3.5 text-blue-500" />
+          <Shield className="w-3.5 h-3.5 text-primary" />
           Secure payment
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Clock className="w-3.5 h-3.5 text-amber-500" />
+          <Clock className="w-3.5 h-3.5 text-primary" />
           Cancel anytime
         </span>
       </div>
