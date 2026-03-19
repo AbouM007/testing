@@ -12,6 +12,40 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 
+const DISPLAY_NAMES: Record<string, string> = {
+  tester: 'Basic', starter: 'Starter', pro: 'Growth', expert: 'Agency',
+  quick_start: 'Basic', solo_seller: 'Solo Seller', growth_master: 'Growth', agency_elite: 'Agency ELITE',
+};
+const DISPLAY_NAMES_AR: Record<string, string> = {
+  tester: 'الأساسية', starter: 'المبتدئ', pro: 'النمو', expert: 'الوكالات',
+  quick_start: 'الأساسية', solo_seller: 'البائع', growth_master: 'النمو', agency_elite: 'الوكالات VIP',
+};
+const FEATURE_AR: Record<string, string> = {
+  '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
+  'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',
+  'Download LPs as WebP': 'تحميل الصفحات بصيغة WebP',
+  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بـ1 اعتماد لكل تغيير',
+  'Publishing, Pixels & Orders locked 🔒': 'النشر والبكسلات والطلبات مقفلة 🔒',
+  '65 Credits + 1 FREE Welcome LP': '65 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Unlock Detailed & Advanced LPs': 'فتح الصفحات المفصّلة والمتقدمة',
+  'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
+  'One-click Publishing': 'نشر بنقرة واحدة',
+  'FB/TikTok/Snap Pixel integration': 'تكامل بكسلات FB/TikTok/Snap',
+  'Order Management & CSV export': 'إدارة الطلبات وتصدير CSV',
+  'Support': 'دعم فني',
+  '150 Credits + 1 FREE Welcome LP': '150 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'All Seller features included': 'جميع مزايا خطة البائع مشمولة',
+  'Priority AI Queue — 1.5x faster generation': 'أولوية في الذكاء الاصطناعي — إنشاء أسرع 1.5×',
+  'Premium Direct Support': 'دعم مباشر متميّز',
+  'All export formats & publishing unlocked': 'جميع صيغ التصدير والنشر مفتوحة',
+  'All Pixel and tracking unlocked (beta)': 'جميع البكسلات والتتبع مفتوحة (تجريبي)',
+  '450 Credits + 1 FREE Welcome LP': '450 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Largest credit bundle for massive scaling': 'أكبر حزمة اعتمادات للتوسع الضخم',
+  'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
+  'VIP Priority — Fastest AI generation': 'أولوية VIP — أسرع إنشاء بالذكاء الاصطناعي',
+  'Dedicated premium support': 'دعم متميّز مخصص',
+};
+
 interface PricingPlan {
   id: string;
   name: string;
