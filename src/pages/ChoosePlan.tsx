@@ -7,6 +7,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, Gift, MessageCircle, Check, Star, Crown, ShieldCheck, Zap } from 'lucide-react';
 import { CardPaymentIcon } from '@/components/CardPaymentIcon';
+import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
