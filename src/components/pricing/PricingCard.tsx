@@ -51,10 +51,10 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 
 function getSubtitle(name: string, lang: string) {
   const k = name.toLowerCase();
-  if (k === 'tester') return lang === 'ar' ? 'لاختبار المنتجات' : 'Try it out';
-  if (k === 'starter') return lang === 'ar' ? 'للبائعين النشطين' : 'For growing sellers';
-  if (k === 'pro') return lang === 'ar' ? 'للمحترفين' : 'Scale your business';
-  return lang === 'ar' ? 'للوكالات' : 'For agencies';
+  if (k === 'quick_start') return lang === 'ar' ? 'لتجربة سريعة' : 'Perfect for a quick test drive';
+  if (k === 'solo_seller') return lang === 'ar' ? 'كل ما تحتاجه للبيع' : 'Start selling like a pro';
+  if (k === 'growth_master') return lang === 'ar' ? 'وسّع أعمالك أسرع' : 'Scale your business faster';
+  return lang === 'ar' ? 'للوكالات الكبرى' : 'High-volume powerhouse';
 }
 
 export function PricingCard({
