@@ -32,7 +32,7 @@ export function CompareFeatures() {
       <Accordion type="single" collapsible>
         <AccordionItem value="compare" className="border border-border/60 rounded-2xl overflow-hidden bg-card/50 backdrop-blur-sm">
           <AccordionTrigger className="px-6 py-5 hover:no-underline text-sm font-bold text-foreground">
-            {lang === 'ar' ? 'مقارنة جميع المزايا' : 'Compare all features'}
+            {t('pricing.compareAll')}
           </AccordionTrigger>
           <AccordionContent className="px-0 pb-0">
             <div className="overflow-x-auto">
