@@ -29,8 +29,8 @@ interface PricingCardProps {
 const COLLAPSED_FEATURES = 3;
 
 const MAD_PRICES: Record<string, number> = {
-  starter: 25, seller: 100, growth: 200, 'agency elite': 500,
-  tester: 25, pro: 200, expert: 500,
+  starter: 30, seller: 130, growth: 250, 'agency elite': 600,
+  tester: 30, pro: 250, expert: 600,
   quick_start: 25, solo_seller: 100, growth_master: 200, agency_elite: 500,
 };
 
