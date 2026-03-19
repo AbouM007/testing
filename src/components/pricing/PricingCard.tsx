@@ -47,7 +47,7 @@ const DISPLAY_NAMES_AR: Record<string, string> = {
   agency_elite: 'وكالات إيليت',
 };
 
-const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500 };
+const MAD_PRICES: Record<string, number> = { tester: 25, starter: 100, pro: 200, expert: 500, quick_start: 25, solo_seller: 100, growth_master: 200, agency_elite: 500 };
 
 function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
