@@ -93,7 +93,7 @@ export function PricingCard({
     ? 'bg-primary/10 text-primary border border-primary/20 cursor-default'
     : isPopular
       ? 'bg-gradient-to-r from-primary to-[hsl(var(--neon-pink))] text-primary-foreground hover:opacity-90 shadow-lg shadow-primary/25 animate-[pulse_3s_ease-in-out_infinite]'
-      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border';
+      : 'bg-foreground/90 text-background hover:bg-foreground border border-foreground/20';
 
   return (
     <motion.div
@@ -125,37 +125,38 @@ export function PricingCard({
       {/* Card */}
       <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ease-in-out ${
         isPopular
-          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20'
+          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20 ring-1 ring-primary/10'
           : isBestValue
             ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5 group-hover:shadow-2xl group-hover:border-amber-500/50'
             : 'bg-card border border-border/60 shadow-md group-hover:shadow-2xl group-hover:border-border'
       } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
-        {/* Header */}
-        <div className="mb-5">
+        {/* Header - centered */}
+        <div className="mb-5 text-center">
           <p className={`text-sm font-bold tracking-wide ${isPopular ? 'text-primary' : 'text-foreground'}`}>
             {displayName}
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">{getSubtitle(plan.name, lang)}</p>
+          <p className="text-[13px] text-muted-foreground mt-1">{getSubtitle(plan.name, lang)}</p>
         </div>
 
-        {/* Price */}
-        <div className="mb-5">
-          <div className="flex items-baseline gap-1">
-            <span className="text-[42px] font-extrabold leading-none tracking-tight text-foreground">
-              ${priceInt}
+        {/* Price - centered, superscript style */}
+        <div className="mb-6 text-center">
+          <div className="inline-flex items-start gap-0.5">
+            <span className="text-sm font-semibold text-muted-foreground mt-1">$</span>
+            <span className="text-[48px] font-extrabold leading-none tracking-tight text-foreground">
+              {priceInt}
             </span>
-            <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
-            <span className="text-xs text-muted-foreground ml-1">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
+            <span className="text-sm font-semibold text-muted-foreground mt-1">.{priceDec}</span>
           </div>
+          <div className="text-xs text-muted-foreground mt-0.5">/ {lang === 'ar' ? 'شهر' : 'mo'}</div>
           {isYearly && (
             <p className="text-xs text-muted-foreground mt-1 line-through">
               ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
             </p>
           )}
 
-          {/* Page capacity - high contrast */}
-          <p className="text-sm font-bold text-foreground mt-2">
+          {/* Page capacity */}
+          <p className="text-sm font-bold text-foreground mt-3">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
@@ -208,12 +209,16 @@ export function PricingCard({
             {lang === 'ar' ? 'يشمل' : 'Includes'}
           </p>
           <ul className="space-y-2.5">
-            {visibleFeatures.map((f, fi) => (
-              <li key={fi} className="flex items-start gap-2.5 text-[13px] text-foreground/80">
-                <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-primary" />
-                <span>{f}</span>
-              </li>
-            ))}
+            {visibleFeatures.map((f, fi) => {
+              const hasLock = f.includes('🔒');
+              const isQuickStart = plan.name.toLowerCase() === 'quick_start';
+              return (
+                <li key={fi} className={`flex items-start gap-2.5 text-[13px] ${hasLock && isQuickStart ? 'text-amber-500/90' : 'text-foreground/80'}`}>
+                  <Check className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${hasLock && isQuickStart ? 'text-amber-500' : 'text-primary'}`} />
+                  <span>{f}</span>
+                </li>
+              );
+            })}
           </ul>
           {hasMore && (
             <button
