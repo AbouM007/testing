@@ -102,9 +102,8 @@ export function PricingCard({
         opacity: 1, y: 0,
         scale: isMobile ? (isActive ? 1.03 : 0.95) : isPopular ? 1.05 : 1,
       }}
-      whileHover={{ scale: isMobile ? undefined : (isPopular ? 1.08 : 1.05) }}
       transition={{ delay: index * 0.07, duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
-      className={`relative flex flex-col h-full ${isPopular && !isMobile ? 'z-10' : ''} group`}
+      className={`relative flex flex-col h-full ${isPopular && !isMobile ? 'z-10' : ''}`}
     >
       {/* Badges */}
       {isPopular && (
@@ -123,12 +122,12 @@ export function PricingCard({
       )}
 
       {/* Card */}
-      <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ease-in-out ${
+      <div className={`relative rounded-2xl flex flex-col flex-1 p-7 sm:p-8 transition-all duration-300 ${
         isPopular
-          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10 group-hover:border-primary/80 group-hover:shadow-2xl group-hover:shadow-primary/20'
+          ? 'bg-card border-2 border-primary/50 shadow-xl shadow-primary/10'
           : isBestValue
-            ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5 group-hover:shadow-2xl group-hover:border-amber-500/50'
-            : 'bg-card border border-border/60 shadow-md group-hover:shadow-2xl group-hover:border-border'
+            ? 'bg-card border border-amber-500/30 shadow-lg shadow-amber-500/5'
+            : 'bg-card border border-border/60 shadow-md'
       } ${isMobile && isActive ? 'shadow-xl' : ''}`}>
 
         {/* Header */}
@@ -141,18 +140,13 @@ export function PricingCard({
 
         {/* Price */}
         <div className="mb-5">
-          <div className="flex items-baseline gap-1">
+          <div className="flex items-baseline gap-0.5">
             <span className="text-[42px] font-extrabold leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <span className="text-lg font-semibold text-muted-foreground">.{priceDec}</span>
             <span className="text-xs text-muted-foreground ml-1">/ {lang === 'ar' ? 'شهر' : 'mo'}</span>
           </div>
-          {isYearly && (
-            <p className="text-xs text-muted-foreground mt-1 line-through">
-              ${monthlyPrice.toFixed(2)}/{lang === 'ar' ? 'شهر' : 'mo'}
-            </p>
-          )}
 
           {/* Page capacity - high contrast */}
           <p className="text-sm font-bold text-foreground mt-2">
@@ -169,7 +163,7 @@ export function PricingCard({
         <div className="mb-5 space-y-2">
           {hasStripe && (
             <button onClick={() => onStripeCheckout(plan)} disabled={checkoutLoading === plan.id || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all duration-300 active:scale-[0.98] group-hover:brightness-110 group-hover:scale-[1.02] ${btnClass}`}>
+              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${btnClass}`}>
               {checkoutLoading === plan.id ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
@@ -177,7 +171,7 @@ export function PricingCard({
           )}
           {hasPaddle && (
             <button onClick={() => onPaddleCheckout(plan)} disabled={!paddleReady || isCurrentPlan}
-              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all duration-300 active:scale-[0.98] group-hover:brightness-110 group-hover:scale-[1.02] ${btnClass}`}>
+              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${btnClass}`}>
               {!paddleReady ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
               {!paddleReady ? 'Loading...' : btnLabel}
               {paddleReady && !isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
@@ -185,7 +179,7 @@ export function PricingCard({
           )}
           {hasWhop && (
             <button onClick={() => navigate(`/checkout/whop/${plan.id}`)}
-              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all duration-300 active:scale-[0.98] group-hover:brightness-110 group-hover:scale-[1.02] ${btnClass}`}>
+              className={`w-full flex items-center justify-center gap-2 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.98] ${btnClass}`}>
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
             </button>

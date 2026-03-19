@@ -18,9 +18,11 @@ export function BillingToggle({ isYearly, onChange }: BillingToggleProps) {
       <span className={`text-sm font-medium transition-colors ${isYearly ? 'text-foreground' : 'text-muted-foreground'}`}>
         {lang === 'ar' ? 'سنوي' : 'Yearly'}
       </span>
-      <span className="ml-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-        {lang === 'ar' ? 'وفر 20%' : 'Save 20%'}
-      </span>
+      {isYearly && (
+        <span className="ml-1 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          {lang === 'ar' ? 'وفر 20%' : 'Save 20%'}
+        </span>
+      )}
     </div>
   );
 }
