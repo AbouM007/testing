@@ -173,7 +173,7 @@ export default function ChoosePlan() {
             {t('choosePlan.desc')}
           </p>
           <div className="mt-4">
-            <BillingToggle isYearly={isYearly} onToggle={setIsYearly} />
+            <BillingToggle isYearly={isYearly} onChange={setIsYearly} />
           </div>
         </motion.div>
 
