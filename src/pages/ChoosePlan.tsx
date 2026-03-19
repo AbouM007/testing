@@ -224,7 +224,7 @@ export default function ChoosePlan() {
                     <div className="absolute -top-3.5 inset-x-0 flex justify-center">
                       <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 text-white text-[11px] font-bold uppercase tracking-wide shadow-md">
                         <Star className="w-3 h-3" />
-                        {lang === 'ar' ? 'أفضل قيمة' : 'BEST VALUE'}
+                        {t('pricing.bestValue')}
                       </span>
                     </div>
                   )}
@@ -250,7 +250,7 @@ export default function ChoosePlan() {
                         .{String(plan.price_mad).split('.')[1]}
                       </span>
                     )}
-                    <span className="text-sm text-muted-foreground ms-1">/month</span>
+                    <span className="text-sm text-muted-foreground ms-1">{t('pricing.perMonth')}</span>
                   </div>
 
                   {/* Credits badge */}
@@ -262,7 +262,7 @@ export default function ChoosePlan() {
                           ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                           : 'bg-primary/10 text-primary'
                     }`}>
-                      🎯 {plan.credits} {lang === 'ar' ? 'رصيد' : 'Credits'}
+                      🎯 {plan.credits} {t('pricing.credits')}
                     </span>
                   </div>
 
@@ -327,7 +327,7 @@ export default function ChoosePlan() {
                         className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all active:scale-[0.97] border-2 border-blue-500 text-blue-600 dark:text-blue-400 bg-blue-500/5 hover:bg-blue-500/10`}
                       >
                         <ShieldCheck className="w-4 h-4" />
-                        {!paddleReady ? 'Loading...' : current ? t('pricing.subscribed') : `Pay with Paddle`}
+                        {!paddleReady ? t('pricing.loading') : current ? t('pricing.subscribed') : t('pricing.payWithPaddle')}
                       </button>
                     )}
 
