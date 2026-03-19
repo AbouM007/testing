@@ -139,6 +139,7 @@ export function PricingCard({
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const isPopular = plan.is_popular;
   const isBestValue = isLast && !isPopular;
+  const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
   const visibleFeatures = expanded ? plan.features : plan.features.slice(0, COLLAPSED_FEATURES);
   const hasMore = plan.features.length > COLLAPSED_FEATURES;
   const lps = Math.floor(plan.credits / 5);
