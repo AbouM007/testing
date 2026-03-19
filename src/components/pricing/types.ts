@@ -7,7 +7,10 @@ export interface PricingPlan {
   features: string[];
   is_popular: boolean;
   stripe_price_id: string | null;
+  stripe_price_id_yearly: string | null;
   paddle_price_id: string | null;
+  paddle_price_id_yearly: string | null;
   whop_plan_id: string | null;
+  whop_plan_id_yearly: string | null;
   billing_period: string;
 }
