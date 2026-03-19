@@ -208,9 +208,9 @@ export function PricingCard({
 
           {/* Credits badge */}
           <div className="mt-5 flex justify-center">
-            <div className="inline-flex items-baseline gap-1.5 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-              <span className="text-2xl font-black text-primary leading-none">{plan.credits}</span>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-primary/70">{lang === 'ar' ? 'رصيد' : 'Credits'}</span>
+            <div className="inline-flex items-baseline gap-1.5 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary/90 to-primary/70 shadow-md shadow-primary/25">
+              <span className="text-2xl font-black text-primary-foreground leading-none">{plan.credits}</span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary-foreground/80">{lang === 'ar' ? 'رصيد' : 'Credits'}</span>
             </div>
           </div>
           {/* Page capacity */}
