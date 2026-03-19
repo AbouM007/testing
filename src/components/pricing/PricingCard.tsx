@@ -294,7 +294,7 @@ export function PricingCard({
           {hasWhop && (
             <button
               onClick={() => navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`)}
-              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-sm transition-all active:scale-[0.98] ${getBtnClass()}`}
+              className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {btnLabel}
               {!isCurrentPlan && <ArrowRight className="w-3.5 h-3.5" />}
