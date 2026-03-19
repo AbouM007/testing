@@ -360,12 +360,12 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
 
             <button
               onClick={() => {
-                if (!isPro) { toast.error(t('card.publishProToast')); return; }
+                if (!canPub) { toast.error(t('card.publishProToast')); return; }
                 if (project.status === 'published') { setShowPublishDialog(true); } else { handlePublish(); }
               }}
               disabled={publishing}
               className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs font-medium transition-colors ${
-                !isPro ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                !canPub ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
                   : project.status === 'published' ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                   : 'bg-accent text-accent-foreground hover:bg-accent/80'
               }`}
