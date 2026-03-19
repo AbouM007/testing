@@ -200,7 +200,7 @@ export default function AdminOverview() {
                 >
                   <td className="px-5 py-3">
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
-                      {p.name.charAt(0).toUpperCase() + p.name.slice(1)}
+                      {p.name}
                     </span>
                   </td>
                   <td className="text-right px-5 py-3 font-semibold text-foreground">
