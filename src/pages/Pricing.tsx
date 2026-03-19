@@ -15,6 +15,11 @@ import { CompareFeatures } from '@/components/pricing/CompareFeatures';
 import { CarouselDots } from '@/components/pricing/CarouselDots';
 import type { PricingPlan } from '@/components/pricing/types';
 
+const DISPLAY_NAMES_AR: Record<string, string> = {
+  starter: 'مبتدئ', seller: 'بائع', growth: 'نمو', 'agency elite': 'وكالة',
+  tester: 'مبتدئ', free: 'مجاني',
+};
+
 export default function Pricing() {
   const { user, profile } = useAuth();
   const { t, lang } = useLanguage();
