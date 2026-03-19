@@ -173,24 +173,29 @@ export default function AdminUsers() {
     }
   };
 
-  const handleGrantPlan = async (plan: PricingPlan) => {
+  const handleGrantPlan = async (plan: PricingPlan | { id: 'free'; name: 'Free'; credits: 0; price_mad: 0 }) => {
     if (!grantPlanDialog.user) return;
     setSavingPlanId(plan.id);
     try {
       const selectedPlan = plan.name.toLowerCase();
       const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
+      if (isSamePlan) {
+        toast.info('User is already on this plan');
+        setSavingPlanId(null);
+        return;
+      }
       await updateUser({
         userId: grantPlanDialog.user.id,
         plan: selectedPlan,
-        creditsDelta: isSamePlan ? 0 : plan.credits,
-        type: isSamePlan ? 'plan_refresh' : 'plan_purchase',
-        description: isSamePlan ? `${plan.name} plan refreshed` : `${plan.name} plan — ${plan.credits} credits`,
+        creditsDelta: plan.credits > 0 ? plan.credits : 0,
+        type: plan.id === 'free' ? 'admin_adjustment' : 'plan_purchase',
+        description: plan.id === 'free' ? 'Downgraded to Free plan' : `${plan.name} plan — ${plan.credits} credits`,
       });
-      toast.success(isSamePlan ? `${plan.name} already active` : `${plan.name} granted successfully`);
+      toast.success(plan.id === 'free' ? 'Downgraded to Free plan' : `${plan.name} granted successfully`);
       setGrantPlanDialog({ open: false, user: null });
       await fetchUsers();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to grant plan');
+      toast.error(error instanceof Error ? error.message : 'Failed to update plan');
     } finally {
       setSavingPlanId(null);
     }
