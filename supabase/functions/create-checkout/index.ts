@@ -131,6 +131,7 @@ Deno.serve(async (req) => {
         plan_id: planId,
         plan_name: plan.name,
         credits: String(plan.credits),
+        yearly: String(!!yearly),
       },
     });
 
