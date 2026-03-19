@@ -38,7 +38,8 @@ const DISPLAY_NAMES_AR: Record<string, string> = {
   quick_start: 'مبتدئ', solo_seller: 'بائع', growth_master: 'نمو', agency_elite: 'وكالة',
 };
 const MAD_PRICES: Record<string, number> = {
-  tester: 25, starter: 100, pro: 200, expert: 500,
+  starter: 25, seller: 100, growth: 200, 'agency elite': 500,
+  tester: 25, pro: 200, expert: 500,
   quick_start: 25, solo_seller: 100, growth_master: 200, agency_elite: 500,
 };
 
