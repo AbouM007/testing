@@ -355,6 +355,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_period: string
           created_at: string
           credits: number
           email: string | null
@@ -364,6 +365,7 @@ export type Database = {
           generation_cooldown_until: string | null
           id: string
           is_admin: boolean
+          last_credit_refresh: string | null
           paddle_customer_id: string | null
           paddle_subscription_id: string | null
           plan: string
@@ -374,6 +376,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          billing_period?: string
           created_at?: string
           credits?: number
           email?: string | null
@@ -383,6 +386,7 @@ export type Database = {
           generation_cooldown_until?: string | null
           id: string
           is_admin?: boolean
+          last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
           plan?: string
@@ -393,6 +397,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          billing_period?: string
           created_at?: string
           credits?: number
           email?: string | null
@@ -402,6 +407,7 @@ export type Database = {
           generation_cooldown_until?: string | null
           id?: string
           is_admin?: boolean
+          last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
           plan?: string
