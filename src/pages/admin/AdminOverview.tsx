@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { Users, LayoutGrid, ShoppingCart, Eye, Crown, DollarSign, ChevronDown } from 'lucide-react';
+import { Users, LayoutGrid, ShoppingCart, Eye, Crown, DollarSign, ChevronDown, BarChart3, Calendar } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
@@ -18,7 +18,63 @@ interface PlanStats {
   userEmails: string[];
 }
 
-const REVENUE_START_DATE = '2026-03-19T00:00:00Z';
+type TimeRange = 'today' | 'yesterday' | 'this_week' | 'last_week' | 'this_month' | 'last_month' | 'all';
+
+const TIME_RANGE_LABELS: Record<TimeRange, string> = {
+  today: 'Today',
+  yesterday: 'Yesterday',
+  this_week: 'This Week',
+  last_week: 'Last Week',
+  this_month: 'This Month',
+  last_month: 'Last Month',
+  all: 'All Time',
+};
+
+function getDateRange(range: TimeRange): { from: string | null; to: string | null } {
+  const now = new Date();
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).toISOString();
+  const endOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).toISOString();
+
+  switch (range) {
+    case 'today':
+      return { from: startOfDay(now), to: null };
+    case 'yesterday': {
+      const y = new Date(now);
+      y.setDate(y.getDate() - 1);
+      return { from: startOfDay(y), to: startOfDay(now) };
+    }
+    case 'this_week': {
+      const dow = now.getDay();
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - ((dow + 6) % 7));
+      return { from: startOfDay(monday), to: null };
+    }
+    case 'last_week': {
+      const dow = now.getDay();
+      const thisMonday = new Date(now);
+      thisMonday.setDate(now.getDate() - ((dow + 6) % 7));
+      const lastMonday = new Date(thisMonday);
+      lastMonday.setDate(thisMonday.getDate() - 7);
+      return { from: startOfDay(lastMonday), to: startOfDay(thisMonday) };
+    }
+    case 'this_month':
+      return { from: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(), to: null };
+    case 'last_month': {
+      const firstThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const firstLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      return { from: firstLastMonth.toISOString(), to: firstThisMonth.toISOString() };
+    }
+    case 'all':
+      return { from: null, to: null };
+  }
+}
+
+const PLAN_SLUG_TO_CANONICAL: Record<string, string> = {
+  tester: 'Starter', quick_start: 'Starter', starter: 'Starter',
+  solo_seller: 'Seller', seller: 'Seller',
+  growth_master: 'Growth', pro: 'Growth', growth: 'Growth',
+  agency_elite: 'Agency', expert: 'Agency', 'agency elite': 'Agency',
+};
 
 export default function AdminOverview() {
   const [stats, setStats] = useState<Stats>({ totalUsers: 0, totalProjects: 0, totalOrders: 0, totalViews: 0 });
@@ -27,32 +83,19 @@ export default function AdminOverview() {
   const [totalPaidUsers, setTotalPaidUsers] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<PlanStats | null>(null);
-
-  // Map DB plan slugs to canonical display names
-  const PLAN_SLUG_TO_CANONICAL: Record<string, string> = {
-    tester: 'Starter', quick_start: 'Starter', starter: 'Starter',
-    solo_seller: 'Seller', seller: 'Seller',
-    growth_master: 'Growth', pro: 'Growth', growth: 'Growth',
-    agency_elite: 'Agency', expert: 'Agency', 'agency elite': 'Agency',
-  };
+  const [timeRange, setTimeRange] = useState<TimeRange>('today');
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [users, projects, orders, views, plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
+    const { from, to } = getDateRange(timeRange);
+
+    // Stats cards: always all-time
+    const [users, projects, orders, views] = await Promise.all([
       supabase.from('profiles').select('id', { count: 'exact', head: true }),
       supabase.from('projects').select('id', { count: 'exact', head: true }),
       supabase.from('orders').select('id', { count: 'exact', head: true }),
       supabase.from('analytics_events').select('id', { count: 'exact', head: true }).eq('event_type', 'view'),
-      supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
-      supabase.from('credit_transactions')
-        .select('user_id, amount, description, created_at')
-        .eq('type', 'plan_purchase')
-        .gte('created_at', REVENUE_START_DATE),
-      supabase.from('profiles').select('id, email, plan'),
-      supabase.from('user_roles').select('user_id').eq('role', 'admin'),
     ]);
-
-    const adminIds = new Set((adminRoles.data || []).map((r: any) => r.user_id));
 
     setStats({
       totalUsers: users.count || 0,
@@ -61,33 +104,61 @@ export default function AdminOverview() {
       totalViews: views.count || 0,
     });
 
-    // Build price map from pricing_plans (canonical name -> price)
+    // Revenue section: filtered by time range
+    let txQuery = supabase
+      .from('credit_transactions')
+      .select('user_id, amount, description, created_at')
+      .eq('type', 'plan_purchase');
+    if (from) txQuery = txQuery.gte('created_at', from);
+    if (to) txQuery = txQuery.lt('created_at', to);
+
+    const [plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
+      supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
+      txQuery,
+      supabase.from('profiles').select('id, email, plan'),
+      supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+    ]);
+
+    const adminIds = new Set((adminRoles.data || []).map((r: any) => r.user_id));
+
     const priceMap: Record<string, number> = {};
     (plans.data || []).forEach((p) => {
       const canonical = PLAN_SLUG_TO_CANONICAL[p.name.toLowerCase()] || p.name;
       priceMap[canonical] = p.price_mad;
     });
 
-    // Today's subscriber analytics only: users with a plan purchase today, grouped by current plan
-    const todayPurchaserIds = new Set<string>();
+    // Subscribers in this period: users who purchased in range
+    const periodPurchaserIds = new Set<string>();
     (revenueTransactions.data || []).forEach((tx: any) => {
-      if (!adminIds.has(tx.user_id)) {
-        todayPurchaserIds.add(tx.user_id);
-      }
+      if (!adminIds.has(tx.user_id)) periodPurchaserIds.add(tx.user_id);
     });
 
     const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
-    (allProfiles.data || []).forEach((p: any) => {
-      if (adminIds.has(p.id) || !todayPurchaserIds.has(p.id)) return;
-      const slug = (p.plan || 'free').toLowerCase();
-      if (slug === 'free' || slug === '') return;
-      const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
-      if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
-      planData[canonical].userIds.add(p.id);
-      planData[canonical].emails.push(p.email || '—');
-    });
 
-    // Today's revenue only
+    if (timeRange === 'all') {
+      // All time: count all paid users from profiles
+      (allProfiles.data || []).forEach((p: any) => {
+        if (adminIds.has(p.id)) return;
+        const slug = (p.plan || 'free').toLowerCase();
+        if (slug === 'free' || slug === '') return;
+        const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
+        if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
+        planData[canonical].userIds.add(p.id);
+        planData[canonical].emails.push(p.email || '—');
+      });
+    } else {
+      // Filtered: only users who purchased in the range
+      (allProfiles.data || []).forEach((p: any) => {
+        if (adminIds.has(p.id) || !periodPurchaserIds.has(p.id)) return;
+        const slug = (p.plan || 'free').toLowerCase();
+        if (slug === 'free' || slug === '') return;
+        const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
+        if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
+        planData[canonical].userIds.add(p.id);
+        planData[canonical].emails.push(p.email || '—');
+      });
+    }
+
     const revenueByPlan: Record<string, number> = {};
     (revenueTransactions.data || []).forEach((tx: any) => {
       if (adminIds.has(tx.user_id)) return;
@@ -111,11 +182,15 @@ export default function AdminOverview() {
       return { name: canonical, subscribers, revenue, userEmails };
     });
 
+    const totalPaid = timeRange === 'all'
+      ? Object.values(planData).reduce((sum, d) => sum + d.userIds.size, 0)
+      : periodPurchaserIds.size;
+
     setPlanStats(result);
     setTotalRevenue(realRevenue);
-    setTotalPaidUsers(todayPurchaserIds.size);
+    setTotalPaidUsers(totalPaid);
     setLoading(false);
-  }, []);
+  }, [timeRange]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -153,9 +228,27 @@ export default function AdminOverview() {
 
       {/* Revenue Section */}
       <div className="rounded-xl border border-border bg-card overflow-hidden mb-6">
-        <div className="px-5 py-4 border-b border-border flex items-center gap-2">
-          <Crown className="w-4 h-4 text-primary" />
-          <h2 className="text-sm font-semibold text-foreground">Revenue & Subscribers</h2>
+        <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Crown className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">Revenue & Subscribers</h2>
+          </div>
+          <div className="flex items-center gap-1">
+            <Calendar className="w-3.5 h-3.5 text-muted-foreground mr-1" />
+            {(Object.keys(TIME_RANGE_LABELS) as TimeRange[]).map((key) => (
+              <button
+                key={key}
+                onClick={() => setTimeRange(key)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors ${
+                  timeRange === key
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+              >
+                {TIME_RANGE_LABELS[key]}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
@@ -167,7 +260,7 @@ export default function AdminOverview() {
             <p className="text-2xl font-bold text-foreground">
               {loading ? '—' : totalPaidUsers.toLocaleString()}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1">Since launch</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{TIME_RANGE_LABELS[timeRange]}</p>
           </div>
           <div className="p-5">
             <div className="flex items-center gap-2 mb-1">
@@ -177,7 +270,7 @@ export default function AdminOverview() {
             <p className="text-2xl font-bold text-foreground">
               {loading ? '—' : `$${totalRevenue.toLocaleString()}`}
             </p>
-            <p className="text-[11px] text-muted-foreground mt-1">Based on actual payments</p>
+            <p className="text-[11px] text-muted-foreground mt-1">{TIME_RANGE_LABELS[timeRange]}</p>
           </div>
         </div>
 
@@ -226,7 +319,7 @@ export default function AdminOverview() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              {selectedPlan?.name && selectedPlan.name.charAt(0).toUpperCase() + selectedPlan.name.slice(1)} Subscribers
+              {selectedPlan?.name} Subscribers
             </DialogTitle>
             <DialogDescription>
               {selectedPlan?.subscribers || 0} subscriber{(selectedPlan?.subscribers || 0) !== 1 ? 's' : ''} on this plan
@@ -245,6 +338,3 @@ export default function AdminOverview() {
     </div>
   );
 }
-
-// Need this import for the icon in AdminPageHeader
-import { BarChart3 } from 'lucide-react';
