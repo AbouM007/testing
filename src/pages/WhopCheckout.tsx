@@ -199,7 +199,7 @@ export default function WhopCheckout() {
               <WhopCheckoutEmbed
                 ref={checkoutRef}
                 key={embedKey}
-                planId={plan.whop_plan_id}
+                planId={plan.selected_whop_plan_id}
                 theme="light"
                 hideAddressForm
                 prefill={prefillEmail ? { email: prefillEmail } : undefined}
