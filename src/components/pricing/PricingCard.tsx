@@ -203,14 +203,16 @@ export function PricingCard({
             </p>
           )}
 
+          {/* Credits badge */}
+          <div className="mt-4 mb-1 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20">
+            <span className="text-lg font-black text-primary">{plan.credits}</span>
+            <span className="text-xs font-semibold text-primary/80">{lang === 'ar' ? 'رصيد' : 'Credits'}</span>
+          </div>
           {/* Page capacity */}
-          <p className="text-sm font-bold text-foreground mt-4 mb-1">
+          <p className="text-sm font-bold text-foreground mt-2 mb-1">
             {lang === 'ar'
               ? `أنشئ حتى ${lps + 1} صفحات`
               : `Build up to ${lps + 1} Pages`}
-          </p>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
-            {plan.credits} {lang === 'ar' ? 'رصيد' : 'credits'} · {lps} {lang === 'ar' ? 'صفحات' : 'pages'} + 1 {lang === 'ar' ? 'مجانية' : 'free'}
           </p>
         </div>
 
