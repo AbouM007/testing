@@ -5,7 +5,7 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version',
 };
 
-const ALLOWED_PLANS = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio'] as const;
+const ALLOWED_PLANS = ['free', 'tester', 'starter', 'pro', 'expert', 'team', 'studio', 'quick_start', 'solo_seller', 'growth_master', 'agency_elite'] as const;
 
 type AllowedPlan = (typeof ALLOWED_PLANS)[number];
 
