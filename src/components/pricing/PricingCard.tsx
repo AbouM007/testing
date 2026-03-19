@@ -32,12 +32,43 @@ const DISPLAY_NAMES: Record<string, string> = {
   quick_start: 'Basic', solo_seller: 'Solo Seller', growth_master: 'Growth', agency_elite: 'Agency ELITE',
 };
 const DISPLAY_NAMES_AR: Record<string, string> = {
-  tester: 'أساسي', starter: 'ستارتر', pro: 'نمو', expert: 'وكالات',
-  quick_start: 'أساسي', solo_seller: 'سولو سيلر', growth_master: 'نمو', agency_elite: 'وكالات إيليت',
+  tester: 'الأساسية', starter: 'المبتدئ', pro: 'النمو', expert: 'الوكالات',
+  quick_start: 'الأساسية', solo_seller: 'البائع', growth_master: 'النمو', agency_elite: 'الوكالات VIP',
 };
 const MAD_PRICES: Record<string, number> = {
   tester: 25, starter: 100, pro: 200, expert: 500,
   quick_start: 25, solo_seller: 100, growth_master: 200, agency_elite: 500,
+};
+
+// Feature translations (English → Arabic)
+const FEATURE_AR: Record<string, string> = {
+  // Starter
+  '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
+  'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',
+  'Download LPs as WebP': 'تحميل الصفحات بصيغة WebP',
+  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بـ1 اعتماد لكل تغيير',
+  'Publishing, Pixels & Orders locked 🔒': 'النشر والبكسلات والطلبات مقفلة 🔒',
+  // Seller
+  '65 Credits + 1 FREE Welcome LP': '65 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Unlock Detailed & Advanced LPs': 'فتح الصفحات المفصّلة والمتقدمة',
+  'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
+  'One-click Publishing': 'نشر بنقرة واحدة',
+  'FB/TikTok/Snap Pixel integration': 'تكامل بكسلات FB/TikTok/Snap',
+  'Order Management & CSV export': 'إدارة الطلبات وتصدير CSV',
+  'Support': 'دعم فني',
+  // Growth
+  '150 Credits + 1 FREE Welcome LP': '150 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'All Seller features included': 'جميع مزايا خطة البائع مشمولة',
+  'Priority AI Queue — 1.5x faster generation': 'أولوية في الذكاء الاصطناعي — إنشاء أسرع 1.5×',
+  'Premium Direct Support': 'دعم مباشر متميّز',
+  'All export formats & publishing unlocked': 'جميع صيغ التصدير والنشر مفتوحة',
+  'All Pixel and tracking unlocked (beta)': 'جميع البكسلات والتتبع مفتوحة (تجريبي)',
+  // Agency
+  '450 Credits + 1 FREE Welcome LP': '450 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Largest credit bundle for massive scaling': 'أكبر حزمة اعتمادات للتوسع الضخم',
+  'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
+  'VIP Priority — Fastest AI generation': 'أولوية VIP — أسرع إنشاء بالذكاء الاصطناعي',
+  'Dedicated premium support': 'دعم متميّز مخصص',
 };
 
 // Tier accent colors using CSS variable HSL values
@@ -108,6 +139,7 @@ export function PricingCard({
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const isPopular = plan.is_popular;
   const isBestValue = isLast && !isPopular;
+  const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
   const visibleFeatures = expanded ? plan.features : plan.features.slice(0, COLLAPSED_FEATURES);
   const hasMore = plan.features.length > COLLAPSED_FEATURES;
   const lps = Math.floor(plan.credits / 5);
@@ -191,9 +223,9 @@ export function PricingCard({
         </div>
 
         {/* Price */}
-        <div className="mb-8">
-          <div className="flex items-baseline gap-0.5">
-      <span className="text-5xl font-black leading-none tracking-tight text-foreground">
+        <div className="mb-8" dir="ltr">
+          <div className="flex items-baseline gap-0.5 justify-center">
+            <span className="text-5xl font-black leading-none tracking-tight text-foreground">
               ${priceInt}
             </span>
             <sup className="text-base font-medium text-muted-foreground relative -top-4">.{priceDec}</sup>
@@ -274,6 +306,7 @@ export function PricingCard({
           </p>
           <ul className="space-y-3">
             {visibleFeatures.map((f, fi) => {
+              const translated = translateFeature(f);
               // Highlight "FREE" or "مجانية" with accent color
               const highlightFree = (text: string) => {
                 return text.replace(/(FREE|مجانية)/gi, '###FREE###').split('###FREE###').map((part, i, arr) =>
@@ -282,7 +315,7 @@ export function PricingCard({
                   ) : <span key={i}>{part}</span>
                 );
               };
-              const isLocked = f.includes('🔒');
+              const isLocked = translated.includes('🔒');
               return (
                 <li key={fi} className={`flex items-start gap-3 text-[13px] ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
                   <div className={`w-4 h-4 shrink-0 mt-0.5 rounded-full flex items-center justify-center ${isLocked ? 'bg-amber-500/15' : 'bg-primary/10'}`}>
@@ -291,7 +324,7 @@ export function PricingCard({
                       : <Check className="w-2.5 h-2.5 text-primary" strokeWidth={3} />
                     }
                   </div>
-                  <span>{isLocked ? f.replace('🔒', '').trim() : highlightFree(f)}</span>
+                  <span>{isLocked ? translated.replace('🔒', '').trim() : highlightFree(translated)}</span>
                 </li>
               );
             })}

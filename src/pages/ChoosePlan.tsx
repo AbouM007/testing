@@ -12,6 +12,40 @@ import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 
+const DISPLAY_NAMES: Record<string, string> = {
+  tester: 'Basic', starter: 'Starter', pro: 'Growth', expert: 'Agency',
+  quick_start: 'Basic', solo_seller: 'Solo Seller', growth_master: 'Growth', agency_elite: 'Agency ELITE',
+};
+const DISPLAY_NAMES_AR: Record<string, string> = {
+  tester: 'الأساسية', starter: 'المبتدئ', pro: 'النمو', expert: 'الوكالات',
+  quick_start: 'الأساسية', solo_seller: 'البائع', growth_master: 'النمو', agency_elite: 'الوكالات VIP',
+};
+const FEATURE_AR: Record<string, string> = {
+  '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
+  'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',
+  'Download LPs as WebP': 'تحميل الصفحات بصيغة WebP',
+  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بـ1 اعتماد لكل تغيير',
+  'Publishing, Pixels & Orders locked 🔒': 'النشر والبكسلات والطلبات مقفلة 🔒',
+  '65 Credits + 1 FREE Welcome LP': '65 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Unlock Detailed & Advanced LPs': 'فتح الصفحات المفصّلة والمتقدمة',
+  'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
+  'One-click Publishing': 'نشر بنقرة واحدة',
+  'FB/TikTok/Snap Pixel integration': 'تكامل بكسلات FB/TikTok/Snap',
+  'Order Management & CSV export': 'إدارة الطلبات وتصدير CSV',
+  'Support': 'دعم فني',
+  '150 Credits + 1 FREE Welcome LP': '150 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'All Seller features included': 'جميع مزايا خطة البائع مشمولة',
+  'Priority AI Queue — 1.5x faster generation': 'أولوية في الذكاء الاصطناعي — إنشاء أسرع 1.5×',
+  'Premium Direct Support': 'دعم مباشر متميّز',
+  'All export formats & publishing unlocked': 'جميع صيغ التصدير والنشر مفتوحة',
+  'All Pixel and tracking unlocked (beta)': 'جميع البكسلات والتتبع مفتوحة (تجريبي)',
+  '450 Credits + 1 FREE Welcome LP': '450 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Largest credit bundle for massive scaling': 'أكبر حزمة اعتمادات للتوسع الضخم',
+  'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
+  'VIP Priority — Fastest AI generation': 'أولوية VIP — أسرع إنشاء بالذكاء الاصطناعي',
+  'Dedicated premium support': 'دعم متميّز مخصص',
+};
+
 interface PricingPlan {
   id: string;
   name: string;
@@ -129,24 +163,25 @@ export default function ChoosePlan() {
   const getPlanDescription = (plan: PricingPlan) => {
     const credits = plan.credits;
     const lps = Math.floor(credits / 5);
-    if (plan.name.toLowerCase() === 'tester') {
+    const k = plan.name.toLowerCase();
+    if (k === 'tester' || k === 'starter' || k === 'quick_start') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي لاختبار المنتجات.`
-        : `Generate ${lps} landing pages + 1 FREE. Perfect for testing products.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. اختبار سريع لأفكارك.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Fast testing for your ideas.`;
     }
-    if (plan.name.toLowerCase() === 'starter') {
+    if (k === 'seller' || k === 'solo_seller') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. مثالي للبائعين المبتدئين.`
-        : `Generate ${lps} landing pages + 1 FREE. Built for growing sellers.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. وسّع مبيعاتك بتتبع متقدم.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Scale with premium tracking.`;
     }
-    if (plan.name.toLowerCase() === 'pro') {
+    if (k === 'pro' || k === 'growth' || k === 'growth_master') {
       return lang === 'ar'
-        ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للبائعين المحترفين.`
-        : `Generate ${lps} landing pages + 1 FREE. For professional sellers scaling up.`;
+        ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. حقق أقصى تحويلات بقوة AI.`
+        : `Generate up to ${lps} landing pages + 1 FREE. Maximize conversions with AI power.`;
     }
     return lang === 'ar'
-      ? `أنشئ ${lps} صفحات هبوط + 1 مجانية. للوكالات والفرق الكبيرة.`
-      : `Generate ${lps} landing pages + 1 FREE. For agencies and high-volume sellers.`;
+      ? `أنشئ حتى ${lps} صفحة هبوط + 1 مجانية. توسع غير محدود مع دعم VIP.`
+      : `Generate up to ${lps} landing pages + 1 FREE. Unlimited scaling with VIP support.`;
   };
 
   return (
@@ -233,11 +268,11 @@ export default function ChoosePlan() {
                   <h3 className={`text-xl font-black text-center mt-1 ${
                     plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
                   }`}>
-                    {plan.name}
+                    {(lang === 'ar' ? DISPLAY_NAMES_AR : DISPLAY_NAMES)[plan.name.toLowerCase()] || plan.name}
                   </h3>
 
                   {/* Price */}
-                  <div className="text-center mt-3 mb-1">
+                  <div className="text-center mt-3 mb-1" dir="ltr">
                     <span className={`text-5xl font-black tracking-tight ${
                       plan.is_popular ? 'text-emerald-600 dark:text-emerald-400' : isBestValue ? 'text-amber-600 dark:text-amber-400' : 'text-foreground'
                     }`}>
@@ -276,14 +311,17 @@ export default function ChoosePlan() {
 
                   {/* Features */}
                   <ul className="space-y-2.5 mb-6 flex-1">
-                    {features.map((f: string, fi: number) => (
-                      <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
-                        <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
-                          plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
-                        }`} />
-                        <span>{f}</span>
-                      </li>
-                    ))}
+                    {features.map((f: string, fi: number) => {
+                      const displayed = lang === 'ar' ? (FEATURE_AR[f] || f) : f;
+                      return (
+                        <li key={fi} className="flex items-start gap-2.5 text-sm text-foreground">
+                          <Check className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            plan.is_popular ? 'text-emerald-500' : isBestValue ? 'text-amber-500' : 'text-emerald-500'
+                          }`} />
+                          <span>{displayed}</span>
+                        </li>
+                      );
+                    })}
                   </ul>
 
                   {/* Cancel note */}
