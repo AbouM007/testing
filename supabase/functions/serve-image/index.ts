@@ -91,9 +91,10 @@ Deno.serve(async (req) => {
       const userClient = createClient(SUPABASE_URL, ANON_KEY, {
         global: { headers: { Authorization: authHeader } },
       });
-      const { data: { user } } = await userClient.auth.getUser();
+      const { data: { user }, error: userError } = await userClient.auth.getUser();
+      console.log('serve-image auth:', { hasUser: !!user, userId: user?.id, userError: userError?.message });
+
       if (user) {
-        // Admins always see original images, whether admin is stored in roles or profile flag
         const { data: isAdminByRole } = await adminClient.rpc('has_role', {
           _user_id: user.id,
           _role: 'admin',
@@ -105,10 +106,14 @@ Deno.serve(async (req) => {
           .eq('id', user.id)
           .single();
 
+        console.log('serve-image plan check:', { isAdminByRole, profileIsAdmin: profile?.is_admin, plan: profile?.plan });
+
         if (isAdminByRole || profile?.is_admin || (profile && profile.plan !== 'free')) {
           isFree = false;
         }
       }
+    } else {
+      console.log('serve-image: no auth header');
     }
 
     const { data: project, error } = await adminClient
