@@ -86,6 +86,24 @@ export default function WhopCheckout() {
   );
 
   useEffect(() => {
+    if (!plan || trackedInitiateCheckoutRef.current === embedKey) return;
+
+    trackedInitiateCheckoutRef.current = embedKey;
+
+    window.fbq?.('track', 'InitiateCheckout', {
+      content_name: plan.name,
+      value: plan.price_mad,
+      currency: 'USD',
+    });
+
+    (window as any).ttq?.track('InitiateCheckout', {
+      content_name: plan.name,
+      value: plan.price_mad,
+      currency: 'USD',
+    });
+  }, [embedKey, plan]);
+
+  useEffect(() => {
     if (!plan) return;
 
     // InitiateCheckout already fired on PricingCard button click — no duplicate here
@@ -218,20 +236,6 @@ export default function WhopCheckout() {
                   setEmbedState(state);
 
                   if (state === 'ready') {
-                    if (trackedInitiateCheckoutRef.current !== embedKey) {
-                      trackedInitiateCheckoutRef.current = embedKey;
-                      window.fbq?.('track', 'InitiateCheckout', {
-                        content_name: plan.name,
-                        value: plan.price_mad,
-                        currency: 'USD',
-                      });
-                      (window as any).ttq?.track('InitiateCheckout', {
-                        content_name: plan.name,
-                        value: plan.price_mad,
-                        currency: 'USD',
-                      });
-                    }
-
                     setShowSlowMessage(false);
                     try {
                       await checkoutRef.current?.setAddress({
