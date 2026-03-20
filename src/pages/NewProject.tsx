@@ -430,6 +430,47 @@ export default function NewProject() {
         })
         .select('id').single();
 
+      setGenerating(false);
+
+      if (insertError || !insertedProject) {
+        console.error('Failed to create project:', insertError);
+        toast.error(t('gen.startError'));
+        generationInProgress.current = false;
+        return;
+      }
+
+      generationInProgress.current = false;
+      navigate('/choose-plan');
+      return;
+    }
+
+    // User has enough credits — proceed with normal generation flow
+    setGenerating(true);
+    setLiveData(data);
+
+    const brandColors = data.brandColor || ['#7C3AED'];
+    const seed = { ...generateStyleSeed(), hex: brandColors };
+
+    const { data: insertedProject, error: insertError } = await supabase
+      .from('projects')
+      .insert({
+        user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
+        target_country: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, image_url: data.imageUrl || null,
+        brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+        style_seed: seed as any, sections: [] as any, generated_images: [] as any,
+        text_content: {
+          intake_inputs: {
+            productUrl: data.productUrl || '', offer: data.offer || '',
+            delivery: data.delivery || '', variants: data.variants || '',
+            compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
+            lpType: data.lpType || 'simple',
+          },
+        } as any,
+        is_non_latin: false, status: 'generating', generation_flow: isWatermarkFlow ? 'watermark' : 'subscribe',
+      })
+      .select('id').single();
+
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
       toast.error(t('gen.startError'));
@@ -554,7 +595,6 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
-          // Server-side already handles refund; just refresh profile to reflect updated credits
           await refreshProfile();
           toast.error(t('gen.failed'));
         } else if (polls >= maxPolls) {
