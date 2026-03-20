@@ -35,6 +35,10 @@ export function usePaddleCheckout({ clientToken, environment, enabled }: UsePadd
         },
         eventCallback: (event: any) => {
           console.log('[Paddle event]', event);
+          if (event?.name === 'checkout.completed') {
+            window.fbq?.('track', 'Purchase', { currency: 'USD' });
+            (window as any).ttq?.track('CompletePayment', { currency: 'USD' });
+          }
         },
       });
 

@@ -193,7 +193,7 @@ export function Navbar() {
             ) : (
               <Link
                 to="/auth"
-                onClick={() => setMobileOpen(false)}
+                onClick={() => { window.fbq?.('track', 'ViewContent'); (window as any).ttq?.track('ViewContent'); setMobileOpen(false); }}
                 className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
               >
                 {t('nav.signIn')}
