@@ -3,13 +3,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export function useAdminCheck() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) {
       setIsAdmin(false);
+      setLoading(false);
+      return;
+    }
+
+    if (profile?.is_admin) {
+      setIsAdmin(true);
       setLoading(false);
       return;
     }
@@ -25,7 +31,7 @@ export function useAdminCheck() {
       setLoading(false);
     };
     check();
-  }, [user]);
+  }, [user, profile?.is_admin]);
 
   return { isAdmin, loading };
 }
