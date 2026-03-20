@@ -311,7 +311,7 @@ export function PricingCard({
             <a
               href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
               target="_blank" rel="noopener noreferrer"
-              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); }}
+              onClick={() => { fireInitiateCheckout(plan.name, plan.price_mad); }}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide font-semibold transition-all active:scale-[0.98] bg-[#25D366] hover:bg-[#20BD5A] text-white`}
             >
               <WhatsAppIcon /> {btnLabel}
