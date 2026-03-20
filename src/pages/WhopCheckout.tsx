@@ -34,6 +34,7 @@ export default function WhopCheckout() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showSlowMessage, setShowSlowMessage] = useState(false);
   const checkoutRef = useRef<any>(null);
+  const trackedInitiateCheckoutRef = useRef<string | null>(null);
   const billingPeriod = searchParams.get('billing') === 'yearly' ? 'yearly' : 'monthly';
 
   useEffect(() => {
@@ -217,6 +218,20 @@ export default function WhopCheckout() {
                   setEmbedState(state);
 
                   if (state === 'ready') {
+                    if (trackedInitiateCheckoutRef.current !== embedKey) {
+                      trackedInitiateCheckoutRef.current = embedKey;
+                      window.fbq?.('track', 'InitiateCheckout', {
+                        content_name: plan.name,
+                        value: plan.price_mad,
+                        currency: 'USD',
+                      });
+                      (window as any).ttq?.track('InitiateCheckout', {
+                        content_name: plan.name,
+                        value: plan.price_mad,
+                        currency: 'USD',
+                      });
+                    }
+
                     setShowSlowMessage(false);
                     try {
                       await checkoutRef.current?.setAddress({
