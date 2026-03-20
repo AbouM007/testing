@@ -101,6 +101,9 @@ export default function ProjectPreview() {
     currency: dbProject.currency, language: dbProject.language,
   } : null;
 
+  const projectGenerationFlow = dbProject?.generation_flow ?? 'subscribe';
+  const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
+
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
     setEditDialog({ open: true, blockIndex, imageUrl });

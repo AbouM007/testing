@@ -129,16 +129,6 @@ Deno.serve(async (req) => {
       console.log('serve-image: no auth header');
     }
 
-    const { data: project, error } = await adminClient
-      .from('projects')
-      .select('generated_images')
-      .eq('id', projectId)
-      .single();
-
-    if (error || !project) {
-      return new Response('Project not found', { status: 404, headers: corsHeaders });
-    }
-
     const images = (project.generated_images as string[]) || [];
     const imageUrl = images[blockIndex];
     if (!imageUrl) {

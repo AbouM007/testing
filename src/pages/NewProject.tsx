@@ -429,26 +429,6 @@ export default function NewProject() {
           is_non_latin: false, status: 'pending_payment', generation_flow: 'subscribe',
         })
         .select('id').single();
-...
-      const { data: insertedProject, error: insertError } = await supabase
-        .from('projects')
-        .insert({
-          user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
-          target_country: data.targetCountry, price: data.price, currency: data.currency,
-          language: data.language, image_url: data.imageUrl || null,
-          brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
-          style_seed: seed as any, sections: [] as any, generated_images: [] as any,
-          text_content: {
-            intake_inputs: {
-              productUrl: data.productUrl || '', offer: data.offer || '',
-              delivery: data.delivery || '', variants: data.variants || '',
-              compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
-              lpType: data.lpType || 'simple',
-            },
-          } as any,
-          is_non_latin: false, status: 'generating', generation_flow: isWatermarkFlow ? 'watermark' : 'subscribe',
-        })
-        .select('id').single();
 
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
