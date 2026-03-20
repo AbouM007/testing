@@ -83,10 +83,21 @@ Deno.serve(async (req) => {
     const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
+    // Check onboarding flow — watermarks only apply in "watermark" flow
+    const { data: flowSetting } = await adminClient
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'onboarding_flow')
+      .maybeSingle();
+    const isWatermarkFlow = flowSetting?.value === 'watermark';
+
     const authHeader = req.headers.get('authorization');
     let isFree = true;
 
-    if (authHeader) {
+    // In subscribe flow, never watermark — users paid to generate
+    if (!isWatermarkFlow) {
+      isFree = false;
+    } else if (authHeader) {
       const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY')!;
       const userClient = createClient(SUPABASE_URL, ANON_KEY, {
         global: { headers: { Authorization: authHeader } },
