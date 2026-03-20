@@ -1,0 +1,1 @@
+UPDATE public.projects SET generation_flow = 'subscribe' WHERE generation_flow IS NULL;
