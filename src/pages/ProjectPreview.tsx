@@ -27,10 +27,6 @@ export default function ProjectPreview() {
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
-  const planIsBasic = isBasic(userPlan, userCredits);
-  const userFormats = availableFormats(userPlan, userCredits);
-  const canUserPublish = canPublish(userPlan, userCredits);
-  const location = useLocation();
   const [searchParams] = useSearchParams();
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
   const [showFormatMenu, setShowFormatMenu] = useState(false);
