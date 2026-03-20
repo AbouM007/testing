@@ -7,9 +7,31 @@ import type { PricingPlan } from './types';
 import { getLocalizedPlanName } from './plan-labels';
 
 function fireAddToCart(planName: string, value: number) {
-  console.log('[Pixel] AddToCart fired for', planName, value);
-  try { (window as any).fbq?.('track', 'AddToCart', { content_name: planName, value, currency: 'USD' }); } catch (e) { console.warn('[FB] AddToCart error', e); }
-  try { (window as any).ttq?.track('AddToCart', { content_name: planName, value, currency: 'USD' }); } catch (e) { console.warn('[TT] AddToCart error', e); }
+  const payload = { content_name: planName, value, currency: 'USD' };
+  console.log('[Pixel] AddToCart firing', payload);
+
+  // Facebook Pixel – fire via SDK and a fallback image beacon
+  try {
+    const fbq = (window as any).fbq;
+    if (typeof fbq === 'function') {
+      fbq('track', 'AddToCart', payload);
+    }
+  } catch (e) { console.warn('[FB] AddToCart error', e); }
+
+  // Fallback: direct image beacon so the event survives navigation
+  try {
+    const fbPixelId = '4996502340570634';
+    const img = new Image();
+    img.src = `https://www.facebook.com/tr?id=${fbPixelId}&ev=AddToCart&cd[content_name]=${encodeURIComponent(planName)}&cd[value]=${value}&cd[currency]=USD&noscript=1`;
+  } catch (_) {}
+
+  // TikTok Pixel
+  try {
+    const ttq = (window as any).ttq;
+    if (ttq && typeof ttq.track === 'function') {
+      ttq.track('AddToCart', payload);
+    }
+  } catch (e) { console.warn('[TT] AddToCart error', e); }
 }
 
 interface PricingCardProps {
