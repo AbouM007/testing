@@ -87,6 +87,10 @@ export default function WhopCheckout() {
   useEffect(() => {
     if (!plan) return;
 
+    // Fire InitiateCheckout when checkout page loads
+    window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' });
+    (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' });
+
     setEmbedState('booting');
     setShowSlowMessage(false);
 
