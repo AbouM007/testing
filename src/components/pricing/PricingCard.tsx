@@ -277,7 +277,7 @@ export function PricingCard({
         <div className="mb-6 mt-3 space-y-2.5">
           {hasStripe && (
             <button
-              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); onStripeCheckout(plan); }}
+              onClick={() => { fireInitiateCheckout(plan.name, plan.price_mad); onStripeCheckout(plan); }}
               disabled={checkoutLoading === plan.id || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
