@@ -4,6 +4,12 @@ import { Check, Loader2, Crown, Star, ChevronDown, ArrowRight } from 'lucide-rea
 import { useLanguage } from '@/contexts/LanguageContext';
 import { motion } from 'framer-motion';
 import type { PricingPlan } from './types';
+
+function fireInitiateCheckout(planName: string, value: number) {
+  console.log('[Pixel] InitiateCheckout fired for', planName, value);
+  try { (window as any).fbq?.('track', 'InitiateCheckout', { content_name: planName, value, currency: 'USD' }); } catch (e) { console.warn('[FB] InitiateCheckout error', e); }
+  try { (window as any).ttq?.track('InitiateCheckout', { content_name: planName, value, currency: 'USD' }); } catch (e) { console.warn('[TT] InitiateCheckout error', e); }
+}
 import { getLocalizedPlanName } from './plan-labels';
 
 interface PricingCardProps {
