@@ -299,7 +299,7 @@ export function PricingCard({
         <div className="mb-6 mt-3 space-y-2.5">
           {hasStripe && (
             <button
-              onClick={() => { fireAddToCart(plan.name, plan.price_mad); onStripeCheckout(plan); }}
+              onClick={() => { fireAddToCart(plan.name, plan.price_mad); setTimeout(() => onStripeCheckout(plan), 300); }}
               disabled={checkoutLoading === plan.id || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
@@ -310,7 +310,7 @@ export function PricingCard({
           )}
           {hasPaddle && (
             <button
-              onClick={() => { fireAddToCart(plan.name, plan.price_mad); onPaddleCheckout(plan); }}
+              onClick={() => { fireAddToCart(plan.name, plan.price_mad); setTimeout(() => onPaddleCheckout(plan), 300); }}
               disabled={!paddleReady || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
@@ -321,7 +321,7 @@ export function PricingCard({
           )}
           {hasWhop && (
             <button
-              onClick={() => { fireAddToCart(plan.name, plan.price_mad); navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`); }}
+              onClick={() => { fireAddToCart(plan.name, plan.price_mad); setTimeout(() => navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`), 300); }}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {btnLabel}
