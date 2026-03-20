@@ -4,11 +4,9 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { PixelTracker } from '@/components/PixelTracker';
-import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 export default function PublicLanding() {
   const { slug } = useParams();
-  const { flow } = useOnboardingFlow();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -50,7 +48,6 @@ export default function PublicLanding() {
           user_agent: navigator.userAgent,
         });
       } catch {
-        // silent
       }
     };
 
@@ -83,7 +80,7 @@ export default function PublicLanding() {
     mood: 'premium',
   };
 
-  const shouldShowWatermarkUi = flow === 'watermark' && ownerIsFree;
+  const shouldShowWatermarkUi = project.generation_flow === 'watermark' && ownerIsFree;
 
   return (
     <>
