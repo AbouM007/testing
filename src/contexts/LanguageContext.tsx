@@ -136,9 +136,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'Check Orders',
     'card.exportOrders': 'Export Orders (CSV)',
     'card.deleteProject': 'Delete Project',
-    'card.publishProToast': 'Publish is available on Pro plan and above. Upgrade to unlock!',
-    'card.trackingTeamToast': 'Tracking Pixels (Team+)',
-    'card.ordersProToast': 'Orders (Pro+)',
+    'card.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'card.trackingTeamToast': 'Tracking Pixels (Seller+)',
+    'card.ordersProToast': 'Orders (Seller+)',
 
     // IntakeForm
     'intake.productLink': 'Product Link',
@@ -245,7 +245,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.blockUpdated': 'Block {index} updated! Tap the history icon to compare versions.',
     'preview.versionApplied': 'Block {index} version applied!',
     'preview.downloadStarterToast': 'Download is available on Starter plan and above. Upgrade to unlock!',
-    'preview.publishProToast': 'Publish is available on Pro plan and above. Upgrade to unlock!',
+    'preview.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
 
     // Block labels
     'block.hero': 'Hero',
@@ -431,9 +431,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'عرض الطلبات',
     'card.exportOrders': 'تصدير الطلبات (CSV)',
     'card.deleteProject': 'حذف المشروع',
-    'card.publishProToast': 'النشر متاح في خطة Pro وما فوق. قم بالترقية!',
-    'card.trackingTeamToast': 'بكسلات التتبع (Team+)',
-    'card.ordersProToast': 'الطلبات (Pro+)',
+    'card.publishProToast': 'النشر متاح في خطة Seller وما فوق. قم بالترقية!',
+    'card.trackingTeamToast': 'بكسلات التتبع (Seller+)',
+    'card.ordersProToast': 'الطلبات (Seller+)',
 
     // IntakeForm
     'intake.productLink': 'رابط المنتج',
@@ -540,7 +540,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.blockUpdated': 'تم تحديث البلوك {index}! اضغط على أيقونة السجل لمقارنة النسخ.',
     'preview.versionApplied': 'تم تطبيق نسخة البلوك {index}!',
     'preview.downloadStarterToast': 'التحميل متاح من خطة Starter وما فوق. قم بالترقية!',
-    'preview.publishProToast': 'النشر متاح في خطة Pro وما فوق. قم بالترقية!',
+    'preview.publishProToast': 'النشر متاح في خطة Seller وما فوق. قم بالترقية!',
 
     // Block labels
     'block.hero': 'الرئيسي',

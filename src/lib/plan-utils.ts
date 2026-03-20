@@ -121,9 +121,9 @@ export function availableFormats(plan?: string | null, credits?: number): ('png'
 /** Get the plan tier label for display */
 export function planTierLabel(plan?: string | null): string {
   const p = normalize(plan);
-  if (p === 'quick_start' || p === 'tester') return 'Basic';
-  if (p === 'solo_seller') return 'Solo Seller';
-  if (p === 'growth_master' || p === 'pro') return 'Growth';
-  if (p === 'agency_elite' || p === 'expert') return 'Agency ELITE';
+  if (p === 'quick_start' || p === 'tester' || p === 'starter') return 'Starter';
+  if (p === 'solo_seller' || p === 'seller') return 'Seller';
+  if (p === 'growth_master' || p === 'pro' || p === 'growth') return 'Growth';
+  if (p === 'agency_elite' || p === 'expert' || p === 'agency') return 'Agency';
   return 'Free';
 }
