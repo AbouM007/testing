@@ -282,7 +282,7 @@ export function PricingCard({
           )}
           {hasPaddle && (
             <button
-              onClick={() => onPaddleCheckout(plan)}
+              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); onPaddleCheckout(plan); }}
               disabled={!paddleReady || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
