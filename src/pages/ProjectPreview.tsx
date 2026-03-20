@@ -8,6 +8,7 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
