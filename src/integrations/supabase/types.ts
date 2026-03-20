@@ -425,6 +425,7 @@ export type Database = {
           currency: string
           description: string
           generated_images: Json | null
+          generation_flow: string | null
           id: string
           image_url: string | null
           is_non_latin: boolean | null
@@ -451,6 +452,7 @@ export type Database = {
           currency?: string
           description?: string
           generated_images?: Json | null
+          generation_flow?: string | null
           id?: string
           image_url?: string | null
           is_non_latin?: boolean | null
@@ -477,6 +479,7 @@ export type Database = {
           currency?: string
           description?: string
           generated_images?: Json | null
+          generation_flow?: string | null
           id?: string
           image_url?: string | null
           is_non_latin?: boolean | null
