@@ -431,9 +431,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'عرض الطلبات',
     'card.exportOrders': 'تصدير الطلبات (CSV)',
     'card.deleteProject': 'حذف المشروع',
-    'card.publishProToast': 'النشر متاح في خطة Pro وما فوق. قم بالترقية!',
-    'card.trackingTeamToast': 'بكسلات التتبع (Team+)',
-    'card.ordersProToast': 'الطلبات (Pro+)',
+    'card.publishProToast': 'النشر متاح في خطة Seller وما فوق. قم بالترقية!',
+    'card.trackingTeamToast': 'بكسلات التتبع (Seller+)',
+    'card.ordersProToast': 'الطلبات (Seller+)',
 
     // IntakeForm
     'intake.productLink': 'رابط المنتج',
