@@ -8,7 +8,6 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
-import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
@@ -19,13 +18,15 @@ export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
   const { isAdmin } = useAdminCheck();
-  const { flow } = useOnboardingFlow();
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
-  const shouldShowWatermarkUi = flow === 'watermark' && planIsFree;
+  const planIsBasic = isBasic(userPlan, userCredits);
+  const userFormats = availableFormats(userPlan, userCredits);
+  const canUserPublish = canPublish(userPlan, userCredits);
+  const location = useLocation();
   const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
