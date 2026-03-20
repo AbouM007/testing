@@ -93,22 +93,20 @@ Deno.serve(async (req) => {
       });
       const { data: { user } } = await userClient.auth.getUser();
       if (user) {
-        // Check if user is admin — admins always see without watermarks
-        const { data: isAdmin } = await adminClient.rpc('has_role', {
+        // Admins always see original images, whether admin is stored in roles or profile flag
+        const { data: isAdminByRole } = await adminClient.rpc('has_role', {
           _user_id: user.id,
           _role: 'admin',
         });
-        if (isAdmin) {
+
+        const { data: profile } = await adminClient
+          .from('profiles')
+          .select('plan, is_admin')
+          .eq('id', user.id)
+          .single();
+
+        if (isAdminByRole || profile?.is_admin || (profile && profile.plan !== 'free')) {
           isFree = false;
-        } else {
-          const { data: profile } = await adminClient
-            .from('profiles')
-            .select('plan')
-            .eq('id', user.id)
-            .single();
-          if (profile && profile.plan !== 'free') {
-            isFree = false;
-          }
         }
       }
     }
