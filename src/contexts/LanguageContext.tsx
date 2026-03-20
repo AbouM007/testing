@@ -540,7 +540,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.blockUpdated': 'تم تحديث البلوك {index}! اضغط على أيقونة السجل لمقارنة النسخ.',
     'preview.versionApplied': 'تم تطبيق نسخة البلوك {index}!',
     'preview.downloadStarterToast': 'التحميل متاح من خطة Starter وما فوق. قم بالترقية!',
-    'preview.publishProToast': 'النشر متاح في خطة Pro وما فوق. قم بالترقية!',
+    'preview.publishProToast': 'النشر متاح في خطة Seller وما فوق. قم بالترقية!',
 
     // Block labels
     'block.hero': 'الرئيسي',

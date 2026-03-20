@@ -20,7 +20,7 @@ export default function RefundPolicy() {
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">1. Credit-Based System</h2>
           <p className="text-muted-foreground">
-            PageZ operates on a credit-based system. When you purchase a plan (Tester, Starter, Pro, or Expert), you receive a set number of credits that can be used to generate landing pages.
+            PageZ operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">2. No Refunds on Used Credits</h2>
