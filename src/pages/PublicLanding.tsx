@@ -50,7 +50,6 @@ export default function PublicLanding() {
           user_agent: navigator.userAgent,
         });
       } catch {
-        // silent
       }
     };
 
@@ -83,7 +82,8 @@ export default function PublicLanding() {
     mood: 'premium',
   };
 
-  const shouldShowWatermarkUi = flow === 'watermark' && ownerIsFree;
+  const effectiveFlow = project.generation_flow ?? flow;
+  const shouldShowWatermarkUi = effectiveFlow === 'watermark' && ownerIsFree;
 
   return (
     <>

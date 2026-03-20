@@ -426,7 +426,7 @@ export default function NewProject() {
               lpType: data.lpType || 'simple',
             },
           } as any,
-          is_non_latin: false, status: 'pending_payment',
+          is_non_latin: false, status: 'pending_payment', generation_flow: 'subscribe',
         })
         .select('id').single();
 
@@ -467,7 +467,7 @@ export default function NewProject() {
             lpType: data.lpType || 'simple',
           },
         } as any,
-        is_non_latin: false, status: 'generating',
+        is_non_latin: false, status: 'generating', generation_flow: isWatermarkFlow ? 'watermark' : 'subscribe',
       })
       .select('id').single();
 
@@ -595,7 +595,6 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
-          // Server-side already handles refund; just refresh profile to reflect updated credits
           await refreshProfile();
           toast.error(t('gen.failed'));
         } else if (polls >= maxPolls) {

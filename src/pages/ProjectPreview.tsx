@@ -25,7 +25,6 @@ export default function ProjectPreview() {
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
-  const shouldShowWatermarkUi = flow === 'watermark' && planIsFree;
   const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
@@ -99,6 +98,9 @@ export default function ProjectPreview() {
     targetCountry: dbProject.target_country, price: dbProject.price,
     currency: dbProject.currency, language: dbProject.language,
   } : null;
+
+  const projectGenerationFlow = dbProject?.generation_flow ?? flow;
+  const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
