@@ -47,6 +47,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <TikTokPixel />
+        <FacebookPixel />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Landing />} />
