@@ -18,6 +18,7 @@ export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
   const { isAdmin } = useAdminCheck();
+  const { flow } = useOnboardingFlow();
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
