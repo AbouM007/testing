@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
       customer: customerId,
       line_items: [{ price: priceId, quantity: 1 }],
       mode: "subscription",
-      success_url: `${origin}/dashboard?checkout=success`,
+      success_url: `${origin}/dashboard?checkout=success&provider=stripe`,
       cancel_url: `${origin}/pricing?checkout=cancelled`,
       metadata: {
         supabase_user_id: userId,

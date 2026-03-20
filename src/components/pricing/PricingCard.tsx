@@ -271,7 +271,7 @@ export function PricingCard({
         <div className="mb-6 mt-3 space-y-2.5">
           {hasStripe && (
             <button
-              onClick={() => onStripeCheckout(plan)}
+              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); onStripeCheckout(plan); }}
               disabled={checkoutLoading === plan.id || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
@@ -282,7 +282,7 @@ export function PricingCard({
           )}
           {hasPaddle && (
             <button
-              onClick={() => onPaddleCheckout(plan)}
+              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); onPaddleCheckout(plan); }}
               disabled={!paddleReady || isCurrentPlan}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
@@ -293,7 +293,7 @@ export function PricingCard({
           )}
           {hasWhop && (
             <button
-              onClick={() => navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`)}
+              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`); }}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide transition-all active:scale-[0.98] ${getBtnClass()}`}
             >
               {btnLabel}
@@ -305,6 +305,7 @@ export function PricingCard({
             <a
               href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
               target="_blank" rel="noopener noreferrer"
+              onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); }}
               className={`w-full flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] tracking-wide font-semibold transition-all active:scale-[0.98] bg-[#25D366] hover:bg-[#20BD5A] text-white`}
             >
               <WhatsAppIcon /> {btnLabel}
@@ -369,6 +370,7 @@ export function PricingCard({
         <a
           href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
           target="_blank" rel="noopener noreferrer"
+          onClick={() => { window.fbq?.('track', 'InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); (window as any).ttq?.track('InitiateCheckout', { content_name: plan.name, value: plan.price_mad, currency: 'USD' }); }}
           className="flex items-center justify-center gap-2 text-xs text-muted-foreground hover:text-foreground mt-5 py-2 transition-colors"
         >
           <WhatsAppIcon className="w-4 h-4" />

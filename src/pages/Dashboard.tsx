@@ -55,6 +55,14 @@ export default function Dashboard() {
 
     if (!checkoutSuccess && !paymentSuccess) return;
 
+    // Fire Purchase / CompletePayment tracking events (Stripe & Paddle redirects)
+    const provider = searchParams.get('provider') || 'stripe';
+    if (provider !== 'whop') {
+      // Whop fires Purchase in its own onComplete callback; avoid double-firing
+      window.fbq?.('track', 'Purchase', { currency: 'USD' });
+      (window as any).ttq?.track('CompletePayment', { currency: 'USD' });
+    }
+
     toast.success('Payment successful! Your balance is updating.');
     refreshProfile();
 
@@ -68,6 +76,7 @@ export default function Dashboard() {
     const nextParams = new URLSearchParams(searchParams);
     nextParams.delete('checkout');
     nextParams.delete('payment');
+    nextParams.delete('provider');
     setSearchParams(nextParams, { replace: true });
   }, [refreshProfile, searchParams, setSearchParams]);
 
