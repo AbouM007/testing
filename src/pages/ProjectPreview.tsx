@@ -8,6 +8,7 @@ import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
@@ -18,11 +19,13 @@ export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
   const { isAdmin } = useAdminCheck();
+  const { flow } = useOnboardingFlow();
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
+  const shouldShowWatermarkUi = flow === 'watermark' && planIsFree;
   const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
@@ -406,7 +409,7 @@ export default function ProjectPreview() {
               sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
               generatedImages={localImages} language={project.language || 'English'}
               price={project.price} currency={project.currency} projectId={project.id}
-              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={planIsFree}
+              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={shouldShowWatermarkUi}
             />
           </div>
         </div>

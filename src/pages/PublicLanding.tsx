@@ -4,9 +4,11 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { PixelTracker } from '@/components/PixelTracker';
+import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 export default function PublicLanding() {
   const { slug } = useParams();
+  const { flow } = useOnboardingFlow();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -31,7 +33,6 @@ export default function PublicLanding() {
 
       setProject(data);
 
-      // Check if project owner is on a free plan
       const { data: ownerProfile } = await supabase
         .from('profiles')
         .select('plan')
@@ -41,7 +42,6 @@ export default function PublicLanding() {
 
       setLoading(false);
 
-      // Track page view (analytics)
       try {
         await supabase.from('analytics_events').insert({
           project_id: data.id,
@@ -83,9 +83,10 @@ export default function PublicLanding() {
     mood: 'premium',
   };
 
+  const shouldShowWatermarkUi = flow === 'watermark' && ownerIsFree;
+
   return (
     <>
-      {/* Inject all configured tracking pixels */}
       <PixelTracker
         facebookPixelId={(project as any).pixel_facebook || ''}
         tiktokPixelId={(project as any).pixel_tiktok || ''}
@@ -102,7 +103,7 @@ export default function PublicLanding() {
         price={project.price}
         currency={project.currency}
         projectId={project.id}
-        showWatermark={ownerIsFree}
+        showWatermark={shouldShowWatermarkUi}
       />
     </>
   );
