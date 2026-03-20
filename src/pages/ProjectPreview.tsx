@@ -98,7 +98,7 @@ export default function ProjectPreview() {
     currency: dbProject.currency, language: dbProject.language,
   } : null;
 
-  const projectGenerationFlow = dbProject?.generation_flow ?? 'subscribe';
+  const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
