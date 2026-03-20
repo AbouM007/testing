@@ -204,33 +204,34 @@ export function LandingPagePreview({
       {showWatermark && generatedImages[0] && (
         <div
           className="fixed left-0 right-0 z-[999]"
-          dir="ltr"
+          dir={lang === 'ar' ? 'rtl' : 'ltr'}
           style={{
             top: '3.5rem',
             lineHeight: 'normal',
-            fontSize: '14px',
-            background: `linear-gradient(135deg, ${hex}25 0%, #111113 100%)`,
-            borderBottom: `1px solid ${hex}30`,
-            padding: '10px 16px',
-            backdropFilter: 'blur(12px)',
+            fontSize: '16px',
+            background: `linear-gradient(135deg, ${hex} 0%, #b91c1c 40%, #dc2626 100%)`,
+            borderBottom: `3px solid #fbbf24`,
+            padding: '16px 20px',
+            backdropFilter: 'blur(16px)',
+            boxShadow: '0 8px 32px rgba(220, 38, 38, 0.5), 0 2px 8px rgba(0,0,0,0.4)',
           }}
         >
-          <div className="flex items-center justify-between gap-3 max-w-md mx-auto">
-            <div className="flex-1 min-w-0 text-left">
-              <p className="text-white font-semibold text-sm">
-                {lang === 'ar' ? '✨ تريد جودة كاملة بدون علامات مائية؟' : '✨ Want full-quality, no watermarks?'}
+          <div className={`flex items-center justify-between gap-4 max-w-lg mx-auto ${lang === 'ar' ? 'flex-row-reverse' : ''}`}>
+            <div className={`flex-1 min-w-0 ${lang === 'ar' ? 'text-right' : 'text-left'}`}>
+              <p className="text-white font-extrabold text-base sm:text-lg tracking-wide" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.4)' }}>
+                {lang === 'ar' ? '⚡ تريد جودة كاملة بدون علامات مائية؟' : '⚡ Want full-quality, no watermarks?'}
               </p>
-              <p className="text-white/50 text-xs mt-0.5">
-                {lang === 'ar' ? 'أزل العلامات المائية وافتح تحميلات HD' : 'Remove watermarks, unlock HD downloads'}
+              <p className="text-white/80 text-sm sm:text-base mt-1 font-medium">
+                {lang === 'ar' ? 'أزل العلامات المائية وافتح تحميلات HD' : 'Remove watermarks & unlock HD downloads'}
               </p>
             </div>
             <a
               href="/pricing"
               onClick={(e) => e.stopPropagation()}
-              className="shrink-0 px-4 py-2 rounded-lg text-xs font-bold text-white transition-transform active:scale-95"
-              style={{ background: hex }}
+              className="shrink-0 px-6 py-3 rounded-xl text-sm sm:text-base font-extrabold text-red-700 transition-all active:scale-95 hover:scale-105"
+              style={{ background: '#fbbf24', boxShadow: '0 4px 16px rgba(251,191,36,0.4)' }}
             >
-              {lang === 'ar' ? 'ترقية الآن' : 'Upgrade Now'}
+              {lang === 'ar' ? 'ترقية الآن ←' : 'Upgrade Now →'}
             </a>
           </div>
         </div>
