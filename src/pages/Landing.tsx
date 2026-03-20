@@ -120,7 +120,7 @@ export default function Landing() {
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">{t('landing.heroDesc')}</p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link to="/new" onClick={() => { window.fbq?.('track', 'InitiateCheckout'); window.ttq?.track('InitiateCheckout'); }} className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
+              <Link to="/new" onClick={() => { window.fbq?.('track', 'ViewContent'); (window as any).ttq?.track('ViewContent'); }} className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
                 <Sparkles className="w-4 h-4" /> {t('landing.createFirst')}
               </Link>
               <Link to="/dashboard" className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all">
