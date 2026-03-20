@@ -33,6 +33,7 @@ import AboutUs from "./pages/AboutUs";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
+import { FacebookPixel } from "./components/FacebookPixel";
 
 const queryClient = new QueryClient();
 
