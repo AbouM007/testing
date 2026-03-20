@@ -17,11 +17,12 @@ import {
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
+  const { isAdmin } = useAdminCheck();
   const { t } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
-  const planIsFree = isPlanFree(userPlan) && userCredits < 5;
+  const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
   const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
