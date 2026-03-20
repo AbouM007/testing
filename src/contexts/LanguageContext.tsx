@@ -245,7 +245,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.blockUpdated': 'Block {index} updated! Tap the history icon to compare versions.',
     'preview.versionApplied': 'Block {index} version applied!',
     'preview.downloadStarterToast': 'Download is available on Starter plan and above. Upgrade to unlock!',
-    'preview.publishProToast': 'Publish is available on Pro plan and above. Upgrade to unlock!',
+    'preview.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
 
     // Block labels
     'block.hero': 'Hero',
