@@ -136,9 +136,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'Check Orders',
     'card.exportOrders': 'Export Orders (CSV)',
     'card.deleteProject': 'Delete Project',
-    'card.publishProToast': 'Publish is available on Pro plan and above. Upgrade to unlock!',
-    'card.trackingTeamToast': 'Tracking Pixels (Team+)',
-    'card.ordersProToast': 'Orders (Pro+)',
+    'card.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'card.trackingTeamToast': 'Tracking Pixels (Seller+)',
+    'card.ordersProToast': 'Orders (Seller+)',
 
     // IntakeForm
     'intake.productLink': 'Product Link',
