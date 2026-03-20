@@ -409,7 +409,7 @@ export default function ProjectPreview() {
               sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
               generatedImages={localImages} language={project.language || 'English'}
               price={project.price} currency={project.currency} projectId={project.id}
-              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={planIsFree}
+              editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={shouldShowWatermarkUi}
             />
           </div>
         </div>
