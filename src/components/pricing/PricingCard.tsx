@@ -265,7 +265,7 @@ export function PricingCard({
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
         {/* Plan name */}
-        <h3 className={`text-lg sm:text-xl font-bold text-center mb-2 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
+        <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
           {displayName}
         </h3>
 
