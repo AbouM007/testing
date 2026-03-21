@@ -67,6 +67,7 @@ const MAD_PRICES: Record<string, number> = {
 const FEATURE_AR: Record<string, string> = {
   // Shared across plans
   'All LP types unlocked': 'جميع أنواع صفحات الهبوط مفتوحة',
+  'All LP types available': 'جميع أنواع صفحات الهبوط متاحة',
   'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
   'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بـ1 اعتماد لكل تغيير',
   'One-click Publishing': 'نشر بنقرة واحدة',
