@@ -321,7 +321,7 @@ export function PricingCard({
 
         {/* Cancel note for current plan */}
         {isCurrentPlan && (
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
+          <p className="text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
             {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
           </p>
         )}
