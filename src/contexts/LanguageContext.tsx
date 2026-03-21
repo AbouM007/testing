@@ -244,8 +244,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.editFailed': 'Failed to edit image',
     'preview.blockUpdated': 'Block {index} updated! Tap the history icon to compare versions.',
     'preview.versionApplied': 'Block {index} version applied!',
-    'preview.downloadStarterToast': 'Download is available on Starter plan and above. Upgrade to unlock!',
-    'preview.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'preview.downloadStarterToast': 'Not enough credits to download. Buy more credits!',
+    'preview.publishProToast': 'Not enough credits to publish. Buy more credits!',
 
     // Block labels
     'block.hero': 'Hero',
