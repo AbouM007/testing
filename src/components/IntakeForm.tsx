@@ -492,20 +492,14 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
-                    // Check plan+credit based gating
-                    const isLockedByPlan = !canSelectLPType(userPlan, lpType.value, effectiveCredits);
-                    const isLockedByCredits = !isLockedByPlan && lpType.value !== 'simple' && effectiveCredits < lpType.credits;
-                    const isLocked = isLockedByPlan || isLockedByCredits;
+                    const isLockedByCredits = lpType.value !== 'simple' && effectiveCredits < lpType.credits;
+                    const isLocked = isLockedByCredits;
                     const isSelected = form.lpType === lpType.value;
                     return (
                       <button
                         key={lpType.value}
                         type="button"
                         onClick={() => {
-                          if (isLockedByPlan) {
-                            toast.error(lang === 'ar' ? 'هذا النوع يتطلب خطة بائع أو أعلى' : `${lpType.label} LP requires Seller plan or above`);
-                            return;
-                          }
                           if (isLockedByCredits) {
                             toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;

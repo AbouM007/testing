@@ -14,7 +14,7 @@ const FEATURES: FeatureRow[] = [
   { feature: 'Landing Pages', feature_ar: 'صفحات الهبوط', values: ['3', '14', '31', '91'] },
   { feature: 'AI Image Generation', feature_ar: 'توليد صور بالذكاء الاصطناعي', values: [true, true, true, true] },
   { feature: 'AI Image Editing', feature_ar: 'تعديل صور بالذكاء الاصطناعي', values: [false, true, true, true] },
-  { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['WebP', 'WebP, PNG, JPEG', 'All formats', 'All formats'] },
+  { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['WebP', 'All formats', 'All formats', 'All formats'] },
   { feature: 'Custom Domains', feature_ar: 'نطاقات مخصصة', values: [false, false, true, true] },
   { feature: 'Priority Support', feature_ar: 'دعم ذو أولوية', values: [false, false, true, true] },
   { feature: 'Analytics', feature_ar: 'التحليلات', values: [false, 'Basic', 'Advanced', 'Advanced'] },

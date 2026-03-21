@@ -107,10 +107,8 @@ export function availableFormats(plan?: string | null, credits?: number): ('png'
     if (credits === undefined) return [];
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return [];
-    if (tier === 'basic') return ['webp'];
     return ['png', 'jpeg', 'webp'];
   }
-  if (isBasic(p)) return ['webp'];
   return ['png', 'jpeg', 'webp'];
 }
 

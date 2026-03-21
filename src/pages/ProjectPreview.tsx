@@ -294,7 +294,6 @@ export default function ProjectPreview() {
                 <button
                   onClick={() => {
                     if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
-                    if (planIsBasic) { handleDownload('webp'); return; }
                     setShowFormatMenu(!showFormatMenu);
                   }}
                   disabled={downloading || planIsFree}
@@ -304,9 +303,9 @@ export default function ProjectPreview() {
                   }`}
                 >
                   {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  {planIsBasic ? 'WebP' : t('preview.download')}
+                  {t('preview.download')}
                 </button>
-                {showFormatMenu && !planIsBasic && (
+                {showFormatMenu && (
                   <div className="absolute top-full right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
                     {userFormats.map(fmt => (
                       <button

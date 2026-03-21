@@ -136,7 +136,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'Check Orders',
     'card.exportOrders': 'Export Orders (CSV)',
     'card.deleteProject': 'Delete Project',
-    'card.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'card.publishProToast': 'Not enough credits to publish. Buy more credits to unlock!',
     'card.trackingTeamToast': 'Tracking Pixels (Seller+)',
     'card.ordersProToast': 'Orders (Seller+)',
 
