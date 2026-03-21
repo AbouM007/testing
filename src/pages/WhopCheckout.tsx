@@ -5,20 +5,19 @@ import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { ArrowLeft, CreditCard, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
 import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
 
-type Plan = {
+type CheckoutData = {
   name: string;
-  whop_plan_id: string;
-  whop_plan_id_yearly: string | null;
   selected_whop_plan_id: string;
   credits: number;
   price_mad: number;
+  billingPeriod: 'monthly' | 'yearly' | 'one_time';
 };
 
 type EmbedState = 'booting' | 'loading' | 'ready' | 'disabled';
@@ -28,7 +27,7 @@ export default function WhopCheckout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, profile, refreshProfile } = useAuth();
-  const [plan, setPlan] = useState<Plan | null>(null);
+  const [checkoutData, setCheckoutData] = useState<CheckoutData | null>(null);
   const [loading, setLoading] = useState(true);
   const [embedState, setEmbedState] = useState<EmbedState>('booting');
   const [reloadNonce, setReloadNonce] = useState(0);
@@ -36,49 +35,89 @@ export default function WhopCheckout() {
   const checkoutRef = useRef<any>(null);
   const trackedInitiateCheckoutRef = useRef<string | null>(null);
   const billingPeriod = searchParams.get('billing') === 'yearly' ? 'yearly' : 'monthly';
+  const isCreditsCheckout = planId === 'credits';
 
   useEffect(() => {
-    if (!planId) {
-      navigate('/pricing');
-      return;
-    }
-
     let isMounted = true;
 
-    supabase
-      .from('pricing_plans')
-      .select('name, whop_plan_id, whop_plan_id_yearly, credits, price_mad')
-      .eq('id', planId)
-      .single()
-      .then(({ data, error }) => {
-        if (!isMounted) return;
+    const loadCheckout = async () => {
+      if (isCreditsCheckout) {
+        const amount = Number(searchParams.get('amount') || '0');
+        const credits = Number(searchParams.get('credits') || '0');
 
-        const selectedWhopPlanId = billingPeriod === 'yearly'
-          ? data?.whop_plan_id_yearly || null
-          : data?.whop_plan_id || null;
-
-        if (error || !data || !selectedWhopPlanId) {
-          toast.error('Plan not found');
+        if (!amount || !credits) {
+          toast.error('Missing credit checkout details');
           navigate('/pricing');
           return;
         }
 
-        setPlan({
-          ...data,
-          selected_whop_plan_id: selectedWhopPlanId,
+        const { data, error } = await supabase.functions.invoke('create-credit-checkout', {
+          body: { amount },
+        });
+
+        if (!isMounted) return;
+
+        if (error || !data?.planId) {
+          toast.error('Failed to initialize credit checkout');
+          navigate('/pricing');
+          return;
+        }
+
+        setCheckoutData({
+          name: 'Credit Top-up',
+          selected_whop_plan_id: data.planId,
+          credits,
+          price_mad: amount,
+          billingPeriod: 'one_time',
         });
         setLoading(false);
+        return;
+      }
+
+      if (!planId) {
+        navigate('/pricing');
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('pricing_plans')
+        .select('name, whop_plan_id, whop_plan_id_yearly, credits, price_mad')
+        .eq('id', planId)
+        .single();
+
+      if (!isMounted) return;
+
+      const selectedWhopPlanId = billingPeriod === 'yearly'
+        ? data?.whop_plan_id_yearly || null
+        : data?.whop_plan_id || null;
+
+      if (error || !data || !selectedWhopPlanId) {
+        toast.error('Plan not found');
+        navigate('/pricing');
+        return;
+      }
+
+      setCheckoutData({
+        name: data.name,
+        selected_whop_plan_id: selectedWhopPlanId,
+        credits: data.credits,
+        price_mad: data.price_mad,
+        billingPeriod,
       });
+      setLoading(false);
+    };
+
+    loadCheckout();
 
     return () => {
       isMounted = false;
     };
-  }, [billingPeriod, planId, navigate]);
+  }, [billingPeriod, isCreditsCheckout, navigate, planId, searchParams]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
   const embedKey = useMemo(
-    () => (plan ? `${plan.selected_whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
-    [plan, prefillEmail, reloadNonce]
+    () => (checkoutData ? `${checkoutData.selected_whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
+    [checkoutData, prefillEmail, reloadNonce]
   );
   const returnUrl = useMemo(
     () => `${window.location.origin}/dashboard?checkout=success&provider=whop`,
@@ -86,27 +125,25 @@ export default function WhopCheckout() {
   );
 
   useEffect(() => {
-    if (!plan || trackedInitiateCheckoutRef.current === embedKey) return;
+    if (!checkoutData || trackedInitiateCheckoutRef.current === embedKey) return;
 
     trackedInitiateCheckoutRef.current = embedKey;
 
     window.fbq?.('track', 'InitiateCheckout', {
-      content_name: plan.name,
-      value: plan.price_mad,
+      content_name: checkoutData.name,
+      value: checkoutData.price_mad,
       currency: 'USD',
     });
 
     (window as any).ttq?.track('InitiateCheckout', {
-      content_name: plan.name,
-      value: plan.price_mad,
+      content_name: checkoutData.name,
+      value: checkoutData.price_mad,
       currency: 'USD',
     });
-  }, [embedKey, plan]);
+  }, [embedKey, checkoutData]);
 
   useEffect(() => {
-    if (!plan) return;
-
-    // InitiateCheckout already fired on PricingCard button click — no duplicate here
+    if (!checkoutData) return;
 
     setEmbedState('booting');
     setShowSlowMessage(false);
@@ -118,11 +155,11 @@ export default function WhopCheckout() {
     return () => {
       window.clearTimeout(timeout);
     };
-  }, [embedKey, plan]);
+  }, [embedKey, checkoutData]);
 
   const isLoading = embedState !== 'ready';
 
-  if (loading || !plan) {
+  if (loading || !checkoutData) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
@@ -156,10 +193,10 @@ export default function WhopCheckout() {
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
           <WhopPlanSummary
-            credits={plan.credits}
-            name={plan.name}
-            price={plan.price_mad}
-            billingPeriod={billingPeriod}
+            credits={checkoutData.credits}
+            name={checkoutData.name}
+            price={checkoutData.price_mad}
+            billingPeriod={checkoutData.billingPeriod}
           />
         </motion.div>
 
@@ -170,7 +207,6 @@ export default function WhopCheckout() {
           className="rounded-2xl border border-border bg-background overflow-hidden"
         >
           <div className="relative min-h-[420px]" aria-busy={isLoading}>
-            {/* Loading overlay with smooth exit */}
             <AnimatePresence>
               {isLoading && (
                 <motion.div
@@ -217,15 +253,11 @@ export default function WhopCheckout() {
               )}
             </AnimatePresence>
 
-            {/* Whop embed — always mounted, revealed when ready */}
-            <div
-              className="transition-opacity duration-300"
-              style={{ opacity: isLoading ? 0 : 1 }}
-            >
+            <div className="transition-opacity duration-300" style={{ opacity: isLoading ? 0 : 1 }}>
               <WhopCheckoutEmbed
                 ref={checkoutRef}
                 key={embedKey}
-                planId={plan.selected_whop_plan_id}
+                planId={checkoutData.selected_whop_plan_id}
                 theme="light"
                 hideAddressForm
                 prefill={prefillEmail ? { email: prefillEmail } : undefined}
@@ -252,8 +284,8 @@ export default function WhopCheckout() {
                   }
                 }}
                 onComplete={async () => {
-                  window.fbq?.('track', 'Purchase', { content_name: plan.name, value: plan.price_mad, currency: 'USD' });
-                  (window as any).ttq?.track('CompletePayment', { content_name: plan.name, value: plan.price_mad, currency: 'USD' });
+                  window.fbq?.('track', 'Purchase', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
+                  (window as any).ttq?.track('CompletePayment', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
                   toast.success('Payment successful! Updating your credits...');
                   await refreshProfile();
                   navigate('/dashboard?checkout=success&provider=whop');
@@ -263,7 +295,6 @@ export default function WhopCheckout() {
             </div>
           </div>
         </motion.div>
-
       </main>
       <Footer />
     </div>

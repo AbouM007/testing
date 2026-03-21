@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const CREDITS_PER_DOLLAR = 4;
@@ -16,6 +16,7 @@ const PRESETS = [5, 10, 25];
 export function BuyCredits() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -33,20 +34,7 @@ export function BuyCredits() {
 
     setLoading(true);
     try {
-      const res = await supabase.functions.invoke('create-credit-checkout', {
-        body: { amount: dollars },
-      });
-      if (res.error) throw new Error(res.error.message);
-      if (res.data?.url) {
-        const checkoutWindow = window.open(res.data.url, '_blank', 'noopener,noreferrer');
-        if (!checkoutWindow) {
-          window.location.assign(res.data.url);
-        }
-      } else {
-        throw new Error('No checkout URL received');
-      }
-    } catch (err: any) {
-      toast.error(err?.message || err?.details || 'Failed to create checkout');
+      navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&credits=${encodeURIComponent(credits)}`);
     } finally {
       setLoading(false);
     }
@@ -59,7 +47,6 @@ export function BuyCredits() {
       transition={{ duration: 0.5, delay: 0.2 }}
       className="max-w-2xl mx-auto px-4 sm:px-6 mt-20 mb-4"
     >
-      {/* Section title */}
       <div className="text-center mb-6">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
           <CreditCard className="w-3.5 h-3.5" />
@@ -74,12 +61,10 @@ export function BuyCredits() {
       </div>
 
       <div className="relative rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm overflow-hidden">
-        {/* Subtle glow */}
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-16 -left-16 w-32 h-32 bg-accent/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative space-y-5">
-          {/* Preset buttons */}
           <div className="flex items-center justify-center gap-2">
             {PRESETS.map((preset) => (
               <button
@@ -96,7 +81,6 @@ export function BuyCredits() {
             ))}
           </div>
 
-          {/* Custom amount input */}
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-semibold text-lg">$</span>
@@ -116,12 +100,10 @@ export function BuyCredits() {
             </div>
           </div>
 
-          {/* Rate info */}
           <p className="text-xs text-muted-foreground text-center">
             {t('buyCredits.rate')}
           </p>
 
-          {/* Warning: not enough for LP */}
           {isBelowLP && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -135,7 +117,6 @@ export function BuyCredits() {
             </motion.div>
           )}
 
-          {/* Buy button */}
           <Button
             onClick={handleBuy}
             disabled={!isValid || loading}

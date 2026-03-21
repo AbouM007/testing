@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       whopPlan.purchase_url ||
       `https://whop.com/checkout/${whopPlan.id}?d2c=true`;
 
-    return new Response(JSON.stringify({ url: purchaseUrl }), {
+    return new Response(JSON.stringify({ url: purchaseUrl, planId: whopPlan.id, credits, amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

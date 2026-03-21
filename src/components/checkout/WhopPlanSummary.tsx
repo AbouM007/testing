@@ -4,18 +4,27 @@ interface WhopPlanSummaryProps {
   credits: number;
   name: string;
   price: number;
-  billingPeriod: 'monthly' | 'yearly';
+  billingPeriod: 'monthly' | 'yearly' | 'one_time';
 }
 
 export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPlanSummaryProps) {
   const yearlyTotal = price * 10;
   const discountedMonthly = yearlyTotal / 12;
+
   const priceLabel = billingPeriod === 'yearly'
     ? `$${discountedMonthly.toFixed(2)}/month`
-    : `$${price.toFixed(2)}/month`;
+    : billingPeriod === 'one_time'
+      ? `$${price.toFixed(2)} one-time`
+      : `$${price.toFixed(2)}/month`;
+
   const secondaryLabel = billingPeriod === 'yearly'
     ? `Billed yearly at $${yearlyTotal.toFixed(2)}/year`
-    : 'Billed monthly';
+    : billingPeriod === 'one_time'
+      ? 'No subscription · instant credit top-up'
+      : 'Billed monthly';
+
+  const title = billingPeriod === 'one_time' ? `${name}` : `${name} Plan`;
+  const lastBenefit = billingPeriod === 'one_time' ? 'No commitment' : 'Cancel anytime';
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 mb-5">
@@ -25,7 +34,7 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
             <Zap className="w-4.5 h-4.5 text-primary" />
           </div>
           <div className="min-w-0">
-            <h1 className="text-lg font-bold text-foreground leading-tight truncate">{name} Plan</h1>
+            <h1 className="text-lg font-bold text-foreground leading-tight truncate">{title}</h1>
             <p className="text-sm text-muted-foreground">{priceLabel}</p>
             <p className="text-xs text-muted-foreground/80">{secondaryLabel}</p>
           </div>
@@ -47,7 +56,7 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Clock className="w-3.5 h-3.5 text-primary" />
-          Cancel anytime
+          {lastBenefit}
         </span>
       </div>
     </div>
