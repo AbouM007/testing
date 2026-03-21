@@ -297,24 +297,24 @@ export function PricingCard({
         <div className="h-px bg-border mb-4 sm:mb-5" />
 
         {/* Features — show all on desktop, limited on mobile */}
-        <ul className="space-y-2 sm:space-y-3 flex-1 mb-4 sm:mb-6">
-          {(isMobile ? plan.features.slice(0, 4) : plan.features).map((f, fi) => {
+        <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
+          {(isMobile ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
             const isLocked = translated.includes('🔒');
             return (
-              <li key={fi} className={`flex items-start gap-2 text-xs sm:text-sm ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
+              <li key={fi} className={`flex items-start gap-2.5 text-[13px] sm:text-sm ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
                 {isLocked ? (
                   <span className="text-[10px] mt-0.5">🔒</span>
                 ) : (
-                  <Check className="w-3.5 sm:w-4 h-3.5 sm:h-4 shrink-0 mt-0.5 text-primary" strokeWidth={3} />
+                  <Check className="w-4 h-4 shrink-0 mt-0.5 text-primary" strokeWidth={3} />
                 )}
                 <span>{isLocked ? translated.replace('🔒', '').trim() : translated}</span>
               </li>
             );
           })}
-          {isMobile && plan.features.length > 4 && (
-            <li className="text-[11px] text-muted-foreground text-center pt-1">
-              +{plan.features.length - 4} {lang === 'ar' ? 'مزايا أخرى' : 'more'}
+          {isMobile && plan.features.length > 6 && (
+            <li className="text-[11px] text-muted-foreground text-center pt-0.5">
+              +{plan.features.length - 6} {lang === 'ar' ? 'مزايا أخرى' : 'more features'}
             </li>
           )}
         </ul>
