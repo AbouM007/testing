@@ -178,6 +178,9 @@ export default function Pricing() {
 
         <CarouselDots plans={plans} scrollRef={scrollRef} onActiveChange={setActiveCardIndex} />
 
+        {/* Buy credits one-time */}
+        <BuyCredits />
+
         {/* Trust signals */}
         <TrustSignals />
 

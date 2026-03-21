@@ -32,8 +32,45 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
+    // Handle one-time credit purchases
     if (event === "membership.went_valid" || event === "membership.activated" || event === "membership_active") {
       const membership = body.data || body;
+      const metadata = membership?.plan?.metadata || membership?.metadata || {};
+
+      if (metadata?.type === "credit_purchase") {
+        const userId = metadata.user_id;
+        const credits = parseInt(metadata.credits, 10);
+
+        if (!userId || !credits || credits <= 0) {
+          console.error("[whop-webhook] Invalid credit purchase metadata:", JSON.stringify(metadata));
+          return new Response(JSON.stringify({ error: "Invalid metadata" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const { error: creditError } = await supabase.rpc("add_credits", {
+          p_user_id: userId,
+          p_amount: credits,
+          p_type: "credit_purchase",
+          p_description: `One-time credit purchase - ${credits} credits ($${metadata.amount_usd || "?"})`,
+        });
+
+        if (creditError) {
+          console.error("[whop-webhook] Failed to add purchased credits:", creditError);
+          return new Response(JSON.stringify({ error: "Failed to add credits" }), {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        console.log("[whop-webhook] Credit purchase completed:", { userId, credits });
+        return new Response(JSON.stringify({ ok: true, credits }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       const userEmail = membership?.user?.email;
       const planId = membership?.plan?.id;
       const membershipId = membership?.id;
