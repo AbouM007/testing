@@ -140,16 +140,26 @@ export default function AdminOverview() {
       priceMap[canonical] = p.price_mad;
     });
 
-    // Subscribers in this period: users who purchased in range
-    const periodPurchaserIds = new Set<string>();
-    (revenueTransactions.data || []).forEach((tx: any) => {
-      if (!adminIds.has(tx.user_id)) periodPurchaserIds.add(tx.user_id);
-    });
+    const profileMap = new Map(
+      (allProfiles.data || []).map((profile: any) => [profile.id, profile])
+    );
+
+    const sortedSlugs = Object.entries(PLAN_SLUG_TO_CANONICAL)
+      .sort(([a], [b]) => b.length - a.length);
+
+    const getCanonicalPlanFromText = (value: string) => {
+      const normalized = (value || '').toLowerCase();
+      for (const [slug, canonical] of sortedSlugs) {
+        if (normalized.includes(slug) || normalized.includes(slug.replace(/_/g, ' '))) {
+          return canonical;
+        }
+      }
+      return null;
+    };
 
     const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
 
     if (timeRange === 'all') {
-      // All time: count all paid users from profiles
       (allProfiles.data || []).forEach((p: any) => {
         if (adminIds.has(p.id)) return;
         const slug = (p.plan || 'free').toLowerCase();
@@ -160,48 +170,45 @@ export default function AdminOverview() {
         planData[canonical].emails.push(p.email || '—');
       });
     } else {
-      // Filtered: only users who purchased in the range
-      (allProfiles.data || []).forEach((p: any) => {
-        if (adminIds.has(p.id) || !periodPurchaserIds.has(p.id)) return;
-        const slug = (p.plan || 'free').toLowerCase();
-        if (slug === 'free' || slug === '') return;
-        const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
+      const latestPurchaseByUser = new Map<string, { canonical: string; email: string; createdAt: string }>();
+
+      (revenueTransactions.data || []).forEach((tx: any) => {
+        if (adminIds.has(tx.user_id)) return;
+
+        const canonical = getCanonicalPlanFromText(tx.description || '')
+          || PLAN_SLUG_TO_CANONICAL[(profileMap.get(tx.user_id)?.plan || '').toLowerCase()];
+
+        if (!canonical) return;
+
+        const existing = latestPurchaseByUser.get(tx.user_id);
+        if (!existing || new Date(tx.created_at).getTime() > new Date(existing.createdAt).getTime()) {
+          latestPurchaseByUser.set(tx.user_id, {
+            canonical,
+            email: profileMap.get(tx.user_id)?.email || '—',
+            createdAt: tx.created_at,
+          });
+        }
+      });
+
+      latestPurchaseByUser.forEach(({ canonical, email }, userId) => {
         if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
-        planData[canonical].userIds.add(p.id);
-        planData[canonical].emails.push(p.email || '—');
+        planData[canonical].userIds.add(userId);
+        planData[canonical].emails.push(email);
       });
     }
-
-    const revenueByPlan: Record<string, number> = {};
-    // Sort slugs longest-first so "agency elite" matches before "agency", "growth_master" before "growth", etc.
-    const sortedSlugs = Object.entries(PLAN_SLUG_TO_CANONICAL)
-      .sort(([a], [b]) => b.length - a.length);
-    (revenueTransactions.data || []).forEach((tx: any) => {
-      if (adminIds.has(tx.user_id)) return;
-      const desc = (tx.description || '').toLowerCase();
-      for (const [slug, canonical] of sortedSlugs) {
-        // Match both underscore and space variants (e.g. "agency_elite" and "agency elite")
-        if (desc.includes(slug) || desc.includes(slug.replace(/_/g, ' '))) {
-          revenueByPlan[canonical] = (revenueByPlan[canonical] || 0) + (priceMap[canonical] || 0);
-          break;
-        }
-      }
-    });
 
     let realRevenue = 0;
     const planOrder = ['Starter', 'Seller', 'Growth', 'Agency'];
     const result: PlanStats[] = planOrder.map((canonical) => {
       const data = planData[canonical];
       const subscribers = data ? data.userIds.size : 0;
-      const revenue = revenueByPlan[canonical] || 0;
+      const revenue = subscribers * (priceMap[canonical] || 0);
       const userEmails = data ? data.emails : [];
       realRevenue += revenue;
       return { name: canonical, subscribers, revenue, userEmails };
     });
 
-    const totalPaid = timeRange === 'all'
-      ? Object.values(planData).reduce((sum, d) => sum + d.userIds.size, 0)
-      : periodPurchaserIds.size;
+    const totalPaid = Object.values(planData).reduce((sum, d) => sum + d.userIds.size, 0);
 
     setPlanStats(result);
     setTotalRevenue(realRevenue);
