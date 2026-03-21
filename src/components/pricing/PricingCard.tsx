@@ -190,7 +190,7 @@ export function PricingCard({
 
   // Primary CTA button
   const renderCTA = () => {
-    const baseClasses = 'flex-1 flex items-center justify-center gap-2 h-[52px] rounded-xl text-[15px] font-bold tracking-wide transition-all active:scale-[0.98]';
+    const baseClasses = 'flex-1 flex items-center justify-center gap-2 h-[46px] sm:h-[52px] rounded-xl text-sm sm:text-[15px] font-bold tracking-wide transition-all active:scale-[0.98]';
 
     const btnClass = isCurrentPlan
       ? `${baseClasses} bg-primary/15 text-primary border-2 border-primary/30 cursor-default`
