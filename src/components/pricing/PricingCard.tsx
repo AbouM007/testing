@@ -297,9 +297,9 @@ export function PricingCard({
         {/* Divider */}
         <div className="h-px bg-border mb-4 sm:mb-5" />
 
-        {/* Features — show all on desktop, limited on mobile */}
+        {/* Features — collapsed by default, expandable */}
         <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
-          {(isMobile && !mobileExpanded ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
+          {(!mobileExpanded ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
             const isLocked = translated.includes('🔒');
             return (
@@ -313,7 +313,7 @@ export function PricingCard({
               </li>
             );
           })}
-          {isMobile && plan.features.length > 6 && (
+          {plan.features.length > 6 && (
             <li className="text-center pt-0.5">
               <button
                 onClick={() => setMobileExpanded(prev => !prev)}
