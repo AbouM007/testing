@@ -11,14 +11,16 @@ interface FeatureRow {
 
 const FEATURES: FeatureRow[] = [
   { feature: 'Credits / month', feature_ar: 'الاعتمادات / شهر', values: ['10', '65', '150', '450'] },
-  { feature: 'Landing Pages', feature_ar: 'صفحات الهبوط', values: ['3', '14', '31', '91'] },
+  { feature: 'Cost per LP (from)', feature_ar: 'تكلفة كل صفحة (من)', values: ['5 credits', '5 credits', '5 credits', '5 credits'] },
+  { feature: 'All LP Types', feature_ar: 'جميع أنواع الصفحات', values: [true, true, true, true] },
   { feature: 'AI Image Generation', feature_ar: 'توليد صور بالذكاء الاصطناعي', values: [true, true, true, true] },
-  { feature: 'AI Image Editing', feature_ar: 'تعديل صور بالذكاء الاصطناعي', values: [false, true, true, true] },
-  { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['WebP', 'All formats', 'All formats', 'All formats'] },
-  { feature: 'Custom Domains', feature_ar: 'نطاقات مخصصة', values: [false, false, true, true] },
-  { feature: 'Priority Support', feature_ar: 'دعم ذو أولوية', values: [false, false, true, true] },
-  { feature: 'Analytics', feature_ar: 'التحليلات', values: [false, 'Basic', 'Advanced', 'Advanced'] },
-  { feature: 'Priority AI Queue', feature_ar: 'أولوية في طابور الذكاء الاصطناعي', values: [false, false, true, true] },
+  { feature: 'AI Image Editing', feature_ar: 'تعديل صور بالذكاء الاصطناعي', values: ['1 credit', '1 credit', '1 credit', '1 credit'] },
+  { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)'] },
+  { feature: 'One-click Publishing', feature_ar: 'نشر بنقرة واحدة', values: [true, true, true, true] },
+  { feature: 'FB / TikTok / Snap Pixels', feature_ar: 'بيكسلات FB / TikTok / Snap', values: [true, true, true, true] },
+  { feature: 'Order Management & CSV', feature_ar: 'إدارة الطلبات و CSV', values: [true, true, true, true] },
+  { feature: 'Priority AI Queue', feature_ar: 'أولوية في طابور الذكاء الاصطناعي', values: [false, false, '1.5×', 'VIP — Fastest'] },
+  { feature: 'Support', feature_ar: 'الدعم', values: ['Standard', 'Standard', 'Premium', 'Dedicated'] },
 ];
 
 export function CompareFeatures() {
