@@ -341,7 +341,7 @@ export function PricingCard({
             href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
             target="_blank" rel="noopener noreferrer"
             onClick={() => fireAddToCart(plan.name, plan.price_mad)}
-            className="shrink-0 w-[46px] sm:w-[52px] h-[46px] sm:h-[52px] rounded-xl bg-[#25D366] hover:bg-[#20BD5A] flex items-center justify-center transition-colors"
+            className="shrink-0 w-[46px] sm:w-[52px] h-[46px] sm:h-[52px] rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white flex items-center justify-center transition-colors"
           >
             <WhatsAppIcon className="w-5 h-5" />
           </a>
