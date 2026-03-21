@@ -1,43 +1,101 @@
 
 
-## Plan: Make All Features Credits-Based (Remove Plan-Tier Restrictions)
+# Buy Credits (One-Time Purchase) via Whop
 
-### What Changes
+## How It Works with Whop
 
-The core idea: any paid user (including Starter) can use any LP type and download any format, as long as they have enough credits. Plan-based restrictions on LP types and download formats are removed entirely.
+Whop supports **one-time payments** with dynamic pricing via their API. The flow:
 
-### 1. Update `src/lib/plan-utils.ts`
+1. User enters a dollar amount on your pricing page
+2. Your backend (edge function) calls the Whop API to **create a one-time plan** with that exact price
+3. The API returns a `purchase_url` — user is redirected there to pay
+4. Whop webhook fires on successful payment → your existing webhook grants credits
 
-- **`canSelectLPType`**: Remove `isBasic(p)` check. Any paid user can select any LP type. Only gate is credits.
-- **`canDownloadFormat`**: Remove `isBasic(p)` WebP-only restriction. Any paid user gets all formats.
-- **`availableFormats`**: Remove `isBasic(p)` WebP-only restriction. Return all formats for any paid user.
-- Update free-user tiers similarly: if they have credits, they can use any LP type/format (just need enough credits).
+Whop's `plans.create` API supports `plan_type: "one_time"` with a custom `initial_price`. This is exactly what we need.
 
-### 2. Update `src/components/IntakeForm.tsx` (lines 493-510)
+## Prerequisites
 
-- Remove `isLockedByPlan` logic entirely. Only keep `isLockedByCredits` check.
-- Change the toast message from "requires Seller plan or above" to "You need {X} credits for this type. You have {Y}." (credits-based messaging).
+- **WHOP_API_KEY**: You don't currently have a Whop API key stored in secrets. You'll need your Whop API Bearer token to create plans server-side.
+- **Whop Company ID & Product ID**: Needed to create plans via the API. These can be stored as `app_settings` or as secrets.
 
-### 3. Update `src/pages/ProjectPreview.tsx` (lines 27-29, 296-310)
+## Implementation Plan
 
-- Remove `planIsBasic` variable and its usage. All paid users see the format dropdown with PNG/JPEG/WebP options.
-- Keep `planIsFree` check for users with zero credits.
+### 1. Add "Buy Credits" UI section below pricing cards
+- Input field where user types dollar amount (min $1.25 = 5 credits)
+- Live calculation display: `$X → Y credits` (rate: 4 credits per $1)
+- Warning message if credits < 5: "Not enough to create a landing page (minimum 5 credits)"
+- "Buy Credits" CTA button
+- Placed between the plans grid and the Trust Signals section on both `/pricing` and `/choose-plan`
 
-### 4. Update `src/components/ProjectCard.tsx`
+### 2. Create `create-credit-checkout` edge function
+- Accepts `{ amount: number, userId: string }` from the frontend
+- Validates: amount ≥ 1.25 (minimum 5 credits)
+- Calls Whop API `POST /plans` to create a one-time plan with:
+  - `plan_type: "one_time"`
+  - `initial_price: amount`
+  - `currency: "usd"`
+  - Metadata: `{ user_id, credits, type: "credit_purchase" }`
+- Returns the `purchase_url` for redirect
 
-- The `availableFormats` function change will automatically fix this — no additional code changes needed.
+### 3. Update `whop-webhook` to handle credit purchases
+- Detect one-time credit purchases via plan metadata (`type: "credit_purchase"`)
+- Calculate credits from the payment amount (4 credits per $1)
+- Call `add_credits` RPC to grant credits without changing the user's plan
+- Log as `credit_purchase` transaction type
 
-### 5. Update `src/components/pricing/CompareFeatures.tsx`
+### 4. Secret setup
+- Will need to add `WHOP_API_KEY` secret
+- Will need Whop `company_id` and `product_id` (can be stored in `app_settings` or as secrets)
 
-- Change "Export Formats" row: Starter gets "All formats" instead of "WebP".
-- Change "AI Image Editing" row: Starter gets `true` instead of `false`.
-- These reflect that all plans now have the same feature access (differentiated only by credit quantity).
+## Technical Details
 
-### 6. Update `src/contexts/LanguageContext.tsx`
+**Whop API call (edge function):**
+```typescript
+const response = await fetch("https://api.whop.com/api/v5/plans", {
+  method: "POST",
+  headers: {
+    "Authorization": `Bearer ${WHOP_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    company_id: WHOP_COMPANY_ID,
+    product_id: WHOP_PRODUCT_ID,
+    plan_type: "one_time",
+    initial_price: amount,
+    currency: "usd",
+    internal_name: `Credit purchase - ${credits} credits`,
+    metadata: { user_id: userId, credits, type: "credit_purchase" },
+  }),
+});
+// Response includes purchase_url for redirect
+```
 
-- Update toast messages that reference "Seller plan and above" to instead say credits-based messaging like "Not enough credits. Buy more credits to unlock this feature."
+**Webhook credit granting (no plan change):**
+```typescript
+if (metadata?.type === "credit_purchase") {
+  await supabase.rpc("add_credits", {
+    p_user_id: userId,
+    p_amount: metadata.credits,
+    p_type: "credit_purchase",
+    p_description: `One-time credit purchase - ${metadata.credits} credits`,
+  });
+  // Don't update plan or billing_period
+}
+```
 
-### Summary
+## Files to Create/Modify
 
-All restrictions shift from plan-name checks to credit-balance checks. Starter users get full access to all LP types and download formats as long as they have sufficient credits.
+| File | Action |
+|------|--------|
+| `src/components/pricing/BuyCredits.tsx` | **Create** — input + calculator + CTA UI |
+| `src/pages/Pricing.tsx` | **Modify** — add BuyCredits section |
+| `supabase/functions/create-credit-checkout/index.ts` | **Create** — Whop API integration |
+| `supabase/functions/whop-webhook/index.ts` | **Modify** — handle credit purchase events |
+
+## Before Implementation
+
+I'll need you to:
+1. Add your **Whop API key** (Bearer token from Whop dashboard → Settings → API)
+2. Provide your **Whop Company ID** (starts with `biz_...`)
+3. Provide your **Whop Product ID** (starts with `prod_...`) — this is the product under which credit purchase plans will be created
 
