@@ -272,7 +272,7 @@ export function PricingCard({
         {/* Price */}
         <div className="text-center mb-2 sm:mb-3" dir="ltr">
           <div className="flex items-baseline justify-center gap-0.5">
-            <span className="text-4xl sm:text-5xl font-black text-foreground">${priceInt}</span>
+            <span className="text-[42px] sm:text-5xl font-black text-foreground">${priceInt}</span>
             <sup className="text-base sm:text-lg font-semibold text-muted-foreground relative -top-3 sm:-top-4">.{priceDec}</sup>
             <span className="text-xs sm:text-sm text-muted-foreground ml-1 self-end mb-1">/{lang === 'ar' ? 'شهر' : 'month'}</span>
           </div>
