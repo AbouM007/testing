@@ -294,7 +294,7 @@ export function PricingCard({
         </p>
 
         {/* Divider */}
-        <div className="h-px bg-border mb-3 sm:mb-5" />
+        <div className="h-px bg-border mb-4 sm:mb-5" />
 
         {/* Features — show all on desktop, limited on mobile */}
         <ul className="space-y-2 sm:space-y-3 flex-1 mb-4 sm:mb-6">
