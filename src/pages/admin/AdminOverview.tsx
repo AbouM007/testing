@@ -159,7 +159,7 @@ export default function AdminOverview() {
     });
 
     const profileMap = new Map(
-      (allProfiles.data || []).map((profile: any) => [profile.id, profile])
+      allProfilesData.map((profile: any) => [profile.id, profile])
     );
 
     const sortedSlugs = Object.entries(PLAN_SLUG_TO_CANONICAL)
