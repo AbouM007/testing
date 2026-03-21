@@ -128,7 +128,7 @@ export default function AdminOverview() {
     const [plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
       supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       txQuery,
-      supabase.from('profiles').select('id, email, plan'),
+      supabase.from('profiles').select('id, email, plan').limit(10000),
       supabase.from('user_roles').select('user_id').eq('role', 'admin'),
     ]);
 
