@@ -138,6 +138,7 @@ export function PricingCard({
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const isPopular = plan.is_popular;
