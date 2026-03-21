@@ -25,7 +25,6 @@ export default function ProjectPreview() {
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
-  const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
