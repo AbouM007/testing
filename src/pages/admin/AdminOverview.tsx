@@ -125,11 +125,29 @@ export default function AdminOverview() {
     if (from) txQuery = txQuery.gte('created_at', from);
     if (to) txQuery = txQuery.lt('created_at', to);
 
-    const [plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
+    // Fetch all profiles in batches to bypass the 1000-row limit
+    const fetchAllProfiles = async () => {
+      const allData: any[] = [];
+      let from = 0;
+      const batchSize = 1000;
+      while (true) {
+        const { data } = await supabase
+          .from('profiles')
+          .select('id, email, full_name, plan')
+          .range(from, from + batchSize - 1);
+        if (!data || data.length === 0) break;
+        allData.push(...data);
+        if (data.length < batchSize) break;
+        from += batchSize;
+      }
+      return allData;
+    };
+
+    const [plans, revenueTransactions, adminRoles, allProfilesData] = await Promise.all([
       supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       txQuery,
-      supabase.from('profiles').select('id, email, full_name, plan').limit(10000),
       supabase.from('user_roles').select('user_id').eq('role', 'admin'),
+      fetchAllProfiles(),
     ]);
 
     const adminIds = new Set((adminRoles.data || []).map((r: any) => r.user_id));
