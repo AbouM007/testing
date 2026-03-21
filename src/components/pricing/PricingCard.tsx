@@ -260,19 +260,19 @@ export function PricingCard({
 
       {/* Card */}
       <div className={`
-        rounded-2xl flex flex-col flex-1 p-4 sm:p-8 border ${borderClass}
+        rounded-2xl flex flex-col flex-1 p-5 sm:p-8 border ${borderClass}
         bg-card text-card-foreground
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
         {/* Plan name */}
-        <h3 className={`text-lg sm:text-xl font-bold text-center mb-2 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
+        <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
           {displayName}
         </h3>
 
         {/* Price */}
         <div className="text-center mb-2 sm:mb-3" dir="ltr">
           <div className="flex items-baseline justify-center gap-0.5">
-            <span className="text-4xl sm:text-5xl font-black text-foreground">${priceInt}</span>
+            <span className="text-[42px] sm:text-5xl font-black text-foreground">${priceInt}</span>
             <sup className="text-base sm:text-lg font-semibold text-muted-foreground relative -top-3 sm:-top-4">.{priceDec}</sup>
             <span className="text-xs sm:text-sm text-muted-foreground ml-1 self-end mb-1">/{lang === 'ar' ? 'شهر' : 'month'}</span>
           </div>
@@ -282,46 +282,46 @@ export function PricingCard({
         </div>
 
         {/* Credits pill */}
-        <div className="flex justify-center mb-2 sm:mb-4">
-          <span className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1 sm:py-1.5 rounded-full bg-muted/60 border border-border/50 text-xs sm:text-sm font-bold text-primary">
+        <div className="flex justify-center mb-3 sm:mb-4">
+          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-muted/60 border border-border/50 text-xs sm:text-sm font-bold text-primary">
             🎯 {plan.credits} {t('pricing.credits')}
           </span>
         </div>
 
-        {/* Description — hidden on mobile to save space */}
-        <p className="hidden sm:block text-xs text-muted-foreground text-center mb-5 whitespace-pre-line leading-relaxed">
+        {/* Description */}
+        <p className="text-xs text-muted-foreground text-center mb-4 sm:mb-5 whitespace-pre-line leading-relaxed">
           {getDesc()}
         </p>
 
         {/* Divider */}
-        <div className="h-px bg-border mb-3 sm:mb-5" />
+        <div className="h-px bg-border mb-4 sm:mb-5" />
 
         {/* Features — show all on desktop, limited on mobile */}
-        <ul className="space-y-2 sm:space-y-3 flex-1 mb-4 sm:mb-6">
-          {(isMobile ? plan.features.slice(0, 4) : plan.features).map((f, fi) => {
+        <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
+          {(isMobile ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
             const isLocked = translated.includes('🔒');
             return (
-              <li key={fi} className={`flex items-start gap-2 text-xs sm:text-sm ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
+              <li key={fi} className={`flex items-start gap-2.5 text-[13px] sm:text-sm ${isLocked ? 'text-muted-foreground/50' : 'text-foreground/80'}`}>
                 {isLocked ? (
                   <span className="text-[10px] mt-0.5">🔒</span>
                 ) : (
-                  <Check className="w-3.5 sm:w-4 h-3.5 sm:h-4 shrink-0 mt-0.5 text-primary" strokeWidth={3} />
+                  <Check className="w-4 h-4 shrink-0 mt-0.5 text-primary" strokeWidth={3} />
                 )}
                 <span>{isLocked ? translated.replace('🔒', '').trim() : translated}</span>
               </li>
             );
           })}
-          {isMobile && plan.features.length > 4 && (
-            <li className="text-[11px] text-muted-foreground text-center pt-1">
-              +{plan.features.length - 4} {lang === 'ar' ? 'مزايا أخرى' : 'more'}
+          {isMobile && plan.features.length > 6 && (
+            <li className="text-[11px] text-muted-foreground text-center pt-0.5">
+              +{plan.features.length - 6} {lang === 'ar' ? 'مزايا أخرى' : 'more features'}
             </li>
           )}
         </ul>
 
         {/* Cancel note for current plan */}
         {isCurrentPlan && (
-          <p className="text-[10px] sm:text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
+          <p className="text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
             {t('pricing.cancelNote')} <a href="mailto:Customer@Pagez.live" className="text-primary hover:underline">Customer@Pagez.live</a>
           </p>
         )}
