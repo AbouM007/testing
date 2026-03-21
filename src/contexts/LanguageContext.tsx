@@ -308,14 +308,16 @@ const translations: Record<Lang, Record<string, string>> = {
     'dashboard.freeLpStartFailed': 'Could not start the free LP',
 
     // Buy Credits
-    'buyCredits.title': 'Buy Credits',
-    'buyCredits.subtitle': "Don't want a subscription? Buy credits one-time instead.",
+    'buyCredits.badge': 'No Commitment',
+    'buyCredits.title': 'Just Need a Few Credits?',
+    'buyCredits.subtitle': "Skip the subscription — buy exactly what you need, when you need it. No recurring charges.",
     'buyCredits.rate': '4 credits per $1 · Minimum $1.25 (5 credits)',
     'buyCredits.notEnough': 'You need at least 5 credits to create a landing page. Enter $1.25 or more.',
     'buyCredits.buy': 'Buy',
     'buyCredits.creditsFor': 'credits for',
     'buyCredits.enterAmount': 'Enter an amount ($1.25 min)',
     'buyCredits.processing': 'Creating checkout…',
+    'buyCredits.signInRequired': 'Please sign in to buy credits',
   },
   ar: {
     // Navbar
