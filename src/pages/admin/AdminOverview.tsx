@@ -173,11 +173,15 @@ export default function AdminOverview() {
     }
 
     const revenueByPlan: Record<string, number> = {};
+    // Sort slugs longest-first so "agency elite" matches before "agency", "growth_master" before "growth", etc.
+    const sortedSlugs = Object.entries(PLAN_SLUG_TO_CANONICAL)
+      .sort(([a], [b]) => b.length - a.length);
     (revenueTransactions.data || []).forEach((tx: any) => {
       if (adminIds.has(tx.user_id)) return;
       const desc = (tx.description || '').toLowerCase();
-      for (const [slug, canonical] of Object.entries(PLAN_SLUG_TO_CANONICAL)) {
-        if (desc.includes(slug)) {
+      for (const [slug, canonical] of sortedSlugs) {
+        // Match both underscore and space variants (e.g. "agency_elite" and "agency elite")
+        if (desc.includes(slug) || desc.includes(slug.replace(/_/g, ' '))) {
           revenueByPlan[canonical] = (revenueByPlan[canonical] || 0) + (priceMap[canonical] || 0);
           break;
         }
