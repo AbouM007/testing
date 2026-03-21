@@ -299,7 +299,7 @@ export function PricingCard({
 
         {/* Features — show all on desktop, limited on mobile */}
         <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
-          {(isMobile ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
+          {(isMobile && !mobileExpanded ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
             const isLocked = translated.includes('🔒');
             return (
@@ -314,8 +314,15 @@ export function PricingCard({
             );
           })}
           {isMobile && plan.features.length > 6 && (
-            <li className="text-[11px] text-muted-foreground text-center pt-0.5">
-              +{plan.features.length - 6} {lang === 'ar' ? 'مزايا أخرى' : 'more features'}
+            <li className="text-center pt-0.5">
+              <button
+                onClick={() => setMobileExpanded(prev => !prev)}
+                className="text-[12px] text-primary font-medium hover:underline"
+              >
+                {mobileExpanded
+                  ? (lang === 'ar' ? 'عرض أقل' : 'Show less')
+                  : `+${plan.features.length - 6} ${lang === 'ar' ? 'مزايا أخرى' : 'more features'}`}
+              </button>
             </li>
           )}
         </ul>
