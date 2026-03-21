@@ -167,7 +167,7 @@ export default function AdminOverview() {
         const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
         if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
         planData[canonical].userIds.add(p.id);
-        planData[canonical].emails.push(p.email || `user-${p.id.slice(0, 8)}`);
+        planData[canonical].emails.push(p.email || p.full_name || `user-${p.id.slice(0, 8)}`);
       });
     } else {
       const latestPurchaseByUser = new Map<string, { canonical: string; email: string; createdAt: string }>();
