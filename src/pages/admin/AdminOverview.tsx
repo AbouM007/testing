@@ -128,7 +128,7 @@ export default function AdminOverview() {
     const [plans, revenueTransactions, allProfiles, adminRoles] = await Promise.all([
       supabase.from('pricing_plans').select('name, price_mad').eq('is_active', true),
       txQuery,
-      supabase.from('profiles').select('id, email, plan').limit(10000),
+      supabase.from('profiles').select('id, email, full_name, plan').limit(10000),
       supabase.from('user_roles').select('user_id').eq('role', 'admin'),
     ]);
 
@@ -167,7 +167,7 @@ export default function AdminOverview() {
         const canonical = PLAN_SLUG_TO_CANONICAL[slug] || slug;
         if (!planData[canonical]) planData[canonical] = { userIds: new Set(), emails: [] };
         planData[canonical].userIds.add(p.id);
-        planData[canonical].emails.push(p.email || `user-${p.id.slice(0, 8)}`);
+        planData[canonical].emails.push(p.email || p.full_name || `user-${p.id.slice(0, 8)}`);
       });
     } else {
       const latestPurchaseByUser = new Map<string, { canonical: string; email: string; createdAt: string }>();
@@ -184,7 +184,7 @@ export default function AdminOverview() {
         if (!existing || new Date(tx.created_at).getTime() > new Date(existing.createdAt).getTime()) {
           latestPurchaseByUser.set(tx.user_id, {
             canonical,
-            email: profileMap.get(tx.user_id)?.email || `user-${tx.user_id.slice(0, 8)}`,
+            email: profileMap.get(tx.user_id)?.email || profileMap.get(tx.user_id)?.full_name || `user-${tx.user_id.slice(0, 8)}`,
             createdAt: tx.created_at,
           });
         }
