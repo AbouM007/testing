@@ -325,8 +325,6 @@ export function PricingCard({
               </button>
             </li>
           )}
-            </li>
-          )}
         </ul>
 
         {/* Cancel note for current plan */}
