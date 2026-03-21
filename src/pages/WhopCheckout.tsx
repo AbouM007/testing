@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { WhopCheckoutEmbed } from '@whop/checkout/react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -24,6 +24,7 @@ type EmbedState = 'booting' | 'loading' | 'ready' | 'disabled';
 
 export default function WhopCheckout() {
   const { planId } = useParams<{ planId: string }>();
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, profile, refreshProfile } = useAuth();
@@ -35,7 +36,7 @@ export default function WhopCheckout() {
   const checkoutRef = useRef<any>(null);
   const trackedInitiateCheckoutRef = useRef<string | null>(null);
   const billingPeriod = searchParams.get('billing') === 'yearly' ? 'yearly' : 'monthly';
-  const isCreditsCheckout = planId === 'credits';
+  const isCreditsCheckout = planId === 'credits' || location.pathname === '/checkout/whop/credits';
 
   useEffect(() => {
     let isMounted = true;
