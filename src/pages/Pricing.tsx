@@ -13,6 +13,7 @@ import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { TrustSignals } from '@/components/pricing/TrustSignals';
 import { CompareFeatures } from '@/components/pricing/CompareFeatures';
 import { CarouselDots } from '@/components/pricing/CarouselDots';
+import { BuyCredits } from '@/components/pricing/BuyCredits';
 import type { PricingPlan } from '@/components/pricing/types';
 import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
@@ -176,6 +177,9 @@ export default function Pricing() {
         </div>
 
         <CarouselDots plans={plans} scrollRef={scrollRef} onActiveChange={setActiveCardIndex} />
+
+        {/* Buy credits one-time */}
+        <BuyCredits />
 
         {/* Trust signals */}
         <TrustSignals />
