@@ -92,13 +92,11 @@ export function canSelectLPType(plan?: string | null, lpType?: string, credits?:
   if (lpType === 'simple') return true;
   const p = normalize(plan);
   if (isFree(p)) {
-    if (credits === undefined) return true; // allow for first LP flow
+    if (credits === undefined) return true;
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return false;
-    if (tier === 'basic') return false;
-    return true; // full
+    return true;
   }
-  if (isBasic(p)) return false;
   return true;
 }
 
