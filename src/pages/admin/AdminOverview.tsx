@@ -184,7 +184,7 @@ export default function AdminOverview() {
         if (!existing || new Date(tx.created_at).getTime() > new Date(existing.createdAt).getTime()) {
           latestPurchaseByUser.set(tx.user_id, {
             canonical,
-            email: profileMap.get(tx.user_id)?.email || `user-${tx.user_id.slice(0, 8)}`,
+            email: profileMap.get(tx.user_id)?.email || profileMap.get(tx.user_id)?.full_name || `user-${tx.user_id.slice(0, 8)}`,
             createdAt: tx.created_at,
           });
         }
