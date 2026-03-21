@@ -46,7 +46,7 @@ export function BuyCredits() {
         throw new Error('No checkout URL received');
       }
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create checkout');
+      toast.error(err?.message || err?.details || 'Failed to create checkout');
     } finally {
       setLoading(false);
     }
