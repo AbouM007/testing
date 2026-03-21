@@ -100,7 +100,7 @@ const WHATSAPP_SVG_PATH = "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.
 
 function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="#25D366">
+    <svg className={className} viewBox="0 0 24 24" fill="currentColor">
       <path d={WHATSAPP_SVG_PATH} />
     </svg>
   );
