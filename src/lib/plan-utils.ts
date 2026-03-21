@@ -66,11 +66,9 @@ export function canDownloadFormat(plan?: string | null, format?: string, credits
     if (credits === undefined) return false;
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return false;
-    if (tier === 'basic') return format === 'webp';
-    return true; // full
+    return true;
   }
-  if (isBasic(p)) return format === 'webp';
-  return true; // Solo Seller+ gets all formats
+  return true;
 }
 
 /** Can user publish landing pages? */
