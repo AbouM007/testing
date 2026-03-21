@@ -288,8 +288,8 @@ export function PricingCard({
           </span>
         </div>
 
-        {/* Description — hidden on mobile to save space */}
-        <p className="hidden sm:block text-xs text-muted-foreground text-center mb-5 whitespace-pre-line leading-relaxed">
+        {/* Description */}
+        <p className="text-xs text-muted-foreground text-center mb-4 sm:mb-5 whitespace-pre-line leading-relaxed">
           {getDesc()}
         </p>
 
