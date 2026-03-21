@@ -38,12 +38,15 @@ export function BuyCredits() {
       });
       if (res.error) throw new Error(res.error.message);
       if (res.data?.url) {
-        window.location.href = res.data.url;
+        const checkoutWindow = window.open(res.data.url, '_blank', 'noopener,noreferrer');
+        if (!checkoutWindow) {
+          window.location.assign(res.data.url);
+        }
       } else {
         throw new Error('No checkout URL received');
       }
     } catch (err: any) {
-      toast.error(err.message || 'Failed to create checkout');
+      toast.error(err?.message || err?.details || 'Failed to create checkout');
     } finally {
       setLoading(false);
     }
