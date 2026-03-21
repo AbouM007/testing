@@ -611,6 +611,16 @@ const translations: Record<Lang, Record<string, string>> = {
     'dashboard.generatingFreeLp': 'جاري بدء الإنشاء المجاني...',
     'dashboard.freeLpStarted': 'تم بدء إنشاء الصفحة المجانية',
     'dashboard.freeLpStartFailed': 'تعذر بدء إنشاء الصفحة المجانية',
+
+    // Buy Credits
+    'buyCredits.title': 'شراء رصيد',
+    'buyCredits.subtitle': 'لا تريد اشتراك؟ اشترِ رصيد مرة واحدة.',
+    'buyCredits.rate': '4 أرصدة لكل $1 · الحد الأدنى $1.25 (5 أرصدة)',
+    'buyCredits.notEnough': 'تحتاج 5 أرصدة على الأقل لإنشاء صفحة هبوط. أدخل $1.25 أو أكثر.',
+    'buyCredits.buy': 'شراء',
+    'buyCredits.creditsFor': 'رصيد بـ',
+    'buyCredits.enterAmount': 'أدخل المبلغ ($1.25 كحد أدنى)',
+    'buyCredits.processing': 'جاري إنشاء الدفع…',
   },
 };
 

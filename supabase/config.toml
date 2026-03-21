@@ -23,3 +23,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.refresh-yearly-credits]
     verify_jwt = false
+  [functions.create-credit-checkout]
+    verify_jwt = false
