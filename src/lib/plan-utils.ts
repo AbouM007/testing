@@ -66,11 +66,9 @@ export function canDownloadFormat(plan?: string | null, format?: string, credits
     if (credits === undefined) return false;
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return false;
-    if (tier === 'basic') return format === 'webp';
-    return true; // full
+    return true;
   }
-  if (isBasic(p)) return format === 'webp';
-  return true; // Solo Seller+ gets all formats
+  return true;
 }
 
 /** Can user publish landing pages? */
@@ -94,13 +92,11 @@ export function canSelectLPType(plan?: string | null, lpType?: string, credits?:
   if (lpType === 'simple') return true;
   const p = normalize(plan);
   if (isFree(p)) {
-    if (credits === undefined) return true; // allow for first LP flow
+    if (credits === undefined) return true;
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return false;
-    if (tier === 'basic') return false;
-    return true; // full
+    return true;
   }
-  if (isBasic(p)) return false;
   return true;
 }
 
@@ -111,10 +107,8 @@ export function availableFormats(plan?: string | null, credits?: number): ('png'
     if (credits === undefined) return [];
     const tier = freeEffectiveTier(credits);
     if (tier === 'locked') return [];
-    if (tier === 'basic') return ['webp'];
     return ['png', 'jpeg', 'webp'];
   }
-  if (isBasic(p)) return ['webp'];
   return ['png', 'jpeg', 'webp'];
 }
 

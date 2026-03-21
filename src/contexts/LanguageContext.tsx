@@ -136,7 +136,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'card.checkOrders': 'Check Orders',
     'card.exportOrders': 'Export Orders (CSV)',
     'card.deleteProject': 'Delete Project',
-    'card.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'card.publishProToast': 'Not enough credits to publish. Buy more credits to unlock!',
     'card.trackingTeamToast': 'Tracking Pixels (Seller+)',
     'card.ordersProToast': 'Orders (Seller+)',
 
@@ -244,8 +244,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.editFailed': 'Failed to edit image',
     'preview.blockUpdated': 'Block {index} updated! Tap the history icon to compare versions.',
     'preview.versionApplied': 'Block {index} version applied!',
-    'preview.downloadStarterToast': 'Download is available on Starter plan and above. Upgrade to unlock!',
-    'preview.publishProToast': 'Publish is available on Seller plan and above. Upgrade to unlock!',
+    'preview.downloadStarterToast': 'Not enough credits to download. Buy more credits!',
+    'preview.publishProToast': 'Not enough credits to publish. Buy more credits!',
 
     // Block labels
     'block.hero': 'Hero',
@@ -539,8 +539,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.editFailed': 'فشل تعديل الصورة',
     'preview.blockUpdated': 'تم تحديث البلوك {index}! اضغط على أيقونة السجل لمقارنة النسخ.',
     'preview.versionApplied': 'تم تطبيق نسخة البلوك {index}!',
-    'preview.downloadStarterToast': 'التحميل متاح من خطة Starter وما فوق. قم بالترقية!',
-    'preview.publishProToast': 'النشر متاح في خطة Seller وما فوق. قم بالترقية!',
+    'preview.downloadStarterToast': 'ليس لديك رصيد كافٍ للتحميل. اشترِ المزيد من الرصيد!',
+    'preview.publishProToast': 'ليس لديك رصيد كافٍ للنشر. اشترِ المزيد من الرصيد!',
 
     // Block labels
     'block.hero': 'الرئيسي',

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
-import { isFree as isPlanFree, isBasic, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
+import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
 import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
@@ -25,7 +25,6 @@ export default function ProjectPreview() {
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
-  const planIsBasic = isBasic(userPlan, userCredits);
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
@@ -295,7 +294,6 @@ export default function ProjectPreview() {
                 <button
                   onClick={() => {
                     if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
-                    if (planIsBasic) { handleDownload('webp'); return; }
                     setShowFormatMenu(!showFormatMenu);
                   }}
                   disabled={downloading || planIsFree}
@@ -305,9 +303,9 @@ export default function ProjectPreview() {
                   }`}
                 >
                   {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  {planIsBasic ? 'WebP' : t('preview.download')}
+                  {t('preview.download')}
                 </button>
-                {showFormatMenu && !planIsBasic && (
+                {showFormatMenu && (
                   <div className="absolute top-full right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
                     {userFormats.map(fmt => (
                       <button
