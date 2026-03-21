@@ -57,6 +57,7 @@ const App = () => (
             <Route path="/project/:id" element={<ProjectPreview />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/choose-plan" element={<ProtectedRoute><ChoosePlan /></ProtectedRoute>} />
+            <Route path="/checkout/whop/credits" element={<ProtectedRoute><WhopCheckout /></ProtectedRoute>} />
             <Route path="/checkout/whop/:planId" element={<ProtectedRoute><WhopCheckout /></ProtectedRoute>} />
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminOverview />} />
