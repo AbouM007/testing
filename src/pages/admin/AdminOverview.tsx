@@ -178,7 +178,7 @@ export default function AdminOverview() {
     const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
 
     if (timeRange === 'all') {
-      (allProfiles.data || []).forEach((p: any) => {
+      allProfilesData.forEach((p: any) => {
         if (adminIds.has(p.id)) return;
         const slug = (p.plan || 'free').toLowerCase();
         if (slug === 'free' || slug === '') return;
