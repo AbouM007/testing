@@ -859,14 +859,16 @@ OUTPUT REQUIREMENTS:
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a multi-block vertical stack — the top and bottom edges must use the SAME dark background tone so blocks blend seamlessly when stacked.
 
-BACKGROUND (CRITICAL — NOT FLAT, NOT BORING):
-- The background must be a RICH, CINEMATIC environment — never a flat solid color.
-- Use a deep, luxurious gradient that transitions through dark tones of ${hex}:
-  * Start with near-black at edges, warming to dark ${hex} tones in content areas.
-  * Add subtle environmental elements: soft bokeh circles, gentle light rays, wispy smoke/fog trails, faint geometric patterns, or subtle fabric/metal textures.
-  * Add depth with 2-3 layers: a far background (darkest), mid-ground (atmospheric effects), foreground (product + UI elements).
-- The background should feel like a luxury ad shot on a set — not like Photoshop with a color fill.
-- ALL blocks in this LP use the SAME background color family for seamless vertical continuity.
+ANTI-LABEL LEAKAGE (CRITICAL):
+- NEVER render ANY English layout/structural words in the image. Words like: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "SECTION", "BLOCK" are INVISIBLE instructions for you — they must NEVER appear as visible text in the generated image.
+- The ONLY text that should appear in the image are the exact quoted strings from the Typography section below.
+
+BACKGROUND CONTINUITY (CRITICAL — ALL BLOCKS MUST MATCH):
+- Every block in this LP uses the EXACT SAME background recipe. Do NOT change colors, mood, or atmosphere between blocks.
+- Background recipe: deep cinematic gradient from #0d0d0f (near-black) transitioning to very dark tones of ${hex} (at ~15% opacity). The gradient direction is top-to-bottom.
+- Atmospheric layer: subtle soft bokeh circles (large, out-of-focus, ~5% opacity), faint wispy fog/smoke at lower third, very gentle ${hex}-tinted light spill from center.
+- Texture layer: extremely subtle noise grain across the entire surface for premium feel.
+- This EXACT background must be IDENTICAL across all blocks. Same gradient direction, same bokeh density, same fog intensity, same color temperature. A viewer scrolling through the LP must feel it's ONE continuous design.
 
 PRODUCT PHOTOGRAPHY (THE STAR):
 - ${lightingStyle} lighting setup, ${cameraAngle} camera angle.
@@ -885,11 +887,14 @@ ARABIC TEXT (CRITICAL):
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT direction mandatory. Short phrases only (2-5 words per element).
 - Render ONLY: headline, price, CTA button, 1-2 short labels. Skip detailed text.
+- For reviews/testimonials: show ONLY star ratings (★★★★★), customer name, and a small avatar. Do NOT attempt to render the quote text — use visual design elements (colored cards, rating graphics) instead of long Arabic text.
 - If you cannot render Arabic PERFECTLY, use visual design (icons, graphics) instead.
 ` : ''}${typographyRules}
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 ${colorPalettePrompt}
+
+CONTINUITY REMINDER: This block continues the EXACT same visual environment as every other block — same background colors (#0d0d0f to dark ${hex}), same atmospheric density, same lighting temperature. Do NOT deviate.
 `;
 
     // ── Variants context for image prompts ──
