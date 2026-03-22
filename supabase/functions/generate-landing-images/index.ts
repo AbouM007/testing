@@ -1520,7 +1520,7 @@ ${productRef}`,
       return p;
     };
 
-    imagePrompts = imagePrompts.map(stripLeakySceneLabels);
+    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p, isRTL));
 
     // ── RTL Typography Stripping ──
     // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
