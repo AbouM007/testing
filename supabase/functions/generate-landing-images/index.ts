@@ -1786,18 +1786,30 @@ ${productRef}`,
       return 3000 * attempt;
     };
 
-    const generateOne = async (prompt: string, idx: number) => {
+    const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
       const selectedModel = 'google/gemini-3.1-flash-image-preview';
+      // Build content array: prompt text + product reference + optional style reference from Block 1
+      const contentParts: any[] = [];
+      if (styleReferenceUrl) {
+        // For blocks 2+, prepend a style-matching instruction with Block 1's image
+        contentParts.push({
+          type: 'text',
+          text: `STYLE REFERENCE — MATCH THIS EXACTLY: The image below is Block 1 of this landing page. Your block MUST match its EXACT background style, color temperature, smoke density, lighting direction, gradient colors, and overall aesthetic. This is the SAME landing page — your block must look like it belongs in the same design. Match the exact background gradient, the exact smoke tint, the exact particle glow color, and the exact accent color usage.\n\n${prompt}`,
+        });
+        contentParts.push({ type: 'image_url', image_url: { url: styleReferenceUrl } });
+      } else {
+        contentParts.push({ type: 'text', text: prompt });
+      }
+      // Add product reference image if available
+      if (referenceImageUrl) {
+        contentParts.push({ type: 'image_url', image_url: { url: referenceImageUrl } });
+      }
+
       const messages: any[] = [{
         role: 'user',
-        content: referenceImageUrl
-          ? [
-              { type: 'text', text: prompt },
-              { type: 'image_url', image_url: { url: referenceImageUrl } },
-            ]
-          : prompt,
+        content: (contentParts.length === 1 && !styleReferenceUrl && !referenceImageUrl) ? prompt : contentParts,
       }];
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
@@ -1959,18 +1971,47 @@ ${productRef}`,
 
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
-    let nextIndex = 0;
 
-    await Promise.all(
-      Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS) }).map(async () => {
-        while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
-          const i = nextIndex++;
-          const result = await generateOne(imagePrompts[i], i);
-          generatedImages[i] = result;
-          // No fixed delay after successful blocks — only retries wait
+    // ── STEP 1: Generate Block 1 first as the style anchor ──
+    console.log('Generating Block 1 (style anchor)...');
+    generatedImages[0] = await generateOne(imagePrompts[0], 0);
+
+    if (!generatedImages[0] || generationFailed) {
+      console.error('Block 1 (style anchor) failed — cannot continue');
+    } else {
+      // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
+      // Block 1 was uploaded to storage — download it back as base64 for the reference
+      let block1ReferenceUrl = '';
+      try {
+        const block1StorageUrl = generatedImages[0];
+        console.log('Downloading Block 1 as style reference...');
+        const b1Res = await fetch(block1StorageUrl);
+        if (b1Res.ok) {
+          const b1Buffer = await b1Res.arrayBuffer();
+          const b1Bytes = new Uint8Array(b1Buffer);
+          let b1Binary = '';
+          for (let i = 0; i < b1Bytes.length; i++) {
+            b1Binary += String.fromCharCode(b1Bytes[i]);
+          }
+          block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
+          console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
         }
-      })
-    );
+      } catch (e) {
+        console.warn('Could not download Block 1 for style reference, continuing without:', e);
+      }
+
+      // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
+      let nextIndex = 1;
+      await Promise.all(
+        Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
+          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+            const i = nextIndex++;
+            const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
+            generatedImages[i] = result;
+          }
+        })
+      );
+    }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
 
