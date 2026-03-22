@@ -260,61 +260,42 @@ export function PricingCard({
       )}
 
       {/* Credits corner ribbon – 3D gold folded */}
-      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[120px] h-[120px] pointer-events-none">
+      <div className="absolute -top-1 -right-1 z-10 overflow-hidden w-[130px] h-[130px] pointer-events-none">
         {/* Ribbon shadow */}
         <div
-          className="absolute top-[18px] -right-[18px] rotate-45 w-[160px] h-[8px]"
-          style={{ background: 'rgba(0,0,0,0.25)', filter: 'blur(6px)', transform: 'rotate(45deg) translateY(4px)' }}
+          className="absolute rotate-45 w-[180px]"
+          style={{
+            top: '24px',
+            left: '-10px',
+            height: '8px',
+            background: 'rgba(0,0,0,0.25)',
+            filter: 'blur(6px)',
+          }}
         />
         {/* Main ribbon band */}
         <div
-          className="absolute top-[10px] -right-[22px] rotate-45 text-center w-[160px]"
+          className="absolute rotate-45 text-center w-[180px]"
           style={{
+            top: '18px',
+            left: '-10px',
             background: 'linear-gradient(180deg, #fde68a 0%, #eab308 20%, #ca8a04 50%, #a16207 80%, #854d0e 100%)',
             boxShadow: '0 4px 12px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,200,0.6), inset 0 -2px 0 rgba(80,50,0,0.4)',
-            padding: '7px 0',
+            padding: '6px 0',
           }}
         >
           <span
             style={{
               fontFamily: '"Georgia", "Palatino", serif',
               fontWeight: 900,
-              fontSize: '13px',
+              fontSize: '12px',
               color: '#422006',
               textShadow: '0 1px 0 rgba(253,230,138,0.9)',
-              letterSpacing: '0.8px',
+              letterSpacing: '0.6px',
             }}
           >
             {plan.credits} Credits
           </span>
         </div>
-        {/* Bottom-left fold */}
-        <div
-          className="absolute"
-          style={{
-            top: '42px',
-            right: '113px',
-            width: 0,
-            height: 0,
-            borderStyle: 'solid',
-            borderWidth: '0 8px 8px 0',
-            borderColor: 'transparent #92400e transparent transparent',
-            transform: 'rotate(45deg)',
-          }}
-        />
-        {/* Top-right fold */}
-        <div
-          className="absolute"
-          style={{
-            top: '-2px',
-            right: '0px',
-            width: 0,
-            height: 0,
-            borderStyle: 'solid',
-            borderWidth: '0 0 10px 10px',
-            borderColor: 'transparent transparent #78350f transparent',
-          }}
-        />
       </div>
 
       {/* Card */}
