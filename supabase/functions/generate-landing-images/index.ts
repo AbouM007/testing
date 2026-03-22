@@ -435,17 +435,12 @@ COPY STYLE:
 - Supporting lines must clarify value in a direct, elegant way.
 
 IMAGE-RENDERING FRIENDLY WRITING:
-- Headline fields: 2-5 words.
-- Titles/labels: 1-3 words.
-- Subtitles/details: 2-4 words only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija:
   * Use ONLY common, high-frequency Arabic/Darija words. No rare, literary, or formal vocabulary.
-  * Every field (except headline) must be 2-4 words maximum. Headline: 2-5 words max.
-  * Prefer the shortest correct form of every phrase. "توصيل مجاني" not "خدمة التوصيل بالمجان".
-  * If a word has more than 5 connected Arabic letters, use a shorter synonym.
-  * Write like a billboard: ultra-short, crystal-clear, impossible to misread.
-- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-3 words max each, like "منتج خطير" or "كيخدم مزيان"). Never write sentence-length testimonials.
+  * Write natural, well-formed Arabic — no artificial truncation. Quality over brevity.
+  * If a phrase sounds clunky, rewrite it more naturally — don't just shorten it.
+  * ZERO English words anywhere. Every single visible string must be 100% Arabic/Darija.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
@@ -684,11 +679,9 @@ ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording in ${language}.
 ${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
 - For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
-- quote1/quote2/quote3: ultra-short chips (2-3 words max). Crystal-clear ${language}.
-- Every string must be 100% correct compact Arabic. If broken, rewrite shorter.
-- SIMPLIFY every phrase to its SHORTEST correct form. Prefer 2-word phrases over 4-word. Use only commonly-written, high-frequency Arabic words.
-- Replace any complex, literary, or uncommon Arabic word with a simpler, more common synonym.
-- No field (except headline) should exceed 4 words. If longer, shorten it while keeping the meaning.
+- Every string must be 100% correct Arabic. If broken, rewrite naturally.
+- Use common, high-frequency Arabic words. Replace literary or uncommon words with simpler synonyms.
+- Write natural-length phrases — no artificial truncation. Quality and correctness over brevity.
 - ZERO English words (except brand tokens, currency codes MAD/USD/EUR, numbers).` : `- Natural native speaker phrasing for ${targetCountry}.`}
 - Hero headline: short (3-5 words), catchy — NOT the literal product name.
 
@@ -835,7 +828,7 @@ ${JSON.stringify(visibleFields)}`;
     }
 
     // ── Programmatic Arabic Sanitization ──
-    // After QA, strip any remaining English words and enforce word-count limits
+    // After QA, strip any remaining English words
     if (isRTL) {
       console.log('Running programmatic Arabic sanitization...');
       const hasEnglishWords = (s: string): boolean => {
@@ -846,42 +839,13 @@ ${JSON.stringify(visibleFields)}`;
         return /[a-zA-Z]{3,}/.test(cleaned);
       };
 
-      // Word-count limits per field type for Arabic rendering quality
-      const wordLimits: Record<string, number> = {
-        headline: 5, subtitle: 4, tagline: 4, title: 3,
-        f1: 3, f2: 3, f3: 3, f4: 3,
-        f1desc: 4, f2desc: 4, f3desc: 4, f4desc: 4,
-        quote1: 3, quote2: 3, quote3: 3,
-        step1: 4, step2: 4, step3: 4,
-        step1desc: 4, step2desc: 4, step3desc: 4,
-        line1: 4, line2: 4, line3: 4,
-        line1desc: 4, line2desc: 4, line3desc: 4,
-        detail: 4, problemLine: 4, problemDetail: 4,
-        solutionLine: 4, solutionDetail: 4,
-        buttonText: 3, trendingBadge: 2, topRatedBadge: 2,
-        userCountLabel: 3, satisfactionLabel: 3, ratingLabel: 3,
-        limitedStock: 4, savings: 4, urgency: 4,
-        bonus1: 4, bonus2: 4, bonus3: 4,
-        statsLine: 4, beforeLabel: 2, afterLabel: 2,
-        s1: 4, s2: 4, s3: 4,
-      };
-
-      const truncateToWordLimit = (val: string, key: string): string => {
-        const limit = wordLimits[key];
-        if (!limit) return val;
-        const words = val.trim().split(/\s+/);
-        if (words.length <= limit) return val;
-        console.log(`Word-truncated ${key}: ${words.length} → ${limit} words`);
-        return words.slice(0, limit).join(' ');
-      };
-
       const sanitizeValue = (val: any, key = ''): any => {
         if (typeof val === 'string') {
           if (hasEnglishWords(val)) {
             console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
             return '';
           }
-          return truncateToWordLimit(val, key);
+          return val;
         }
         if (val && typeof val === 'object' && !Array.isArray(val)) {
           const result: any = {};
@@ -901,7 +865,7 @@ ${JSON.stringify(visibleFields)}`;
             console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
             (tc as any)[key] = '';
           } else {
-            (tc as any)[key] = truncateToWordLimit(value, key);
+            // No truncation — keep natural Arabic text
           }
         } else if (value && typeof value === 'object') {
           (tc as any)[key] = sanitizeValue(value);
@@ -980,13 +944,14 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       const langLower = lang.toLowerCase();
       if (rtl) {
         return `\n- TYPOGRAPHY (ARABIC):
+  * The quoted strings below are the ONLY text to render. Everything outside quotes is an invisible layout instruction — NEVER render it as visible text.
+  * If you see English words outside quotes, they are NOT text to display — ignore them completely.
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
   * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
-  * If a text string is too long to render cleanly, prioritize the shortest, highest-priority strings first.
   * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
-  * KEEP Arabic text SHORT — clean phrases, large sizes, clear hierarchy.
-  * ZERO English words (except global brands like iPhone, Samsung, Nike).
+  * Render ALL Arabic text elements provided — do not skip any. Use large bold text with generous spacing between elements.
+  * ZERO English words in the rendered image (except global brands like iPhone, Samsung, Nike).
   * Only render the Typography items provided below. Never invent visible text outside that list.`;
       }
       if (langLower.includes('japanese')) {
@@ -1721,16 +1686,36 @@ ${productRef}`,
 
     imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p));
 
+    // ── Enhanced RTL English Stripping ──
+    // For RTL: strip ALL English labels from typography lines and remove English instruction sentences
+    const stripTypographyLabels = (prompt: string): string => {
+      // Transform "- Some English Label: "Arabic text"" → "- "Arabic text""
+      // Also handles "- Label (parenthetical): "value""
+      return prompt.replace(/^(\s*-\s*)[A-Za-z][A-Za-z0-9/& +'()_,.-]{0,60}:\s*(")/gm, '$1$2');
+    };
+
     const stripRtlEnglishScaffold = (prompt: string): string => {
+      const arabicCharRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+      const englishInstructionPatterns = /\b(arranged|floating|connected|rendered|showing|displaying|overlaid|positioned|centered|scattered|stacked|layered|gradient flow|cinema|dramatic|glossy|reflective|macro detail|inset|lifestyle|progress bar|comparison|visual meter|decorative|glamour|peak drama|postcards|background continuity)\b/i;
+
       return prompt
         .split('\n')
         .filter((line) => {
           const trimmed = line.trim();
           if (!trimmed) return true;
-          if (trimmed.startsWith('- "')) return true;
-          if (trimmed.startsWith('"')) return true;
-          if (/^[-*]\s*".*"\s*$/.test(trimmed)) return true;
-          if (/^[A-Z][A-Z\s&():'+\-]+$/.test(trimmed)) return false;
+          // Always keep lines with quoted Arabic content
+          if (trimmed.includes('"') && arabicCharRegex.test(trimmed)) return true;
+          // Always keep lines that are purely Arabic (no English)
+          if (arabicCharRegex.test(trimmed) && !/[a-zA-Z]{3,}/.test(trimmed.replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH|MAD|USD|EUR|DH)\b/gi, ''))) return true;
+          // Remove ALL-CAPS headers
+          if (/^[A-Z][A-Z\s&():'+\-]{2,}$/.test(trimmed)) return false;
+          // Remove lines with English instruction patterns
+          if (englishInstructionPatterns.test(trimmed)) return false;
+          // Remove lines with 4+ consecutive English words and no Arabic
+          const englishWordCount = (trimmed.match(/[a-zA-Z]{2,}/g) || []).length;
+          if (englishWordCount >= 4 && !arabicCharRegex.test(trimmed)) return false;
+          // Remove lines that start with a capital letter with no Arabic and no quoted string
+          if (/^[A-Z]/.test(trimmed) && !arabicCharRegex.test(trimmed) && !trimmed.includes('"')) return false;
           return true;
         })
         .join('\n')
@@ -1738,35 +1723,10 @@ ${productRef}`,
     };
 
     if (isRTL) {
+      // First strip typography labels (English labels before quoted Arabic text)
+      imagePrompts = imagePrompts.map(stripTypographyLabels);
+      // Then strip remaining English scaffold lines
       imagePrompts = imagePrompts.map(stripRtlEnglishScaffold);
-    }
-
-    // ── RTL Typography Stripping ──
-    // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
-    if (isRTL) {
-      const keepForRTL = new Set([
-        'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
-        'button text', 'before label', 'after label', 'problem', 'solution',
-        'offer headline', 'limited stock', 'savings',
-        'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
-        'reviews title', 'stats',
-        'quote 1', 'quote 2', 'quote 3',
-        'name 1', 'name 2', 'name 3',
-        'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
-        'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
-        'user count', 'rating', 'satisfaction', 'review count', 'trending badge', 'top rated badge',
-      ]);
-      const stripSmallTypography = (prompt: string): string => {
-        return prompt.split('\n').filter(line => {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('- ') || !trimmed.includes('"')) return true;
-          const labelMatch = trimmed.match(/^- ([^:]+):/);
-          if (!labelMatch) return true;
-          const label = labelMatch[1].trim().toLowerCase();
-          return keepForRTL.has(label);
-        }).join('\n');
-      };
-      imagePrompts = imagePrompts.map(stripSmallTypography);
     }
 
     // ── Image generation ──
