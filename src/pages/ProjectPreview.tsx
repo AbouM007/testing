@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -100,6 +100,15 @@ export default function ProjectPreview() {
 
   const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
+  const isAdImage = dbProject?.generation_flow === 'ad_image';
+
+  // Extract ad image URL and size info
+  const adImageUrl = isAdImage
+    ? (Array.isArray(dbProject?.generated_images) && dbProject.generated_images[0]?.url) || (Array.isArray(localImages) && typeof localImages[0] === 'string' ? localImages[0] : null)
+    : null;
+  const adImageSize = isAdImage
+    ? (dbProject?.text_content as any)?.intake_inputs?.imageSize || '1:1'
+    : '1:1';
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
@@ -255,7 +264,35 @@ export default function ProjectPreview() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-14">
-        {/* Toolbar */}
+        {/* Toolbar — simplified for ad images */}
+        {isAdImage ? (
+          <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Link to="/dashboard" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors shrink-0">
+                  <ArrowLeft className="w-4 h-4" />
+                </Link>
+                <ImageIcon className="w-4 h-4 text-primary shrink-0" />
+                <h1 className="text-sm font-semibold text-foreground truncate">{project.name}</h1>
+                <span className="text-xs text-muted-foreground shrink-0">Ad Image · {adImageSize}</span>
+              </div>
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                {adImageUrl && (
+                  <a
+                    href={adImageUrl}
+                    download={`${project.name || 'ad-image'}.png`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -371,8 +408,9 @@ export default function ProjectPreview() {
             </div>
           )}
         </div>
+        )}
 
-        {published && project.slug && (
+        {!isAdImage && published && project.slug && (
           <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center flex items-center justify-center gap-2">
             <span className="text-xs text-emerald-400">
               {t('preview.liveAt')}{' '}
@@ -392,12 +430,35 @@ export default function ProjectPreview() {
           </div>
         )}
 
-        {editMode && (
+        {!isAdImage && editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
             <span className="text-xs text-primary">{t('preview.clickToEdit')}</span>
           </div>
         )}
 
+        {isAdImage ? (
+          <div className="flex flex-col items-center justify-center py-10 px-4 gap-6">
+            {adImageUrl ? (
+              <div className="rounded-xl border border-border shadow-2xl overflow-hidden bg-card">
+                <img
+                  src={adImageUrl}
+                  alt={project.name}
+                  className="block max-w-full"
+                  style={{
+                    maxHeight: '75vh',
+                    width: 'auto',
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
+                <ImageIcon className="w-12 h-12" />
+                <p className="text-sm">Ad image is being generated…</p>
+                <Loader2 className="w-5 h-5 animate-spin" />
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="flex justify-center py-10 px-4">
           <div
             ref={previewRef}
@@ -413,6 +474,7 @@ export default function ProjectPreview() {
             />
           </div>
         </div>
+        )}
       </main>
 
       {/* Edit instruction dialog */}
