@@ -1325,7 +1325,7 @@ TOP — SHIPPING & TRUST:
 Shipping info card: delivery icon, time estimate, payment icons. 3 trust badges below: shield icons + bold titles (free shipping, money-back, secure payment).${deliveryPrompt}
 
 MIDDLE — OFFER:
-Product at maximum drama: ${hex} backlight glow, energy particles. 3 bonus cards with ${hex} checkmarks. Original price with red strikethrough → final price 3x BIGGER in glowing ${hex}. "YOU SAVE" + "LIMITED STOCK" badges.
+Product at maximum drama: ${hex} backlight glow, energy particles. 3 bonus cards with ${hex} checkmarks. Original price with red strikethrough → final price 3x BIGGER in glowing ${hex}. Savings badge + urgency badge (use text from Typography section).
 
 BOTTOM — CTA:
 MASSIVE ${hex} button, white bold text. Glow effect beneath. Urgency + reassurance lines below.${offerPrompt}${variantsPrompt}
