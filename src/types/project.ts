@@ -36,6 +36,32 @@ export interface Project {
 
 export type LandingPageType = 'simple' | 'detailed' | 'advanced';
 
+export type AdImageSize = '1:1' | '3:4' | '4:5' | '9:16';
+
+export const AD_IMAGE_SIZES: { value: AdImageSize; label: string; description: string; width: number; height: number }[] = [
+  { value: '1:1', label: 'Square', description: 'Facebook / Instagram Feed', width: 1024, height: 1024 },
+  { value: '3:4', label: 'Portrait', description: 'Pinterest / Feed Ads', width: 768, height: 1024 },
+  { value: '4:5', label: 'Tall', description: 'Instagram / Facebook Feed', width: 819, height: 1024 },
+  { value: '9:16', label: 'Story', description: 'Stories / Reels / TikTok', width: 576, height: 1024 },
+];
+
+export const AD_IMAGE_CREDIT_COST = 3;
+
+export interface AdIntakeFormData {
+  productUrl: string;
+  productName: string;
+  productDescription: string;
+  imageFile?: File;
+  imageUrl?: string;
+  productImageBase64?: string;
+  targetCountry: string;
+  price: string;
+  currency: string;
+  language: string;
+  brandColor?: string[];
+  imageSize: AdImageSize;
+}
+
 export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
   { value: 'simple', label: 'Simple', description: 'Clean & effective — 3 rich blocks with all essentials, straight to the point.', blocks: 3, credits: 5 },
   { value: 'detailed', label: 'Detailed', description: '4 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 4, credits: 8 },
