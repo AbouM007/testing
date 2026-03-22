@@ -574,23 +574,25 @@ Return ONLY valid JSON (no markdown fences):
     }
 
     // ── Step 1b: Proofread and correct the generated copy ──
-    const proofreadPrompt = `You are a native ${language} linguist and proofreader. Your ONLY job is to fix language errors in the JSON below.
+    const proofreadPrompt = `You are a native ${language} linguist and premium e-commerce proofreader. Your ONLY job is to fix language quality issues in the JSON below.
 
 RULES:
-1. Fix ALL spelling mistakes, grammar errors, and unnatural phrasing in ${language}.
+1. Fix ALL spelling mistakes, grammar errors, awkward wording, and unnatural phrasing in ${language}.
 2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
 3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
 4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
 5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
 6. The hero headline MUST be a short (3-5 words), catchy marketing headline in ${language} — NOT the literal English product title. If it's still the raw English product name, rewrite it as a compelling emotional headline in ${language}.
 7. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
-8. Keep text lengths similar (don't expand short phrases into long sentences).
+8. Keep text lengths compact and image-friendly. Do not expand short phrases into long sentences.
 9. Do NOT change prices, numbers, currency codes, or person names.
 10. Ensure proper use of punctuation marks for ${language}.
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
-12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
-13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
-14. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
+12. Remove cheesy, awkward, or low-quality phrasing so the copy feels publishable and professional.
+13. For Arabic outputs, make each phrase concise and OCR-friendly while preserving natural meaning.
+14. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
+15. Never return gibberish, pseudo-Arabic, disconnected Arabic letters, or transliterated filler.
+16. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
@@ -639,7 +641,7 @@ ${JSON.stringify(tc, null, 2)}`;
     }
 
     // ── Step 1c: Enforce strict product consistency across all generated copy ──
-    const consistencyPrompt = `You are a strict product-fidelity editor for e-commerce copy.
+    const consistencyPrompt = `You are a strict product-fidelity and conversion editor for e-commerce copy.
 
 Your job: inspect the JSON below and rewrite ONLY text values that drift away from the REAL product.
 
@@ -660,6 +662,7 @@ CRITICAL RULES:
 8. If a value is generic but still valid for the product, you may keep it. Rewrite ONLY invalid or off-product values.
 9. Do NOT change prices, currency, numbers, or person names unless they directly cause product mismatch.
 10. Before returning JSON, do this check: "Could this copy belong to a different product category?" If yes, rewrite until the answer is no.
+11. Delete awkward, bloated, or unnecessary wording. Keep the copy premium, concise, and highly usable inside image-based landing pages.
 
 EXAMPLES OF INVALID DRIFT:
 - Camera product rewritten as skincare
@@ -777,11 +780,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
   * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
-  * If you cannot render Arabic text correctly, OMIT it entirely. Bad text is worse than no text.
+  * If a text string is too long to render cleanly, prioritize the shortest, highest-priority strings first.
   * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
-  * KEEP Arabic text SHORT — 2-4 word phrases rendered large and clean.
+  * KEEP Arabic text SHORT — clean phrases, large sizes, clear hierarchy.
   * ZERO English words (except global brands like iPhone, Samsung, Nike).
-  * Only render the Typography items provided below. They have been pre-filtered to only include text you can render well.`;
+  * Only render the Typography items provided below. Never invent visible text outside that list.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
@@ -821,34 +824,54 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const typographyRules = getFontRules(language, isRTL);
 
     const vStitch = `
-DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
-Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
+DESIGN GOAL — PREMIUM PRODUCT LANDING PAGE IMAGE:
+Create a luxurious, high-converting, cinematic e-commerce composition with clear hierarchy and zero visual clutter.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background.
+PRIORITIES (IN THIS ORDER):
+1. Exact product fidelity.
+2. Exact language fidelity.
+3. Clean premium layout.
+4. Cinematic product photography.
+5. Conversion-focused polish.
 
-UNIFIED DESIGN: This image must look like ONE continuous poster — same background gradient, same atmosphere, same lighting from top to bottom. NO section dividers, NO abrupt color shifts, NO horizontal lines. Content zones flow into each other through shared particles, gradients, and light sources.
+CANVAS: Portrait orientation, edge-to-edge, zero black bars, zero accidental empty space. Every area should feel intentionally designed.
+
+UNIFIED COMPOSITION: The image must read like one polished campaign poster. No hard section dividers, no awkward collage feeling, no random mini-elements that cheapen the design.
+
+LAYOUT DISCIPLINE:
+- Show only what is useful. Delete decorative noise, irrelevant badges, fake data, random flags, or unnecessary informational clutter.
+- Keep the product dominant and recognizable.
+- Support the product with believable scenes, close-ups, and premium UI-like cards only when helpful.
+- Everything shown must make sense for this exact product and target market.
 
 TEXT RENDERING:
-- Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
-- MANDATORY: headline, price, CTA button. These MUST always appear.
-- OPTIONAL: subtitle, feature titles. Only if you can render them EXACTLY and cleanly.
-- Every rendered word MUST be a real word in ${language}. If you cannot render it perfectly, OMIT IT.
+- Render fewer text elements, but make them larger, sharper, and more intentional.
+- MANDATORY: key headline/title, price, CTA button.
+- OPTIONAL: one or two supporting text lines if they can be rendered perfectly.
+- Maximum 6 visible text elements per block.
 - ONLY render the exact quoted text from the Typography section below. The English labels before colons are layout instructions — NEVER render them as visible text.
-- ZERO English words allowed (except global brands like iPhone, Samsung, Nike).
-- No hex codes, no prompt fragments, no placeholder text should ever appear as visible text.
+- Every rendered word must be a real, correct word in ${language}. No gibberish, no pseudo-letters, no prompt leakage.
+- No hex codes, no English labels, no metadata, no placeholder text should ever appear.
 ${isRTL ? `
-ARABIC/RTL — VISUAL-FIRST APPROACH:
-- This image is PRIMARILY VISUAL. Arabic text is secondary to stunning product photography and design.
-- Render ONLY: prices/numbers, the product label, and the CTA button text in Arabic.
-- ALL other text should be OMITTED and replaced with: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
-- Any Arabic text you DO render must have properly connected letters. Disconnected letters = FAIL. If unsure, OMIT.
-- Maximum 3-4 Arabic text elements per block.
+ARABIC/RTL QUALITY RULES:
+- Use large, premium Arabic typography with perfectly connected letters.
+- Prefer short, high-confidence phrases over dense text.
+- Do NOT render long paragraphs or tiny Arabic captions.
+- Prioritize: headline, price, CTA, short section titles, and short benefit chips.
+- Never output meaningless Arabic-looking letters. If a line cannot be rendered cleanly, leave space for the other core elements instead.
 ` : ''}
-PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with accent-colored rim lights, volumetric rays, atmospheric haze. Realistic reflections and material textures.
+PHOTOGRAPHY:
+- Cinematic product photography with ${lightingStyle} lighting and a ${cameraAngle} camera angle.
+- Razor-sharp product silhouette, premium materials, believable reflections, natural shadows, cinematic atmosphere.
+- Scenes must look like high-end ad photography, not generic AI collage.
+- If a reference image exists, the product in the result must be unmistakably the same item.
 
-EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, accent border, backdrop blur). Gradient meshes in background. Accent color as dominant highlight for all glow/buttons/badges.
+COLOR AND ATMOSPHERE:
+- Use the brand palette precisely.
+- Use accent lighting, reflections, and gradients tastefully.
+- Keep contrast premium and controlled — rich, expensive, cinematic.
 
-MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}.${typographyRules}${advancedPromptBlock}
+MOOD: ${mood}. The result should feel premium, professional, and immediately trustworthy for shoppers in ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
