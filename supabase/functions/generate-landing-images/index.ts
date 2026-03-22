@@ -1694,7 +1694,9 @@ ${productRef}`,
         .replace(/\(MUST (appear|be) [^)]+\)/gi, '')
         .replace(/^(\s*-\s*)([A-Z][A-Z0-9/& +'()_-]{2,}):\s*/gm, '$1')
         .replace(/^(\s*-\s*)[A-Za-z][A-Za-z0-9/& +'()_-]{1,40}:\s*(".*")\s*$/gm, '$1$2')
-        .replace(/\n{3,}/g, '\n\n');
+        .replace(/\n{3,}/g, '\n\n')
+        // Catch-all: strip any remaining 2-4 word ALL-CAPS phrases (likely section labels the model might render)
+        .replace(/\b[A-Z]{2,}(?:\s+[A-Z]{2,}){1,3}\b/g, '');
     };
 
     imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p));
