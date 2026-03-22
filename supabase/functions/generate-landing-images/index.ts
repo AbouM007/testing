@@ -603,10 +603,11 @@ Return ONLY valid JSON (no markdown fences):
 
     // ── Step 1b: Proofread and correct the generated copy ──
     const proofreadPrompt = `You are a native ${language} linguist and premium e-commerce proofreader. Your ONLY job is to fix language quality issues in the JSON below.
+${dialectExamples}
 
 RULES:
 1. Fix ALL spelling mistakes, grammar errors, awkward wording, and unnatural phrasing in ${language}.
-2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
+2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions. THIS IS THE #1 PRIORITY — every single phrase must pass a "would a young Moroccan say this?" test.
 3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
 4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
 5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
