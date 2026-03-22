@@ -88,6 +88,7 @@ Deno.serve(async (req) => {
     const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
+    console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -1738,7 +1739,10 @@ ${productRef}`,
       imagePrompts = imagePrompts.map(stripRtlEnglishScaffold);
     }
 
-    // ── Image generation ──
+    // Append color enforcement as the LAST line of every prompt (recency bias)
+    const colorEnforcementSuffix = `\n\nFINAL MANDATORY COLOR RULE: The brand color is ${hex}. Use ${hex} for ALL accents, glows, buttons, badges, rim lights, particles, and decorative elements. Background gradient ends at ${darkTintHex}. NO other accent colors allowed.`;
+    imagePrompts = imagePrompts.map(p => p + colorEnforcementSuffix);
+
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     const extractImageUrl = (data: any) => {
@@ -1807,10 +1811,16 @@ ${productRef}`,
         contentParts.push({ type: 'image_url', image_url: { url: referenceImageUrl } });
       }
 
-      const messages: any[] = [{
-        role: 'user',
-        content: (contentParts.length === 1 && !styleReferenceUrl && !referenceImageUrl) ? prompt : contentParts,
-      }];
+      const messages: any[] = [
+        {
+          role: 'system',
+          content: `You are generating an image for a brand. The brand's primary color is ${hex}. EVERY accent, glow, rim light, button, badge, CTA, particle, and decorative element MUST use ${hex} or its tints/shades. No other accent colors allowed. Background uses these exact derived colors: gradient to ${darkTintHex}, smoke ${smokeTintHex}, particles ${particleGlowHex}.`,
+        },
+        {
+          role: 'user',
+          content: (contentParts.length === 1 && !styleReferenceUrl && !referenceImageUrl) ? prompt : contentParts,
+        },
+      ];
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
