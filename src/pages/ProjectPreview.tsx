@@ -116,6 +116,8 @@ export default function ProjectPreview() {
   const videoScenes = isVideoAd && Array.isArray(dbProject?.generated_images)
     ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
         url: img.url,
+        voiceoverUrl: img.voiceoverUrl || '',
+        videoUrl: img.videoUrl || '',
         timestamp: img.timestamp || '',
         visual: img.visual || '',
         textOverlay: img.textOverlay || '',
