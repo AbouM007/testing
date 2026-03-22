@@ -289,7 +289,7 @@ export default function WhopCheckout() {
                 onComplete={async () => {
                   window.fbq?.('track', 'Purchase', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
                   (window as any).ttq?.track('CompletePayment', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
-                  toast.success('Payment successful! Updating your credits...');
+                  toast.success(t('checkout.paymentSuccess'));
                   await refreshProfile();
                   navigate('/dashboard?checkout=success&provider=whop');
                 }}
