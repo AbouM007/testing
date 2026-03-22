@@ -609,6 +609,139 @@ export default function NewProject() {
     }, 3000);
   };
 
+  const handleAdSubmit = async (data: AdIntakeFormData) => {
+    if (!user) {
+      const { imageFile, productImageBase64, ...serializableData } = data;
+      sessionStorage.setItem('pendingAdGenerationData', JSON.stringify(serializableData));
+      setShowAuthModal(true);
+      return;
+    }
+
+    if (profile?.generation_blocked) {
+      toast.error(t('gen.blocked') || 'Generation is temporarily unavailable.');
+      return;
+    }
+
+    const userCredits = profile?.credits ?? 0;
+    if (userCredits < AD_IMAGE_CREDIT_COST) {
+      toast.error(`You need ${AD_IMAGE_CREDIT_COST} credits but have ${userCredits}.`);
+      navigate('/pricing');
+      return;
+    }
+
+    setGenerating(true);
+
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) {
+      toast.error(t('gen.authError'));
+      setGenerating(false);
+      return;
+    }
+
+    const brandColors = data.brandColor || ['#7C3AED'];
+
+    // Upload product image
+    let productImageUrl: string | undefined = data.imageUrl;
+    let productImageBase64ForEdge: string | undefined;
+    try {
+      let imageBlob: Blob | undefined;
+      if (data.imageFile) {
+        imageBlob = data.imageFile;
+      } else if (data.productImageBase64) {
+        const base64 = data.productImageBase64;
+        const mimeMatch = base64.match(/^data:([^;]+);base64,/);
+        const mime = mimeMatch?.[1] || 'image/png';
+        const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
+        const arr = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+        imageBlob = new Blob([arr], { type: mime });
+      }
+      const tempId = crypto.randomUUID();
+      if (imageBlob) {
+        const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
+        const storagePath = `product-inputs/${tempId}/product.${ext}`;
+        const { error: uploadErr } = await supabase.storage.from('landing-images').upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
+        if (!uploadErr) {
+          const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
+          productImageUrl = urlData.publicUrl;
+        } else if (data.productImageBase64) {
+          productImageBase64ForEdge = data.productImageBase64;
+        }
+      }
+    } catch (err) {
+      console.warn('Image upload error:', err);
+    }
+
+    // Create project
+    const { data: insertedProject, error: insertError } = await supabase
+      .from('projects')
+      .insert({
+        user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
+        target_country: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, image_url: productImageUrl || null,
+        brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors || '#7C3AED'),
+        style_seed: { hex: brandColors } as any, sections: [] as any, generated_images: [] as any,
+        text_content: { intake_inputs: { imageSize: data.imageSize } } as any,
+        is_non_latin: false, status: 'generating', generation_flow: 'ad_image',
+      })
+      .select('id').single();
+
+    if (insertError || !insertedProject) {
+      toast.error(t('gen.startError'));
+      setGenerating(false);
+      return;
+    }
+
+    const projectId = insertedProject.id;
+
+    // Deduct credits
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_ad_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId,
+    });
+    if (rpcError || !creditOk) {
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('gen.creditError'));
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
+
+    // Invoke edge function
+    supabase.functions.invoke('generate-ad-image', {
+      body: {
+        projectId, productName: data.productName, productDescription: data.productDescription,
+        targetCountry: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, brandColor: brandColors, imageSize: data.imageSize,
+        productImageUrl, productImageBase64: productImageBase64ForEdge,
+      },
+    }).catch(err => console.warn('Ad gen invoke error:', err));
+
+    // Poll for completion
+    const maxPolls = 40;
+    let polls = 0;
+    const pollInterval = setInterval(async () => {
+      polls++;
+      try {
+        const { data: project } = await supabase.from('projects').select('status').eq('id', projectId).single();
+        if (!project) return;
+        if (project.status === 'ready') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          navigate(`/project/${projectId}`);
+        } else if (project.status === 'failed') {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          await refreshProfile();
+          toast.error('Ad image generation failed. Credits have been refunded.');
+        } else if (polls >= maxPolls) {
+          clearInterval(pollInterval);
+          setGenerating(false);
+          toast.error(t('gen.tooLong'));
+        }
+      } catch {}
+    }, 3000);
+  };
+
   const previewSections = liveData.productName
     ? generateMockSections(liveData.productName, liveData.productDescription || 'Your amazing product')
     : generateMockSections('Your Product', 'Add a product name to see your live preview populate here.');
@@ -638,34 +771,64 @@ export default function NewProject() {
       </AnimatePresence>
 
       <main className="pt-14 h-screen flex overflow-hidden">
-        <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
-          <div className="p-8 lg:p-12">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-                  <Sparkles className="w-4 h-4 text-primary" />
-                </div>
-                <span className="text-sm font-medium text-primary">{t('new.badge')}</span>
-              </div>
-              <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">{t('new.title')}</h1>
-              <p className="text-sm text-muted-foreground mb-10">{t('new.desc')}</p>
-              <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
-            </motion.div>
-          </div>
-        </div>
+        {/* Creation Type Sidebar */}
+        <CreationTypeSidebar value={creationType} onChange={setCreationType} />
 
-        <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
-          <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
-            <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-full bg-destructive/50" />
-              <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/50" />
-              <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
+        <div className="flex-1 flex overflow-hidden">
+          <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
+            <div className="p-8 lg:p-12">
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-primary" />
+                  </div>
+                  <span className="text-sm font-medium text-primary">
+                    {creationType === 'ad' ? 'Ad Image Generator' : t('new.badge')}
+                  </span>
+                </div>
+                <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
+                  {creationType === 'ad' ? 'Create Ad Image' : t('new.title')}
+                </h1>
+                <p className="text-sm text-muted-foreground mb-10">
+                  {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : t('new.desc')}
+                </p>
+
+                {creationType === 'lp' ? (
+                  <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
+                ) : (
+                  <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                )}
+              </motion.div>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto">
-            <LandingPagePreview sections={previewSections} styleSeed={styleSeed} productName={liveData.productName || 'Your Product'} language={liveData.language} price={liveData.price} currency={liveData.currency} />
-          </div>
+
+          {creationType === 'lp' && (
+            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
+              <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2.5 h-2.5 rounded-full bg-destructive/50" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-amber-500/50" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-500/50" />
+                </div>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <LandingPagePreview sections={previewSections} styleSeed={styleSeed} productName={liveData.productName || 'Your Product'} language={liveData.language} price={liveData.price} currency={liveData.currency} />
+              </div>
+            </div>
+          )}
+
+          {creationType === 'ad' && (
+            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative items-center justify-center">
+              <div className="text-center p-8 space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
+                  <Image className="w-8 h-8 text-primary" />
+                </div>
+                <h3 className="text-lg font-bold text-foreground">Ad Preview</h3>
+                <p className="text-sm text-muted-foreground max-w-xs">Your generated ad image will appear here after generation.</p>
+              </div>
+            </div>
+          )}
         </div>
       </main>
     </div>
