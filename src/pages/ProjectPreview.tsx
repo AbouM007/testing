@@ -437,7 +437,34 @@ export default function ProjectPreview() {
           </div>
         )}
 
-        {isAdImage ? (
+        {isVideoAd ? (
+          <div className="flex flex-col items-center py-10 px-4 gap-6">
+            <h2 className="text-lg font-semibold text-foreground">Video Ad Storyboard</h2>
+            <p className="text-sm text-muted-foreground">Scene-by-scene preview of your video ad</p>
+            {videoScenes.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl w-full">
+                {videoScenes.map((url: string, idx: number) => {
+                  const sceneData = Array.isArray(dbProject?.generated_images) ? dbProject.generated_images[idx] : null;
+                  return (
+                    <div key={idx} className="rounded-xl border border-border overflow-hidden bg-card shadow-lg">
+                      <img src={url} alt={`Scene ${idx + 1}`} className="w-full aspect-video object-cover" />
+                      <div className="p-3">
+                        <p className="text-xs font-semibold text-foreground">Scene {idx + 1}</p>
+                        {sceneData?.timestamp && <p className="text-[10px] text-muted-foreground">{sceneData.timestamp}</p>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
+                <ImageIcon className="w-12 h-12" />
+                <p className="text-sm">Video scenes are being generated…</p>
+                <Loader2 className="w-5 h-5 animate-spin" />
+              </div>
+            )}
+          </div>
+        ) : isAdImage ? (
           <div className="flex flex-col items-center justify-center py-10 px-4 gap-6">
             {adImageUrl ? (
               <div className="rounded-xl border border-border shadow-2xl overflow-hidden bg-card">
