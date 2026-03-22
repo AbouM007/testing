@@ -620,11 +620,13 @@ Return ONLY valid JSON (no markdown fences):
 JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording, and unnatural phrasing in ${language}.
-${isRTL ? `- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
+${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
+- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
 - For RTL social proof quote1/quote2/quote3: return empty strings. Arabic reviews rely on stars + names only.
 - Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite or return empty string.
-- Remove ANY English words (except true global brand tokens, prices, currency codes).` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
+- ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
+- Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
 - The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
 - Keep text compact and image-friendly. Do not expand short phrases.
 - Remove cheesy, awkward, or low-quality phrasing.
@@ -638,8 +640,9 @@ The product is: "${productName}" — ${productDescription}.
 - Do NOT change prices, numbers, currency codes, or person names.
 
 JOB 3 — FINAL CLEANUP:
-- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION).
-- Remove hex color codes, font names, technical terms (px, rem, opacity).
+- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION, OFFER, TRUST, PROOF, SHOWCASE, REVEAL, CLIMAX, STRIP, GRID, GUIDE, STACK).
+- Remove hex color codes (#XXXXXX), font names, technical terms (px, rem, opacity, gradient, blur, bokeh, glassmorphism).
+- Remove design instructions (floating badges, macro detail, info strip, badge cluster, progress bar).
 - Delete awkward, bloated, or unnecessary wording.
 - Keep the EXACT same JSON structure and keys.
 
