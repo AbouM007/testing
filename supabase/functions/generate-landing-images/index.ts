@@ -1251,110 +1251,98 @@ ${productRef}`,
     // ══════════════════════════════════════════════
     const detailedPrompts = [
 
-      // ── BLOCK 1: HERO + FEATURES ──
+      // ── BLOCK 1: HERO ──
       `${vStitch}
 
-BLOCK 1 of 4 — CINEMATIC HERO + FEATURES for "${productName}"
+This is BLOCK 1 of 4 — the hero. Headline + price + product photography.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ HERO (top 55%):
-- HEADLINE: Rendered MASSIVE at the top — movie title card energy. Bold, tight letter-spacing, text shadow.
-- PRODUCT: Levitating above glossy obsidian reflective surface. Mirror reflection fading below.
-- DRAMATIC LIGHTING: Powerful ${hex} backlight aura. Volumetric god-rays through smoke. Three-point studio lighting.
-- Floating ember particles. Product looks photorealistic and premium.
-- PRICE: Glassmorphism badge near product. Bold ${hex} text with glow.
-${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
-- 2 MACRO INSETS: floating rounded frames showing extreme close-ups of product details.
+TOP 15%: Headline text rendered MASSIVE. Movie title card scale. Bold, text shadow.
 
-▸ FEATURES VISUAL (55%-100%):
-- Product from a DIFFERENT angle (side/45°) floating smaller — cinematic side-lighting.
-- 4 FEATURE ICONS: each a rendered 3D icon in ${hex} circle + feature title text ONLY (no descriptions). Glassmorphism cards. Inner glow.
-- 2 MORE MACRO ZOOM INSETS of the product filling corners.${offerPrompt}${variantsPrompt}
+15%-60%: THE HERO PRODUCT
+- Product LEVITATING above glossy obsidian reflective surface. Mirror reflection fading.
+- Powerful ${hex} backlight aura. God-rays through smoke. Three-point studio lighting. Floating ember particles.
+- Price in glassmorphism badge. Bold ${hex} with glow.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough.` : ''}
+- 3 MACRO INSETS: floating rounded frames showing extreme close-ups of product details.
+
+60%-100%: PRODUCT ANGLES + FEATURES — VISUAL ONLY
+- Product from a DIFFERENT angle (side/45°). Cinematic side-lighting.
+- 4 glassmorphism cards with 3D icons in ${hex} (⚡, 🛡️, 💎, 🎯). NO TEXT in cards — icons only.
+- 3 more macro zoom insets filling corners.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Headline: "${tc.hero?.headline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Feature 1: "${tc.features?.f1 || ''}"
-- Feature 2: "${tc.features?.f2 || ''}"
-- Feature 3: "${tc.features?.f3 || ''}"
-- Feature 4: "${tc.features?.f4 || ''}"
+- "${tc.hero?.headline || ''}"
+- "${price} ${currency}"${compareToPrice ? `\n- "${compareToPrice} ${currency}"` : ''}
 ${productRef}`,
 
-      // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
+      // ── BLOCK 2: Before/After + Reviews — ZERO TEXT ──
       `${vStitch}
 
-BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+This is BLOCK 2 of 4. ZERO text in this block. Pure product photography and visual elements.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ BEFORE/AFTER TRANSFORMATION (top 45%):
-- Dramatic horizontal split — LEFT desaturated "Before" scene, RIGHT vibrant ${hex}-tinted "After" with product visible.
-- Diagonal gradient divider with ${hex} glow. NO text labels on before/after — visual contrast tells the story.
-- 2 MACRO ZOOM INSETS of the product scattered in this zone.
+TOP 45%: BEFORE/AFTER TRANSFORMATION — VISUAL ONLY
+- Dramatic horizontal split: LEFT desaturated problem scene, RIGHT vibrant ${hex}-tinted solution with product visible.
+- Diagonal gradient divider with ${hex} glow. NO TEXT LABELS. Visual contrast tells the story.
+- 3 MACRO ZOOM INSETS scattered in this zone.
 
-▸ CUSTOMER REVIEWS — VISUAL ONLY (45%-100%):
-- 3 REVIEW CARDS with slight rotation and overlap:
-  * Each: frosted glassmorphism, circular avatar with ${hex} border ring, customer name, 5 GOLD ★★★★★ stars.
-  * NO QUOTE TEXT — stars, avatar, and name ONLY.
-  * Center card slightly larger.
-- Behind cards: large 3D gold ★★★★★ star rating.
-- PRODUCT ANGLE SHOTS filling remaining space: product from 2-3 new angles, macro close-ups.
+45%-100%: REVIEWS + PRODUCT GALLERY — ZERO TEXT
+- 3 REVIEW CARDS with rotation/overlap: frosted glassmorphism, circular avatar with ${hex} border, 5 GOLD ★★★★★ stars. NO TEXT in cards — stars and avatar only.
+- Behind: large 3D gold ★★★★★ star rating.
+- 4-5 PRODUCT ANGLE SHOTS filling remaining space: product from new angles, macro close-ups.
 
 ${typoHeader}
 ${productRef}`,
 
-      // ── BLOCK 3: HOW TO USE + TRUST ──
+      // ── BLOCK 3: Usage + Trust — ZERO TEXT ──
       `${vStitch}
 
-BLOCK 3 of 4 — USAGE GUIDE + TRUST for "${productName}"
+This is BLOCK 3 of 4. ZERO text. Only numbered circles, 3D icons, and product photography.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ 3-STEP VISUAL USAGE GUIDE (top 45%):
-- THREE STEPS as cinematic vignettes: each shows a usage stage with LARGE circled number (1, 2, 3) in ${hex}.
-  * Step 1: Unboxing/setup. Step 2: Active use. Step 3: Result/satisfaction.
-  * Connected by gradient flow line. NO text labels — numbered circles and visuals only.
+TOP 45%: 3-STEP VISUAL USAGE GUIDE
+- Circled "1" in ${hex}: unboxing/setup photo. Circled "2": active use photo. Circled "3": result photo.
+- Connected by gradient flow line. NO TEXT LABELS.
 
-▸ PRODUCT MACRO GALLERY (45%-70%):
-- 4-5 macro zoom shots in mosaic layout: extreme close-ups of texture, material, mechanism, surface finish.
-- Each in rounded frame with ${hex} border. This is the "quality proof" zone.
+45%-70%: PRODUCT MACRO GALLERY
+- 5-6 macro zoom shots in mosaic layout: texture, material, mechanism, surface finish, craftsmanship.
+- Each in rounded frame with ${hex} border and glow.
 
-▸ TRUST SIGNALS — VISUAL ONLY (70%-100%):
-- THREE trust icons as polished 3D objects in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO text labels.
-- Payment icons row: Visa, Mastercard, COD badge.
-- Product detail shots filling remaining space.${deliveryPrompt}
+70%-100%: TRUST — ICONS ONLY
+- 3D trust icons in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO TEXT.
+- Payment icons: Visa, Mastercard, COD badge.
+- Product shots filling remaining space.${deliveryPrompt}
 
 ${typoHeader}
 ${productRef}`,
 
-      // ── BLOCK 4: OFFER + CTA ──
+      // ── BLOCK 4: Price + CTA ──
       `${vStitch}
 
-BLOCK 4 of 4 — FINAL OFFER & CTA CLIMAX for "${productName}"
+This is BLOCK 4 of 4 — final offer. Only price and button text.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ GLAMOUR PRODUCT (top 35%):
-- Product at PEAK DRAMA: intensified ${hex} backlight supernova, god-rays, intense energy particles.
-- 3 MACRO ZOOM INSETS around the product showing premium details.
-- 3D ✓ checkmark icons in ${hex} circles (no text labels).
+TOP 40%: GLAMOUR PRODUCT
+- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles.
+- 4 MACRO ZOOM INSETS around product. 3D ✓ icons in ${hex} circles.
 
-▸ PRICE SHOWDOWN (35%-65%):
-- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough.
-- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong outer glow. DOMINATES the space.
-- 3D gold ★★★★★ stars near the price.
+40%-65%: THE PRICE
+- Original price: LARGE with thick DIAGONAL RED strikethrough.
+- Final price: 3-4x BIGGER, BOLD ${hex} with glow. 3D gold ★★★★★ stars.
 
-▸ MEGA CTA (65%-100%):
-- THE BUTTON: MASSIVE pill shape in solid ${hex}. White bold text. The LARGEST element.
-  * Soft ${hex} glow beneath for 3D feel.
-- Below: 3D trust icons (🛡️, 🚚, 🔒) in a row — NO text.
-- Product detail shots filling remaining space.${offerPrompt}${variantsPrompt}
+65%-100%: THE MEGA CTA
+- MASSIVE pill button in solid ${hex}. White bold text. The LARGEST element.
+- 3D trust icons below — NO text. Product macro zooms filling all remaining space.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Button text: "${tc.cta?.buttonText || ''}"
+- "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1363,97 +1351,86 @@ ${productRef}`,
     // ══════════════════════════════════════════════
     const simplePrompts = [
 
-      // ── BLOCK 1: HERO + BENEFITS ──
+      // ── BLOCK 1: HERO ──
       `${vStitch}
 
-BLOCK 1 of 3 — CINEMATIC HERO + BENEFITS for "${productName}"
+This is BLOCK 1 of 3 — the hero. Headline + price + product photography.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ HERO (top 50%):
-- HEADLINE: MASSIVE at the top — movie title card energy. Bold, tight spacing, text shadow.
-- PRODUCT: Levitating above glossy obsidian reflective surface with mirror reflection fading below.
-- DRAMATIC LIGHTING: Powerful ${hex} backlight aura. God-rays through smoke. Three-point cinematic lighting. Floating ember particles.
-- 3 MACRO DETAIL INSETS: floating rounded frames showing extreme close-ups of product details.
-- 3D ICONS floating around product: polished 3D objects (⚡, ★, 🛡️) with ${hex} glow.
-- PRICE: Glassmorphism badge — ${hex} bold text with glow.
-${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
+TOP 15%: Headline text rendered MASSIVE. Movie title card scale. Bold, text shadow.
 
-▸ CINEMATIC PRODUCT ZOOM (50%-70%):
-- A LARGE macro zoom shot — extreme close-up of the product's most premium detail.
-- Fill the frame with texture, material quality, craftsmanship. Macro photography level detail.
-- Dramatic side-lighting. Surrounded by smoke and ${hex} particles.
+15%-55%: THE HERO PRODUCT
+- Product LEVITATING above glossy obsidian reflective surface. Mirror reflection fading.
+- Powerful ${hex} backlight aura. God-rays through smoke. Three-point cinematic lighting. Floating ember particles.
+- 3 MACRO DETAIL INSETS: floating rounded frames showing extreme close-ups.
+- 3D ICONS floating around product (⚡, ★, 🛡️) with ${hex} glow.
+- PRICE in glassmorphism badge — ${hex} bold text with glow.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough.` : ''}
 
-▸ FEATURES — VISUAL ONLY (70%-100%):
-- 4 FEATURE ICONS: 3D rendered icons in ${hex} circles inside glassmorphism cards. Feature title text ONLY (no descriptions).
-- Product from a DIFFERENT angle filling remaining space.
-- 3D gold ★★★★★ rating stars floating.${offerPrompt}${variantsPrompt}
+55%-75%: CINEMATIC MACRO ZOOM
+- ONE LARGE macro zoom shot filling this zone. Extreme close-up of premium detail.
+- Macro photography level. Dramatic side-lighting, smoke, ${hex} particles.
+
+75%-100%: PRODUCT ANGLES
+- Product from 2-3 DIFFERENT angles filling remaining space.
+- 3D gold ★★★★★ stars floating. 4 glassmorphism cards with 3D icons only (no text).${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Headline: "${tc.hero?.headline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Feature 1: "${tc.features?.f1 || ''}"
-- Feature 2: "${tc.features?.f2 || ''}"
-- Feature 3: "${tc.features?.f3 || ''}"
-- Feature 4: "${tc.features?.f4 || ''}"
+- "${tc.hero?.headline || ''}"
+- "${price} ${currency}"${compareToPrice ? `\n- "${compareToPrice} ${currency}"` : ''}
 ${productRef}`,
 
-      // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
+      // ── BLOCK 2: Social Proof + Usage — ZERO TEXT ──
       `${vStitch}
 
-BLOCK 2 of 3 — PRODUCT SHOWCASE + SOCIAL PROOF for "${productName}"
+This is BLOCK 2 of 3. ZERO text in this block. Pure photography and visual elements.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ BEFORE/AFTER VISUAL (top 30%):
-- Dramatic horizontal split — LEFT desaturated "Before" scene, RIGHT vibrant ${hex}-tinted "After" with product visible.
-- Diagonal gradient divider with ${hex} glow. NO text labels — visual contrast tells the story.
-- MACRO ZOOM INSET of the product overlapping the divider.
+TOP 30%: BEFORE/AFTER — VISUAL ONLY
+- Dramatic horizontal split: LEFT desaturated problem, RIGHT vibrant ${hex} solution with product.
+- Diagonal gradient divider with ${hex} glow. NO TEXT. Product macro zoom overlapping divider.
 
-▸ REVIEWS — VISUAL ONLY (30%-55%):
-- 3 REVIEW CARDS with slight rotation and overlap:
-  * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★★★★★ stars.
-  * NO QUOTE TEXT — stars, avatar, and name ONLY.
-  * Center card slightly larger.
-- PRODUCT from a new angle beside the review cards.
+30%-55%: REVIEWS — ZERO TEXT
+- 3 REVIEW CARDS: frosted glassmorphism, circular avatar with ${hex} border, 5 GOLD ★★★★★ stars.
+- NO TEXT AT ALL in cards — only stars and avatar circles. Center card larger.
+- Product from a new angle beside cards.
 
-▸ PRODUCT GALLERY + USAGE GUIDE (55%-100%):
-- 3-step visual guide: LARGE circled numbers (1, 2, 3) in ${hex} with cinematic vignettes showing usage stages. NO text labels.
-- Connected by gradient flow line.
-- 3-4 MACRO ZOOM INSETS of product details filling corners and margins.
-- 3D trust icons (🛡️, 🚚, 🔒) at the bottom — NO text.
+55%-100%: USAGE + PRODUCT GALLERY
+- 3 circled numbers (1, 2, 3) in ${hex} with cinematic vignettes showing usage stages. NO text labels.
+- 4-5 MACRO ZOOM INSETS of product details filling all corners and margins.
+- 3D trust icons (🛡️, 🚚, 🔒) at bottom — NO text.
 
 ${typoHeader}
 ${productRef}`,
 
-      // ── BLOCK 3: OFFER + CTA ──
+      // ── BLOCK 3: Price + CTA ──
       `${vStitch}
 
-BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
+This is BLOCK 3 of 3 — the final offer. Only price and button text.
 
-SCENE COMPOSITION (top to bottom):
+COMPOSITION (top to bottom, fill every pixel):
 
-▸ TRUST + SHIPPING — VISUAL ONLY (top 25%):
-- 3 TRUST ICONS as polished 3D objects in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO text labels.
-- Payment icons: Visa, Mastercard, COD badge.
-- PRODUCT MACRO INSETS filling space around trust icons.${deliveryPrompt}
+TOP 25%: TRUST — ICONS ONLY
+- 3D trust icons in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO TEXT.
+- Payment icons: Visa, Mastercard, COD. Product macro insets around icons.${deliveryPrompt}
 
-▸ GLAMOUR PRODUCT + PRICE (25%-60%):
-- Product at PEAK DRAMA: intensified ${hex} backlight aura, god-rays, energy particles.
-- 3 MACRO ZOOM INSETS around the product showing premium details from new angles.
-- PRICE SHOWDOWN: Original price with thick red strikethrough. Final price 3-4x BIGGER in glowing ${hex}.
-- 3D gold ★★★★★ stars near the price.
+25%-60%: GLAMOUR PRODUCT + PRICE
+- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles.
+- 3 MACRO ZOOM INSETS showing premium details.
+- Original price with thick red strikethrough. Final price 3-4x BIGGER in glowing ${hex}.
+- 3D gold ★★★★★ stars.
 
-▸ MEGA CTA (60%-100%):
-- THE BUTTON: MASSIVE pill shape in solid ${hex}. White bold text. The LARGEST element — unmissable.
-  * Soft ${hex} glow beneath for 3D pressable feel.
-- Below: 3D trust icons in a row — NO text.
-- Product detail shots and macro zooms filling all remaining space.${offerPrompt}${variantsPrompt}
+60%-100%: THE MEGA CTA
+- MASSIVE pill button in solid ${hex}. White bold text. The LARGEST element.
+- Soft ${hex} glow beneath. 3D trust icons below — NO text.
+- Product macro zooms filling all remaining space.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Button text: "${tc.cta?.buttonText || ''}"
+- "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
