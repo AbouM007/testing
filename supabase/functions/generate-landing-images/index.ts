@@ -1382,9 +1382,40 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    const imagePrompts = selectedType === 'advanced' ? advancedPrompts
+    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
       : selectedType === 'detailed' ? detailedPrompts
       : simplePrompts;
+
+    // ── RTL Typography Stripping ──
+    // For Arabic/RTL, remove all "detail", "description", "smaller", "subtitle" Typography lines
+    // so the image model never attempts to render small Arabic text (which it garbles).
+    // Only keep bold headlines, prices, button text, and short labels.
+    if (isRTL) {
+      const stripSmallTypography = (prompt: string): string => {
+        return prompt.split('\n').filter(line => {
+          // Only filter Typography lines (lines starting with "- " that contain a quoted value)
+          const trimmed = line.trim();
+          if (!trimmed.startsWith('- ') || !trimmed.includes('"')) return true;
+          // Keep lines with bold/MASSIVE/GIGANTIC/accent/price/button/pill/strikethrough/urgent
+          const lower = trimmed.toLowerCase();
+          if (lower.includes('(bold') || lower.includes('massive') || lower.includes('gigantic') || 
+              lower.includes('price') || lower.includes('button') || lower.includes('pill') || 
+              lower.includes('strikethrough') || lower.includes('urgent') || lower.includes('accent') ||
+              lower.includes('product label') || lower.includes('headline') || lower.includes('title') ||
+              lower.includes('before label') || lower.includes('after label') ||
+              lower.includes('bonus') || lower.includes('savings') || lower.includes('limited stock') ||
+              lower.includes('stats line')) return true;
+          // Remove lines with detail/description/smaller/subtitle/elegant/medium/muted/faded/small
+          if (lower.includes('detail') || lower.includes('desc') || lower.includes('smaller') || 
+              lower.includes('subtitle') || lower.includes('elegant') || lower.includes('medium') ||
+              lower.includes('muted') || lower.includes('faded') || lower.includes('small') ||
+              lower.includes('quote') || lower.includes('payment') || lower.includes('delivery info') ||
+              lower.includes('shipping detail')) return false;
+          return true;
+        }).join('\n');
+      };
+      imagePrompts = imagePrompts.map(stripSmallTypography);
+    }
 
     // ── Image generation ──
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
