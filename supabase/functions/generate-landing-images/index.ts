@@ -755,29 +755,27 @@ ANTI-HALLUCINATION CHECK: Before rendering, verify: "Does the product I'm about 
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    const socialProofTypography = `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
-- Social proof subtitle (smaller, below title): "${tc.socialProof?.subtitle || ''}"
+    const socialProofTypography = `- Reviews title: "${tc.socialProof?.title || ''}"
+- Reviews subtitle: "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
-- Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
+- Stats: "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     // Universal Premium Font System — language-aware typography
     const getFontRules = (lang: string, rtl: boolean): string => {
       const langLower = lang.toLowerCase();
       if (rtl) {
-        return `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
-  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
-  * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
-  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
-  * If you cannot render a piece of Arabic text correctly, OMIT it entirely rather than rendering garbled/broken text.
-  * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
-  * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
-  * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.
-  * CRITICAL — SMALL TEXT PROHIBITION: Do NOT render Arabic description text, detail text, or any text labeled "(smaller)" in Typography. ONLY render text labeled "(bold)", "(MASSIVE)", prices, and button text. Skip ALL small/detail/description Arabic text — replace with visual elements instead.
-  * If a Typography line says "detail", "desc", "smaller", or "description" — DO NOT RENDER IT. Use an icon or decorative element in its place.`;
+        return `\n- TYPOGRAPHY (ARABIC):
+  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
+  * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
+  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
+  * If you cannot render Arabic text correctly, OMIT it entirely. Bad text is worse than no text.
+  * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
+  * KEEP Arabic text SHORT — 2-4 word phrases rendered large and clean.
+  * ZERO English words (except global brands like iPhone, Samsung, Nike).
+  * Only render the Typography items provided below. They have been pre-filtered to only include text you can render well.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
@@ -820,62 +818,31 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
 Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background. Rule of thirds.
+CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background.
 
-SEAMLESS VISUAL CONTINUITY — CRITICAL (NON-NEGOTIABLE):
-- This image must look like ONE SINGLE UNIFIED DESIGN, not multiple sections stacked together.
-- Use ONE consistent background treatment throughout the ENTIRE image — the same gradient direction, same color temperature, same atmospheric effects from top to bottom.
-- DO NOT change backgrounds between content zones. No sudden color shifts, no visible dividers, no "section breaks", no horizontal lines, no color bands that separate areas.
-- Content zones within this image must FLOW into each other using shared atmospheric elements: continuous gradients, flowing particles, shared light sources, progressive depth changes.
-- Think of it as ONE continuous scene shot by a single camera, not a collage of separate sections pasted together.
-- The background must be a SINGLE cohesive gradient or atmospheric treatment that spans the entire canvas height.
-- Decorative elements (particles, bokeh, light rays, fog) should span across content zones — NOT be confined to individual sections.
-- If there are glass-morphism cards, they should all share the SAME style, border color, blur level, and opacity throughout.
-- Typography styling (font, weight, color scheme) must be IDENTICAL across all content areas — same headline style, same body style, same accent color usage.
-- FORBIDDEN: Horizontal divider lines, section separators, abrupt background color changes, "band" layouts where each section has its own distinct background color, any visual element that creates a "this is a different section" feeling.
-- The viewer should perceive this as a single, beautifully designed poster — not as 3 separate designs stacked vertically.
+UNIFIED DESIGN: This image must look like ONE continuous poster — same background gradient, same atmosphere, same lighting from top to bottom. NO section dividers, NO abrupt color shifts, NO horizontal lines. Content zones flow into each other through shared particles, gradients, and light sources.
 
-TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
-- Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
-- MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
-- IMPORTANT text (render if clean): subtitle, tagline, feature titles. Render these if you can do it perfectly.
-- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. If an optional line cannot be rendered EXACTLY and cleanly, OMIT the entire line.
-- Maximum visible text elements: Hero blocks = 5-6 items. Other blocks = 8-10 items. Fewer is better.
-- Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
-- Never shrink text into tiny unreadable micro-copy just to fit more words. Use fewer lines, larger sizes, and cleaner spacing.
-- If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
+TEXT RENDERING:
+- Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
+- MANDATORY: headline, price, CTA button. These MUST always appear.
+- OPTIONAL: subtitle, feature titles. Only if you can render them EXACTLY and cleanly.
+- Every rendered word MUST be a real word in ${language}. If you cannot render it perfectly, OMIT IT.
+- ONLY render the exact quoted text from the Typography section below. The English labels before colons are layout instructions — NEVER render them as visible text.
+- ZERO English words allowed (except global brands like iPhone, Samsung, Nike).
+- No hex codes, no prompt fragments, no placeholder text should ever appear as visible text.
 ${isRTL ? `
-ARABIC/RTL TEXT RENDERING — EXTRA RULES (CRITICAL):
-- This image should be VISUALLY DRIVEN with MINIMAL Arabic text. Focus on stunning product photography, icons, and design — NOT text.
-- Render ONLY the Arabic text provided in the Typography section below. Do NOT invent any additional text.
-- The Typography section has already been filtered to only include text you CAN render well. Render each line EXACTLY as provided.
-- Maximum Arabic text elements per block: 3-5 items TOTAL. If a Typography line would appear too small to be legible, OMIT it.
-- Every Arabic word must have properly connected letters (initial/medial/final forms). Disconnected letters = FAIL.
-- Fill space freed by omitted text with MORE: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
+ARABIC/RTL — VISUAL-FIRST APPROACH:
+- This image is PRIMARILY VISUAL. Arabic text is secondary to stunning product photography and design.
+- Render ONLY: prices/numbers, the product label, and the CTA button text in Arabic.
+- ALL other text should be OMITTED and replaced with: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
+- Any Arabic text you DO render must have properly connected letters. Disconnected letters = FAIL. If unsure, OMIT.
+- Maximum 3-4 Arabic text elements per block.
 ` : ''}
+PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with accent-colored rim lights, volumetric rays, atmospheric haze. Realistic reflections and material textures.
 
-PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
+EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, accent border, backdrop blur). Gradient meshes in background. Accent color as dominant highlight for all glow/buttons/badges.
 
-EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, ${hex} border, backdrop blur). Gradient meshes in background. Subtle vignette. ${hex} as dominant accent for all glow/highlights/buttons/badges.
-
-TEXT RULES: All text baked into image. High contrast, immediately readable. Headlines: massive, bold. Price: large, accent color. CTA buttons: accent-colored pill, white bold text, shadow. Badges: glass-morphism pills. Clean spacing, never overlapping product.
-
-MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
-
-SCRIPT LOCK (NON-NEGOTIABLE):
-- Treat the Typography section below as an EXACT SCRIPT, not inspiration.
-- Every visible text string must match one of the provided Typography strings CHARACTER-FOR-CHARACTER.
-- Do NOT paraphrase, shorten, expand, respell, re-order, transliterate, or "improve" any provided line.
-- This applies to SMALL TEXT TOO: captions, chips, labels, badges, benefit details, and micro-copy must either be EXACT or be omitted entirely.
-- If a line is too small to render perfectly, OMIT the full line. Never invent a shorter replacement.
-- Never split one provided phrase into multiple altered fragments.
-
-LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
-FORBIDDEN VISIBLE TEXT — NEVER render ANY of these as visible text in the image: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", "Typography", "ZONE", "AREA", "bold", "elegant", "glass pill", "glow", "faded", "strikethrough", "GIGANTIC", "urgent", "amber", "pill", "Product label", "Headline", "Subtitle", "Tagline", "Price badge", "Feature headline", "Feature subtitle", "Feature detail", "CTA", "Action button", "Trust", "Bonus", "Offer headline", "Savings", "Step", "Usage guide", "Shipping title", "Delivery", "Payment", "Guarantee", "Social proof", "Before label", "After label", "Problem", "Solution", "Specs", "Comparison", "Limited stock", any hex color code (like #7C3AED, #FF0000, #000000, or any #XXXXXX pattern), or any English word/phrase not found inside quotation marks in Typography below.
-TYPOGRAPHY FORMAT RULE (CRITICAL): The Typography section below uses this format: '- English label (formatting hint): "actual text value"'. ONLY the text INSIDE the quotation marks ("...") may appear as visible text in the image. The English label before the colon (e.g., "Product label", "Feature 1", "Headline") and formatting hints in parentheses (e.g., "(bold)", "(elegant)", "(glass pill)") are internal instructions for layout/styling — they must ABSOLUTELY NEVER be rendered as visible text in the output image.
-ABSOLUTE RULE: ONLY the quoted text values from Typography items below may appear as visible text. Nothing else. NEVER render placeholder text, lorem ipsum, prompt instruction fragments, English labels, hex color codes, or formatting descriptions.
-TEXT QUALITY GATE: If ANY English word from these prompt instructions appears as visible text in your output (e.g., "Typography", "bold", "elegant", "Product label", "Feature", "Headline", "CTA", "glass pill", "glow", or any hex code like #7C3AED), the generation has FAILED. Every visible word must be real ${language} text copied character-by-character from the quoted values in Typography.${isRTL ? '\nARABIC/RTL STRICTNESS: Arabic script must match the exact provided line character-by-character with properly connected letters. Prefer fewer, larger Arabic phrases over many tiny captions. ABSOLUTELY NO ENGLISH TEXT should appear anywhere — not even small labels, section titles, captions, color codes, formatting hints, or watermarks. If you cannot render an Arabic phrase perfectly, OMIT IT entirely rather than showing garbled or English text.' : ''}
-MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items may appear only if you can render them EXACTLY and cleanly.${typographyRules}${advancedPromptBlock}
+MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -887,13 +854,13 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
-    // Visual Style Directives per block type — each enforces ONE unified background
+    // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE — CINEMATIC HERO: Use ONE continuous dark gradient background from top to bottom (e.g., deep charcoal to near-black). ${lightingStyle} lighting at its most dramatic. All content zones share the SAME atmospheric depth — particles, fog, and ${hex} light spills flow continuously across the entire image. No background changes between hero area and feature area. One unified cinematic poster.`,
-      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: ONE consistent dark-to-medium gradient background spanning the entire image. Apple product-page aesthetic with clean lines and precise layout. The background gradient should be subtle and continuous — never shifting abruptly between content zones. Glass-morphism cards float on this single unified backdrop. Particles and atmospheric effects flow from top to bottom without interruption.`,
-      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: ONE warm-toned gradient background that flows continuously from top to bottom. Warm dark tones (deep amber-grey to charcoal) with ${hex} accent lighting throughout. Natural, inviting feel. The SAME atmospheric treatment (warm particles, soft bokeh) spans all content areas — testimonials and comparison should feel like parts of one warm, cohesive scene, not separate sections.`,
-      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: ONE clean, professional dark gradient background throughout. All content (usage steps, shipping info, trust badges) sits on this SINGLE backdrop. No color band changes between zones. Sharp iconography with clear visual hierarchy. Professional and reassuring. Consistent ${hex} accent usage from top to bottom.`,
-      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: ONE intense gradient background building from dark to ${hex}-infused throughout. Maximum visual energy with ${hex} light rays, particles, and lens flares flowing across the ENTIRE image. The offer section and CTA section share the same explosive atmosphere — it's one continuous climactic scene, not two stacked sections.`,
+      hero: `\nVISUAL STYLE: Cinematic dark gradient background. ${lightingStyle} lighting at its most dramatic. Particles, fog, and accent light spills flow continuously. One unified cinematic poster.`,
+      features: `\nVISUAL STYLE: Apple product-page aesthetic. Clean dark gradient background. Glass-morphism cards on a unified backdrop. Precise, editorial layout.`,
+      socialProof: `\nVISUAL STYLE: Warm, trustworthy atmosphere. Warm dark gradient with accent lighting. Soft bokeh, inviting feel. One cohesive warm scene.`,
+      shipping: `\nVISUAL STYLE: Clean, professional dark gradient. Sharp iconography, clear visual hierarchy. Professional and reassuring.`,
+      cta: `\nVISUAL STYLE: Explosive finale energy. Intense accent-colored light rays, particles, lens flares. Maximum visual intensity. One continuous climactic scene.`,
     };
 
 
@@ -923,14 +890,14 @@ Flowing naturally downward (same background, no dividers), include feature close
 The entire image flows as one scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (short, localized): "${productTextLabel || ''}"
-- Headline (MASSIVE, ultra-bold, white with subtle accent glow shadow): "${tc.hero?.headline || ''}"
-- Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
-- Tagline (medium weight, positioned below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (floating glass-morphism pill with accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
-- Feature headline (bold, clean, accent color): "${tc.featureZoom?.headline || ''}"
-- Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
-- Feature detail (small text below subtitle): "${tc.featureZoom?.detail || ''}"
+- Product label: "${productTextLabel || ''}"
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
+- Feature headline: "${tc.featureZoom?.headline || ''}"
+- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"
+- Feature detail: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
@@ -955,20 +922,20 @@ Flowing naturally downward (same background, no dividers), include a before/afte
 Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 ${typoHeader}
-- Features title (bold, centered): "${tc.features?.title || ''}"
-- Feature 1 (glass card, bold title): "${tc.features?.f1 || ''}"
-- Feature 1 description (smaller text below): "${tc.features?.f1desc || ''}"
-- Feature 2 (glass card, bold title): "${tc.features?.f2 || ''}"
-- Feature 2 description (smaller text below): "${tc.features?.f2desc || ''}"
-- Feature 3 (glass card, bold title): "${tc.features?.f3 || ''}"
-- Feature 3 description (smaller text below): "${tc.features?.f3desc || ''}"
-- Feature 4 (glass card, bold title): "${tc.features?.f4 || ''}"
-- Feature 4 description (smaller text below): "${tc.features?.f4desc || ''}"
-- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (glowing, accent color): "${tc.beforeAfter?.afterLabel || ''}"
-- Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Features title: "${tc.features?.title || ''}"
+- Feature 1: "${tc.features?.f1 || ''}"
+- Feature 1 detail: "${tc.features?.f1desc || ''}"
+- Feature 2: "${tc.features?.f2 || ''}"
+- Feature 2 detail: "${tc.features?.f2desc || ''}"
+- Feature 3: "${tc.features?.f3 || ''}"
+- Feature 3 detail: "${tc.features?.f3desc || ''}"
+- Feature 4: "${tc.features?.f4 || ''}"
+- Feature 4 detail: "${tc.features?.f4desc || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail (smaller, below problem): "${tc.beforeAfter?.problemDetail || ''}"
-- Solution statement (bright, accent color): "${tc.beforeAfter?.solutionLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail (smaller, below solution): "${tc.beforeAfter?.solutionDetail || ''}"
 ${productRef}`,
 
@@ -1004,7 +971,7 @@ Testimonials above naturally lead to the comparison below — the social proof b
 
 ${typoHeader}
 ${socialProofTypography}
-- Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 - Comparison subtitle (smaller, below title): "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
@@ -1038,22 +1005,22 @@ Further down in the same continuous scene, integrate trust badges:
 
 ${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail (smaller): "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail (smaller): "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail (smaller): "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery info: "${delivery || tc.shipping?.line1 || ''}"
 - Payment info: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust badge 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust badge 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust badge 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust badge 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust badge 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust badge 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
@@ -1081,19 +1048,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, accent color, commanding): "${tc.offerStack?.headline || ''}"
-- Offer subtitle (medium, below headline): "${tc.offerStack?.subtitle || ''}"
-- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3 (with ✓): "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings badge: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold, gradient accent): "${tc.cta?.headline || ''}"
-- Action subtitle (persuasive line below): "${tc.cta?.subtitle || ''}"
-- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
-- Action button text (large accent pill, white bold text): "${tc.cta?.buttonText || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
+- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
+- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
+- Action subtitle: "${tc.cta?.subtitle || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1118,19 +1085,19 @@ Flowing naturally downward (same background, no dividers), include technical spe
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (short, localized): "${productTextLabel || ''}"
-- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
-- Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
-- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Spec 1 (bold): "${tc.features?.f1 || ''}"
+- Spec 1: "${tc.features?.f1 || ''}"
 - Spec 1 detail: "${tc.features?.f1desc || ''}"
-- Spec 2 (bold): "${tc.features?.f2 || ''}"
+- Spec 2: "${tc.features?.f2 || ''}"
 - Spec 2 detail: "${tc.features?.f2desc || ''}"
-- Spec 3 (bold): "${tc.features?.f3 || ''}"
+- Spec 3: "${tc.features?.f3 || ''}"
 - Spec 3 detail: "${tc.features?.f3desc || ''}"
-- Spec 4 (bold): "${tc.features?.f4 || ''}"
+- Spec 4: "${tc.features?.f4 || ''}"
 - Spec 4 detail: "${tc.features?.f4desc || ''}"
 - Specifications title: "${tc.specs?.title || ''}"
 - Spec detail 1: "${tc.specs?.s1 || ''}"
@@ -1161,14 +1128,14 @@ Further down in the same continuous scene, integrate a comparison table:
 - Premium glass-morphism table styling.
 
 ${typoHeader}
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
-- Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 - Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
@@ -1194,22 +1161,22 @@ Further down in the same continuous scene, integrate trust badges:
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
@@ -1230,19 +1197,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, accent color): "${tc.offerStack?.headline || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
 - Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
-- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1271,18 +1238,18 @@ Further down in the same continuous scene, integrate a feature close-up:
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (bold, LARGE, localized): "${productTextLabel || ''}"
-- Subtitle (elegant): "${tc.hero?.subtitle || ''}"
-- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Benefit 1 (bold): "${tc.features?.f1 || ''}"
+- Benefit 1: "${tc.features?.f1 || ''}"
 - Benefit 1 detail: "${tc.features?.f1desc || ''}"
-- Benefit 2 (bold): "${tc.features?.f2 || ''}"
+- Benefit 2: "${tc.features?.f2 || ''}"
 - Benefit 2 detail: "${tc.features?.f2desc || ''}"
-- Benefit 3 (bold): "${tc.features?.f3 || ''}"
+- Benefit 3: "${tc.features?.f3 || ''}"
 - Benefit 3 detail: "${tc.features?.f3desc || ''}"
-- Benefit 4 (bold): "${tc.features?.f4 || ''}"
+- Benefit 4: "${tc.features?.f4 || ''}"
 - Benefit 4 detail: "${tc.features?.f4desc || ''}"
 - Feature detail headline: "${tc.featureZoom?.headline || ''}"
 - Feature detail description: "${tc.featureZoom?.detail || ''}"
@@ -1311,19 +1278,19 @@ Further down in the same continuous scene, integrate step-by-step usage:
 - Warm, inviting photography in a ${targetCountry} home setting.
 
 ${typoHeader}
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 ${productRef}`,
 
@@ -1356,26 +1323,26 @@ ${typoHeader}
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 - Offer headline: "${tc.offerStack?.headline || ''}"
 - Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
-- Urgency (amber): "${tc.cta?.urgency || ''}"
-- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1385,31 +1352,23 @@ ${productRef}`,
       : simplePrompts;
 
     // ── RTL Typography Stripping ──
-    // For Arabic/RTL, remove all "detail", "description", "smaller", "subtitle" Typography lines
-    // so the image model never attempts to render small Arabic text (which it garbles).
-    // Only keep bold headlines, prices, button text, and short labels.
+    // For Arabic/RTL, keep ONLY: product label, headline, price, button text, before/after labels.
+    // Everything else gets omitted — the image model renders Arabic text poorly.
     if (isRTL) {
+      const keepForRTL = new Set([
+        'product label', 'headline', 'price', 'original price', 'final price',
+        'button text', 'before label', 'after label', 'limited stock',
+        'offer headline', 'action headline', 'features title', 'reviews title',
+        'guarantee title', 'comparison title',
+      ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
-          // Only filter Typography lines (lines starting with "- " that contain a quoted value)
           const trimmed = line.trim();
           if (!trimmed.startsWith('- ') || !trimmed.includes('"')) return true;
-          // Keep lines with bold/MASSIVE/GIGANTIC/accent/price/button/pill/strikethrough/urgent
-          const lower = trimmed.toLowerCase();
-          if (lower.includes('(bold') || lower.includes('massive') || lower.includes('gigantic') || 
-              lower.includes('price') || lower.includes('button') || lower.includes('pill') || 
-              lower.includes('strikethrough') || lower.includes('urgent') || lower.includes('accent') ||
-              lower.includes('product label') || lower.includes('headline') || lower.includes('title') ||
-              lower.includes('before label') || lower.includes('after label') ||
-              lower.includes('bonus') || lower.includes('savings') || lower.includes('limited stock') ||
-              lower.includes('stats line')) return true;
-          // Remove lines with detail/description/smaller/subtitle/elegant/medium/muted/faded/small
-          if (lower.includes('detail') || lower.includes('desc') || lower.includes('smaller') || 
-              lower.includes('subtitle') || lower.includes('elegant') || lower.includes('medium') ||
-              lower.includes('muted') || lower.includes('faded') || lower.includes('small') ||
-              lower.includes('quote') || lower.includes('payment') || lower.includes('delivery info') ||
-              lower.includes('shipping detail')) return false;
-          return true;
+          const labelMatch = trimmed.match(/^- ([^:]+):/);
+          if (!labelMatch) return true;
+          const label = labelMatch[1].trim().toLowerCase();
+          return keepForRTL.has(label);
         }).join('\n');
       };
       imagePrompts = imagePrompts.map(stripSmallTypography);
