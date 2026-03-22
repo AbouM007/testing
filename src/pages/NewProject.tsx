@@ -713,6 +713,8 @@ export default function NewProject() {
         targetCountry: data.targetCountry, price: data.price, currency: data.currency,
         language: data.language, brandColor: brandColors, imageSize: data.imageSize,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
+        offer: data.offer || '', delivery: data.delivery || '', variants: data.variants || '',
+        compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
       },
     }).catch(err => console.warn('Ad gen invoke error:', err));
 
