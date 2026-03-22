@@ -425,6 +425,7 @@ LANGUAGE QUALITY:
 4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
 5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
 6. Use culturally appropriate testimonial names for ${targetCountry}.
+7. If the selected language is Arabic in any form, EVERY visible string must be 100% correct Arabic for that variant. If a phrase feels uncertain, overly fancy, or error-prone, rewrite it into shorter, simpler, fully correct Arabic.
 
 COPY STYLE:
 - Tone: premium, trustworthy, persuasive, clean.
@@ -622,6 +623,7 @@ RULES:
 14. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
 15. Never return gibberish, pseudo-Arabic, disconnected Arabic letters, or transliterated filler.
 16. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
+17. For Arabic outputs, visible customer-facing copy must be flawless. If any value is even slightly broken, mixed-language, or unnatural, rewrite it into short, fully correct Arabic rather than keeping it.
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
@@ -740,6 +742,69 @@ ${JSON.stringify(tc, null, 2)}`;
       }
     } catch (consistencyErr) {
       console.warn('Consistency pass error, using proofread copy:', consistencyErr);
+    }
+
+    if (isRTL) {
+      const arabicIntegrityPrompt = `You are a strict Arabic-language QA editor for premium landing pages.
+${dialectExamples}
+
+Your task: rewrite the JSON below so EVERY customer-visible text value is fully correct, natural, compact, and publishable in ${language} for ${targetCountry}.
+
+ABSOLUTE RULES:
+1. Every visible string must be 100% correct Arabic for the selected variant. No spelling mistakes. No grammar mistakes. No malformed words. No mixed-language leakage.
+2. If the selected language is Arabic (Darija), use authentic Moroccan Darija only. Never use Gulf Arabic, Egyptian Arabic, or stiff MSA phrasing.
+3. If the selected language is standard Arabic, use fully correct formal Arabic with proper spelling and phrasing.
+4. Remove any remaining English words unless they are true global brand tokens or locked price/currency tokens.
+5. Keep the EXACT same JSON structure and keys.
+6. Keep all phrases SHORT and image-friendly. Prefer simple, crystal-clear Arabic over decorative wording.
+7. For RTL social proof quote1/quote2/quote3, return empty strings. Reviews for Arabic layouts must rely on stars + names only.
+8. Person names should be local and written naturally in Arabic script.
+9. Do NOT change prices, numbers, currency codes, or product facts.
+10. If a value cannot be made perfect Arabic while staying compact, replace it with an empty string instead of returning weak text.
+
+Return ONLY corrected JSON (no markdown fences, no explanations):
+
+${JSON.stringify(tc, null, 2)}`;
+
+      try {
+        const arabicQaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: aiHeaders,
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-pro',
+            messages: [{ role: 'user', content: arabicIntegrityPrompt }],
+          }),
+        });
+
+        if (arabicQaRes.ok) {
+          const arabicQaData = await arabicQaRes.json();
+          const arabicQaRaw = arabicQaData.choices?.[0]?.message?.content || '';
+          const arabicQaCleaned = arabicQaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+          const arabicCorrected = JSON.parse(arabicQaCleaned);
+          Object.assign(tc, arabicCorrected);
+          console.log('Arabic integrity pass completed successfully');
+
+          if (projectId) {
+            const usage = arabicQaData?.usage || {};
+            const inputT = usage.prompt_tokens || 0;
+            const outputT = usage.completion_tokens || 0;
+            storageClient.from('generation_costs').insert({
+              project_id: projectId,
+              call_type: 'arabic_integrity',
+              model: 'google/gemini-2.5-pro',
+              block_index: null,
+              input_tokens: inputT,
+              output_tokens: outputT,
+              raw_usage: usage,
+              cost_usd: null,
+            }).then(({ error }: any) => { if (error) console.error('Arabic integrity cost log error:', error); });
+          }
+        } else {
+          console.warn('Arabic integrity pass failed, using current copy:', arabicQaRes.status);
+        }
+      } catch (arabicQaErr) {
+        console.warn('Arabic integrity pass error, using current copy:', arabicQaErr);
+      }
     }
 
     // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
@@ -871,6 +936,7 @@ ANTI-LABEL LEAKAGE (ABSOLUTE ZERO TOLERANCE — THIS IS THE #1 RULE):
 - BANNED from appearing as visible text (if ANY of these appear, the image is REJECTED):
   * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP
   * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING
+  * ANY hidden scaffold phrase from this prompt: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE
   * ANY color code or hex value: #EF4444, #FFFFFF, #7C3AED, #0a0a0c, or ANY string starting with "#"
   * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial
   * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism
@@ -906,6 +972,7 @@ ARABIC TEXT (CRITICAL):
 - RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
 - Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions and detail text.
 - For reviews/testimonials: show ONLY ★★★★★ gold stars + customer first name + small circular avatar photo. ABSOLUTELY NO quote text, no review body text, no sentences. The review card design communicates trust visually through the stars and avatar — text would only be garbled. Leave the card clean.
+- If the selected language is Arabic, visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge, illustration) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
@@ -1465,6 +1532,17 @@ ${productRef}`,
     let imagePrompts = selectedType === 'advanced' ? advancedPrompts
       : selectedType === 'detailed' ? detailedPrompts
       : simplePrompts;
+
+    const stripLeakySceneLabels = (prompt: string): string => prompt
+      .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
+      .replace(/^\s*SCENE COMPOSITION \(top to bottom\):\s*$/gm, '')
+      .replace(/^\s*▸ .+$/gm, '▸')
+      .replace(/^(\s*[*-])\s+[A-Z][A-Z0-9 '&+\/-]{2,}:\s*/gm, '$1 ')
+      .replace(/^(\s*\d+\.)\s+[A-Z][A-Z0-9 '&+\/-]{2,}[^:]*:\s*/gm, '$1 ')
+      .replace(/PRICE SHOWDOWN|OFFER\s*\+\s*PRICE(?:\s+CLIMAX)?|SHIPPING\s*&\s*TRUST|CUSTOMER REVIEWS|FEATURES GRID|MULTI-ANGLE PRODUCT SHOWCASE|PRODUCT DEEP DIVE|SOCIAL PROOF\s*&\s*CREDIBILITY|TRANSFORMATION\s*\+\s*SOCIAL PROOF(?:\s*\+\s*USAGE)?|USAGE GUIDE\s*\+\s*SHIPPING\s*\+\s*TRUST|FINAL OFFER\s*&\s*CTA CLIMAX|CINEMATIC HERO\s*\+\s*FEATURES|CINEMATIC HERO\s*\+\s*BENEFITS|TRUST\s*\+\s*OFFER\s*\+\s*CTA CLIMAX/gi, '')
+      .replace(/\n{3,}/g, '\n\n');
+
+    imagePrompts = imagePrompts.map(stripLeakySceneLabels);
 
     // ── RTL Typography Stripping ──
     // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
