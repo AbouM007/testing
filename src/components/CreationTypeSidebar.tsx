@@ -1,7 +1,7 @@
-import { LayoutTemplate, ImageIcon } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 
-export type CreationType = 'lp' | 'ad';
+export type CreationType = 'lp' | 'ad' | 'video';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
@@ -11,6 +11,7 @@ interface CreationTypeSidebarProps {
 const items = [
   { type: 'lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks' },
   { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns' },
+  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script' },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
