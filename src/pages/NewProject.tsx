@@ -694,9 +694,9 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_ad_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId,
+    // Deduct credits using existing deduct_credit with p_amount=3
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
@@ -713,6 +713,8 @@ export default function NewProject() {
         targetCountry: data.targetCountry, price: data.price, currency: data.currency,
         language: data.language, brandColor: brandColors, imageSize: data.imageSize,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
+        offer: data.offer || '', delivery: data.delivery || '', variants: data.variants || '',
+        compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
       },
     }).catch(err => console.warn('Ad gen invoke error:', err));
 

@@ -60,6 +60,12 @@ export interface AdIntakeFormData {
   language: string;
   brandColor?: string[];
   imageSize: AdImageSize;
+  // Advanced optional fields
+  offer?: string;
+  delivery?: string;
+  variants?: string;
+  compareToPrice?: string;
+  specialRequest?: string;
 }
 
 export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [

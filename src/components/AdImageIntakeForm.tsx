@@ -24,6 +24,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [form, setForm] = useState<AdIntakeFormData>({
     productUrl: '',
@@ -351,6 +352,48 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Advanced Options */}
+              <div className="border-t border-border pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced(!showAdvanced)}
+                  className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-full"
+                >
+                  <Settings2 className="w-4 h-4" />
+                  {t('intake.advancedOptions')}
+                  <ChevronDown className={`w-4 h-4 ms-auto transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                  {showAdvanced && (
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+                      <div className="space-y-3 pt-3">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-foreground">{t('intake.offer')}</label>
+                          <input value={form.offer || ''} onChange={e => update('offer', e.target.value)} placeholder={t('intake.offerPlaceholder')} className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-foreground">{t('intake.delivery')}</label>
+                          <input value={form.delivery || ''} onChange={e => update('delivery', e.target.value)} placeholder={t('intake.deliveryPlaceholder')} className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-foreground">{t('intake.variants')}</label>
+                          <input value={form.variants || ''} onChange={e => update('variants', e.target.value)} placeholder={t('intake.variantsPlaceholder')} className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-foreground">{t('intake.compareToPrice')}</label>
+                          <input value={form.compareToPrice || ''} onChange={e => update('compareToPrice', e.target.value)} placeholder={t('intake.compareToPricePlaceholder')} type="number" className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-foreground">{t('intake.specialRequest')}</label>
+                          <textarea value={form.specialRequest || ''} onChange={e => update('specialRequest', e.target.value)} placeholder={t('intake.specialRequestPlaceholder')} rows={2} className="w-full px-4 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm resize-none" />
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <button
