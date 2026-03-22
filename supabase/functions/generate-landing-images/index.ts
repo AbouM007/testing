@@ -526,6 +526,17 @@ Return ONLY valid JSON (no markdown fences):
     "s2": "<real spec 2 in ${language}, max 6 words>",
     "s3": "<real spec 3 in ${language}, max 6 words>"
   },
+  "stats": {
+    "userCount": "<believable large user count, e.g. '50,000+' or '12,500+'>",
+    "satisfactionRate": "<high satisfaction percentage, e.g. '98%' or '97.5%'>",
+    "rating": "<rating with star, e.g. '4.9★' or '4.8★'>",
+    "reviewCount": "<believable review count, e.g. '3,200+' or '8,500+'>",
+    "userCountLabel": "<'users' or 'satisfied customers' in ${language}, max 3 words>",
+    "satisfactionLabel": "<'satisfaction rate' in ${language}, max 3 words>",
+    "ratingLabel": "<'average rating' in ${language}, max 3 words>",
+    "trendingBadge": "<'Best Seller' or 'Trending' in ${language}, max 2 words>",
+    "topRatedBadge": "<'Top Rated' or 'Editor Pick' in ${language}, max 2 words>"
+  },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
     "subtitle": "<short offer value line, max 8 words>",
