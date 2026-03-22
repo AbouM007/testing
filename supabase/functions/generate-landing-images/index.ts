@@ -830,7 +830,7 @@ ${JSON.stringify(visibleFields)}`;
     }
 
     // ── Programmatic Arabic Sanitization ──
-    // After QA, strip any remaining English words and enforce word-count limits
+    // After QA, strip any remaining English words
     if (isRTL) {
       console.log('Running programmatic Arabic sanitization...');
       const hasEnglishWords = (s: string): boolean => {
