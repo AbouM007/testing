@@ -339,7 +339,6 @@ export default function AdminProjects() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
                    <TableCell>
                      {(() => {
                        const t = getProjectType(p.generation_flow);
@@ -350,6 +349,7 @@ export default function AdminProjects() {
                        );
                      })()}
                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
                     <TableCell>
                       <div>
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
