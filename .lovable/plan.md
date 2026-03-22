@@ -1,70 +1,59 @@
 
-## Plan: Fix English Leakage + Arabic Quality + Restore Review Texts
+Goal: fix the remaining English leakage in Arabic LPs, stop unreadable Arabic glyph-like text, and bring RTL generation cost back down without breaking the 9:30 block layout.
 
-### What I found
-The issue is mostly in `supabase/functions/generate-landing-images/index.ts`.
+What I found
+- The cost increase is real: `generate-landing-images/index.ts` now uses `google/gemini-2.5-pro` twice for RTL:
+  - initial text generation
+  - combined QA pass
+  This explains the jump from about `$0.09` to about `$0.22`.
+- English can still leak because some prompt sections still inject English scaffold text that is not being stripped, especially:
+  - `SPECIAL OFFER`
+  - `DELIVERY INFO`
+  - `PRODUCT VARIANTS`
+  - several quoted English examples inside the visual-density instructions
+- The unreadable Arabic is partly a rendering problem, not just a language problem:
+  - RTL still passes too many small text fields into Typography
+  - the image model is being asked to render many tiny Arabic labels/details/cards at once
+- Reviews now allow quote chips, but the RTL typography filter does not explicitly preserve `quote1/quote2/quote3`, so review text can still disappear before image generation.
 
-1. **Review texts are missing by design right now**
-   - The Arabic QA pass explicitly says: `quote1/quote2/quote3: return empty strings`
-   - The image prompt also says Arabic reviews should show **only stars + names + avatars** and **no quote text**
-   - The current project data confirms this: `quote1`, `quote2`, `quote3` are empty
+Implementation plan
+1. Tighten English anti-leakage without touching layout structure
+- Keep all `▸` markers and percentage-based layout directions.
+- Expand `stripLeakySceneLabels` to remove only leaked scaffold phrases that are still visible candidates, including offer/delivery/variants labels.
+- Remove English example phrases from prompt text where possible, or rewrite them as non-renderable instructions.
 
-2. **English leakage is still possible**
-   - The prompt still contains many English structural words inside scene instructions
-   - The current cleanup is now minimal to preserve the 9:30 layout, which was correct to keep image structure
-   - So leakage must be fixed by **better anti-render rules + smarter prompt cleanup**, not by stripping layout structure again
+2. Make RTL rendering stricter and safer
+- Reduce RTL Typography to only high-confidence visible fields:
+  - headline
+  - price / original price / final price
+  - CTA button text
+  - a few short feature titles
+  - review chips
+  - stats numbers + very short labels
+- Drop small RTL detail lines from image rendering and replace their visual role with icons, badges, counters, and product insets.
 
-3. **Arabic text quality is still inconsistent**
-   - Initial copy generation still uses `gemini-2.5-flash`
-   - Arabic QA improves it later, but some awkward Darija still survives
-   - The sanitizer only removes English contamination; it does **not** rewrite weak Arabic into better Arabic
+3. Fix review text visibility
+- Explicitly keep `quote1`, `quote2`, `quote3` in the RTL keep-list.
+- Keep review chips at 2–4 words max.
+- Preserve names + stars + one short chip per card.
 
-### Implementation approach
+4. Improve Arabic quality with one strong pass instead of two expensive ones
+- Change RTL initial text generation back to a cheaper draft model.
+- Keep one stronger Arabic cleanup/rewrite pass as the final authority.
+- Add a post-QA validator that clears or rewrites suspicious RTL fields if they contain Latin leakage or low-confidence broken text.
 
-#### 1) Keep the 9:30 layout logic intact
-Do **not** go back to aggressive prompt stripping.
-- Keep all `▸` structure lines
-- Keep percentage-based layout directions
-- Keep the current 9:30 visual composition system
+5. Reduce cost while preserving quality
+- Main cost fix: stop using Pro for both draft and QA in RTL.
+- Keep the image model and 9:30 composition unchanged.
+- Optionally update the admin cost dialog label so `combined_qa` is shown more clearly, making the cost increase easier to understand.
 
-#### 2) Restore Arabic review texts
-Update the Arabic flow so reviews are visible again, but in a safe format:
-- Stop forcing `quote1/quote2/quote3` to empty strings
-- Generate **very short Arabic review chips** only
-- Keep them to 2–4 words max so they render cleanly
-- Update the review block prompt so Arabic review cards show:
-  - stars
-  - avatar
-  - name
-  - one short review line
-
-This fixes the “reviews are not showing review texts” issue without making the cards text-heavy.
-
-#### 3) Strengthen Arabic copy quality at the source
-Improve Arabic before image generation:
-- Use the stronger model for Arabic/Darija in the **initial text generation step**, not only QA
-- Tighten Darija instructions to reject awkward MSA-like wording
-- Add a stricter rewrite rule: if a phrase sounds unnatural, rewrite it completely in simpler Moroccan Darija
-- Preserve compact wording so OCR/rendering stays reliable
-
-#### 4) Add a smarter Arabic post-QA validator
-Keep the current English sanitizer, but add one more pass for Arabic quality:
-- Validate every visible Arabic field
-- If a field is mixed-script or awkward, rewrite/replace it with a shorter safer Arabic phrase
-- Prefer short high-confidence Arabic over ambitious longer copy
-
-#### 5) Reduce English leakage without breaking layout
-Adjust only the leakage controls, not the composition structure:
-- Expand banned visible English scaffold phrases in the anti-leak section
-- Add explicit rule that words like `SHIPPING`, `TRUST`, `PRICE SHOWDOWN`, `FEATURES GRID`, etc. are **invisible structure only**
-- Add a targeted cleanup for obvious leaked scaffold labels when they appear as standalone renderable phrases
-- Do **not** remove structural lines that define spacing and density
-
-### Files to update
+Files to update
 - `supabase/functions/generate-landing-images/index.ts`
+- optionally `src/components/admin/CostBreakdownDialog.tsx` for clearer cost labeling
 
-### Expected result
-- Arabic LPs keep the correct **9:30** block layout
-- English scaffold words stop leaking into the rendered images
-- Arabic text becomes shorter, cleaner, and more natural
-- Review cards show actual short Arabic review text again instead of only names/stars
+Expected result
+- Arabic LPs keep the same 9:30 visual structure
+- fewer or no leaked English scaffold words
+- Arabic text is shorter, cleaner, and more readable
+- review cards show short review text again
+- RTL simple LP cost drops because Pro is no longer used twice per generation
