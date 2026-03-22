@@ -1808,10 +1808,16 @@ ${productRef}`,
         contentParts.push({ type: 'image_url', image_url: { url: referenceImageUrl } });
       }
 
-      const messages: any[] = [{
-        role: 'user',
-        content: (contentParts.length === 1 && !styleReferenceUrl && !referenceImageUrl) ? prompt : contentParts,
-      }];
+      const messages: any[] = [
+        {
+          role: 'system',
+          content: `You are generating an image for a brand. The brand's primary color is ${hex}. EVERY accent, glow, rim light, button, badge, CTA, particle, and decorative element MUST use ${hex} or its tints/shades. No other accent colors allowed. Background uses these exact derived colors: gradient to ${darkTintHex}, smoke ${smokeTintHex}, particles ${particleGlowHex}.`,
+        },
+        {
+          role: 'user',
+          content: (contentParts.length === 1 && !styleReferenceUrl && !referenceImageUrl) ? prompt : contentParts,
+        },
+      ];
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
