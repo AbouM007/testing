@@ -557,10 +557,10 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use stronger model for Arabic/RTL initial text generation for better quality
-    const textModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
-    const textModelCostIn = isRTL ? 1.25 : 0.15;
-    const textModelCostOut = isRTL ? 10.0 : 0.60;
+    // Use flash for initial draft (cheap), pro only for QA pass (quality)
+    const textModel = 'google/gemini-2.5-flash';
+    const textModelCostIn = 0.15;
+    const textModelCostOut = 0.60;
     const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: aiHeaders,
