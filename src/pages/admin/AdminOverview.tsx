@@ -373,7 +373,9 @@ export default function AdminOverview() {
                   onClick={() => p.subscribers > 0 && setSelectedPlan(p)}
                 >
                   <td className="px-5 py-3">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                      p.name === 'Top-up' ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'
+                    }`}>
                       {p.name}
                     </span>
                   </td>
