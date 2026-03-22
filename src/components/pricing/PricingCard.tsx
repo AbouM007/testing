@@ -297,9 +297,6 @@ export function PricingCard({
               + 1 <Gift className="w-4 h-4" />
             </span>
           </span>
-          <span className="text-[11px] text-muted-foreground">
-            {plan.credits} {t('pricing.credits')} · 1 {lang === 'ar' ? 'هدية مجانية' : 'FREE gift'}
-          </span>
         </div>
 
         {/* Description */}
