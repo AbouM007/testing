@@ -1333,18 +1333,28 @@ BLOCK 1 of 3 — CINEMATIC HERO + BENEFITS for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ HERO (top 55%):
+▸ HERO (top 48%):
 - HEADLINE: MASSIVE at the top — movie title card energy. Bold, tight spacing, text shadow for depth.
+- FLOATING BADGES at top corners: "${tc.stats?.trendingBadge || ''}" pill badge on one side, "${tc.stats?.topRatedBadge || ''}" on the other. Bright accent colors.
 - PRODUCT: Levitating above a glossy obsidian reflective surface with mirror reflection fading below.
 - DRAMATIC LIGHTING: Powerful ${hex} backlight aura behind product. Volumetric god-rays through smoke. Three-point cinematic lighting. Floating ember particles.
+- 2 MACRO DETAIL INSETS: small floating rounded frames showing extreme close-ups of product details (texture, mechanism, material). Connected with thin lines.
+- 3D EMOJI-STYLE ICONS floating around product: rendered as polished 3D objects (⚡, ★, 🛡️) with shadows and ${hex} glow. NOT text emoji.
 - PRICE: Glassmorphism badge near product — frosted glass, thin border, ${hex} bold text with glow.
-- MACRO INSET: Small floating rounded frame showing extreme product detail close-up.
 ${compareToPrice ? `- Original price: shown with bold red diagonal strikethrough nearby.` : ''}
+
+▸ STATS STRIP (48%-55%):
+- Horizontal strip with 3 STATS COUNTERS in glassmorphism pills:
+  * "${tc.stats?.userCount || '50,000+'}" + "${tc.stats?.userCountLabel || ''}"
+  * "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.ratingLabel || ''}"  
+  * "${tc.stats?.satisfactionRate || '98%'}" + "${tc.stats?.satisfactionLabel || ''}"
+- LARGE bold numbers in ${hex} + small labels. Thin gradient divider below.
 
 ▸ BENEFITS (55%-100%):
 - Features title: bold, clean.
-- Product from a DIFFERENT angle (side view), floating smaller.
-- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white line icons, bold title + one description line per card. Inner glow, elevation shadows.${offerPrompt}${variantsPrompt}
+- Product from a DIFFERENT angle (side view), floating smaller with another MACRO INSET showing a different detail.
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white 3D-style line icons, bold title + one description line per card. Inner glow, elevation shadows.
+- MINI INFO STRIP at the very bottom: icon + short text badges (🚚 shipping, 🛡️ guarantee, 🔒 secure) in a row — fills bottom edge.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
@@ -1352,6 +1362,11 @@ ${typoHeader}
 - Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Product label: "${productTextLabel || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+- Trending badge: "${tc.stats?.trendingBadge || ''}"
+- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
 - Feature 1 detail: "${tc.features?.f1desc || ''}"
