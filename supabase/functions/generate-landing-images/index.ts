@@ -1036,52 +1036,64 @@ PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
 - Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection underneath.
 - HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
 
-TEXT RENDERING:
-- Render ONLY exact strings from Typography. Labels before colons (like "Headline:") are INVISIBLE instructions.
-- Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
+TEXT RENDERING (MINIMAL TEXT APPROACH):
+- Render ONLY the ESSENTIAL text from Typography: headline, price, and button text. Skip descriptions, details, and small labels.
+- Maximum 2-3 LARGE text elements per section zone. Make them HUGE, BOLD, and CINEMATIC.
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
+- PREFER VISUAL ELEMENTS OVER TEXT: Use icons, product shots, macro zooms, and 3D elements instead of text wherever possible.
+
+ZERO TEXT LEAKING (ABSOLUTE REQUIREMENT):
+- NEVER render ANY text that is not explicitly listed in the Typography section below.
+- NEVER render English words like "PREMIUM", "BEST SELLER", "FREE SHIPPING", "GUARANTEE", "STEP 1", "BEFORE", "AFTER", etc. as visible text — these are layout instructions ONLY.
+- NEVER render prompt instructions, section labels, design terms, font names, hex codes, or technical words as visible text.
+- If you see ANY English text in your output that is not from Typography, you have FAILED. Remove it.
+- The ONLY visible text allowed is: quoted strings from the Typography section below + numbers/prices + star ratings (★).
+- When in doubt, OMIT the text. A beautiful image with no text is better than an image with wrong/leaked text.
 
 EXACT TEXT MATCH (CRITICAL — EVERY TEXT ELEMENT):
 - Every text string from Typography below must be copied EXACTLY — character by character, letter by letter.
-- This includes SMALL texts: review quotes, subtitles, feature descriptions, step details, badge labels.
-- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text. If the Typography says "منتج رائع بزاف", render EXACTLY "منتج رائع بزاف" — not a similar phrase.
-- Small text is NOT filler — it is precise copy that must match exactly.
-- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled or approximate text.
+- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text.
+- If you cannot render a text perfectly, OMIT IT ENTIRELY — never show garbled or approximate text.
 ${isRTL ? `
 ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory.
-- Render ALL text elements from Typography below at LARGE, BOLD sizes with generous spacing.
-- Use generous spacing between text elements — well-separated text renders more accurately.
-- For reviews/testimonials: show ★★★★★ gold stars + customer first name + avatar + the EXACT review quote from Typography rendered cleanly. If the quote cannot render perfectly, show only stars + name + avatar — never garbled text.
-- Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
-- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
+- Render ONLY the key text elements (headline, price) at LARGE, BOLD sizes.
+- For reviews/testimonials: show ONLY ★★★★★ gold stars + customer avatar + name. NO quote text. Stars and visuals only.
+- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, product shot) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
-- This is an ultra-tall image. There should be ABSOLUTE ZERO empty/wasted space. If you can see background without content, you have FAILED.
-- Think INFOGRAPHIC-DENSE. Every vertical centimeter must contain meaningful visual content. Imagine scrolling through an Apple product page or a Kickstarter campaign — that level of density.
-- MANDATORY DENSITY ELEMENTS (use generously throughout every block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★", "30-DAY". Show user counts, satisfaction rates, rating scores. Place in small glassmorphism badges/pills scattered strategically.
-  * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
-  * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
-  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
-  * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
-  * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
-- Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
+CINEMATIC PRODUCT PHOTOGRAPHY (THE #1 PRIORITY — THIS IS THE STAR OF EVERY BLOCK):
+- This landing page is a PRODUCT PHOTOGRAPHY SHOWCASE. The product must dominate every block.
+- ${lightingStyle} lighting. ${cameraAngle} angle.
+- MANDATORY PRODUCT SHOTS IN EVERY BLOCK:
+  * HERO SHOT: Full product, dramatic lighting, floating/levitating presentation. Movie-poster level.
+  * MACRO ZOOM: Extreme close-up of the product's most interesting detail — texture, material, mechanism, stitching, surface finish. Fill 20-30% of the block with these detail shots.
+  * ANGLE SHOTS: Show the product from multiple angles within the same block — front, 3/4, side, top-down. Dynamic compositions (tilted, overlapping, different scales).
+  * IN-USE SHOT: Small lifestyle vignette showing the product being used naturally. Cinematic shallow depth of field.
+- THREE-POINT CINEMATIC LIGHTING on every product shot: (1) Strong key light creating crisp specular highlights. (2) Soft fill light. (3) Dramatic ${hex}-colored rim/edge light creating a glowing contour.
+- Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection.
+- HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
+
+CONTENT DENSITY (FILL EVERY PIXEL — BUT WITH VISUALS, NOT TEXT):
+- This is an ultra-tall image. ZERO empty/wasted space.
+- FILL SPACE WITH PRODUCT PHOTOGRAPHY AND VISUAL ELEMENTS, NOT with text badges or labels:
+  * PRODUCT MACRO INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of different product details. Use 3-4 per block minimum. These prove quality without any text.
+  * 3D PRODUCT ANGLES: Multiple angles of the product arranged in dynamic compositions (tilted, overlapping, different scales).
+  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use. Hands holding it, someone using it, product in its environment.
+  * 3D ICONS: Rendered polished 3D objects (⚡, ★, 🛡️, ✓, 🔥) with shadows and ${hex} glow — NOT text emoji. Use as visual punctuation.
+  * DECORATIVE FILLS: Volumetric smoke, particles, light beams, bokeh circles, geometric shapes, radial lines — these prevent barren areas.
+  * GOLD STAR RATINGS: ★★★★★ rendered as beautiful 3D gold stars — these communicate trust without text.
+- DO NOT use text badges, stat counters with labels, progress bars with text, or mini info strips with text. Use VISUAL elements only.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
-- Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
-- Rounded luminous badges for prices, discounts, and labels.
-- Small accent icon circles for features and trust signals.
+- Frosted translucent cards for grouping visual content.
+- Rounded luminous badges for prices ONLY (the one text element that matters).
+- Small accent icon circles for visual trust signals (no text labels).
 - Subtle horizontal separators or soft glow bars between content zones.
-- Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
+- Floating elements with soft drop shadows creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 
@@ -1112,53 +1124,33 @@ Think: Apple product launch × Nike campaign × luxury perfume ad. This first im
 SCENE COMPOSITION (top to bottom):
 
 ▸ THE HEADLINE (top 10%):
-- The headline text rendered MASSIVE — it should span nearly the full width. Think movie title card energy.
-- Bold weight, tight letter-spacing. Slight text shadow for depth against the smoky background.
-- Below it, one elegant subtitle line in thinner weight, slightly smaller. Breathing room between them.
-- FLOATING BADGES at top corners: use short localized badge text from Typography only. Small but visible.
+- The headline text rendered MASSIVE — it should span nearly the full width. Movie title card energy.
+- Bold weight, tight letter-spacing. Slight text shadow for depth.
 
-▸ THE HERO PRODUCT (10%-48%):
-- The product LEVITATES above a glossy obsidian reflective surface. Its mirror reflection is visible below, gradually fading.
-- DRAMATIC LIGHTING: A powerful ${hex}-colored backlight creates a radiant aura/halo BEHIND the product — like a sunrise behind a mountain. Volumetric god-rays pierce through smoke around the product edges.
-- Three-point studio lighting: bright key light (upper-right), soft fill (left), strong ${hex} rim light for glowing contour edge.
-- Floating ember-like particles drift around the product, caught in the light beams.
-- 2 MACRO DETAIL INSETS floating near the product: small rounded frames (thin ${hex} border) showing EXTREME close-ups of the product's most interesting details (texture, mechanism, material, label). Connected to main product with subtle thin lines.
-- 3D EMOJI-STYLE ICONS floating around the product: rendered as small polished 3D objects (⚡ lightning bolt, ★ star, 🛡️ shield) with subtle shadows — NOT text emoji. 3-4 of these scattered around the product adding energy and visual interest.
-- A small "${tc.stats?.trendingBadge || ''}" pill badge floats near the top-left of the product area.
+▸ THE HERO PRODUCT (10%-50%):
+- The product LEVITATES above a glossy obsidian reflective surface. Mirror reflection visible below, gradually fading.
+- DRAMATIC LIGHTING: Powerful ${hex}-colored backlight creating a radiant aura/halo BEHIND the product. Volumetric god-rays pierce through smoke.
+- Three-point studio lighting: key light (upper-right), soft fill (left), strong ${hex} rim light for glowing contour edge.
+- Floating ember-like particles in the light beams.
+- 3 MACRO DETAIL INSETS floating near the product: small rounded frames (thin ${hex} border) showing EXTREME close-ups — texture, mechanism, material, surface finish. Connected with subtle thin lines.
+- 3D ICONS floating around the product: polished 3D objects (⚡, ★, 🛡️) with shadows and ${hex} glow. NOT text.
 
-▸ STATS STRIP (48%-55%):
-- A horizontal strip with 3-4 STATS COUNTERS in glassmorphism pill badges, evenly spaced:
-  * "${tc.stats?.userCount || '50,000+'}" + "${tc.stats?.userCountLabel || ''}" 
-  * "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.ratingLabel || ''}"
-  * "${tc.stats?.satisfactionRate || '98%'}" + "${tc.stats?.satisfactionLabel || ''}"
-- Each stat: LARGE bold number in ${hex} + small label text below. Inside frosted glass pills.
-- A thin gradient divider line below the strip.
+▸ CINEMATIC PRODUCT ZOOM (50%-70%):
+- A LARGE macro zoom shot taking up this entire zone — extreme close-up of the product's most premium detail.
+- Fill the frame with texture, material quality, craftsmanship. Think macro photography — every fiber, every surface detail visible.
+- Dramatic side-lighting revealing form and texture.
+- Surrounded by subtle smoke and ${hex} particles.
 
-▸ PRICE & VALUE (55%-72%):
-- A prominent price display: the selling price rendered in LARGE bold ${hex} text with a subtle outer glow.
-- If there's a compare-to/original price, show it nearby with a bold red diagonal strikethrough line through it, slightly smaller and faded.
-- The price sits inside or near a premium glassmorphism card/badge — frosted glass effect, thin bright border, subtle inner glow.
-- A small savings badge (bright accent like gold or green on dark) showing discount percentage or amount.
-- AROUND the price card: scattered small trust badges (🛡️ Guarantee, 🚚 Free Shipping icons as small 3D rendered elements).
-
-▸ TAGLINE & TRUST (72%-100%):
-- The tagline rendered in clean, elegant typography. Premium feel.
-- Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
-- A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
-- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, secure). These fill the bottom edge.
-- Product detail micro-shots scattered in corners — leave NO empty space.${offerPrompt}${variantsPrompt}
+▸ PRICE & LIFESTYLE (70%-100%):
+- Price in LARGE bold ${hex} text with glow, inside a glassmorphism card.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
+- A LIFESTYLE INSET: rounded photo showing the product being used in a real-world context.
+- Product detail micro-shots scattered in corners — leave NO empty space.
+- 3D gold ★★★★★ rating stars floating near the price.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
-- Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Product label: "${productTextLabel || ''}"
-- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
-- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
-- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
-- Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
@@ -1166,46 +1158,36 @@ ${productRef}`,
 
 BLOCK 2 of 5 — PRODUCT DEEP DIVE for "${productName}"
 
-This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
+This block is a luxury editorial spread. Every detail matters. MINIMAL TEXT — let the product speak.
 
 SCENE COMPOSITION (top to bottom):
 
-▸ MULTI-ANGLE PRODUCT SHOWCASE (top 35%):
-- THREE product renders arranged in an asymmetric editorial layout:
-  1. MAIN SHOT (largest, ~45% of width, left or center): The product from a clean 3/4 front angle on a small floating platform/pedestal. Sharp, detailed, the "hero catalog shot."
-  2. PROFILE VIEW (smaller, floating right): The product rotated ~60° showing its side/depth. Dramatic side-lighting reveals form factor and build quality.
-  3. MACRO DETAIL (small floating frame, bottom-center of this zone): An extreme close-up of the product's most interesting physical detail — texture grain, mechanism, button, material weave, LED indicator, logo emboss. This shot screams "quality."
-- Each shot has subtle drop shadows making them feel layered/floating. Thin ${hex} accent lines or glow traces connect them subtly.
-- A small feature-zoom headline near the macro shot.
+▸ MULTI-ANGLE PRODUCT SHOWCASE (top 40%):
+- FIVE product perspectives arranged in a cinematic editorial layout:
+  1. MAIN SHOT (largest, center): Product from a clean 3/4 front angle on a floating platform. Sharp, detailed.
+  2. PROFILE VIEW (floating right): Product rotated ~60° showing side/depth. Dramatic side-lighting.
+  3. TOP-DOWN VIEW (small, top corner): Bird's eye view showing the product from above.
+  4. MACRO DETAIL #1 (floating frame): Extreme close-up of texture/material/mechanism.
+  5. MACRO DETAIL #2 (floating frame): Different detail — stitching, button, surface finish, logo emboss.
+- Each shot has drop shadows for layered/floating feel. Thin ${hex} glow traces connect them.
 
-▸ FEATURES GRID (35%-70%):
-- Section title at top of zone, bold and clean.
+▸ FEATURES VISUAL GRID (40%-70%):
 - 4 FEATURE CARDS in a 2×2 grid layout:
-  * Each card: GLASSMORPHISM rectangle (frosted semi-transparent background, thin bright border, rounded corners ~12px).
-  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature (⚡ lightning, 🛡️ shield, 💎 diamond, 🎯 target — rendered as clean vector-style icons, NOT emoji).
-  * Card content: BOLD feature title + one short description line below in lighter weight.
-  * Cards have subtle inner glow and slight elevation shadow — they look like frosted glass floating above the background.
-- Between each card row, a thin subtle ${hex} horizontal line or gradient divider.
+  * Each card: GLASSMORPHISM rectangle, rounded corners.
+  * Each card: a rendered 3D icon in ${hex} (⚡, 🛡️, 💎, 🎯) + the feature title text ONLY (no descriptions). Keep text MINIMAL.
+  * Cards have inner glow and elevation shadow.
 
 ▸ BEFORE/AFTER TRANSFORMATION (70%-100%):
-- A dramatic horizontal split composition:
-  * LEFT HALF ("Before"): Desaturated, cold-toned, slightly blurred. Shows a relevant problem scene (relevant to what this product solves). A translucent dark overlay makes it feel gloomy. The Before label sits in a dark rounded badge.
-  * RIGHT HALF ("After"): Vibrant, warm, ${hex}-tinted highlights. Shows the problem SOLVED with the product visible. Bright, optimistic, sharp focus. The After label sits in a ${hex} rounded badge.
-  * DIVIDER: A dramatic diagonal gradient line (or lightning-bolt shaped cut) separates the two halves, with ${hex} glow along the edge.
-  * Problem text below left half, solution text below right half — short and impactful.${variantsPrompt}
+- Dramatic horizontal split — LEFT desaturated "Before" problem scene, RIGHT vibrant ${hex}-tinted "After" solution with product visible.
+- Diagonal gradient divider with ${hex} glow edge.
+- NO text labels on the before/after — let the visual contrast tell the story. Only small badge icons.${variantsPrompt}
 
 ${typoHeader}
-- Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
-- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
-- After label: "${tc.beforeAfter?.afterLabel || ''}"
+${productRef}`,
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Feature zoom headline: "${tc.featureZoom?.headline || ''}"
@@ -1221,93 +1203,61 @@ This block makes the viewer think: "Everyone loves this — I need it too." Buil
 
 SCENE COMPOSITION (top to bottom):
 
-▸ LIFESTYLE PHOTOGRAPHY (top 35%):
-- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context. NOT a studio shot — this is aspirational photography:
-  * A person's hands naturally holding/using the product in a relevant, beautiful setting. The setting matches the target market (${targetCountry}).
+▸ CINEMATIC LIFESTYLE PHOTOGRAPHY (top 40%):
+- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context:
+  * A person's hands naturally holding/using the product in a beautiful setting matching ${targetCountry}.
   * CINEMATIC LIGHTING: Golden hour warmth OR dramatic indoor mood lighting. Shallow depth of field — product in razor-sharp focus, background beautifully blurred with bokeh.
-  * The scene tells a STORY — "this is what your life looks like with this product."
-  * Color grading: warm tones with ${hex} accent highlights. Think Instagram-influencer-level photography but MORE polished.
+  * Color grading: warm tones with ${hex} accent highlights.
   * The product must be clearly recognizable as "${productName}."
+- 2 ADDITIONAL MACRO ZOOM INSETS: floating rounded frames showing extreme product close-ups from new angles not seen in previous blocks.
 
-▸ CUSTOMER REVIEWS (35%-70%):
-- Section title: bold, centered, with a subtle line or glow accent beneath it.
-- 3 REVIEW CARDS arranged with slight rotation and overlap (like scattered premium postcards):
-  * Each card: white/cream frosted glassmorphism background, rounded corners (~16px), subtle drop shadow creating depth.
-  * Inside each card:
-    - A CIRCULAR avatar (photorealistic face illustration — diverse, friendly, trustworthy) with thin ${hex} border ring.
-    - Customer name below avatar, small and elegant.
-    - A row of 5 GOLD ★ stars (filled, bright yellow-gold).
-    - ${isRTL ? 'The EXACT review quote from Typography below the stars — rendered cleanly, character by character. If it cannot render perfectly, omit the text entirely.' : 'A short quote in elegant italic or lighter weight text.'}
-  * The "featured" review card (center) is slightly larger and more prominent than the two flanking it.
-  * Behind the cards: a subtle stats strip showing the metric (★ 4.9/5 — customer count).
+▸ SOCIAL PROOF VISUAL (40%-70%):
+- 3 REVIEW CARDS arranged with slight rotation and overlap (scattered premium postcards):
+  * Each card: frosted glassmorphism background, rounded corners, subtle drop shadow.
+  * Inside each card: CIRCULAR avatar with ${hex} border ring + customer name + 5 GOLD ★★★★★ stars.
+  * NO QUOTE TEXT — stars, avatar, and name ONLY. Let the visual star rating speak.
+  * Center card slightly larger (featured).
+- Behind cards: large ★★★★★ gold star rating rendered as 3D objects.
 
-▸ COMPARISON TABLE (70%-100%):
-- Clean side-by-side comparison layout:
-  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
-  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
-  * A section title above the comparison, and a subtitle explaining why this product wins.
-  * The visual weight clearly favors the left column — the viewer's eye should be drawn to YOUR product.
+▸ PRODUCT COMPARISON VISUAL (70%-100%):
+- Side-by-side visual comparison:
+  * LEFT: Well-lit cinematic product shot of "${productName}" with ${hex} glow border — the "winner."
+  * RIGHT: Dark silhouette of a generic competing product. Muted, less appealing.
+  * Rows of ✓ checkmarks in ${hex} circles (left) vs ✗ marks in red circles (right). ICONS ONLY — no text labels.
+  * The visual weight clearly favors the left column.
 
 ${typoHeader}
-${socialProofTypography}
-- Comparison title: "${tc.comparison?.title || ''}"
-- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
-
-This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
+BLOCK 4 of 5 — USAGE GUIDE + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ 3-STEP USAGE GUIDE (top 40%):
-- Section title at top: bold, clean, with a small icon (like a numbered list icon in a ${hex} circle).
-- THREE STEPS arranged vertically, each step is a mini-scene:
-  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action — unboxing, setup, or preparation. The product looks fresh and new. A LARGE circled "1" in solid ${hex} (bold number inside circle) floats to the left. Bold step title + one instruction line to the right.
-  * STEP 2: Similar vignette showing the product being ACTIVELY USED — hands interacting, the key action happening. Circled "2" in ${hex}. Bold title + instruction.
-  * STEP 3: The RESULT — the satisfied end state, the outcome. Circled "3" in ${hex}. Bold title + instruction.
-  * CONNECTING FLOW: A subtle dotted line or gradient flow line connects step 1 → 2 → 3 vertically, creating visual continuity.
-  * Each step vignette has a thin ${hex} border and subtle drop shadow, floating above the smoky background.
+▸ 3-STEP VISUAL USAGE GUIDE (top 45%):
+- THREE STEPS arranged vertically, each step is a CINEMATIC VIGNETTE:
+  * STEP 1: Photorealistic scene showing unboxing/setup. LARGE circled "1" in solid ${hex}. The product looks fresh and new.
+  * STEP 2: Product being ACTIVELY USED — hands interacting, key action happening. Circled "2" in ${hex}.
+  * STEP 3: The RESULT — satisfied end state. Circled "3" in ${hex}.
+  * Each vignette fills ~30% width with cinematic lighting. Connected by gradient flow line.
+  * NO TEXT LABELS on steps — let the numbered circles and visuals tell the story.
 
-▸ SHIPPING INFO (40%-65%):
-- A PREMIUM INFO CARD (large glassmorphism rectangle, centered):
-  * TOP: A delivery truck icon or package icon in ${hex}, slightly oversized.
-  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}, payment method info.
-  * BOTTOM OF CARD: A row of small payment icons (Visa, Mastercard, and if applicable COD badge) — clean, recognizable, trust-building.
-  * If targeting Morocco/Arab countries: include a small Moroccan flag icon or country-specific delivery badge.
-  * The card has a thin ${hex} top border accent and subtle inner glow.${deliveryPrompt}
+▸ PRODUCT DETAIL GALLERY (45%-70%):
+- A GALLERY of 4-5 macro zoom shots of the product arranged in a mosaic/collage layout:
+  * Different extreme close-ups: texture, material, mechanism, surface finish, craftsmanship details.
+  * Each in a rounded frame with thin ${hex} border and soft glow.
+  * This is the "quality proof" zone — every shot screams premium craftsmanship.
 
-▸ TRUST BADGES (65%-100%):
-- Section title: guarantee/trust heading, bold.
-- THREE TRUST CARDS in a horizontal row:
-  * Card 1 (Free Shipping): Shield/truck icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 2 (Money-Back): Refund/arrow-back icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 3 (Secure Payment): Lock/shield icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Each card has rounded corners, frosted glass effect, subtle elevation shadow, and a thin ${hex} left or top border accent.
-  * The three cards together should look like a premium "confidence strip" — professional and reassuring.
+▸ TRUST SIGNALS (70%-100%):
+- THREE TRUST ICONS in horizontal row — VISUAL ONLY:
+  * 🛡️ Shield icon (guarantee), 🚚 Truck icon (shipping), 🔒 Lock icon (secure) — all rendered as polished 3D objects in ${hex}.
+  * Each inside a glassmorphism card with subtle elevation.
+  * NO text labels — the icons alone communicate trust.
+- Payment icons row at the bottom: Visa, Mastercard, COD badge — clean, recognizable.${deliveryPrompt}
 
 ${typoHeader}
-- Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
-- Shipping title: "${tc.shipping?.title || ''}"
-- Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee title: "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
@@ -1315,49 +1265,34 @@ ${productRef}`,
 
 BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
-This is the CRESCENDO. Everything has built to this moment. The viewer must feel COMPELLED to act NOW. Maximum drama, maximum urgency, maximum desire.
+This is the CRESCENDO. Maximum drama, maximum desire. MINIMAL TEXT — only price and button.
 
 SCENE COMPOSITION (top to bottom):
 
-▸ THE ULTIMATE PRODUCT SHOT (top 30%):
-- The product at PEAK GLAMOUR — the most dramatic presentation possible:
-  * INTENSIFIED ${hex} BACKLIGHT: A powerful radiant aura/explosion of light behind the product — like a supernova. God-rays and light streaks pierce through the smoke.
-  * ENERGY PARTICLES: More intense than previous blocks — glowing ember particles, light sparks, energy wisps swirling around the product. The product feels ALIVE with energy.
-  * The product seems to be EMERGING from light itself — almost divine presentation.
-  * Below the product: 3 BONUS VALUE CARDS stacked vertically with slight spacing:
-    - Each card: a rounded ${hex} checkmark circle on the left + bonus text on the right. Glassmorphism background.
-    - These bonus items make the offer feel like incredible value.
+▸ THE ULTIMATE PRODUCT SHOT (top 35%):
+- The product at PEAK GLAMOUR:
+  * INTENSIFIED ${hex} BACKLIGHT: Powerful radiant aura/explosion of light — like a supernova. God-rays and light streaks.
+  * ENERGY PARTICLES: Intense glowing ember particles, light sparks, energy wisps. The product feels ALIVE.
+  * The product EMERGING from light itself — almost divine presentation.
+  * 3 MACRO ZOOM INSETS floating around the product: extreme close-ups of the product's most premium details.
+  * 3D rendered ✓ checkmark icons in ${hex} circles floating near the product (no text labels).
 
-▸ THE PRICE SHOWDOWN (30%-60%):
-- This is the centerpiece — the pricing drama must be INTENSE:
-  * ORIGINAL PRICE: Rendered LARGE in white/gray text. A bold, thick DIAGONAL RED LINE slashes through it — a dramatic strikethrough that feels almost violent. The old price should feel "destroyed."
-  * FINAL PRICE: Displayed 3-4x BIGGER than the original price. Rendered in BOLD ${hex} with a strong outer glow effect — it literally shines. This price should DOMINATE the visual space.
-  * SAVINGS BADGE: A bright accent badge (gold/green/yellow on dark) floating near the prices showing the discount amount. Slight rotation for dynamism.
-  * URGENCY BADGE: A dark badge with ${hex} text and a small pulsing dot (⏱ style) showing limited stock/time urgency. Creates FOMO.
-  * Between these elements: subtle glassmorphism card or panel grouping them together as one "offer unit."
+▸ THE PRICE SHOWDOWN (35%-60%):
+- ORIGINAL PRICE: LARGE white/gray text with thick DIAGONAL RED strikethrough — feels "destroyed."
+- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong outer glow — literally shines. DOMINATES the space.
+- 3D gold ★★★★★ rating stars floating near the price.
+- Glassmorphism panel grouping prices together.
 
 ▸ THE MEGA CTA (60%-100%):
-- CTA headline: BOLD, large, urgent — fills the width. Slight text glow.
-- CTA subtitle: slightly smaller, supporting urgency line.
-- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside (the CTA button text). The button should be the LARGEST UI element in this entire zone — unmissable, centered, powerful.
-  * BUTTON EFFECTS: A soft ${hex} glow/shadow radiating beneath and around the button, making it feel 3D and "pressable." Subtle gradient on the button surface (lighter ${hex} at top, darker at bottom) for dimension.
-- Below button: A small reassurance line (free shipping + guarantee icon) — thin, elegant, confidence-boosting.
-- Below that: final urgency text — small, ${hex} colored, with a ⚡ or 🔥 energy feel.
-- The entire bottom zone should SCREAM "click me NOW" — impossible to ignore.${offerPrompt}${variantsPrompt}
+- THE BUTTON: A MASSIVE pill shape in solid ${hex}. White bold text inside. The LARGEST element — unmissable.
+  * Soft ${hex} glow/shadow radiating beneath for 3D feel.
+- Below button: 3D rendered trust icons (🛡️, 🚚, 🔒) in a row — NO text labels, icons only.
+- PRODUCT DETAIL SHOTS filling remaining space: additional macro zooms and angle shots of the product.
+- The entire zone SCREAMS "click me NOW."${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
-- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock: "${tc.offerStack?.limitedStock || ''}"
-- CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
-- Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
@@ -1375,34 +1310,26 @@ BLOCK 1 of 4 — CINEMATIC HERO + FEATURES for "${productName}"
 SCENE COMPOSITION (top to bottom):
 
 ▸ HERO (top 55%):
-- HEADLINE: Rendered MASSIVE at the top — movie title card energy. Bold, tight letter-spacing, slight text shadow.
-- PRODUCT: Levitating above a glossy obsidian reflective surface. Mirror reflection visible below, gradually fading.
-- DRAMATIC LIGHTING: Powerful ${hex} backlight creating a radiant aura behind the product. Volumetric god-rays through smoke. Three-point studio lighting: key light (upper-right) for crisp highlights, soft fill (left), strong ${hex} rim light for glowing contour edge.
-- Floating ember particles in the light beams. Product looks photorealistic and premium.
-- PRICE: In a glassmorphism badge (frosted glass, thin border, inner glow) near the product. Bold ${hex} text.
-- If compare-to price exists: shown with bold red diagonal strikethrough nearby.
-- One MACRO INSET (small floating rounded frame) showing extreme close-up of product detail.
+- HEADLINE: Rendered MASSIVE at the top — movie title card energy. Bold, tight letter-spacing, text shadow.
+- PRODUCT: Levitating above glossy obsidian reflective surface. Mirror reflection fading below.
+- DRAMATIC LIGHTING: Powerful ${hex} backlight aura. Volumetric god-rays through smoke. Three-point studio lighting.
+- Floating ember particles. Product looks photorealistic and premium.
+- PRICE: Glassmorphism badge near product. Bold ${hex} text with glow.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
+- 2 MACRO INSETS: floating rounded frames showing extreme close-ups of product details.
 
-▸ FEATURES (55%-100%):
-- Features section title: bold, clean.
-- Product from a DIFFERENT angle (side/45°) floating smaller.
-- 4 FEATURE CARDS in 2×2 grid: each is a glassmorphism rectangle (frosted background, thin bright border, rounded corners). Left edge: small ${hex} circle with white line icon. Bold title + one description line. Cards have inner glow and elevation shadow.${offerPrompt}${variantsPrompt}
+▸ FEATURES VISUAL (55%-100%):
+- Product from a DIFFERENT angle (side/45°) floating smaller — cinematic side-lighting.
+- 4 FEATURE ICONS: each a rendered 3D icon in ${hex} circle + feature title text ONLY (no descriptions). Glassmorphism cards. Inner glow.
+- 2 MORE MACRO ZOOM INSETS of the product filling corners.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
-- Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Product label: "${productTextLabel || ''}"
-- Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
@@ -1413,75 +1340,43 @@ BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 SCENE COMPOSITION (top to bottom):
 
 ▸ BEFORE/AFTER TRANSFORMATION (top 45%):
-- Dramatic horizontal split:
-  * LEFT ("Before"): Desaturated, cold, slightly blurred problem scene. Dark overlay for gloomy feel. Before label in dark badge.
-  * RIGHT ("After"): Vibrant, warm, ${hex}-tinted highlights. Product visible solving the problem. Sharp focus, optimistic. After label in ${hex} badge.
-  * DIVIDER: Dramatic diagonal gradient line with ${hex} glow along the edge.
-- Problem text below left, solution text below right — short, impactful.
+- Dramatic horizontal split — LEFT desaturated "Before" scene, RIGHT vibrant ${hex}-tinted "After" with product visible.
+- Diagonal gradient divider with ${hex} glow. NO text labels on before/after — visual contrast tells the story.
+- 2 MACRO ZOOM INSETS of the product scattered in this zone.
 
-▸ CUSTOMER REVIEWS (45%-100%):
-- Section title: bold, centered, subtle glow accent beneath.
-- 3 REVIEW CARDS with slight rotation and overlap (scattered premium postcards):
-  * Each card: frosted glassmorphism, rounded corners (~16px), drop shadow.
-  * Inside: circular avatar with ${hex} border ring, customer name, 5 GOLD ★ stars.
-  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in elegant lighter weight text.'}
-  * Center card slightly larger (featured review).
-- Behind cards: subtle stats strip with metric (★ 4.9/5 — customer count).
+▸ CUSTOMER REVIEWS — VISUAL ONLY (45%-100%):
+- 3 REVIEW CARDS with slight rotation and overlap:
+  * Each: frosted glassmorphism, circular avatar with ${hex} border ring, customer name, 5 GOLD ★★★★★ stars.
+  * NO QUOTE TEXT — stars, avatar, and name ONLY.
+  * Center card slightly larger.
+- Behind cards: large 3D gold ★★★★★ star rating.
+- PRODUCT ANGLE SHOTS filling remaining space: product from 2-3 new angles, macro close-ups.
 
 ${typoHeader}
-- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
-- After label: "${tc.beforeAfter?.afterLabel || ''}"
-- Problem: "${tc.beforeAfter?.problemLine || ''}"
-- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
-- Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
-${socialProofTypography}
 ${productRef}`,
 
-      // ── BLOCK 3: HOW TO USE + SHIPPING + TRUST ──
+      // ── BLOCK 3: HOW TO USE + TRUST ──
       `${vStitch}
 
-BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 3 of 4 — USAGE GUIDE + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ 3-STEP USAGE GUIDE (top 40%):
-- Section title with small numbered-list icon in ${hex} circle.
-- THREE STEPS vertically arranged:
-  * Each step: photorealistic vignette (small rounded frame, thin ${hex} border, drop shadow) showing usage stage.
-  * LARGE circled number (1, 2, 3) in solid ${hex} beside each vignette. Bold step title + instruction line.
-  * Connecting dotted/gradient flow line between steps.
+▸ 3-STEP VISUAL USAGE GUIDE (top 45%):
+- THREE STEPS as cinematic vignettes: each shows a usage stage with LARGE circled number (1, 2, 3) in ${hex}.
+  * Step 1: Unboxing/setup. Step 2: Active use. Step 3: Result/satisfaction.
+  * Connected by gradient flow line. NO text labels — numbered circles and visuals only.
 
-▸ SHIPPING INFO (40%-65%):
-- PREMIUM GLASSMORPHISM CARD (large, centered):
-  * Delivery truck/package icon in ${hex}. Shipping title bold. Delivery time, payment info.
-  * Bottom of card: payment icons row (Visa, Mastercard, COD if applicable). Clean, recognizable.
-  * Thin ${hex} top border, subtle inner glow.${deliveryPrompt}
+▸ PRODUCT MACRO GALLERY (45%-70%):
+- 4-5 macro zoom shots in mosaic layout: extreme close-ups of texture, material, mechanism, surface finish.
+- Each in rounded frame with ${hex} border. This is the "quality proof" zone.
 
-▸ TRUST BADGES (65%-100%):
-- Guarantee heading: bold.
-- THREE TRUST CARDS in horizontal row:
-  * Each: glassmorphism card, rounded corners, ${hex} icon circle (shield/truck/lock), bold title, one-line description.
-  * Cards together form a "confidence strip" — professional and reassuring.
+▸ TRUST SIGNALS — VISUAL ONLY (70%-100%):
+- THREE trust icons as polished 3D objects in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO text labels.
+- Payment icons row: Visa, Mastercard, COD badge.
+- Product detail shots filling remaining space.${deliveryPrompt}
 
 ${typoHeader}
-- Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
-- Shipping title: "${tc.shipping?.title || ''}"
-- Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Guarantee title: "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: OFFER + CTA ──
@@ -1491,36 +1386,25 @@ BLOCK 4 of 4 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ GLAMOUR PRODUCT + VALUE (top 35%):
-- Product at PEAK DRAMA: intensified ${hex} backlight supernova aura, god-rays through smoke, intense energy particles swirling around product.
-- Below product: 3 BONUS VALUE CARDS stacked vertically. Each: rounded ${hex} checkmark circle + bonus text. Glassmorphism background.
+▸ GLAMOUR PRODUCT (top 35%):
+- Product at PEAK DRAMA: intensified ${hex} backlight supernova, god-rays, intense energy particles.
+- 3 MACRO ZOOM INSETS around the product showing premium details.
+- 3D ✓ checkmark icons in ${hex} circles (no text labels).
 
 ▸ PRICE SHOWDOWN (35%-65%):
-- ORIGINAL PRICE: Large white/gray text with thick DIAGONAL RED strikethrough — feels "destroyed."
-- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong outer glow — literally shines. Dominates visual space.
-- SAVINGS BADGE: Bright accent badge (gold/green) showing discount. Slight rotation for dynamism.
-- URGENCY BADGE: Dark badge, ${hex} text, pulsing dot. Creates FOMO.
+- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough.
+- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong outer glow. DOMINATES the space.
+- 3D gold ★★★★★ stars near the price.
 
 ▸ MEGA CTA (65%-100%):
-- CTA headline: BOLD, large, urgent, fills width. Text glow.
-- THE BUTTON: MASSIVE pill shape in solid ${hex}. White bold text. The LARGEST UI element — unmissable.
-  * Soft ${hex} glow/shadow radiating beneath. Subtle gradient surface for 3D feel.
-- Below: reassurance line (shipping + guarantee icon) — thin, elegant.
-- Below: final urgency text, small, ${hex} colored. IMPOSSIBLE to ignore.${offerPrompt}${variantsPrompt}
+- THE BUTTON: MASSIVE pill shape in solid ${hex}. White bold text. The LARGEST element.
+  * Soft ${hex} glow beneath for 3D feel.
+- Below: 3D trust icons (🛡️, 🚚, 🔒) in a row — NO text.
+- Product detail shots filling remaining space.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
-- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock: "${tc.offerStack?.limitedStock || ''}"
-- CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
-- Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
@@ -1537,142 +1421,90 @@ BLOCK 1 of 3 — CINEMATIC HERO + BENEFITS for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ HERO (top 48%):
-- HEADLINE: MASSIVE at the top — movie title card energy. Bold, tight spacing, text shadow for depth.
-- FLOATING BADGES at top corners: "${tc.stats?.trendingBadge || ''}" pill badge on one side, "${tc.stats?.topRatedBadge || ''}" on the other. Bright accent colors.
-- PRODUCT: Levitating above a glossy obsidian reflective surface with mirror reflection fading below.
-- DRAMATIC LIGHTING: Powerful ${hex} backlight aura behind product. Volumetric god-rays through smoke. Three-point cinematic lighting. Floating ember particles.
-- 2 MACRO DETAIL INSETS: small floating rounded frames showing extreme close-ups of product details (texture, mechanism, material). Connected with thin lines.
-- 3D EMOJI-STYLE ICONS floating around product: rendered as polished 3D objects (⚡, ★, 🛡️) with shadows and ${hex} glow. NOT text emoji.
-- PRICE: Glassmorphism badge near product — frosted glass, thin border, ${hex} bold text with glow.
-${compareToPrice ? `- Original price: shown with bold red diagonal strikethrough nearby.` : ''}
+▸ HERO (top 50%):
+- HEADLINE: MASSIVE at the top — movie title card energy. Bold, tight spacing, text shadow.
+- PRODUCT: Levitating above glossy obsidian reflective surface with mirror reflection fading below.
+- DRAMATIC LIGHTING: Powerful ${hex} backlight aura. God-rays through smoke. Three-point cinematic lighting. Floating ember particles.
+- 3 MACRO DETAIL INSETS: floating rounded frames showing extreme close-ups of product details.
+- 3D ICONS floating around product: polished 3D objects (⚡, ★, 🛡️) with ${hex} glow.
+- PRICE: Glassmorphism badge — ${hex} bold text with glow.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
 
-▸ STATS STRIP (48%-55%):
-- Horizontal strip with 3 STATS COUNTERS in glassmorphism pills:
-  * "${tc.stats?.userCount || '50,000+'}" + "${tc.stats?.userCountLabel || ''}"
-  * "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.ratingLabel || ''}"  
-  * "${tc.stats?.satisfactionRate || '98%'}" + "${tc.stats?.satisfactionLabel || ''}"
-- LARGE bold numbers in ${hex} + small labels. Thin gradient divider below.
+▸ CINEMATIC PRODUCT ZOOM (50%-70%):
+- A LARGE macro zoom shot — extreme close-up of the product's most premium detail.
+- Fill the frame with texture, material quality, craftsmanship. Macro photography level detail.
+- Dramatic side-lighting. Surrounded by smoke and ${hex} particles.
 
-▸ BENEFITS (55%-100%):
-- Features title: bold, clean.
-- Product from a DIFFERENT angle (side view), floating smaller with another MACRO INSET showing a different detail.
-- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white 3D-style line icons, bold title + one description line per card. Inner glow, elevation shadows.
-- MINI INFO STRIP at the very bottom: icon + short text badges (🚚 shipping, 🛡️ guarantee, 🔒 secure) in a row — fills bottom edge.${offerPrompt}${variantsPrompt}
+▸ FEATURES — VISUAL ONLY (70%-100%):
+- 4 FEATURE ICONS: 3D rendered icons in ${hex} circles inside glassmorphism cards. Feature title text ONLY (no descriptions).
+- Product from a DIFFERENT angle filling remaining space.
+- 3D gold ★★★★★ rating stars floating.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
-- Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
-- Product label: "${productTextLabel || ''}"
-- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
-- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
-- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
-- Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
-- Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
       `${vStitch}
 
-BLOCK 2 of 3 — TRANSFORMATION + SOCIAL PROOF + USAGE for "${productName}"
+BLOCK 2 of 3 — PRODUCT SHOWCASE + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ BEFORE/AFTER (top 28%):
-- Dramatic horizontal split: LEFT desaturated/cold "Before" problem scene with dark overlay + Before label in dark badge. RIGHT vibrant ${hex}-tinted "After" solution with product visible + After label in ${hex} badge.
-- Diagonal gradient divider with ${hex} glow edge.
-- SMALL STATS BADGE overlapping the divider: a pill showing satisfaction rate (e.g. "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"). Adds credibility.
+▸ BEFORE/AFTER VISUAL (top 30%):
+- Dramatic horizontal split — LEFT desaturated "Before" scene, RIGHT vibrant ${hex}-tinted "After" with product visible.
+- Diagonal gradient divider with ${hex} glow. NO text labels — visual contrast tells the story.
+- MACRO ZOOM INSET of the product overlapping the divider.
 
-▸ REVIEWS (28%-60%):
-- Reviews section title: bold, with small rendered 3D star icons flanking it.
+▸ REVIEWS — VISUAL ONLY (30%-55%):
 - 3 REVIEW CARDS with slight rotation and overlap:
-  * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
-  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in lighter weight text.'}
+  * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★★★★★ stars.
+  * NO QUOTE TEXT — stars, avatar, and name ONLY.
   * Center card slightly larger.
-- STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
-- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
+- PRODUCT from a new angle beside the review cards.
 
-▸ QUICK USAGE GUIDE (60%-100%):
-- Usage title with small numbered-list 3D icon.
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes showing each usage stage. Connected by gradient flow line.
-- MICRO DETAIL INSETS: 1-2 small rounded frames showing product detail close-ups scattered in margins/corners.
-- BOTTOM EDGE: A mini info strip with 3D emoji-style icons (⚡🛡️✓) + short trust labels filling the last pixels.
+▸ PRODUCT GALLERY + USAGE GUIDE (55%-100%):
+- 3-step visual guide: LARGE circled numbers (1, 2, 3) in ${hex} with cinematic vignettes showing usage stages. NO text labels.
+- Connected by gradient flow line.
+- 3-4 MACRO ZOOM INSETS of product details filling corners and margins.
+- 3D trust icons (🛡️, 🚚, 🔒) at the bottom — NO text.
 
 ${typoHeader}
-- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
-- After label: "${tc.beforeAfter?.afterLabel || ''}"
-- Problem: "${tc.beforeAfter?.problemLine || ''}"
-- Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
-- Rating: "${tc.stats?.rating || '4.9★'}"
-- Review count: "${tc.stats?.reviewCount || '3,200+'}"
-${socialProofTypography}
-- Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 3: SHIPPING + TRUST + OFFER + CTA ──
+      // ── BLOCK 3: OFFER + CTA ──
       `${vStitch}
 
 BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ SHIPPING & TRUST (top 28%):
-- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).${deliveryPrompt}
-- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
-- STATS MICRO-STRIP between shipping and trust: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
+▸ TRUST + SHIPPING — VISUAL ONLY (top 25%):
+- 3 TRUST ICONS as polished 3D objects in ${hex}: 🛡️ Shield, 🚚 Truck, 🔒 Lock. NO text labels.
+- Payment icons: Visa, Mastercard, COD badge.
+- PRODUCT MACRO INSETS filling space around trust icons.${deliveryPrompt}
 
-▸ OFFER + PRICE (28%-62%):
+▸ GLAMOUR PRODUCT + PRICE (25%-60%):
 - Product at PEAK DRAMA: intensified ${hex} backlight aura, god-rays, energy particles.
-- 2 MACRO DETAIL INSETS floating near the product showing different close-up details.
-- 3 bonus cards with ${hex} checkmarks showing value.
-- PRICE SHOWDOWN: Original price with thick red diagonal strikethrough. Final price 3-4x BIGGER in glowing ${hex}. Savings badge (gold/green). Urgency badge (dark, pulsing dot).
-- Small "${tc.stats?.trendingBadge || ''}" pill badge near the product.
+- 3 MACRO ZOOM INSETS around the product showing premium details from new angles.
+- PRICE SHOWDOWN: Original price with thick red strikethrough. Final price 3-4x BIGGER in glowing ${hex}.
+- 3D gold ★★★★★ stars near the price.
 
-▸ MEGA CTA (62%-100%):
-- CTA headline: BOLD, fills width, text glow.
-- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath for 3D pressable feel.
-- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, secure) in small glassmorphism pills.
-- STATS FOOTER: "${tc.stats?.rating || '4.9★'} — ${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
-- Final urgency text. IMPOSSIBLE to scroll past without clicking.${offerPrompt}${variantsPrompt}
+▸ MEGA CTA (60%-100%):
+- THE BUTTON: MASSIVE pill shape in solid ${hex}. White bold text. The LARGEST element — unmissable.
+  * Soft ${hex} glow beneath for 3D pressable feel.
+- Below: 3D trust icons in a row — NO text.
+- Product detail shots and macro zooms filling all remaining space.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Shipping title: "${tc.shipping?.title || ''}"
-- Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Guarantee title: "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
-- Offer headline: "${tc.offerStack?.headline || ''}"
-- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock: "${tc.offerStack?.limitedStock || ''}"
-- CTA headline: "${tc.cta?.headline || ''}"
-- Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
-- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
-- Rating: "${tc.stats?.rating || '4.9★'}"
-- Review count: "${tc.stats?.reviewCount || '3,200+'}"
-- Trending badge: "${tc.stats?.trendingBadge || ''}"
 ${productRef}`,
     ];
 
