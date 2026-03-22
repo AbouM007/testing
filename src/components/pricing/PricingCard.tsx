@@ -266,22 +266,11 @@ export function PricingCard({
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
-        {/* Corner ribbon */}
-        <div className="absolute top-0 right-0 w-[110px] h-[110px] overflow-hidden pointer-events-none z-10">
-          <div
-            className="absolute rotate-45 text-center w-[155px] shadow-md"
-            style={{
-              top: '18px',
-              right: '-34px',
-              background: 'linear-gradient(180deg, #fde68a 0%, #eab308 25%, #ca8a04 50%, #a16207 80%, #854d0e 100%)',
-              boxShadow: 'inset 0 2px 0 rgba(255,255,200,0.5), inset 0 -1px 0 rgba(80,50,0,0.4), 0 2px 8px rgba(0,0,0,0.3)',
-              padding: '5px 0',
-            }}
-          >
-            <span className="text-[11px] font-extrabold tracking-wide" style={{ color: '#422006', textShadow: '0 1px 0 rgba(253,230,138,0.8)', fontFamily: 'Georgia, serif' }}>
-              {plan.credits} credits
-            </span>
-          </div>
+        {/* Credits badge */}
+        <div className="flex justify-center -mt-1 mb-2">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+            🎯 {plan.credits} {t('pricing.credits')}
+          </span>
         </div>
         {/* Plan name */}
         <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
