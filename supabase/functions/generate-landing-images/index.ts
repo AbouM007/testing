@@ -626,8 +626,8 @@ ${dialectExamples}
 ${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
 - For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
-- For RTL social proof quote1/quote2/quote3: return empty strings. Arabic reviews rely on stars + names only.
-- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite or return empty string.
+- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "جودة عالية مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
+- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite into shorter simpler Arabic — do NOT return empty string.
 - ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
 - Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
 - The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
