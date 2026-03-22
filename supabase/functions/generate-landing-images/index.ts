@@ -841,42 +841,13 @@ ${JSON.stringify(visibleFields)}`;
         return /[a-zA-Z]{3,}/.test(cleaned);
       };
 
-      // Word-count limits per field type for Arabic rendering quality
-      const wordLimits: Record<string, number> = {
-        headline: 5, subtitle: 4, tagline: 4, title: 3,
-        f1: 3, f2: 3, f3: 3, f4: 3,
-        f1desc: 4, f2desc: 4, f3desc: 4, f4desc: 4,
-        quote1: 3, quote2: 3, quote3: 3,
-        step1: 4, step2: 4, step3: 4,
-        step1desc: 4, step2desc: 4, step3desc: 4,
-        line1: 4, line2: 4, line3: 4,
-        line1desc: 4, line2desc: 4, line3desc: 4,
-        detail: 4, problemLine: 4, problemDetail: 4,
-        solutionLine: 4, solutionDetail: 4,
-        buttonText: 3, trendingBadge: 2, topRatedBadge: 2,
-        userCountLabel: 3, satisfactionLabel: 3, ratingLabel: 3,
-        limitedStock: 4, savings: 4, urgency: 4,
-        bonus1: 4, bonus2: 4, bonus3: 4,
-        statsLine: 4, beforeLabel: 2, afterLabel: 2,
-        s1: 4, s2: 4, s3: 4,
-      };
-
-      const truncateToWordLimit = (val: string, key: string): string => {
-        const limit = wordLimits[key];
-        if (!limit) return val;
-        const words = val.trim().split(/\s+/);
-        if (words.length <= limit) return val;
-        console.log(`Word-truncated ${key}: ${words.length} → ${limit} words`);
-        return words.slice(0, limit).join(' ');
-      };
-
       const sanitizeValue = (val: any, key = ''): any => {
         if (typeof val === 'string') {
           if (hasEnglishWords(val)) {
             console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
             return '';
           }
-          return truncateToWordLimit(val, key);
+          return val;
         }
         if (val && typeof val === 'object' && !Array.isArray(val)) {
           const result: any = {};
