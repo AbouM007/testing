@@ -1,101 +1,67 @@
 
 
-# Buy Credits (One-Time Purchase) via Whop
+# User Behaviour Analytics - Admin Panel
 
-## How It Works with Whop
+## Overview
+Add a new "User Behaviour" section to the admin panel that shows a funnel of unique users across the customer journey, project statistics, and real-time presence tracking.
 
-Whop supports **one-time payments** with dynamic pricing via their API. The flow:
+## Data Sources
 
-1. User enters a dollar amount on your pricing page
-2. Your backend (edge function) calls the Whop API to **create a one-time plan** with that exact price
-3. The API returns a `purchase_url` — user is redirected there to pay
-4. Whop webhook fires on successful payment → your existing webhook grants credits
+**Already available (no schema changes needed):**
+- Users who signed up: `profiles` table (`created_at` for time filtering)
+- Users who generated LPs: `projects` table (unique `user_id` where status != 'draft')
+- Users who made a purchase: `credit_transactions` table (type = 'plan_purchase', unique `user_id`)
+- Number of LPs generated: `projects` table (status = 'ready' or 'published')
+- Number of LP failures: `generation_failures` table (count)
+- Number of LPs waiting for payment: `projects` table (status = 'pending_payment')
 
-Whop's `plans.create` API supports `plan_type: "one_time"` with a custom `initial_price`. This is exactly what we need.
+**Needs new infrastructure:**
+- Website visitors (unique): New `site_visits` table to log anonymous/authenticated page visits
+- Real-time active users: Supabase Realtime Presence channel
 
-## Prerequisites
+## Plan
 
-- **WHOP_API_KEY**: You don't currently have a Whop API key stored in secrets. You'll need your Whop API Bearer token to create plans server-side.
-- **Whop Company ID & Product ID**: Needed to create plans via the API. These can be stored as `app_settings` or as secrets.
+### Step 1: Create `site_visits` table
+New migration to create a lightweight tracking table:
+- `id`, `visitor_id` (fingerprint/session hash), `user_id` (nullable), `page_path`, `created_at`
+- RLS: anon/authenticated can insert, admins can select
 
-## Implementation Plan
+### Step 2: Add client-side visit tracker component
+Create `src/components/SiteVisitTracker.tsx` mounted in `App.tsx`:
+- On each page navigation, insert a row into `site_visits` with page path
+- Generate a session-based visitor ID (stored in sessionStorage) for anonymous dedup
+- Include authenticated user_id when available
 
-### 1. Add "Buy Credits" UI section below pricing cards
-- Input field where user types dollar amount (min $1.25 = 5 credits)
-- Live calculation display: `$X → Y credits` (rate: 4 credits per $1)
-- Warning message if credits < 5: "Not enough to create a landing page (minimum 5 credits)"
-- "Buy Credits" CTA button
-- Placed between the plans grid and the Trust Signals section on both `/pricing` and `/choose-plan`
+### Step 3: Add real-time presence tracking
+Create `src/components/PresenceTracker.tsx` mounted in `App.tsx`:
+- Uses Supabase Realtime Presence to broadcast current page path
+- Each tab joins a shared channel with `{ page, visitor_id, user_id }`
 
-### 2. Create `create-credit-checkout` edge function
-- Accepts `{ amount: number, userId: string }` from the frontend
-- Validates: amount ≥ 1.25 (minimum 5 credits)
-- Calls Whop API `POST /plans` to create a one-time plan with:
-  - `plan_type: "one_time"`
-  - `initial_price: amount`
-  - `currency: "usd"`
-  - Metadata: `{ user_id, credits, type: "credit_purchase" }`
-- Returns the `purchase_url` for redirect
+### Step 4: Create the admin page (`src/pages/admin/AdminBehaviour.tsx`)
+**Funnel Cards Section** (all showing unique users, with time range filter matching Overview):
+1. Website Visitors - unique `visitor_id` from `site_visits`
+2. Signed Up - unique users from `profiles`
+3. Generated LP - unique `user_id` from `projects`
+4. Made a Purchase - unique `user_id` from `credit_transactions` (plan_purchase)
 
-### 3. Update `whop-webhook` to handle credit purchases
-- Detect one-time credit purchases via plan metadata (`type: "credit_purchase"`)
-- Calculate credits from the payment amount (4 credits per $1)
-- Call `add_credits` RPC to grant credits without changing the user's plan
-- Log as `credit_purchase` transaction type
+**Project Stats Cards:**
+5. Total LPs Generated - count from `projects` (ready/published/generating)
+6. LP Failures - count from `generation_failures`
+7. LPs Pending Payment - count from `projects` (pending_payment)
 
-### 4. Secret setup
-- Will need to add `WHOP_API_KEY` secret
-- Will need Whop `company_id` and `product_id` (can be stored in `app_settings` or as secrets)
+**Real-time Section:**
+- Live count of currently active users
+- Table showing: page path, number of users on that page
+- Auto-updates via Presence subscription
 
-## Technical Details
+### Step 5: Wire up routing and sidebar
+- Add route `/admin/behaviour` in `App.tsx`
+- Add "User Behaviour" nav item with `Activity` icon in `AdminSidebar.tsx`
 
-**Whop API call (edge function):**
-```typescript
-const response = await fetch("https://api.whop.com/api/v5/plans", {
-  method: "POST",
-  headers: {
-    "Authorization": `Bearer ${WHOP_API_KEY}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    company_id: WHOP_COMPANY_ID,
-    product_id: WHOP_PRODUCT_ID,
-    plan_type: "one_time",
-    initial_price: amount,
-    currency: "usd",
-    internal_name: `Credit purchase - ${credits} credits`,
-    metadata: { user_id: userId, credits, type: "credit_purchase" },
-  }),
-});
-// Response includes purchase_url for redirect
-```
-
-**Webhook credit granting (no plan change):**
-```typescript
-if (metadata?.type === "credit_purchase") {
-  await supabase.rpc("add_credits", {
-    p_user_id: userId,
-    p_amount: metadata.credits,
-    p_type: "credit_purchase",
-    p_description: `One-time credit purchase - ${metadata.credits} credits`,
-  });
-  // Don't update plan or billing_period
-}
-```
-
-## Files to Create/Modify
-
-| File | Action |
-|------|--------|
-| `src/components/pricing/BuyCredits.tsx` | **Create** — input + calculator + CTA UI |
-| `src/pages/Pricing.tsx` | **Modify** — add BuyCredits section |
-| `supabase/functions/create-credit-checkout/index.ts` | **Create** — Whop API integration |
-| `supabase/functions/whop-webhook/index.ts` | **Modify** — handle credit purchase events |
-
-## Before Implementation
-
-I'll need you to:
-1. Add your **Whop API key** (Bearer token from Whop dashboard → Settings → API)
-2. Provide your **Whop Company ID** (starts with `biz_...`)
-3. Provide your **Whop Product ID** (starts with `prod_...`) — this is the product under which credit purchase plans will be created
+## Technical Notes
+- All funnel metrics use `COUNT(DISTINCT ...)` logic client-side by collecting IDs into Sets
+- Time range filter reuses the same pattern from AdminOverview
+- Presence channel name: `admin-presence` for tracking, `admin-presence-monitor` for the admin page to listen
+- The visitor tracker is lightweight — one insert per page navigation, not per render
+- Admin accounts (via `user_roles` and `is_admin`) are excluded from all counts
 
