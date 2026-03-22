@@ -1024,56 +1024,48 @@ PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
 - Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection underneath.
 - HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
 
-TEXT RENDERING (PHOTOGRAPHY-FIRST — ALMOST NO TEXT):
-- This is a PRODUCT PHOTOGRAPHY landing page, NOT a text document.
-- Render AT MOST 2-3 text elements PER BLOCK from the Typography section below. That's it.
-- The ONLY text allowed is: ONE headline (Block 1 only), price, and ONE CTA button (last block only).
-- ALL other communication must be VISUAL: product photos, macro zooms, icons, stars, lifestyle shots.
-- Make text HUGE and CINEMATIC when it appears — movie-poster scale. Never small text.
-- If text cannot be rendered PERFECTLY (especially Arabic), OMIT IT and replace with a product macro zoom instead.
+TEXT & IMAGE BALANCE (THE GOLDEN RULE):
+- This landing page is ~60% cinematic product photography and ~40% well-designed text elements.
+- Text must be SHORT, BOLD, and HIGH-IMPACT: headlines (3-5 words), feature titles (2-4 words), price, button text.
+- NEVER render long paragraphs, descriptions, or sentences. If a text element is longer than 5-6 words, DO NOT render it.
+- Text should be LARGE and CINEMATIC — think movie poster typography. Never small, dense, or paragraph-style text.
+- Each block should have 3-6 SHORT text elements maximum, surrounded by rich product photography.
+- The balance: BIG TEXT TITLES + CINEMATIC PRODUCT PHOTOS + VISUAL ELEMENTS (icons, stars, macro zooms).
 
 ZERO TEXT LEAKING (ABSOLUTE ZERO TOLERANCE):
-- NEVER render ANY English words as visible text. Not "PREMIUM", not "BEST SELLER", not "FREE SHIPPING", not "STEP 1", not "BEFORE", not "AFTER" — NOTHING in English.
+- NEVER render ANY English words as visible text unless they appear in the Typography section below.
 - NEVER render section labels, layout instructions, font names, hex codes, or design terms as text.
 - The ONLY visible text is: quoted strings from Typography below + numbers/prices + ★ stars.
-- When in doubt about text rendering quality: DELETE THE TEXT. Replace with product photography.
+- When in doubt about text rendering quality: OMIT the text and add a product macro zoom instead.
 
 EXACT TEXT MATCH:
 - Copy each Typography string EXACTLY — character by character.
-- If you cannot render it perfectly, OMIT IT ENTIRELY. Never show garbled or approximate text.
+- If you cannot render a text perfectly, OMIT IT and show a product photo instead. Never show garbled text.
 ${isRTL ? `
 ARABIC TEXT RULES:
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
-- RIGHT-TO-LEFT mandatory.
-- If Arabic text looks even slightly wrong, DELETE IT and show a product macro zoom instead.
-- ZERO English words anywhere visible.
-- For reviews: ONLY ★★★★★ gold stars + avatar circle. NO text at all.
+- RIGHT-TO-LEFT mandatory for all text.
+- If Arabic text cannot be rendered PERFECTLY, replace it with a product macro zoom shot. Never show broken Arabic.
+- ZERO English words visible (except brand names and currency codes).
+- Keep Arabic text SHORT: 2-5 words per element. If longer, omit it.
+- Reviews: show ★★★★★ gold stars + customer name only. No long review quotes.
 ` : ''}${typographyRules}
 
-CINEMATIC PRODUCT PHOTOGRAPHY (THE #1 PRIORITY — 90% OF EVERY BLOCK):
-- This is a PRODUCT PHOTOGRAPHY PORTFOLIO. Product imagery fills 90%+ of every block.
+CINEMATIC PRODUCT PHOTOGRAPHY (60% OF EVERY BLOCK):
 - ${lightingStyle} lighting. ${cameraAngle} angle.
 - MANDATORY IN EVERY BLOCK:
-  * HERO SHOT: Full product, dramatic lighting, floating/levitating. Movie-poster level.
-  * 3-5 MACRO ZOOM INSETS: Extreme close-ups of texture, material, mechanism, stitching, surface finish.
-  * MULTI-ANGLE SHOTS: Product from 3+ different angles within the same block.
-  * LIFESTYLE VIGNETTE: Small scene showing the product in use. Cinematic shallow depth of field.
+  * HERO/MAIN PRODUCT SHOT: Full product, dramatic lighting, floating/levitating. Movie-poster level.
+  * 2-3 MACRO ZOOM INSETS: Extreme close-ups of texture, material, mechanism, stitching, surface finish.
+  * AT LEAST 1 DIFFERENT ANGLE of the product per block.
 - THREE-POINT CINEMATIC LIGHTING on every shot.
 - Product on glossy obsidian reflective surface with mirror reflection.
 
-VISUAL SPACE FILLING (REPLACE TEXT WITH PRODUCT PHOTOGRAPHY):
-- Where other LPs put text descriptions → MACRO ZOOM product shots instead.
-- Where other LPs put feature descriptions → CLOSE-UP product detail photos.
-- Where other LPs put review quotes → ★★★★★ gold stars + avatar circles only.
-- Where other LPs put trust text → 3D icons (🛡️, 🚚, 🔒) with NO text.
-- Where other LPs put step descriptions → numbered circles (1, 2, 3) + product usage photos only.
-- EVERY empty space: macro product zoom, bokeh, particles, smoke, or product angles.
-
-DESIGN ELEMENTS:
-- Frosted glassmorphism cards (no text inside, just product shots or icons).
-- 3D rendered icons with ${hex} glow and shadows.
+VISUAL ELEMENTS (fill space around text and photos):
+- 3D rendered icons with ${hex} glow (⚡, 🛡️, 💎, 🎯, 🚚, 🔒) — use as visual punctuation.
 - Gold ★★★★★ rating stars as 3D objects.
+- Frosted glassmorphism cards for grouping content.
 - Floating elements with drop shadows for layered depth.
+- Bokeh circles, particles, smoke, volumetric light — prevent barren areas.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 
