@@ -991,36 +991,42 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     const typographyRules = getFontRules(language, isRTL);
 
+    // ── Compute exact derived color values from user's hex for background consistency ──
+    const hexToRgb = (h: string): [number, number, number] => {
+      const c = h.replace('#', '');
+      return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+    };
+    const rgbToHex = (r: number, g: number, b: number): string =>
+      '#' + [r, g, b].map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+    const mixColor = (hex1: string, hex2: string, ratio: number): string => {
+      const [r1, g1, b1] = hexToRgb(hex1);
+      const [r2, g2, b2] = hexToRgb(hex2);
+      return rgbToHex(r1 + (r2 - r1) * ratio, g1 + (g2 - g1) * ratio, b1 + (b2 - b1) * ratio);
+    };
+    const darkTintHex = mixColor('#0a0a0c', hex, 0.12); // 12% brand tint into near-black
+    const smokeTintHex = mixColor('#1a1a1e', hex, 0.15); // smoke catches brand light
+    const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
+    const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
+
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (9:30 ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
 - Aspect ratio: 9:30 (extremely tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a vertical stack — top/bottom edges use the SAME background so blocks seamlessly merge.
+${colorPalettePrompt}
 
-ANTI-LABEL LEAKAGE (ABSOLUTE ZERO TOLERANCE — THIS IS THE #1 RULE):
-- The ONLY visible text allowed in the final image = the exact quoted strings from the Typography section below. NOTHING ELSE. EVER.
-- BANNED from appearing as visible text (if ANY of these appear, the image is REJECTED):
-  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP, STRIP, GRID, STACK, REVEAL, CLIMAX, GUIDE, SHOWCASE, PROOF, TRUST, STORY, PROP
-  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING, BEST SELLER, TOP RATED, EDITOR'S PICK, TRENDING, MEGA CTA, FINAL CTA, HERO REVEAL, PRICE SHOWDOWN, THE HEADLINE, THE HERO PRODUCT, STATS STRIP, PRICE & VALUE, TAGLINE & TRUST, QUICK USAGE GUIDE
-  * ANY hidden scaffold phrase: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE, CINEMATIC HERO, BADGE CLUSTERS, FLOATING BADGES, MACRO DETAIL INSETS, 3D EMOJI-STYLE ICONS, MINI INFO STRIP, LIFESTYLE MICRO-SHOTS, PROGRESS BARS, COMPARISON MICRO-GRAPHICS, VISUAL METERS, INFO STRIPS, ICON STRIP, BENEFIT GRID, VALUE PROP, BRAND STORY, URGENCY, SCARCITY, GUARANTEE & TRUST
-  * ANY design vocabulary: GLASSMORPHISM, BOKEH, GOD-RAYS, MACRO DETAIL, VOLUMETRIC, CINEMATIC, SPECULAR, RIM LIGHT, PARALLAX
-  * ANY color code or hex value: #EF4444, #FFFFFF, #7C3AED, #0a0a0c, or ANY string starting with "#"
-  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial, Noto Sans Arabic, Zen Maru Gothic, Hiragino Sans
-  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism, base64, URL, JSON
-  * ANY brand comparison: Apple, Nike, Wieden+Kennedy, AKQA, Kickstarter, RED camera
-  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions, "Think:", layout references
-- When the prompt says things like "upper area", "middle section", "lower section" — these describe WHERE to place content, NOT text to render.
+COLOR CHECK (ENFORCED AT EVERY STEP): Every accent, glow, rim light, button, badge, CTA, and decorative element MUST use ${hex}. If you used any other accent color, you have FAILED. The ONLY allowed colors are: ${hex} (and its tints/shades), neutrals (black, white, grey), and gold for stars/ratings.
 
-CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
-Every block uses this EXACT multi-layered background recipe:
-- BASE LAYER: Deep cinematic gradient from #0a0a0c (near-black) to very dark ${hex} at ~12% saturation. NOT a flat color — a living, breathing gradient.
-- SMOKE LAYER: Soft volumetric smoke/fog wisps drifting across the lower thirds. The smoke catches ${hex}-tinted light, creating ethereal depth. Think concert stage fog under colored spotlights.
-- PARTICLE LAYER: Floating luminous micro-particles (like dust in a sunbeam or ember sparks). Scattered sparsely, glowing faintly in ${hex}. Some bokeh circles (large, soft, ~4% opacity) floating at random depths.
-- LIGHT SPILL LAYER: Dramatic directional light beams cutting through the atmosphere from behind the product. ${hex}-tinted volumetric god-rays creating depth and cinema.
-- ACCENT LAYER: Subtle ${hex} color splashes/nebula effects in the mid-background — NOT flat, but organic, like watercolor dropped in water. These add richness without overwhelming.
-- TEXTURE: Ultra-fine film grain across everything. The image should feel like it was shot on a RED cinema camera, not generated.
-- ALL blocks MUST share this IDENTICAL atmosphere. Same gradient, same smoke density, same particle count, same color temperature. Scrolling must feel like ONE continuous cinematic world.
+CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS MUST USE THESE EXACT COLORS):
+Every block uses this EXACT multi-layered background recipe with PRECISE color values:
+- BASE LAYER: Gradient from #0a0a0c (near-black) to ${darkTintHex}. NOT a flat color — a living, breathing gradient tinted with the brand color.
+- SMOKE LAYER: Soft volumetric smoke/fog wisps. Smoke color: ${smokeTintHex}. Think concert stage fog under ${hex}-colored spotlights.
+- PARTICLE LAYER: Floating luminous micro-particles glowing in ${particleGlowHex}. Some bokeh circles (large, soft, ~4% opacity) in ${hex} floating at random depths.
+- LIGHT SPILL LAYER: Dramatic directional light beams in ${hex}. Volumetric god-rays creating depth and cinema.
+- ACCENT LAYER: Subtle ${accentSplashHex} color splashes/nebula effects — organic, like watercolor dropped in water.
+- TEXTURE: Ultra-fine film grain across everything.
+- ALL blocks MUST share this IDENTICAL atmosphere with these EXACT color values. Same gradient (${darkTintHex}), same smoke (${smokeTintHex}), same particles (${particleGlowHex}), same color temperature. Scrolling must feel like ONE continuous cinematic world.
 
 PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
 - ${lightingStyle} lighting. ${cameraAngle} angle.
