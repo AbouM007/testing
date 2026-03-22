@@ -1265,49 +1265,34 @@ ${productRef}`,
 
 BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
-This is the CRESCENDO. Everything has built to this moment. The viewer must feel COMPELLED to act NOW. Maximum drama, maximum urgency, maximum desire.
+This is the CRESCENDO. Maximum drama, maximum desire. MINIMAL TEXT — only price and button.
 
 SCENE COMPOSITION (top to bottom):
 
-▸ THE ULTIMATE PRODUCT SHOT (top 30%):
-- The product at PEAK GLAMOUR — the most dramatic presentation possible:
-  * INTENSIFIED ${hex} BACKLIGHT: A powerful radiant aura/explosion of light behind the product — like a supernova. God-rays and light streaks pierce through the smoke.
-  * ENERGY PARTICLES: More intense than previous blocks — glowing ember particles, light sparks, energy wisps swirling around the product. The product feels ALIVE with energy.
-  * The product seems to be EMERGING from light itself — almost divine presentation.
-  * Below the product: 3 BONUS VALUE CARDS stacked vertically with slight spacing:
-    - Each card: a rounded ${hex} checkmark circle on the left + bonus text on the right. Glassmorphism background.
-    - These bonus items make the offer feel like incredible value.
+▸ THE ULTIMATE PRODUCT SHOT (top 35%):
+- The product at PEAK GLAMOUR:
+  * INTENSIFIED ${hex} BACKLIGHT: Powerful radiant aura/explosion of light — like a supernova. God-rays and light streaks.
+  * ENERGY PARTICLES: Intense glowing ember particles, light sparks, energy wisps. The product feels ALIVE.
+  * The product EMERGING from light itself — almost divine presentation.
+  * 3 MACRO ZOOM INSETS floating around the product: extreme close-ups of the product's most premium details.
+  * 3D rendered ✓ checkmark icons in ${hex} circles floating near the product (no text labels).
 
-▸ THE PRICE SHOWDOWN (30%-60%):
-- This is the centerpiece — the pricing drama must be INTENSE:
-  * ORIGINAL PRICE: Rendered LARGE in white/gray text. A bold, thick DIAGONAL RED LINE slashes through it — a dramatic strikethrough that feels almost violent. The old price should feel "destroyed."
-  * FINAL PRICE: Displayed 3-4x BIGGER than the original price. Rendered in BOLD ${hex} with a strong outer glow effect — it literally shines. This price should DOMINATE the visual space.
-  * SAVINGS BADGE: A bright accent badge (gold/green/yellow on dark) floating near the prices showing the discount amount. Slight rotation for dynamism.
-  * URGENCY BADGE: A dark badge with ${hex} text and a small pulsing dot (⏱ style) showing limited stock/time urgency. Creates FOMO.
-  * Between these elements: subtle glassmorphism card or panel grouping them together as one "offer unit."
+▸ THE PRICE SHOWDOWN (35%-60%):
+- ORIGINAL PRICE: LARGE white/gray text with thick DIAGONAL RED strikethrough — feels "destroyed."
+- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong outer glow — literally shines. DOMINATES the space.
+- 3D gold ★★★★★ rating stars floating near the price.
+- Glassmorphism panel grouping prices together.
 
 ▸ THE MEGA CTA (60%-100%):
-- CTA headline: BOLD, large, urgent — fills the width. Slight text glow.
-- CTA subtitle: slightly smaller, supporting urgency line.
-- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside (the CTA button text). The button should be the LARGEST UI element in this entire zone — unmissable, centered, powerful.
-  * BUTTON EFFECTS: A soft ${hex} glow/shadow radiating beneath and around the button, making it feel 3D and "pressable." Subtle gradient on the button surface (lighter ${hex} at top, darker at bottom) for dimension.
-- Below button: A small reassurance line (free shipping + guarantee icon) — thin, elegant, confidence-boosting.
-- Below that: final urgency text — small, ${hex} colored, with a ⚡ or 🔥 energy feel.
-- The entire bottom zone should SCREAM "click me NOW" — impossible to ignore.${offerPrompt}${variantsPrompt}
+- THE BUTTON: A MASSIVE pill shape in solid ${hex}. White bold text inside. The LARGEST element — unmissable.
+  * Soft ${hex} glow/shadow radiating beneath for 3D feel.
+- Below button: 3D rendered trust icons (🛡️, 🚚, 🔒) in a row — NO text labels, icons only.
+- PRODUCT DETAIL SHOTS filling remaining space: additional macro zooms and angle shots of the product.
+- The entire zone SCREAMS "click me NOW."${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
-- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
 - Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock: "${tc.offerStack?.limitedStock || ''}"
-- CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
-- Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
