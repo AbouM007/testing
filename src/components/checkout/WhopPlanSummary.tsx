@@ -26,7 +26,8 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
       ? t('checkout.noSubscription')
       : t('checkout.billedMonthly');
 
-  const title = billingPeriod === 'one_time' ? name : `${name} ${t('checkout.plan')}`;
+  const localizedName = getLocalizedPlanName(name, lang);
+  const title = billingPeriod === 'one_time' ? localizedName : `${localizedName} ${t('checkout.plan')}`;
   const lastBenefit = billingPeriod === 'one_time' ? t('checkout.noCommitment') : t('checkout.cancelAnytime');
 
   return (
