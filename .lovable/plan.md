@@ -1,50 +1,47 @@
 
 
-## Plan: Eliminate English Leakage + Fix Arabic Text Quality
+## Plan: Fix Image Layout by Reverting Aggressive Prompt Stripping
 
-### Root Cause Analysis
+### Problem
+The `stripLeakySceneLabels` function (line 1535) is **too aggressive** — it removes ALL `▸` header lines (line 1541: `/^\s*▸ .+$/gm`). These lines contain critical layout instructions like:
+- `▸ HERO PRODUCT (0%-48%)` — tells the model where to place the hero
+- `▸ STATS STRIP (48%-55%)` — defines the stats position
+- `▸ BENEFITS (55%-100%)` — defines the features section
 
-The `stripLeakySceneLabels` function (line 1480) catches only ~15 specific phrases. But the block prompts contain **dozens** of English structural phrases that survive the strip and leak into images:
+Without these, the model loses the 9:30 tall structure and produces different-sized, simpler images.
 
-**Still present after stripping:**
-- Section headers: `THE HEADLINE`, `THE HERO PRODUCT`, `STATS STRIP`, `PRICE & VALUE`, `TAGLINE & TRUST`, `QUICK USAGE GUIDE`, `THE PRICE SHOWDOWN`, `THE MEGA CTA`, `MEGA CTA`, `BEFORE/AFTER`
-- Design instructions: `FLOATING BADGES`, `MACRO DETAIL INSETS`, `3D EMOJI-STYLE ICONS`, `MINI INFO STRIP`, `LIFESTYLE MICRO-SHOTS`, `BADGE CLUSTERS`, `PROGRESS BARS`, `COMPARISON MICRO-GRAPHICS`
-- Inspirational phrases: `"Think: Apple product launch × Nike campaign × luxury perfume ad"`
-- The `▸` line replacement (line 1483) strips full header lines, but many English phrases appear inside bullet text, not as headers
+The 9:30 aspect ratio IS still in the vStitch prompt (line 864), but the scene composition details that fill that ratio are being stripped away.
 
-For Arabic text: the Combined QA pass uses `gemini-2.5-flash` which sometimes fails to catch all errors. The text prompt produces decent copy but the QA doesn't always fix remaining issues.
+### Fix — Single File: `supabase/functions/generate-landing-images/index.ts`
 
-### Changes — Single File: `supabase/functions/generate-landing-images/index.ts`
+**Rewrite `stripLeakySceneLabels` (lines 1535-1576)** to be minimal and surgical:
 
-**Fix 1: Nuclear-level English stripping**
+1. **KEEP all `▸` lines** — these are essential layout instructions the model needs
+2. **KEEP all scene composition lines** — percentage-based positioning is critical
+3. **Only strip**:
+   - `BLOCK X of Y —` header lines (adds no value to image generation)
+   - `Think: ...` inspirational comparison lines
+   - Brand name comparisons (`Apple keynote`, `Nike campaign`, `Wieden+Kennedy`)
+4. **Remove the ALL-CAPS phrase stripping regex** (line 1551-1555) — this is too aggressive and catches composition directions
+5. **Remove the RTL 3+ English word filter** (lines 1561-1572) — this strips essential scene descriptions for Arabic LPs
+6. **Keep the known leaked phrase list** (line 1546) but make it ONLY match phrases that appear as standalone visible text, not inside composition instructions
 
-Completely rewrite `stripLeakySceneLabels` to:
-- Strip ALL CAPS English phrases (2+ words) anywhere in prompts — these are always structural, never user copy
-- Strip known design vocabulary: `GLASSMORPHISM`, `BOKEH`, `GOD-RAYS`, `MACRO DETAIL`, `FLOATING BADGES`, etc.
-- Strip inspirational references: `"Think:..."` lines, brand name comparisons (`Apple`, `Nike`, `Wieden+Kennedy`)
-- Strip ALL remaining `▸` markers and any text after them on the same line
-- For Arabic LPs specifically: add a final pass that removes ANY line containing 3+ consecutive English words (excluding the Typography section which contains the actual text to render)
+The anti-leakage protection will rely on the strong vStitch ANTI-LABEL LEAKAGE rules (lines 868-880) which instruct the model not to render structural labels as text — rather than destroying the prompt structure.
 
-**Fix 2: Strengthen Arabic QA**
+### Technical Details
 
-- Upgrade the Combined QA model from `gemini-2.5-flash` to `gemini-2.5-pro` **only for Arabic/RTL** languages (keep flash for non-RTL to maintain speed)
-- Add explicit QA instruction: "Read every Arabic string aloud — if it sounds unnatural, forced, or contains grammar errors, rewrite it completely in natural ${language}"
-- Add a final Arabic integrity check: iterate over all `tc` values and if any value contains Latin characters (except numbers/currency), replace it with empty string
+```text
+Current (broken):
+  .replace(/^\s*▸ .+$/gm, '')           ← REMOVES ALL layout instructions
+  .replace(/\b[A-Z]{2,}(?:\s+...)/g)    ← REMOVES composition directions
+  RTL filter strips scene descriptions    ← REMOVES Arabic block structure
 
-**Fix 3: Programmatic Arabic sanitization**
-
-After the QA pass, add a code-level sanitizer for RTL languages:
-```typescript
-if (isRTL) {
-  // Walk all tc string values and remove any containing English words
-  const hasEnglish = (s: string) => /[a-zA-Z]{3,}/.test(s.replace(/[A-Z]{1,3}\b/g, '')); // allow currency codes
-  // For each value, if it has English words mixed in, strip them or clear the field
-}
+Fixed (minimal):
+  Only remove: BLOCK headers, Think: lines, brand names
+  Keep: ALL ▸ lines, ALL scene composition, ALL percentage positions
 ```
 
-### Implementation Summary
-- Lines ~1480-1490: Rewrite `stripLeakySceneLabels` with comprehensive English phrase removal
-- Lines ~650-656: Upgrade QA model to `gemini-2.5-pro` for Arabic, add stronger Arabic validation instructions
-- Lines ~686-690: Add post-QA programmatic sanitizer that removes Latin characters from Arabic text fields
-- Lines ~815-826: Expand the ANTI-LABEL LEAKAGE banned list in vStitch to cover all discovered phrases
+### Summary
+- Lines 1535-1576: Simplify `stripLeakySceneLabels` to only remove block headers, "Think:" lines, and brand names — preserve all layout structure
+- The vStitch prompt's ANTI-LABEL LEAKAGE rules (already comprehensive at lines 868-880) handle preventing text rendering
 
