@@ -755,12 +755,12 @@ ANTI-HALLUCINATION CHECK: Before rendering, verify: "Does the product I'm about 
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    const socialProofTypography = `- Testimonials section title (bold, centered): "${tc.socialProof?.title || ''}"
-- Social proof subtitle (smaller, below title): "${tc.socialProof?.subtitle || ''}"
+    const socialProofTypography = `- Reviews title: "${tc.socialProof?.title || ''}"
+- Reviews subtitle: "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
-- Stats line (prominent badge or banner): "${tc.socialProof?.statsLine || ''}"`;
+- Stats: "${tc.socialProof?.statsLine || ''}"`;
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     // Universal Premium Font System — language-aware typography
@@ -892,14 +892,14 @@ Flowing naturally downward (same background, no dividers), include feature close
 The entire image flows as one scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (short, localized): "${productTextLabel || ''}"
-- Headline (MASSIVE, ultra-bold, white with subtle accent glow shadow): "${tc.hero?.headline || ''}"
-- Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
-- Tagline (medium weight, positioned below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (floating glass-morphism pill with accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
-- Feature headline (bold, clean, accent color): "${tc.featureZoom?.headline || ''}"
-- Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
-- Feature detail (small text below subtitle): "${tc.featureZoom?.detail || ''}"
+- Product label: "${productTextLabel || ''}"
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
+- Feature headline: "${tc.featureZoom?.headline || ''}"
+- Feature subtitle: "${tc.featureZoom?.subtitle || ''}"
+- Feature detail: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
@@ -924,20 +924,20 @@ Flowing naturally downward (same background, no dividers), include a before/afte
 Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
 
 ${typoHeader}
-- Features title (bold, centered): "${tc.features?.title || ''}"
-- Feature 1 (glass card, bold title): "${tc.features?.f1 || ''}"
-- Feature 1 description (smaller text below): "${tc.features?.f1desc || ''}"
-- Feature 2 (glass card, bold title): "${tc.features?.f2 || ''}"
-- Feature 2 description (smaller text below): "${tc.features?.f2desc || ''}"
-- Feature 3 (glass card, bold title): "${tc.features?.f3 || ''}"
-- Feature 3 description (smaller text below): "${tc.features?.f3desc || ''}"
-- Feature 4 (glass card, bold title): "${tc.features?.f4 || ''}"
-- Feature 4 description (smaller text below): "${tc.features?.f4desc || ''}"
-- Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (glowing, accent color): "${tc.beforeAfter?.afterLabel || ''}"
-- Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
+- Features title: "${tc.features?.title || ''}"
+- Feature 1: "${tc.features?.f1 || ''}"
+- Feature 1 detail: "${tc.features?.f1desc || ''}"
+- Feature 2: "${tc.features?.f2 || ''}"
+- Feature 2 detail: "${tc.features?.f2desc || ''}"
+- Feature 3: "${tc.features?.f3 || ''}"
+- Feature 3 detail: "${tc.features?.f3desc || ''}"
+- Feature 4: "${tc.features?.f4 || ''}"
+- Feature 4 detail: "${tc.features?.f4desc || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail (smaller, below problem): "${tc.beforeAfter?.problemDetail || ''}"
-- Solution statement (bright, accent color): "${tc.beforeAfter?.solutionLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail (smaller, below solution): "${tc.beforeAfter?.solutionDetail || ''}"
 ${productRef}`,
 
@@ -973,7 +973,7 @@ Testimonials above naturally lead to the comparison below — the social proof b
 
 ${typoHeader}
 ${socialProofTypography}
-- Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 - Comparison subtitle (smaller, below title): "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
@@ -1007,22 +1007,22 @@ Further down in the same continuous scene, integrate trust badges:
 
 ${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail (smaller): "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail (smaller): "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail (smaller): "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery info: "${delivery || tc.shipping?.line1 || ''}"
 - Payment info: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust badge 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust badge 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust badge 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust badge 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust badge 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust badge 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
@@ -1050,19 +1050,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, accent color, commanding): "${tc.offerStack?.headline || ''}"
-- Offer subtitle (medium, below headline): "${tc.offerStack?.subtitle || ''}"
-- Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
-- Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
-- Bonus 3 (with ✓): "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
-- Savings badge: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold, gradient accent): "${tc.cta?.headline || ''}"
-- Action subtitle (persuasive line below): "${tc.cta?.subtitle || ''}"
-- Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
-- Action button text (large accent pill, white bold text): "${tc.cta?.buttonText || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
+- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
+- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
+- Action subtitle: "${tc.cta?.subtitle || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1087,19 +1087,19 @@ Flowing naturally downward (same background, no dividers), include technical spe
 - Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (short, localized): "${productTextLabel || ''}"
-- Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
-- Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
-- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Spec 1 (bold): "${tc.features?.f1 || ''}"
+- Spec 1: "${tc.features?.f1 || ''}"
 - Spec 1 detail: "${tc.features?.f1desc || ''}"
-- Spec 2 (bold): "${tc.features?.f2 || ''}"
+- Spec 2: "${tc.features?.f2 || ''}"
 - Spec 2 detail: "${tc.features?.f2desc || ''}"
-- Spec 3 (bold): "${tc.features?.f3 || ''}"
+- Spec 3: "${tc.features?.f3 || ''}"
 - Spec 3 detail: "${tc.features?.f3desc || ''}"
-- Spec 4 (bold): "${tc.features?.f4 || ''}"
+- Spec 4: "${tc.features?.f4 || ''}"
 - Spec 4 detail: "${tc.features?.f4desc || ''}"
 - Specifications title: "${tc.specs?.title || ''}"
 - Spec detail 1: "${tc.specs?.s1 || ''}"
@@ -1130,14 +1130,14 @@ Further down in the same continuous scene, integrate a comparison table:
 - Premium glass-morphism table styling.
 
 ${typoHeader}
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
-- Comparison section title (bold): "${tc.comparison?.title || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 - Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
@@ -1163,22 +1163,22 @@ Further down in the same continuous scene, integrate trust badges:
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
@@ -1199,19 +1199,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, accent color): "${tc.offerStack?.headline || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
 - Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
-- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1240,18 +1240,18 @@ Further down in the same continuous scene, integrate a feature close-up:
 - Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Product label (bold, LARGE, localized): "${productTextLabel || ''}"
-- Subtitle (elegant): "${tc.hero?.subtitle || ''}"
-- Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price: "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
-- Benefit 1 (bold): "${tc.features?.f1 || ''}"
+- Benefit 1: "${tc.features?.f1 || ''}"
 - Benefit 1 detail: "${tc.features?.f1desc || ''}"
-- Benefit 2 (bold): "${tc.features?.f2 || ''}"
+- Benefit 2: "${tc.features?.f2 || ''}"
 - Benefit 2 detail: "${tc.features?.f2desc || ''}"
-- Benefit 3 (bold): "${tc.features?.f3 || ''}"
+- Benefit 3: "${tc.features?.f3 || ''}"
 - Benefit 3 detail: "${tc.features?.f3desc || ''}"
-- Benefit 4 (bold): "${tc.features?.f4 || ''}"
+- Benefit 4: "${tc.features?.f4 || ''}"
 - Benefit 4 detail: "${tc.features?.f4desc || ''}"
 - Feature detail headline: "${tc.featureZoom?.headline || ''}"
 - Feature detail description: "${tc.featureZoom?.detail || ''}"
@@ -1280,19 +1280,19 @@ Further down in the same continuous scene, integrate step-by-step usage:
 - Warm, inviting photography in a ${targetCountry} home setting.
 
 ${typoHeader}
-- Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1 (bold): "${tc.howToUse?.step1 || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2 (bold): "${tc.howToUse?.step2 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3 (bold): "${tc.howToUse?.step3 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
 - Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 ${productRef}`,
 
@@ -1325,26 +1325,26 @@ ${typoHeader}
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
 - Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee section title (bold): "${tc.guarantee?.title || ''}"
-- Trust 1 (bold): "${tc.guarantee?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2 (bold): "${tc.guarantee?.line2 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
 - Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3 (bold): "${tc.guarantee?.line3 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
 - Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 - Offer headline: "${tc.offerStack?.headline || ''}"
 - Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
-- Limited stock (urgent): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold): "${tc.cta?.headline || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- Action headline: "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
-- Urgency (amber): "${tc.cta?.urgency || ''}"
-- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
