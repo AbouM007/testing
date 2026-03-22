@@ -403,7 +403,7 @@ export default function AdminProjects() {
                       )}
                     </TableCell>
                    <TableCell className="text-sm font-medium">
-                     {getCreditCost(p.generation_flow)}
+                     {getCreditCost(p.generation_flow, p.text_content?.intake_inputs)}
                    </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString()}
