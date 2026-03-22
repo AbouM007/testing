@@ -122,15 +122,15 @@ const TIER_BORDER: Record<string, string> = {
   starter: 'border-2 border-primary/70',
   tester: 'border border-border',
   quick_start: 'border border-border',
-  seller: 'border-2 border-emerald-500/70',
-  solo_seller: 'border-2 border-emerald-500/70',
+  seller: 'border-2 border-emerald-500/90',
+  solo_seller: 'border-2 border-emerald-500/90',
   growth: 'border-2 border-primary/70',
   pro: 'border border-border',
   growth_master: 'border border-border',
-  agency: 'border-2 border-amber-500/70',
-  'agency elite': 'border-2 border-amber-500/70',
-  expert: 'border-2 border-amber-500/70',
-  agency_elite: 'border-2 border-amber-500/70',
+  agency: 'border-2 border-amber-500/90',
+  'agency elite': 'border-2 border-amber-500/90',
+  expert: 'border-2 border-amber-500/90',
+  agency_elite: 'border-2 border-amber-500/90',
 };
 
 export function PricingCard({
