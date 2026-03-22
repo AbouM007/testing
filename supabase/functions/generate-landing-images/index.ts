@@ -1500,6 +1500,7 @@ ${productRef}`,
         'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
         'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
         'name 1', 'name 2', 'name 3',
+        'user count', 'rating', 'satisfaction', 'review count', 'trending badge', 'top rated badge',
       ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
