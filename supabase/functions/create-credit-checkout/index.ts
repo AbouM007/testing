@@ -57,9 +57,8 @@ Deno.serve(async (req) => {
 
     const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
     const WHOP_PRODUCT_ID = Deno.env.get("WHOP_PRODUCT_ID");
-    const WHOP_COMPANY_ID = Deno.env.get("WHOP_COMPANY_ID");
 
-    if (!WHOP_API_KEY || !WHOP_PRODUCT_ID || !WHOP_COMPANY_ID) {
+    if (!WHOP_API_KEY || !WHOP_PRODUCT_ID) {
       console.error("[create-credit-checkout] Missing Whop configuration");
       return new Response(
         JSON.stringify({ error: "Payment system not configured" }),
@@ -70,40 +69,40 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create a checkout session with custom pricing using Whop v2 API
-    const sessionBody: Record<string, unknown> = {
-      price: {
-        product_id: WHOP_PRODUCT_ID,
-        plan_type: "one_time",
-        initial_price: amount,
-        currency: "usd",
-      },
-      metadata: JSON.stringify({
+    // Create a one-time plan on Whop using v2 API
+    const planBody: Record<string, unknown> = {
+      product_id: WHOP_PRODUCT_ID,
+      plan_type: "one_time",
+      base_currency: "usd",
+      initial_price: amount,
+      internal_notes: `Credit purchase: ${credits} credits for $${amount}`,
+      metadata: {
         user_id: user.id,
         credits: String(credits),
         type: "credit_purchase",
         amount_usd: String(amount),
-      }),
+      },
+      card_payments: true,
     };
 
-    console.log("[create-credit-checkout] Creating checkout session:", JSON.stringify(sessionBody));
+    console.log("[create-credit-checkout] Creating plan:", JSON.stringify(planBody));
 
-    const whopRes = await fetch("https://api.whop.com/api/v2/checkout_sessions", {
+    const whopRes = await fetch("https://api.whop.com/api/v2/plans", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${WHOP_API_KEY}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(sessionBody),
+      body: JSON.stringify(planBody),
     });
 
     const responseText = await whopRes.text();
-    console.log("[create-credit-checkout] Whop response:", whopRes.status, responseText.slice(0, 800));
+    console.log("[create-credit-checkout] Whop response:", whopRes.status, responseText.slice(0, 500));
 
     if (!whopRes.ok) {
-      console.error("[create-credit-checkout] Whop API error:", whopRes.status, responseText.slice(0, 800));
+      console.error("[create-credit-checkout] Whop API error:", whopRes.status, responseText);
       return new Response(
-        JSON.stringify({ error: "Failed to create checkout", details: responseText.slice(0, 400) }),
+        JSON.stringify({ error: "Failed to create checkout", details: responseText.slice(0, 200) }),
         {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -111,22 +110,10 @@ Deno.serve(async (req) => {
       );
     }
 
-    const session = JSON.parse(responseText);
-    const sessionId = session.id || session.checkout_session_id;
-    console.log("[create-credit-checkout] Session created:", sessionId);
+    const whopPlan = JSON.parse(responseText);
+    console.log("[create-credit-checkout] Plan created:", whopPlan.id);
 
-    if (!sessionId) {
-      console.error("[create-credit-checkout] No session ID in response:", responseText.slice(0, 400));
-      return new Response(
-        JSON.stringify({ error: "Failed to create checkout session" }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    return new Response(JSON.stringify({ sessionId, credits, amount }), {
+    return new Response(JSON.stringify({ planId: whopPlan.id, credits, amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
