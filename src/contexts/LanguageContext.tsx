@@ -618,7 +618,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'buyCredits.badge': 'بدون التزام',
     'buyCredits.title': 'تحتاج بعض الأرصدة فقط؟',
     'buyCredits.subtitle': 'تخطى الاشتراك — اشترِ ما تحتاجه بالضبط، وقتما تريد. بدون رسوم متكررة.',
-    'buyCredits.rate': '4 أرصدة لكل $1 · الحد الأدنى $1.25 (5 أرصدة)',
+    'buyCredits.rate': '5 أرصدة لكل $1 · الحد الأدنى $1 (5 أرصدة)',
     'buyCredits.notEnough': 'تحتاج 5 أرصدة على الأقل لإنشاء صفحة هبوط. أدخل $1.25 أو أكثر.',
     'buyCredits.buy': 'شراء',
     'buyCredits.creditsFor': 'رصيد بـ',
