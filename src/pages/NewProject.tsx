@@ -773,11 +773,18 @@ export default function NewProject() {
       </AnimatePresence>
 
       <main className="pt-14 h-screen flex overflow-hidden">
-        {/* Creation Type Sidebar */}
-        <CreationTypeSidebar value={creationType} onChange={setCreationType} />
+        {/* Creation Type Sidebar – desktop only */}
+        <div className="hidden md:block">
+          <CreationTypeSidebar value={creationType} onChange={setCreationType} />
+        </div>
 
         <div className="flex-1 flex overflow-hidden">
           <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
+            {/* Creation Type Toggle – mobile only, pinned below navbar */}
+            <div className="md:hidden sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border">
+              <CreationTypeSidebar value={creationType} onChange={setCreationType} />
+            </div>
+
             <div className="p-8 lg:p-12">
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                 <div className="flex items-center gap-2 mb-2">
