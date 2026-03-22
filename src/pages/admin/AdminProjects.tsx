@@ -88,10 +88,18 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
                 {adSize && <span className="text-xs text-muted-foreground">Size: {adSize}</span>}
                 <span className="text-xs text-muted-foreground">• 3 credits</span>
               </>
+            ) : isVideo ? (
+              <>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600">Video Ad</span>
+                {intake?.videoType && <span className="text-xs text-muted-foreground">Type: {intake.videoType}</span>}
+                {intake?.videoLength && <span className="text-xs text-muted-foreground">• {intake.videoLength}s</span>}
+                {intake?.videoSize && <span className="text-xs text-muted-foreground">• {intake.videoSize}</span>}
+                <span className="text-xs text-muted-foreground">• 12 credits</span>
+              </>
             ) : (
               <>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600">Landing Page</span>
-                <span className="text-xs text-muted-foreground">• 5 credits</span>
+                <span className="text-xs text-muted-foreground">• {getCreditCost(null, intake)} credits</span>
               </>
             )}
           </div>
