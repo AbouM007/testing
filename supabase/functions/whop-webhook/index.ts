@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       }
 
       const userEmail = membership?.user?.email;
-      const planId = membership?.plan?.id;
+      const membershipPlanId = membership?.plan?.id;
       const membershipId = membership?.id;
 
       // Try metadata user_id first, then fall back to email matching
