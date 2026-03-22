@@ -793,20 +793,22 @@ export default function NewProject() {
                     <Sparkles className="w-4 h-4 text-primary" />
                   </div>
                   <span className="text-sm font-medium text-primary">
-                    {creationType === 'ad' ? 'Ad Image Generator' : t('new.badge')}
+                    {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : t('new.badge')}
                   </span>
                 </div>
                 <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                  {creationType === 'ad' ? 'Create Ad Image' : t('new.title')}
+                  {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : t('new.title')}
                 </h1>
                 <p className="text-sm text-muted-foreground mb-10">
-                  {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : t('new.desc')}
+                  {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : t('new.desc')}
                 </p>
 
                 {creationType === 'lp' ? (
                   <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
-                ) : (
+                ) : creationType === 'ad' ? (
                   <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                ) : (
+                  <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
                 )}
               </motion.div>
             </div>
