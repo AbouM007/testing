@@ -1094,8 +1094,8 @@ Below the product, 3 BONUS/VALUE items displayed as premium checklist cards:
 MIDDLE SECTION — PRICE DISPLAY (the centerpiece):
 - The original/compare price shown LARGE with a bold diagonal RED strikethrough line across it.
 - The final price displayed 3x BIGGER than the original — rendered in bold ${hex} with a subtle outer glow.
-- A "YOU SAVE" badge in a contrasting bright accent color (yellow/green) showing the discount.
-- A "LIMITED STOCK" or "LIMITED TIME" urgency badge — dark background, ${hex} text, pulsing-dot aesthetic.
+- A savings badge in a contrasting bright accent color (yellow/green) showing the discount amount (use the Savings text from Typography).
+- An urgency badge — dark background, ${hex} text, pulsing-dot aesthetic (use the Limited stock text from Typography).
 
 BOTTOM SECTION — THE MEGA CTA:
 - A MASSIVE rounded button in solid ${hex} with white bold text inside.
