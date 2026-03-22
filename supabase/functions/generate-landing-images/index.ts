@@ -557,11 +557,15 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
+    // Use stronger model for Arabic/RTL initial text generation for better quality
+    const textModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
+    const textModelCostIn = isRTL ? 1.25 : 0.15;
+    const textModelCostOut = isRTL ? 10.0 : 0.60;
     const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: aiHeaders,
       body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
+        model: textModel,
         messages: [{ role: 'user', content: textPrompt }],
       }),
     });
@@ -578,14 +582,13 @@ Return ONLY valid JSON (no markdown fences):
         const usage = textData?.usage || {};
         const inputT = usage.prompt_tokens || 0;
         const outputT = usage.completion_tokens || 0;
-        // Google Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
-        const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+        const costUsd = (inputT / 1_000_000) * textModelCostIn + (outputT / 1_000_000) * textModelCostOut;
         const resHeaders: Record<string, string> = {};
         textRes.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
         storageClient.from('generation_costs').insert({
           project_id: projectId,
           call_type: 'text',
-          model: 'google/gemini-2.5-flash',
+          model: textModel,
           block_index: null,
           input_tokens: inputT,
           output_tokens: outputT,
@@ -623,8 +626,8 @@ ${dialectExamples}
 ${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
 - For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
-- For RTL social proof quote1/quote2/quote3: return empty strings. Arabic reviews rely on stars + names only.
-- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite or return empty string.
+- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "جودة عالية مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
+- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite into shorter simpler Arabic — do NOT return empty string.
 - ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
 - Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
 - The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
@@ -795,9 +798,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const socialProofTypography = isRTL
       ? `- Reviews title: "${tc.socialProof?.title || ''}"
 - Stats: "${tc.socialProof?.statsLine || ''}"
-- Name 1: "${tc.socialProof?.name1 || ''}"
-- Name 2: "${tc.socialProof?.name2 || ''}"
-- Name 3: "${tc.socialProof?.name3 || ''}"`
+- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
+- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
+- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`
       : `- Reviews title: "${tc.socialProof?.title || ''}"
 - Reviews subtitle: "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
@@ -906,8 +909,8 @@ ARABIC TEXT (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
-- Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions and detail text.
-- For reviews/testimonials: show ONLY ★★★★★ gold stars + customer first name + small circular avatar photo. ABSOLUTELY NO quote text, no review body text, no sentences. The review card design communicates trust visually through the stars and avatar — text would only be garbled. Leave the card clean.
+- Render ONLY: headline, price, CTA button, feature titles, step titles, and ultra-short review chips (2-4 words each). Skip long descriptions and detail text.
+- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-4 words max, from Typography section). Keep the review text VERY short to avoid garbled rendering. If the chip text cannot be rendered cleanly, show only stars + name + avatar.
 - If the selected language is Arabic, visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge, illustration) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
@@ -1088,7 +1091,7 @@ SCENE COMPOSITION (top to bottom):
     - A CIRCULAR avatar (photorealistic face illustration — diverse, friendly, trustworthy) with thin ${hex} border ring.
     - Customer name below avatar, small and elegant.
     - A row of 5 GOLD ★ stars (filled, bright yellow-gold).
-    - ${isRTL ? 'NO quote text — just the stars, name, and avatar. The visual design speaks for itself.' : 'A short quote in elegant italic or lighter weight text.'}
+    - ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep it tiny and clean. If it cannot render perfectly, omit it.' : 'A short quote in elegant italic or lighter weight text.'}
   * The "featured" review card (center) is slightly larger and more prominent than the two flanking it.
   * Behind the cards: a subtle stats strip showing the metric (★ 4.9/5 — customer count).
 
@@ -1275,7 +1278,7 @@ SCENE COMPOSITION (top to bottom):
 - 3 REVIEW CARDS with slight rotation and overlap (scattered premium postcards):
   * Each card: frosted glassmorphism, rounded corners (~16px), drop shadow.
   * Inside: circular avatar with ${hex} border ring, customer name, 5 GOLD ★ stars.
-  * ${isRTL ? 'NO quote text — just stars, name, and avatar. Premium visual design speaks for itself.' : 'Short quote in elegant lighter weight text.'}
+  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in elegant lighter weight text.'}
   * Center card slightly larger (featured review).
 - Behind cards: subtle stats strip with metric (★ 4.9/5 — customer count).
 
@@ -1449,7 +1452,7 @@ SCENE COMPOSITION (top to bottom):
 - Reviews section title: bold, with small rendered 3D star icons flanking it.
 - 3 REVIEW CARDS with slight rotation and overlap:
   * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
-  * ${isRTL ? 'No quote text — premium visual design only.' : 'Short quote in lighter weight text.'}
+  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in lighter weight text.'}
   * Center card slightly larger.
 - STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
 - PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
@@ -1538,8 +1541,10 @@ ${productRef}`,
         .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
         // Remove "Think: ..." inspirational comparison lines
         .replace(/^\s*Think:.*$/gm, '')
-        // Remove brand name comparisons
-        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote/gi, '')
+        // Remove brand name comparisons that could leak as visible text
+        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera/gi, '')
+        // Remove standalone scaffold phrases that leak as visible English text (case-insensitive, word-boundary)
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\+PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING & TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE & TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR)\b/gi, '')
         // Clean up resulting empty lines
         .replace(/\n{3,}/g, '\n\n');
     };
