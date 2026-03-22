@@ -151,6 +151,7 @@ export default function NewProject() {
   const { t } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
   const navigate = useNavigate();
+  const [creationType, setCreationType] = useState<CreationType>('lp');
   const [generating, setGenerating] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
