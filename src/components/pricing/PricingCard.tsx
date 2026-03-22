@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Crown, Star, Zap } from 'lucide-react';
+import { Check, Loader2, Crown, Star, Zap, Gift } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { motion } from 'framer-motion';
 import type { PricingPlan } from './types';
@@ -287,9 +287,12 @@ export function PricingCard({
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
           <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
             🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
+            <span className="inline-flex items-center gap-1 text-amber-500">
+              + 1 <Gift className="w-4 h-4" />
+            </span>
           </span>
           <span className="text-[11px] text-muted-foreground">
-            + 1 {lang === 'ar' ? 'مجانية' : 'FREE'} · {plan.credits} {t('pricing.credits')}
+            {plan.credits} {t('pricing.credits')} · 1 {lang === 'ar' ? 'هدية مجانية' : 'FREE gift'}
           </span>
         </div>
 
