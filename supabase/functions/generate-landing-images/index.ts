@@ -1480,7 +1480,7 @@ ${productRef}`,
     let shouldCountTowardFailureBlock = true;
     let cooldownUntil: string | null = null;
 
-    const IMAGE_CONCURRENCY = 1;
+    const IMAGE_CONCURRENCY = 2;
     const MAX_IMAGE_RETRIES = 2;
     const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
     const getRetryDelay = (attempt: number, status?: number) => {
