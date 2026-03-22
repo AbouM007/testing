@@ -583,6 +583,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      deduct_ad_credit: {
+        Args: { p_project_id?: string; p_user_id: string }
+        Returns: boolean
+      }
       deduct_credit:
         | { Args: { p_user_id: string }; Returns: boolean }
         | {
