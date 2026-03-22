@@ -925,19 +925,8 @@ ANTI-HALLUCINATION CHECK: Before rendering, verify: "Does the product I'm about 
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    const socialProofTypography = isRTL
-      ? `- Reviews title: "${tc.socialProof?.title || ''}"
-- Stats: "${tc.socialProof?.statsLine || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}`
-      : `- Reviews title: "${tc.socialProof?.title || ''}"
-- Reviews subtitle: "${tc.socialProof?.subtitle || ''}"
-- Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
-- Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
-- Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
-- Stats: "${tc.socialProof?.statsLine || ''}"`;
-
+    // Social proof: no text in images — only stars and avatars
+    const socialProofTypography = '';
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     // Universal Premium Font System — language-aware typography
