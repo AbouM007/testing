@@ -23,6 +23,8 @@ interface ProjectRow {
   currency: string;
   brand_color: string | null;
   text_content: any;
+  generation_flow: string | null;
+  style_seed: any;
   ownerEmail?: string;
   views: number;
   clicks: number;
@@ -67,15 +69,31 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   const intake = project.text_content?.intake_inputs || {};
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
+  const isAd = project.generation_flow === 'ad_image';
+  const adSize = project.style_seed?.imageSize || intake?.imageSize;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Project Inputs</DialogTitle>
+          <DialogTitle>{isAd ? 'Ad Image Inputs' : 'Project Inputs'}</DialogTitle>
           <DialogDescription>{project.name}</DialogDescription>
         </DialogHeader>
         <div className="space-y-4 mt-2">
+          <div className="flex items-center gap-2">
+            {isAd ? (
+              <>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/10 text-purple-600">Ad Image</span>
+                {adSize && <span className="text-xs text-muted-foreground">Size: {adSize}</span>}
+                <span className="text-xs text-muted-foreground">• 3 credits</span>
+              </>
+            ) : (
+              <>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600">Landing Page</span>
+                <span className="text-xs text-muted-foreground">• 5 credits</span>
+              </>
+            )}
+          </div>
           {project.image_url && (
             <div className="flex flex-col gap-1">
               <span className="text-xs font-medium text-muted-foreground">Product Image</span>
@@ -117,6 +135,9 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             <IntakeInfoRow label="Delivery" value={intake.delivery} alwaysShow />
             <IntakeInfoRow label="Variants" value={intake.variants} alwaysShow />
             <IntakeInfoRow label="Special Request" value={intake.specialRequest} alwaysShow />
+            {isAd && adSize && (
+              <IntakeInfoRow label="Image Size" value={adSize} alwaysShow />
+            )}
           </div>
           {resolvedProductUrl && (
             <a href={resolvedProductUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline">
@@ -136,6 +157,19 @@ const STATUS_STYLES: Record<string, string> = {
   pending_payment: 'bg-orange-500/10 text-orange-600',
   failed: 'bg-destructive/10 text-destructive',
 };
+
+const TYPE_STYLES: Record<string, { label: string; style: string }> = {
+  ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
+};
+
+function getProjectType(flow: string | null) {
+  if (flow && TYPE_STYLES[flow]) return TYPE_STYLES[flow];
+  return { label: 'Landing Page', style: 'bg-sky-500/10 text-sky-600' };
+}
+
+function getCreditCost(flow: string | null) {
+  return flow === 'ad_image' ? 3 : 5;
+}
 
 const PAGE_SIZE = 25;
 
@@ -245,7 +279,7 @@ export default function AdminProjects() {
     <div>
       <AdminPageHeader
         title="Projects"
-        description="All generated landing pages"
+        description="All generated projects"
         icon={<LayoutGrid className="w-5 h-5 text-primary" />}
         onRefresh={load}
         refreshing={loading}
@@ -268,12 +302,14 @@ export default function AdminProjects() {
             <TableHeader>
               <TableRow className="bg-muted/30">
                 <TableHead className="text-xs">Product</TableHead>
+               <TableHead className="text-xs">Type</TableHead>
                 <TableHead className="text-xs">Owner</TableHead>
                 <TableHead className="text-xs">Status</TableHead>
                 <TableHead className="text-xs"><span className="flex items-center gap-1"><Eye className="w-3 h-3" /> Views</span></TableHead>
                 <TableHead className="text-xs"><span className="flex items-center gap-1"><MousePointer className="w-3 h-3" /> Clicks</span></TableHead>
                 <TableHead className="text-xs"><span className="flex items-center gap-1"><ShoppingCart className="w-3 h-3" /> Orders</span></TableHead>
                 <TableHead className="text-xs"><span className="flex items-center gap-1"><DollarSign className="w-3 h-3" /> Cost</span></TableHead>
+               <TableHead className="text-xs">Credits</TableHead>
                 <TableHead className="text-xs">Created</TableHead>
                 <TableHead className="text-xs"></TableHead>
               </TableRow>
@@ -281,13 +317,13 @@ export default function AdminProjects() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center py-12">
+                  <TableCell colSpan={11} className="text-center py-12">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : projects.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={9} className="text-center text-muted-foreground py-12 text-sm">No projects found</TableCell>
+                  <TableCell colSpan={11} className="text-center text-muted-foreground py-12 text-sm">No projects found</TableCell>
                 </TableRow>
               ) : (
                 projects.map((p) => (
@@ -304,6 +340,16 @@ export default function AdminProjects() {
                       </div>
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">{p.ownerEmail}</TableCell>
+                   <TableCell>
+                     {(() => {
+                       const t = getProjectType(p.generation_flow);
+                       return (
+                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${t.style}`}>
+                           {t.label}
+                         </span>
+                       );
+                     })()}
+                   </TableCell>
                     <TableCell>
                       <div>
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${STATUS_STYLES[p.status] || 'bg-muted text-muted-foreground'}`}>
@@ -331,6 +377,9 @@ export default function AdminProjects() {
                         <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
+                   <TableCell className="text-sm font-medium">
+                     {getCreditCost(p.generation_flow)}
+                   </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString()}
                     </TableCell>
