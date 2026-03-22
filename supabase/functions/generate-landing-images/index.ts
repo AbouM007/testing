@@ -1940,7 +1940,7 @@ ${productRef}`,
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(2000);
+          // No fixed delay after successful blocks — only retries wait
         }
       })
     );
