@@ -70,6 +70,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
   const isAd = project.generation_flow === 'ad_image';
+  const isVideo = project.generation_flow === 'video_ad';
   const adSize = project.style_seed?.imageSize || intake?.imageSize;
 
   return (
