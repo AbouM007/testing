@@ -286,7 +286,7 @@ export function PricingCard({
         {/* LP count + credits pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
           <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-            🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات هبوط' : 'صفحة هبوط') : 'LPs'}
+            🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
           </span>
           <span className="text-[11px] text-muted-foreground">
             + 1 {lang === 'ar' ? 'مجانية' : 'FREE'} · {plan.credits} {t('pricing.credits')}
