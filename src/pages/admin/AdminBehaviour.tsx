@@ -71,6 +71,7 @@ export default function AdminBehaviour() {
   const [signups, setSignups] = useState(0);
   const [generators, setGenerators] = useState(0);
   const [purchasers, setPurchasers] = useState(0);
+  const [pageUniqueVisitors, setPageUniqueVisitors] = useState<{page: string; count: number}[]>([]);
 
   // Project stats
   const [totalLPs, setTotalLPs] = useState(0);
