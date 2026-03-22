@@ -319,6 +319,7 @@ serve(async (req) => {
 
     interface SceneResult {
       url: string;
+  videoUrl?: string;
       timestamp: string;
       visual: string;
       textOverlay?: string;
@@ -403,6 +404,7 @@ serve(async (req) => {
         narration: scene.narration || "",
         transition: scene.transition || "crossfade",
         durationMs: scene.durationMs,
+        ...(scene.videoUrl ? { videoUrl: scene.videoUrl } : {}),
         // Store voiceover URL on the first scene so the player can find it
         ...(idx === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
       })),
