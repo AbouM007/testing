@@ -1544,7 +1544,7 @@ ${productRef}`,
         .replace(/\n{3,}/g, '\n\n');
     };
 
-    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p, isRTL));
+    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p));
 
     // ── RTL Typography Stripping ──
     // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
