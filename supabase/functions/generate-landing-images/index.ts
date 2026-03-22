@@ -370,8 +370,35 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
+    // ── Dialect guidance ──
+    const dialectExamples = (() => {
+      const l = language.toLowerCase();
+      if (l.includes('darija') || (l.includes('arabic') && l.includes('morocc'))) {
+        return `
+DIALECT LOCK — MOROCCAN DARIJA (CRITICAL):
+You MUST write in authentic Moroccan Darija — NOT Modern Standard Arabic (MSA/Fusha), NOT Gulf Arabic, NOT Egyptian Arabic, NOT Levantine Arabic.
+Darija vocabulary examples (USE THESE, not MSA equivalents):
+- "بزاف" NOT "كثيراً" (a lot)
+- "مزيان" NOT "جيد" or "ممتاز" (good/great)
+- "شري" NOT "اشتري" (buy)
+- "خدام" NOT "يعمل" (works/functions)
+- "كيعجبني" NOT "يعجبني" (I like)
+- "فلوس" NOT "أموال" or "مال" (money)
+- "غادي توصلك" NOT "ستصلك" (will reach you)
+- "ماشي" NOT "ليس" (not)
+- "واخا" NOT "حسناً" (okay)
+- "ديال" NOT "الخاص بـ" (of/belonging to)
+- "بلا" NOT "بدون" (without)
+- "هاد" NOT "هذا" (this)
+Sentence structure: casual, modern, conversational Moroccan. Think how a young Moroccan influencer on Instagram writes — not a news anchor.
+If ANY phrase sounds like it belongs in a news broadcast or a formal letter, rewrite it in Darija.`;
+      }
+      return '';
+    })();
+
     const textPrompt = `You are a senior direct-response copy chief and native ${language} e-commerce editor.
 Write polished landing-page copy for ONE exact product only. This copy will be rendered inside generated images, so it must be concise, elegant, specific, and error-free.
+${dialectExamples}
 
 SOURCE OF TRUTH:
 - Product name: "${productName}"
@@ -394,7 +421,7 @@ NON-NEGOTIABLE RULES:
 LANGUAGE QUALITY:
 1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
 2. Use the version of ${language} that sounds native in ${targetCountry}.
-3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational.
+3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational. See DIALECT LOCK above.
 4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
 5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
 6. Use culturally appropriate testimonial names for ${targetCountry}.
@@ -412,10 +439,11 @@ IMAGE-RENDERING FRIENDLY WRITING:
 - Subtitles/details: short phrases or one short sentence only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
+- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "Amazing quality!"). Never write sentence-length testimonials.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
-- Is every phrase natural in ${language}?
+- Is every phrase natural in ${language}?${dialectExamples ? '\n- Does every phrase sound like Moroccan Darija (NOT MSA)?' : ''}
 - Are price, currency, offer, delivery, variants, and product facts respected exactly?
 - Does the copy feel premium and publishable?
 If any answer is no, rewrite before returning.
@@ -575,10 +603,11 @@ Return ONLY valid JSON (no markdown fences):
 
     // ── Step 1b: Proofread and correct the generated copy ──
     const proofreadPrompt = `You are a native ${language} linguist and premium e-commerce proofreader. Your ONLY job is to fix language quality issues in the JSON below.
+${dialectExamples}
 
 RULES:
 1. Fix ALL spelling mistakes, grammar errors, awkward wording, and unnatural phrasing in ${language}.
-2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
+2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions. THIS IS THE #1 PRIORITY — every single phrase must pass a "would a young Moroccan say this?" test.
 3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
 4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
 5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
@@ -764,12 +793,19 @@ ANTI-HALLUCINATION CHECK: Before rendering, verify: "Does the product I'm about 
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
       : productIdentityBase;
 
-    const socialProofTypography = `- Reviews title: "${tc.socialProof?.title || ''}"
+    const socialProofTypography = isRTL
+      ? `- Reviews title: "${tc.socialProof?.title || ''}"
+- Stats: "${tc.socialProof?.statsLine || ''}"
+- Name 1: "${tc.socialProof?.name1 || ''}"
+- Name 2: "${tc.socialProof?.name2 || ''}"
+- Name 3: "${tc.socialProof?.name3 || ''}"`
+      : `- Reviews title: "${tc.socialProof?.title || ''}"
 - Reviews subtitle: "${tc.socialProof?.subtitle || ''}"
 - Quote 1: "${tc.socialProof?.quote1 || ''}" — ${tc.socialProof?.name1 || ''}
 - Quote 2: "${tc.socialProof?.quote2 || ''}" — ${tc.socialProof?.name2 || ''}
 - Quote 3: "${tc.socialProof?.quote3 || ''}" — ${tc.socialProof?.name3 || ''}
 - Stats: "${tc.socialProof?.statsLine || ''}"`;
+
 
     // ── V-Stitch Design System (condensed for token efficiency) ──
     // Universal Premium Font System — language-aware typography
@@ -830,14 +866,16 @@ OUTPUT REQUIREMENTS:
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a multi-block vertical stack — the top and bottom edges must use the SAME dark background tone so blocks blend seamlessly when stacked.
 
-BACKGROUND (CRITICAL — NOT FLAT, NOT BORING):
-- The background must be a RICH, CINEMATIC environment — never a flat solid color.
-- Use a deep, luxurious gradient that transitions through dark tones of ${hex}:
-  * Start with near-black at edges, warming to dark ${hex} tones in content areas.
-  * Add subtle environmental elements: soft bokeh circles, gentle light rays, wispy smoke/fog trails, faint geometric patterns, or subtle fabric/metal textures.
-  * Add depth with 2-3 layers: a far background (darkest), mid-ground (atmospheric effects), foreground (product + UI elements).
-- The background should feel like a luxury ad shot on a set — not like Photoshop with a color fill.
-- ALL blocks in this LP use the SAME background color family for seamless vertical continuity.
+ANTI-LABEL LEAKAGE (CRITICAL):
+- NEVER render ANY English layout/structural words in the image. Words like: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "SECTION", "BLOCK" are INVISIBLE instructions for you — they must NEVER appear as visible text in the generated image.
+- The ONLY text that should appear in the image are the exact quoted strings from the Typography section below.
+
+BACKGROUND CONTINUITY (CRITICAL — ALL BLOCKS MUST MATCH):
+- Every block in this LP uses the EXACT SAME background recipe. Do NOT change colors, mood, or atmosphere between blocks.
+- Background recipe: deep cinematic gradient from #0d0d0f (near-black) transitioning to very dark tones of ${hex} (at ~15% opacity). The gradient direction is top-to-bottom.
+- Atmospheric layer: subtle soft bokeh circles (large, out-of-focus, ~5% opacity), faint wispy fog/smoke at lower third, very gentle ${hex}-tinted light spill from center.
+- Texture layer: extremely subtle noise grain across the entire surface for premium feel.
+- This EXACT background must be IDENTICAL across all blocks. Same gradient direction, same bokeh density, same fog intensity, same color temperature. A viewer scrolling through the LP must feel it's ONE continuous design.
 
 PRODUCT PHOTOGRAPHY (THE STAR):
 - ${lightingStyle} lighting setup, ${cameraAngle} camera angle.
@@ -856,11 +894,14 @@ ARABIC TEXT (CRITICAL):
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT direction mandatory. Short phrases only (2-5 words per element).
 - Render ONLY: headline, price, CTA button, 1-2 short labels. Skip detailed text.
+- For reviews/testimonials: show ONLY star ratings (★★★★★), customer name, and a small avatar. Do NOT attempt to render the quote text — use visual design elements (colored cards, rating graphics) instead of long Arabic text.
 - If you cannot render Arabic PERFECTLY, use visual design (icons, graphics) instead.
 ` : ''}${typographyRules}
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 ${colorPalettePrompt}
+
+CONTINUITY REMINDER: This block continues the EXACT same visual environment as every other block — same background colors (#0d0d0f to dark ${hex}), same atmospheric density, same lighting temperature. Do NOT deviate.
 `;
 
     // ── Variants context for image prompts ──
@@ -1053,8 +1094,8 @@ Below the product, 3 BONUS/VALUE items displayed as premium checklist cards:
 MIDDLE SECTION — PRICE DISPLAY (the centerpiece):
 - The original/compare price shown LARGE with a bold diagonal RED strikethrough line across it.
 - The final price displayed 3x BIGGER than the original — rendered in bold ${hex} with a subtle outer glow.
-- A "YOU SAVE" badge in a contrasting bright accent color (yellow/green) showing the discount.
-- A "LIMITED STOCK" or "LIMITED TIME" urgency badge — dark background, ${hex} text, pulsing-dot aesthetic.
+- A savings badge in a contrasting bright accent color (yellow/green) showing the discount amount (use the Savings text from Typography).
+- An urgency badge — dark background, ${hex} text, pulsing-dot aesthetic (use the Limited stock text from Typography).
 
 BOTTOM SECTION — THE MEGA CTA:
 - A MASSIVE rounded button in solid ${hex} with white bold text inside.
@@ -1188,7 +1229,7 @@ TOP — OFFER:
 Product at maximum drama: intensified ${hex} backlight, energy glow aura, light particles. 3 bonus cards stacked with ${hex} checkmarks showing value.
 
 MIDDLE — PRICE:
-Original price LARGE with red strikethrough. Final price 3x BIGGER in glowing ${hex}. "YOU SAVE" badge. "LIMITED STOCK" urgency badge.
+Original price LARGE with red strikethrough. Final price 3x BIGGER in glowing ${hex}. Savings badge. Urgency badge (use text from Typography section).
 
 BOTTOM — CTA:
 MASSIVE rounded button in solid ${hex}, white bold text. Subtle glow beneath. Reassurance line + urgency below.${offerPrompt}${variantsPrompt}
@@ -1284,7 +1325,7 @@ TOP — SHIPPING & TRUST:
 Shipping info card: delivery icon, time estimate, payment icons. 3 trust badges below: shield icons + bold titles (free shipping, money-back, secure payment).${deliveryPrompt}
 
 MIDDLE — OFFER:
-Product at maximum drama: ${hex} backlight glow, energy particles. 3 bonus cards with ${hex} checkmarks. Original price with red strikethrough → final price 3x BIGGER in glowing ${hex}. "YOU SAVE" + "LIMITED STOCK" badges.
+Product at maximum drama: ${hex} backlight glow, energy particles. 3 bonus cards with ${hex} checkmarks. Original price with red strikethrough → final price 3x BIGGER in glowing ${hex}. Savings badge + urgency badge (use text from Typography section).
 
 BOTTOM — CTA:
 MASSIVE ${hex} button, white bold text. Glow effect beneath. Urgency + reassurance lines below.${offerPrompt}${variantsPrompt}
@@ -1322,12 +1363,12 @@ ${productRef}`,
       const keepForRTL = new Set([
         'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
         'button text', 'before label', 'after label', 'problem', 'solution',
-        'offer headline', 'action headline', 'action subtitle', 'limited stock',
+        'offer headline', 'limited stock', 'savings',
         'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
-        'reviews title', 'reviews subtitle', 'comparison title', 'comparison subtitle',
+        'reviews title', 'stats',
         'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
         'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
-        'spec 1', 'spec 2', 'spec 3', 'spec 4', 'specifications title',
+        'name 1', 'name 2', 'name 3',
       ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
