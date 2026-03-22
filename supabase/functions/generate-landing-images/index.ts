@@ -1739,7 +1739,10 @@ ${productRef}`,
       imagePrompts = imagePrompts.map(stripRtlEnglishScaffold);
     }
 
-    // ── Image generation ──
+    // Append color enforcement as the LAST line of every prompt (recency bias)
+    const colorEnforcementSuffix = `\n\nFINAL MANDATORY COLOR RULE: The brand color is ${hex}. Use ${hex} for ALL accents, glows, buttons, badges, rim lights, particles, and decorative elements. Background gradient ends at ${darkTintHex}. NO other accent colors allowed.`;
+    imagePrompts = imagePrompts.map(p => p + colorEnforcementSuffix);
+
     const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
     const extractImageUrl = (data: any) => {
