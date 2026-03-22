@@ -1,47 +1,70 @@
 
+## Plan: Fix English Leakage + Arabic Quality + Restore Review Texts
 
-## Plan: Fix Image Layout by Reverting Aggressive Prompt Stripping
+### What I found
+The issue is mostly in `supabase/functions/generate-landing-images/index.ts`.
 
-### Problem
-The `stripLeakySceneLabels` function (line 1535) is **too aggressive** — it removes ALL `▸` header lines (line 1541: `/^\s*▸ .+$/gm`). These lines contain critical layout instructions like:
-- `▸ HERO PRODUCT (0%-48%)` — tells the model where to place the hero
-- `▸ STATS STRIP (48%-55%)` — defines the stats position
-- `▸ BENEFITS (55%-100%)` — defines the features section
+1. **Review texts are missing by design right now**
+   - The Arabic QA pass explicitly says: `quote1/quote2/quote3: return empty strings`
+   - The image prompt also says Arabic reviews should show **only stars + names + avatars** and **no quote text**
+   - The current project data confirms this: `quote1`, `quote2`, `quote3` are empty
 
-Without these, the model loses the 9:30 tall structure and produces different-sized, simpler images.
+2. **English leakage is still possible**
+   - The prompt still contains many English structural words inside scene instructions
+   - The current cleanup is now minimal to preserve the 9:30 layout, which was correct to keep image structure
+   - So leakage must be fixed by **better anti-render rules + smarter prompt cleanup**, not by stripping layout structure again
 
-The 9:30 aspect ratio IS still in the vStitch prompt (line 864), but the scene composition details that fill that ratio are being stripped away.
+3. **Arabic text quality is still inconsistent**
+   - Initial copy generation still uses `gemini-2.5-flash`
+   - Arabic QA improves it later, but some awkward Darija still survives
+   - The sanitizer only removes English contamination; it does **not** rewrite weak Arabic into better Arabic
 
-### Fix — Single File: `supabase/functions/generate-landing-images/index.ts`
+### Implementation approach
 
-**Rewrite `stripLeakySceneLabels` (lines 1535-1576)** to be minimal and surgical:
+#### 1) Keep the 9:30 layout logic intact
+Do **not** go back to aggressive prompt stripping.
+- Keep all `▸` structure lines
+- Keep percentage-based layout directions
+- Keep the current 9:30 visual composition system
 
-1. **KEEP all `▸` lines** — these are essential layout instructions the model needs
-2. **KEEP all scene composition lines** — percentage-based positioning is critical
-3. **Only strip**:
-   - `BLOCK X of Y —` header lines (adds no value to image generation)
-   - `Think: ...` inspirational comparison lines
-   - Brand name comparisons (`Apple keynote`, `Nike campaign`, `Wieden+Kennedy`)
-4. **Remove the ALL-CAPS phrase stripping regex** (line 1551-1555) — this is too aggressive and catches composition directions
-5. **Remove the RTL 3+ English word filter** (lines 1561-1572) — this strips essential scene descriptions for Arabic LPs
-6. **Keep the known leaked phrase list** (line 1546) but make it ONLY match phrases that appear as standalone visible text, not inside composition instructions
+#### 2) Restore Arabic review texts
+Update the Arabic flow so reviews are visible again, but in a safe format:
+- Stop forcing `quote1/quote2/quote3` to empty strings
+- Generate **very short Arabic review chips** only
+- Keep them to 2–4 words max so they render cleanly
+- Update the review block prompt so Arabic review cards show:
+  - stars
+  - avatar
+  - name
+  - one short review line
 
-The anti-leakage protection will rely on the strong vStitch ANTI-LABEL LEAKAGE rules (lines 868-880) which instruct the model not to render structural labels as text — rather than destroying the prompt structure.
+This fixes the “reviews are not showing review texts” issue without making the cards text-heavy.
 
-### Technical Details
+#### 3) Strengthen Arabic copy quality at the source
+Improve Arabic before image generation:
+- Use the stronger model for Arabic/Darija in the **initial text generation step**, not only QA
+- Tighten Darija instructions to reject awkward MSA-like wording
+- Add a stricter rewrite rule: if a phrase sounds unnatural, rewrite it completely in simpler Moroccan Darija
+- Preserve compact wording so OCR/rendering stays reliable
 
-```text
-Current (broken):
-  .replace(/^\s*▸ .+$/gm, '')           ← REMOVES ALL layout instructions
-  .replace(/\b[A-Z]{2,}(?:\s+...)/g)    ← REMOVES composition directions
-  RTL filter strips scene descriptions    ← REMOVES Arabic block structure
+#### 4) Add a smarter Arabic post-QA validator
+Keep the current English sanitizer, but add one more pass for Arabic quality:
+- Validate every visible Arabic field
+- If a field is mixed-script or awkward, rewrite/replace it with a shorter safer Arabic phrase
+- Prefer short high-confidence Arabic over ambitious longer copy
 
-Fixed (minimal):
-  Only remove: BLOCK headers, Think: lines, brand names
-  Keep: ALL ▸ lines, ALL scene composition, ALL percentage positions
-```
+#### 5) Reduce English leakage without breaking layout
+Adjust only the leakage controls, not the composition structure:
+- Expand banned visible English scaffold phrases in the anti-leak section
+- Add explicit rule that words like `SHIPPING`, `TRUST`, `PRICE SHOWDOWN`, `FEATURES GRID`, etc. are **invisible structure only**
+- Add a targeted cleanup for obvious leaked scaffold labels when they appear as standalone renderable phrases
+- Do **not** remove structural lines that define spacing and density
 
-### Summary
-- Lines 1535-1576: Simplify `stripLeakySceneLabels` to only remove block headers, "Think:" lines, and brand names — preserve all layout structure
-- The vStitch prompt's ANTI-LABEL LEAKAGE rules (already comprehensive at lines 868-880) handle preventing text rendering
+### Files to update
+- `supabase/functions/generate-landing-images/index.ts`
 
+### Expected result
+- Arabic LPs keep the correct **9:30** block layout
+- English scaffold words stop leaking into the rendered images
+- Arabic text becomes shorter, cleaner, and more natural
+- Review cards show actual short Arabic review text again instead of only names/stars
