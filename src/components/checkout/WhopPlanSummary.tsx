@@ -47,7 +47,7 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 border-t border-border">
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <CheckCircle className="w-3.5 h-3.5 text-primary" />
           {t('checkout.instantActivation')}
