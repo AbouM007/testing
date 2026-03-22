@@ -315,7 +315,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'buyCredits.notEnough': 'You need at least 5 credits to create a landing page. Enter $1.25 or more.',
     'buyCredits.buy': 'Buy',
     'buyCredits.creditsFor': 'credits for',
-    'buyCredits.enterAmount': 'Enter an amount ($1.25 min)',
+    'buyCredits.enterAmount': 'Enter an amount ($1 min)',
     'buyCredits.processing': 'Creating checkout…',
     'buyCredits.signInRequired': 'Please sign in to buy credits',
   },
