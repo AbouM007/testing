@@ -824,70 +824,73 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const typographyRules = getFontRules(language, isRTL);
 
     const vStitch = `
-DESIGN GOAL — PREMIUM PRODUCT LANDING PAGE IMAGE:
-Create a luxurious, high-converting, cinematic e-commerce composition with clear hierarchy and zero visual clutter.
+DESIGN GOAL — WORLD-CLASS PRODUCT LANDING PAGE IMAGE:
+Create an absolutely stunning, magazine-quality, cinematic e-commerce composition that looks like it was designed by a top creative agency.
 
 PRIORITIES (IN THIS ORDER):
-1. Exact product fidelity.
-2. Exact language fidelity.
-3. Clean premium layout.
-4. Cinematic product photography.
-5. Conversion-focused polish.
+1. Product fidelity — the product must look exactly like the reference.
+2. Language fidelity — every rendered word must be perfect in ${language}.
+3. Gorgeous, rich visual design — NOT flat, NOT boring, NOT generic.
+4. Cinematic photography with real depth, texture, and atmosphere.
+5. Conversion-focused layout that guides the eye naturally.
 
-CANVAS: Portrait orientation, edge-to-edge, zero black bars, zero accidental empty space. Every area should feel intentionally designed.
+CANVAS: Portrait orientation, edge-to-edge, zero black bars, zero wasted space. Every pixel feels intentionally designed.
 
-UNIFIED COMPOSITION: The image must read like one polished campaign poster. No hard section dividers, no awkward collage feeling, no random mini-elements that cheapen the design.
+UNIFIED COMPOSITION: The image reads like one polished campaign poster. No hard section dividers, no awkward collage feeling.
 
-SEAMLESS VISUAL CONTINUITY (CRITICAL — READ CAREFULLY):
-This image is ONE BLOCK in a multi-block landing page. ALL blocks will be stacked vertically into a single seamless scroll.
-- ALL blocks MUST share the SAME unified background treatment — a continuous dark, rich atmosphere derived from the brand colors.
-- The background must be a deep, dark tone built from the brand palette: very dark shade of ${hex} mixed with near-black.
-- Use the SAME background color/gradient direction across ALL blocks so they feel like one continuous page when stacked.
-- Transition zones (top 15% and bottom 15% of each block) must use the SAME dark base tone so blocks blend seamlessly.
-- DO NOT use white backgrounds, bright backgrounds, or dramatically different background colors between blocks.
-- DO NOT introduce random background themes per block (one blue, next brown, next green). The entire LP must feel like ONE cohesive design.
-- Subtle atmospheric variations are OK (different lighting angle, fog density), but the BASE BACKGROUND TONE must remain consistent.
-- Think of it as one long magazine ad split into panels — same paper, same ink, same world.
+SEAMLESS VISUAL CONTINUITY (CRITICAL):
+This image is ONE BLOCK in a multi-block landing page. ALL blocks stack vertically into a single seamless scroll.
+- ALL blocks share the SAME rich background treatment — a continuous, luxurious dark gradient.
+- Background: a RICH, LAYERED gradient — NOT flat black, NOT one solid color.
+  * Base: very deep dark shade derived from ${hex} (near-black, 5-8% saturation).
+  * Add subtle radial gradients of ${hex} at 8-15% opacity creating warm depth pools.
+  * Add very subtle noise/grain texture for premium print-quality feel.
+  * Think luxury watch ad or high-end car commercial background — rich, deep, layered, atmospheric.
+- Transition zones (top 12% and bottom 12%) must use the same dark base so blocks blend seamlessly.
+- NEVER use flat solid backgrounds. Always add gradient depth, subtle light pools, or atmospheric texture.
+- The entire LP must feel like ONE cohesive premium magazine when all blocks are stacked.
 
 LAYOUT DISCIPLINE:
-- Show only what is useful. Delete decorative noise, irrelevant badges, fake data, random flags, or unnecessary informational clutter.
-- Keep the product dominant and recognizable.
-- Support the product with believable scenes, close-ups, and premium UI-like cards only when helpful.
-- Everything shown must make sense for this exact product and target market.
+- Clean hierarchy with clear visual weight. Most important elements are largest.
+- Generous spacing — let elements breathe. Premium design uses whitespace (darkspace) intentionally.
+- Grid-based alignment. Elements should feel organized, not scattered.
+- Maximum 3-4 distinct content zones per block, each with clear purpose.
 
 TEXT RENDERING:
-- Render fewer text elements, but make them larger, sharper, and more intentional.
-- MANDATORY: key headline/title, price, CTA button.
-- OPTIONAL: one or two supporting text lines if they can be rendered perfectly.
-- Maximum 6 visible text elements per block.
-- ONLY render the exact quoted text from the Typography section below. The English labels before colons are layout instructions — NEVER render them as visible text.
-- Every rendered word must be a real, correct word in ${language}. No gibberish, no pseudo-letters, no prompt leakage.
-- No hex codes, no English labels, no metadata, no placeholder text should ever appear.
+- Render FEWER text elements but make them LARGER, SHARPER, and more beautiful.
+- MANDATORY: main headline/title, price, CTA button text.
+- OPTIONAL: 1-2 supporting lines if they can be rendered perfectly.
+- Maximum 5-6 visible text elements per block.
+- ONLY render the exact quoted text from Typography below. English labels before colons are layout instructions — NEVER render them.
+- Every rendered word must be a real, correct word in ${language}. Zero gibberish.
+- No hex codes, no English labels, no metadata, no placeholder text visible anywhere.
 ${isRTL ? `
-ARABIC/RTL QUALITY RULES:
-- Use large, premium Arabic typography with perfectly connected letters.
-- Prefer short, high-confidence phrases over dense text.
-- Do NOT render long paragraphs or tiny Arabic captions.
-- Prioritize: headline, price, CTA, short section titles, and short benefit chips.
-- Never output meaningless Arabic-looking letters. If a line cannot be rendered cleanly, leave space for the other core elements instead.
+ARABIC/RTL QUALITY RULES (EXTREMELY IMPORTANT):
+- Arabic text must have PERFECTLY CONNECTED letters — proper cursive flow, correct letter forms.
+- Use premium Arabic display fonts: Cairo, Tajawal, IBM Plex Arabic, or Noto Sans Arabic.
+- NEVER use a Latin font to render Arabic — it will produce disconnected garbage letters.
+- Prefer SHORT, HIGH-IMPACT phrases: 2-5 words maximum per text element.
+- Render ONLY: headline, price, CTA button, and 1-2 short labels. Skip everything else.
+- If you cannot render Arabic perfectly, leave that space for visual design instead.
+- RIGHT-TO-LEFT text direction is mandatory for all Arabic strings.
+- Test each Arabic word: does it look like a real Arabic word? If not, don't render it.
 ` : ''}
 PHOTOGRAPHY:
-- Cinematic product photography with ${lightingStyle} lighting and a ${cameraAngle} camera angle.
-- Razor-sharp product silhouette, premium materials, believable reflections, natural shadows, cinematic atmosphere.
-- Scenes must look like high-end ad photography, not generic AI collage.
-- If a reference image exists, the product in the result must be unmistakably the same item.
+- Cinematic product photography: ${lightingStyle} lighting, ${cameraAngle} camera angle.
+- The product must look REAL — sharp details, accurate materials, natural reflections, proper shadows.
+- Lighting should create drama and depth — rim lights, key lights, fill lights, like a professional photo studio.
+- If a reference image exists, the generated product must be UNMISTAKABLY the same item.
 
 COLOR AND ATMOSPHERE:
-- BACKGROUND (MANDATORY): Deep, dark cinematic background — near-black with subtle ${hex} color infusion at 5-10% opacity. This creates a unified, brand-tinted dark canvas.
-- ACCENT ELEMENTS: Use ${hex} at full saturation for buttons, glow effects, highlights, rim lights, badges, and text accents.
-- This SAME dark brand-tinted background must be used in EVERY block for seamless vertical continuity.
-- Accent lighting, reflections, and gradients use brand colors as highlights against the dark base — never as the background itself.
-- Keep contrast premium and controlled — rich, expensive, cinematic.
+- BACKGROUND: Rich, layered dark gradient with ${hex} undertones. Add depth through:
+  * Subtle radial light pools in ${hex} at low opacity
+  * Gentle gradient shifts from darker to slightly warmer tones
+  * Atmospheric haze or soft bokeh in brand color
+- ACCENT ELEMENTS: Use ${hex} at full saturation for buttons, highlights, glow effects, rim lights.
+- The feeling should be LUXURIOUS and WARM, not cold and flat.
 
-MOOD: ${mood}. The result should feel premium, professional, and immediately trustworthy for shoppers in ${targetCountry}.${typographyRules}${advancedPromptBlock}
+MOOD: ${mood}. The result should feel like a $10,000 ad campaign for shoppers in ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
-
-BACKGROUND CONTINUITY REMINDER: Use a deep dark shade of ${hex} blended with near-black as the universal background across ALL blocks. This ensures when blocks are stacked, they look like one continuous premium page.
 `;
 
     // ── Variants context for image prompts ──
