@@ -1628,8 +1628,8 @@ BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
 SCENE COMPOSITION (top to bottom):
 
 ▸ SHIPPING & TRUST (top 28%):
-- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).${deliveryPrompt}
-- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/package), bold titles. Confidence strip.
 - STATS MICRO-STRIP between shipping and trust: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
 
 ▸ OFFER + PRICE (28%-62%):
