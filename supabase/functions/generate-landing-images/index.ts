@@ -1642,7 +1642,7 @@ SCENE COMPOSITION (top to bottom):
 ▸ MEGA CTA (62%-100%):
 - CTA headline: BOLD, fills width, text glow.
 - MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath for 3D pressable feel.
-- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, secure) in small glassmorphism pills.
+- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, COD) in small glassmorphism pills.
 - STATS FOOTER: "${tc.stats?.rating || '4.9★'} — ${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
 - Final urgency text. IMPOSSIBLE to scroll past without clicking.${offerPrompt}${variantsPrompt}
 
