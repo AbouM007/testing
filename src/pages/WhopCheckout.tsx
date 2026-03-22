@@ -14,8 +14,7 @@ import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton
 
 type CheckoutData = {
   name: string;
-  selected_whop_plan_id?: string;
-  selected_session_id?: string;
+  selected_whop_plan_id: string;
   credits: number;
   price_mad: number;
   billingPeriod: 'monthly' | 'yearly' | 'one_time';
@@ -59,7 +58,7 @@ export default function WhopCheckout() {
 
         if (!isMounted) return;
 
-        if (error || !data?.sessionId) {
+        if (error || !data?.planId) {
           toast.error(data?.error || 'Failed to initialize credit checkout');
           navigate('/pricing');
           return;
@@ -67,7 +66,7 @@ export default function WhopCheckout() {
 
         setCheckoutData({
           name: 'Credit Top-up',
-          selected_session_id: data.sessionId,
+          selected_whop_plan_id: data.planId,
           credits,
           price_mad: amount,
           billingPeriod: 'one_time',
@@ -118,7 +117,7 @@ export default function WhopCheckout() {
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
   const embedKey = useMemo(
-    () => (checkoutData ? `${checkoutData.selected_session_id || checkoutData.selected_whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
+    () => (checkoutData ? `${checkoutData.selected_whop_plan_id}:${prefillEmail || 'no-email'}:${reloadNonce}` : ''),
     [checkoutData, prefillEmail, reloadNonce]
   );
   const returnUrl = useMemo(
@@ -259,9 +258,7 @@ export default function WhopCheckout() {
               <WhopCheckoutEmbed
                 ref={checkoutRef}
                 key={embedKey}
-                {...(checkoutData.selected_session_id
-                  ? { sessionId: checkoutData.selected_session_id }
-                  : { planId: checkoutData.selected_whop_plan_id! })}
+                planId={checkoutData.selected_whop_plan_id}
                 theme="light"
                 hideAddressForm
                 prefill={prefillEmail ? { email: prefillEmail } : undefined}
