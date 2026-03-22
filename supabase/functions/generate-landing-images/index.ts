@@ -557,10 +557,10 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use stronger model for Arabic/RTL initial text generation for better quality
-    const textModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
-    const textModelCostIn = isRTL ? 1.25 : 0.15;
-    const textModelCostOut = isRTL ? 10.0 : 0.60;
+    // Use flash for initial draft (cheap), pro only for QA pass (quality)
+    const textModel = 'google/gemini-2.5-flash';
+    const textModelCostIn = 0.15;
+    const textModelCostOut = 0.60;
     const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: aiHeaders,
@@ -1542,9 +1542,11 @@ ${productRef}`,
         // Remove "Think: ..." inspirational comparison lines
         .replace(/^\s*Think:.*$/gm, '')
         // Remove brand name comparisons that could leak as visible text
-        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera/gi, '')
+        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera|Apple product page|magazine advertisement/gi, '')
         // Remove standalone scaffold phrases that leak as visible English text (case-insensitive, word-boundary)
-        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\+PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING & TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE & TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR)\b/gi, '')
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|VISUAL REFERENCE|BACKGROUND CONTINUITY)\b/gi, '')
+        // Remove "MUST appear prominently" / "MUST be shown" / "MUST be displayed" scaffold directives that leak
+        .replace(/\(MUST (appear|be) [^)]+\)/gi, '')
         // Clean up resulting empty lines
         .replace(/\n{3,}/g, '\n\n');
     };
@@ -1560,9 +1562,10 @@ ${productRef}`,
         'offer headline', 'limited stock', 'savings',
         'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
         'reviews title', 'stats',
+        'quote 1', 'quote 2', 'quote 3',
+        'name 1', 'name 2', 'name 3',
         'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
         'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
-        'name 1', 'name 2', 'name 3',
         'user count', 'rating', 'satisfaction', 'review count', 'trending badge', 'top rated badge',
       ]);
       const stripSmallTypography = (prompt: string): string => {
