@@ -53,6 +53,7 @@ const App = () => (
         <TikTokPixel />
         <FacebookPixel />
         <BrowserRouter>
+          <MaintenanceGuard>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
@@ -82,6 +83,7 @@ const App = () => (
           </Routes>
           <SiteVisitTracker />
           <PresenceTracker />
+          </MaintenanceGuard>
         </BrowserRouter>
         <WhatsAppButton />
       </TooltipProvider>
