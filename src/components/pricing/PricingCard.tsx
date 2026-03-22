@@ -282,10 +282,13 @@ export function PricingCard({
           )}
         </div>
 
-        {/* Credits pill */}
-        <div className="flex justify-center mb-3 sm:mb-4">
-          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-muted/60 border border-border/50 text-xs sm:text-sm font-bold text-primary">
-            🎯 {plan.credits} {t('pricing.credits')}
+        {/* LP count + credits pill */}
+        <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
+          <span className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary">
+            🚀 {lps} {lang === 'ar' ? 'صفحة هبوط' : lps === 1 ? 'Landing Page' : 'Landing Pages'}
+          </span>
+          <span className="text-[11px] text-muted-foreground">
+            + 1 {lang === 'ar' ? 'مجانية' : 'FREE'} · {plan.credits} {t('pricing.credits')}
           </span>
         </div>
 
