@@ -176,6 +176,30 @@ export default function AdminOverview() {
     };
 
     const planData: Record<string, { userIds: Set<string>; emails: string[] }> = {};
+    let topupRevenue = 0;
+    const topupUsers = new Set<string>();
+    const topupEmails: string[] = [];
+
+    // Extract top-up revenue from transactions (all time ranges)
+    const extractTopupAmount = (desc: string): number => {
+      const match = desc.match(/\(\$(\d+(?:\.\d+)?)\)/);
+      return match ? parseFloat(match[1]) : 0;
+    };
+
+    (revenueTransactions.data || []).forEach((tx: any) => {
+      if (adminIds.has(tx.user_id)) return;
+      const desc = tx.description || '';
+      if (desc.toLowerCase().includes('whop top-up') || desc.toLowerCase().includes('top-up')) {
+        const amount = extractTopupAmount(desc);
+        topupRevenue += amount;
+        if (!topupUsers.has(tx.user_id)) {
+          topupUsers.add(tx.user_id);
+          topupEmails.push(
+            profileMap.get(tx.user_id)?.email || profileMap.get(tx.user_id)?.full_name || `user-${tx.user_id.slice(0, 8)}`
+          );
+        }
+      }
+    });
 
     if (timeRange === 'all') {
       allProfilesData.forEach((p: any) => {
@@ -192,8 +216,11 @@ export default function AdminOverview() {
 
       (revenueTransactions.data || []).forEach((tx: any) => {
         if (adminIds.has(tx.user_id)) return;
+        const desc = tx.description || '';
+        // Skip top-up transactions for plan breakdown
+        if (desc.toLowerCase().includes('whop top-up') || desc.toLowerCase().includes('top-up')) return;
 
-        const canonical = getCanonicalPlanFromText(tx.description || '')
+        const canonical = getCanonicalPlanFromText(desc)
           || PLAN_SLUG_TO_CANONICAL[(profileMap.get(tx.user_id)?.plan || '').toLowerCase()];
 
         if (!canonical) return;
@@ -225,6 +252,12 @@ export default function AdminOverview() {
       realRevenue += revenue;
       return { name: canonical, subscribers, revenue, userEmails };
     });
+
+    // Add top-up row
+    if (topupUsers.size > 0 || topupRevenue > 0) {
+      result.push({ name: 'Top-up', subscribers: topupUsers.size, revenue: topupRevenue, userEmails: topupEmails });
+    }
+    realRevenue += topupRevenue;
 
     const totalPaid = Object.values(planData).reduce((sum, d) => sum + d.userIds.size, 0);
 
@@ -340,7 +373,9 @@ export default function AdminOverview() {
                   onClick={() => p.subscribers > 0 && setSelectedPlan(p)}
                 >
                   <td className="px-5 py-3">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
+                      p.name === 'Top-up' ? 'bg-accent text-accent-foreground' : 'bg-primary/10 text-primary'
+                    }`}>
                       {p.name}
                     </span>
                   </td>
