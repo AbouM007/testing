@@ -311,7 +311,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'buyCredits.badge': 'No Commitment',
     'buyCredits.title': 'Just Need a Few Credits?',
     'buyCredits.subtitle': "Skip the subscription — buy exactly what you need, when you need it. No recurring charges.",
-    'buyCredits.rate': '4 credits per $1 · Minimum $1.25 (5 credits)',
+    'buyCredits.rate': '5 credits per $1 · Minimum $1 (5 credits)',
     'buyCredits.notEnough': 'You need at least 5 credits to create a landing page. Enter $1.25 or more.',
     'buyCredits.buy': 'Buy',
     'buyCredits.creditsFor': 'credits for',
