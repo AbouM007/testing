@@ -259,43 +259,84 @@ export function PricingCard({
         </div>
       )}
 
-      {/* Credits corner ribbon – 3D gold folded */}
-      <div className="absolute -top-1 -right-1 z-10 overflow-hidden w-[130px] h-[130px] pointer-events-none">
-        {/* Ribbon shadow */}
+      {/* Credits corner ribbon – 3D folded gold */}
+      <div className="absolute -top-[2px] -right-[2px] z-20 pointer-events-none" style={{ width: '120px', height: '120px' }}>
+        {/* Back fold – left leg (shadow behind card edge) */}
         <div
-          className="absolute rotate-45 w-[180px]"
+          className="absolute"
           style={{
-            top: '24px',
-            left: '-10px',
-            height: '8px',
-            background: 'rgba(0,0,0,0.25)',
-            filter: 'blur(6px)',
+            bottom: '0px',
+            left: '-4px',
+            width: '42px',
+            height: '26px',
+            background: 'linear-gradient(135deg, #6b4c00 0%, #4a3500 100%)',
+            clipPath: 'polygon(0 100%, 100% 0, 100% 100%)',
+            filter: 'brightness(0.5)',
           }}
         />
-        {/* Main ribbon band */}
+        {/* Back fold – top leg */}
         <div
-          className="absolute rotate-45 text-center w-[180px]"
+          className="absolute"
           style={{
-            top: '18px',
-            left: '-10px',
-            background: 'linear-gradient(180deg, #fde68a 0%, #eab308 20%, #ca8a04 50%, #a16207 80%, #854d0e 100%)',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,200,0.6), inset 0 -2px 0 rgba(80,50,0,0.4)',
-            padding: '6px 0',
+            top: '-4px',
+            right: '0px',
+            width: '26px',
+            height: '42px',
+            background: 'linear-gradient(225deg, #6b4c00 0%, #4a3500 100%)',
+            clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+            filter: 'brightness(0.5)',
+          }}
+        />
+        {/* Main ribbon surface */}
+        <div
+          className="absolute"
+          style={{
+            top: '0',
+            right: '0',
+            width: '120px',
+            height: '120px',
+            overflow: 'hidden',
           }}
         >
-          <span
+          <div
+            className="absolute rotate-45"
             style={{
-              fontFamily: '"Georgia", "Palatino", serif',
-              fontWeight: 900,
-              fontSize: '12px',
-              color: '#422006',
-              textShadow: '0 1px 0 rgba(253,230,138,0.9)',
-              letterSpacing: '0.6px',
+              top: '14px',
+              right: '-16px',
+              width: '150px',
+              textAlign: 'center',
+              background: 'linear-gradient(180deg, #fffbe6 0%, #fde68a 8%, #f59e0b 25%, #d97706 45%, #b45309 55%, #d97706 65%, #f59e0b 80%, #fbbf24 92%, #fde68a 100%)',
+              boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.7), inset 0 -1px 2px rgba(0,0,0,0.3), 0 3px 10px rgba(0,0,0,0.35)',
+              padding: '7px 0 6px',
             }}
           >
-            {plan.credits} Credits
-          </span>
+            <span
+              style={{
+                fontFamily: '"Trebuchet MS", "Helvetica Neue", Arial, sans-serif',
+                fontWeight: 800,
+                fontSize: '12.5px',
+                color: '#fff',
+                textShadow: '0 1px 3px rgba(0,0,0,0.6), 0 0 1px rgba(0,0,0,0.4)',
+                letterSpacing: '1px',
+                textTransform: 'uppercase',
+              }}
+            >
+              {plan.credits} Credits
+            </span>
+          </div>
         </div>
+        {/* Specular highlight strip */}
+        <div
+          className="absolute rotate-45"
+          style={{
+            top: '19px',
+            right: '32px',
+            width: '80px',
+            height: '3px',
+            background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.5) 30%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.5) 70%, transparent 100%)',
+            pointerEvents: 'none',
+          }}
+        />
       </div>
 
       {/* Card */}
