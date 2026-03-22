@@ -901,13 +901,18 @@ TEXT RENDERING:
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
 ${isRTL ? `
 ARABIC TEXT (CRITICAL):
-- Premium Arabic display fonts: Cairo Black/Bold, Tajawal Bold, or Noto Sans Arabic Bold. NEVER thin weights for headlines.
+- Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
-- Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions.
-- For reviews: show ONLY ★★★★★ gold stars, customer name, small circular avatar. Do NOT render quote text — use premium card design instead.
-- If Arabic can't be rendered PERFECTLY, use visual design (icons, graphics, badges) instead.
+- Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions and detail text.
+- For reviews/testimonials: show ONLY ★★★★★ gold stars + customer first name + small circular avatar photo. ABSOLUTELY NO quote text, no review body text, no sentences. The review card design communicates trust visually through the stars and avatar — text would only be garbled. Leave the card clean.
+- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge, illustration) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
+
+CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL):
+- This is an ultra-tall image. There should be ZERO empty/wasted space. Every section should be rich with content.
+- Use the full width and height. If a section feels empty, add: product detail shots, trust badges, icons, decorative elements, additional visual storytelling, lifestyle photography insets.
+- Think of this as a full magazine spread condensed into one vertical scroll — packed with visual information, every zone earning its space.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
 - GLASSMORPHISM CARDS: Semi-transparent frosted glass rectangles (backdrop-blur effect, thin white/colored border, subtle inner glow). Use for feature cards, trust badges, review cards, step cards.
