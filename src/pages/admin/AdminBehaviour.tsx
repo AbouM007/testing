@@ -180,7 +180,9 @@ export default function AdminBehaviour() {
 
   // Realtime presence subscription
   useEffect(() => {
-    const channel = supabase.channel('site-presence');
+    const channel = supabase.channel('site-presence', {
+      config: { presence: { key: 'admin-monitor' } },
+    });
 
     channel
       .on('presence', { event: 'sync' }, () => {
@@ -190,6 +192,8 @@ export default function AdminBehaviour() {
 
         Object.values(state).forEach((presences: any) => {
           presences.forEach((p: any) => {
+            // Skip the admin monitor's own presence
+            if (p.visitor_id === 'admin-monitor') return;
             if (!seen.has(p.visitor_id)) {
               seen.add(p.visitor_id);
               users.push({
