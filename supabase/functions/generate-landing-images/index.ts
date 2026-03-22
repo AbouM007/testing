@@ -1452,7 +1452,7 @@ SCENE COMPOSITION (top to bottom):
 - Reviews section title: bold, with small rendered 3D star icons flanking it.
 - 3 REVIEW CARDS with slight rotation and overlap:
   * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
-  * ${isRTL ? 'No quote text — premium visual design only.' : 'Short quote in lighter weight text.'}
+  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in lighter weight text.'}
   * Center card slightly larger.
 - STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
 - PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
