@@ -866,14 +866,16 @@ OUTPUT REQUIREMENTS:
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a vertical stack — top/bottom edges use the SAME background so blocks seamlessly merge.
 
-ANTI-LABEL LEAKAGE (CRITICAL — ZERO TOLERANCE):
-- NEVER render ANY of these as visible text in the image:
-  * Layout words: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "SECTION", "BLOCK", "ZONE A", "ZONE B", "ZONE C"
-  * English phrases: "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "STEP 1", "STEP 2", "STEP 3" (use the translated Typography strings instead)
-  * Color codes: NEVER show hex codes like "#EF4444", "#FFFFFF", "#7C3AED", or ANY "#XXXXXX" pattern as visible text. These are invisible design instructions.
-  * Font names: NEVER show font names like "Cairo Bold", "Tajawal Bold", "Montserrat", "DM Sans", "Noto Sans Arabic", "SF Pro Display" as visible text. These are invisible rendering instructions.
-  * Technical labels: NEVER show "ZONE A", "ZONE B", "ZONE C", "BLOCK 1", "BLOCK 2", aspect ratios, percentages, or ANY prompt/layout instruction as visible text.
-- The ONLY visible text allowed = the exact quoted strings from the Typography section below. NOTHING ELSE.
+ANTI-LABEL LEAKAGE (ABSOLUTE ZERO TOLERANCE — THIS IS THE #1 RULE):
+- The ONLY visible text allowed in the final image = the exact quoted strings from the Typography section below. NOTHING ELSE. EVER.
+- BANNED from appearing as visible text (if ANY of these appear, the image is REJECTED):
+  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP
+  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING
+  * ANY color code or hex value: #EF4444, #FFFFFF, #7C3AED, #0a0a0c, or ANY string starting with "#"
+  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial
+  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism
+  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions
+- When the prompt says things like "upper area", "middle section", "lower section" — these describe WHERE to place content, NOT text to render.
 
 CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
 Every block uses this EXACT multi-layered background recipe:
