@@ -1385,24 +1385,34 @@ BLOCK 2 of 3 — TRANSFORMATION + SOCIAL PROOF + USAGE for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ BEFORE/AFTER (top 30%):
+▸ BEFORE/AFTER (top 28%):
 - Dramatic horizontal split: LEFT desaturated/cold "Before" problem scene with dark overlay + Before label in dark badge. RIGHT vibrant ${hex}-tinted "After" solution with product visible + After label in ${hex} badge.
 - Diagonal gradient divider with ${hex} glow edge.
+- SMALL STATS BADGE overlapping the divider: a pill showing satisfaction rate (e.g. "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"). Adds credibility.
 
-▸ REVIEWS (30%-65%):
+▸ REVIEWS (28%-60%):
+- Reviews section title: bold, with small rendered 3D star icons flanking it.
 - 3 REVIEW CARDS with slight rotation and overlap:
   * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
   * ${isRTL ? 'No quote text — premium visual design only.' : 'Short quote in lighter weight text.'}
-  * Center card slightly larger. Stats strip behind.
+  * Center card slightly larger.
+- STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
+- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
 
-▸ QUICK USAGE GUIDE (65%-100%):
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes. Connected by flow line.
+▸ QUICK USAGE GUIDE (60%-100%):
+- Usage title with small numbered-list 3D icon.
+- 3 steps vertically: each with LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes showing each usage stage. Connected by gradient flow line.
+- MICRO DETAIL INSETS: 1-2 small rounded frames showing product detail close-ups scattered in margins/corners.
+- BOTTOM EDGE: A mini info strip with 3D emoji-style icons (⚡🛡️✓) + short trust labels filling the last pixels.
 
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'}"
+- Review count: "${tc.stats?.reviewCount || '3,200+'}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
@@ -1411,25 +1421,30 @@ ${socialProofTypography}
 ${productRef}`,
 
       // ── BLOCK 3: SHIPPING + TRUST + OFFER + CTA ──
-      `${vStitch}
+      \`\${vStitch}
 
-BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
+BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "\${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ SHIPPING & TRUST (top 30%):
-- SHIPPING CARD: Large glassmorphism card. Delivery icon in ${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).${deliveryPrompt}
-- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles (shield/truck/lock), bold titles. Confidence strip.
+▸ SHIPPING & TRUST (top 28%):
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in \${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).\${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, \${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
+- STATS MICRO-STRIP between shipping and trust: "\${tc.stats?.userCount || '50,000+'} \${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
 
-▸ OFFER + PRICE (30%-65%):
-- Product at PEAK DRAMA: intensified ${hex} backlight aura, god-rays, energy particles.
-- 3 bonus cards with ${hex} checkmarks showing value.
-- PRICE SHOWDOWN: Original price with thick red diagonal strikethrough. Final price 3-4x BIGGER in glowing ${hex}. Savings badge (gold/green). Urgency badge (dark, pulsing dot).
+▸ OFFER + PRICE (28%-62%):
+- Product at PEAK DRAMA: intensified \${hex} backlight aura, god-rays, energy particles.
+- 2 MACRO DETAIL INSETS floating near the product showing different close-up details.
+- 3 bonus cards with \${hex} checkmarks showing value.
+- PRICE SHOWDOWN: Original price with thick red diagonal strikethrough. Final price 3-4x BIGGER in glowing \${hex}. Savings badge (gold/green). Urgency badge (dark, pulsing dot).
+- Small "\${tc.stats?.trendingBadge || ''}" pill badge near the product.
 
-▸ MEGA CTA (65%-100%):
+▸ MEGA CTA (62%-100%):
 - CTA headline: BOLD, fills width, text glow.
-- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath for 3D pressable feel.
-- Reassurance line + urgency text below. IMPOSSIBLE to scroll past without clicking.${offerPrompt}${variantsPrompt}
+- MASSIVE pill button in solid \${hex}, white bold text — the LARGEST element. Soft \${hex} glow beneath for 3D pressable feel.
+- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: 🛡️ guarantee, 🚚 free shipping, 🔒 secure) in small glassmorphism pills.
+- STATS FOOTER: "\${tc.stats?.rating || '4.9★'} — \${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
+- Final urgency text. IMPOSSIBLE to scroll past without clicking.\${offerPrompt}\${variantsPrompt}
 
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
