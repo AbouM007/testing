@@ -647,12 +647,17 @@ Return ONLY corrected JSON (no markdown fences, no explanations):
 
 ${JSON.stringify(tc, null, 2)}`;
 
+    // Use stronger model for Arabic/RTL to ensure text quality
+    const qaModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
+    const qaModelCostIn = isRTL ? 1.25 : 0.15; // per 1M tokens
+    const qaModelCostOut = isRTL ? 10.0 : 0.60;
+
     try {
       const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: qaModel,
           messages: [{ role: 'user', content: combinedQaPrompt }],
         }),
       });
@@ -663,17 +668,17 @@ ${JSON.stringify(tc, null, 2)}`;
         const qaCleaned = qaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
         const qaCorrected = JSON.parse(qaCleaned);
         Object.assign(tc, qaCorrected);
-        console.log('Combined QA pass completed successfully');
+        console.log(`Combined QA pass completed successfully (model: ${qaModel})`);
 
         if (projectId) {
           const usage = qaData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+          const costUsd = (inputT / 1_000_000) * qaModelCostIn + (outputT / 1_000_000) * qaModelCostOut;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'combined_qa',
-            model: 'google/gemini-2.5-flash',
+            model: qaModel,
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
