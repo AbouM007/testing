@@ -1990,6 +1990,7 @@ ${productRef}`,
 
     const TOTAL_BLOCKS = imagePrompts.length;
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
+    let block1ReferenceUrl = '';
 
     // ── STEP 1: Generate Block 1 first as the style anchor ──
     console.log('Generating Block 1 (style anchor)...');
@@ -2000,7 +2001,6 @@ ${productRef}`,
     } else {
       // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
       // Block 1 was uploaded to storage — download it back as base64 for the reference
-      let block1ReferenceUrl = '';
       try {
         const block1StorageUrl = generatedImages[0];
         console.log('Downloading Block 1 as style reference...');
