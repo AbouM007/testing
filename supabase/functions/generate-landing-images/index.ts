@@ -900,11 +900,11 @@ BACKGROUND CONTINUITY REMINDER: Use a deep dark shade of ${hex} blended with nea
 
     // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE: Hero campaign shot. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish.`,
-      features: `\nVISUAL STYLE: Premium product-detail editorial. Refined close-ups, restrained glass panels, Apple-level cleanliness without looking generic.`,
-      socialProof: `\nVISUAL STYLE: Human, warm, documentary-luxury atmosphere. Authentic portraits, believable product use, premium trust cues.`,
-      shipping: `\nVISUAL STYLE: Clear, reassuring, professional. Minimal clutter, crisp icons, polished delivery and trust communication.`,
-      cta: `\nVISUAL STYLE: High-intensity premium conversion moment. Powerful but elegant — more luxury campaign than cheap promo flyer.`,
+      hero: `\nVISUAL STYLE: Hero campaign shot on the SAME dark brand-tinted background. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish. Background: deep dark ${hex}-tinted near-black.`,
+      features: `\nVISUAL STYLE: Premium product-detail editorial on the SAME dark brand-tinted background. Refined close-ups, restrained glass panels, Apple-level cleanliness. Background must match the hero block's dark tone exactly.`,
+      socialProof: `\nVISUAL STYLE: Warm, documentary-luxury atmosphere on the SAME dark brand-tinted background. Authentic portraits, believable product use, premium trust cues. Keep the same dark base as previous blocks.`,
+      shipping: `\nVISUAL STYLE: Clear, reassuring, professional on the SAME dark brand-tinted background. Minimal clutter, crisp icons. Background continuity with all other blocks.`,
+      cta: `\nVISUAL STYLE: High-intensity premium conversion on the SAME dark brand-tinted background. Powerful but elegant. Same dark base tone as all previous blocks for seamless stacking.`,
     };
 
 
