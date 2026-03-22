@@ -49,7 +49,7 @@ export default function WhopCheckout() {
         const credits = Number(searchParams.get('credits') || '0');
 
         if (!amount || !credits) {
-          toast.error('Missing credit checkout details');
+          toast.error(t('checkout.missingDetails'));
           navigate('/pricing');
           return;
         }
