@@ -775,7 +775,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
   * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
   * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`;
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.
+  * CRITICAL — SMALL TEXT PROHIBITION: Do NOT render Arabic description text, detail text, or any text labeled "(smaller)" in Typography. ONLY render text labeled "(bold)", "(MASSIVE)", prices, and button text. Skip ALL small/detail/description Arabic text — replace with visual elements instead.
+  * If a Typography line says "detail", "desc", "smaller", or "description" — DO NOT RENDER IT. Use an icon or decorative element in its place.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
