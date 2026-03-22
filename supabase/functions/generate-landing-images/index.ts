@@ -1158,46 +1158,36 @@ ${productRef}`,
 
 BLOCK 2 of 5 — PRODUCT DEEP DIVE for "${productName}"
 
-This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
+This block is a luxury editorial spread. Every detail matters. MINIMAL TEXT — let the product speak.
 
 SCENE COMPOSITION (top to bottom):
 
-▸ MULTI-ANGLE PRODUCT SHOWCASE (top 35%):
-- THREE product renders arranged in an asymmetric editorial layout:
-  1. MAIN SHOT (largest, ~45% of width, left or center): The product from a clean 3/4 front angle on a small floating platform/pedestal. Sharp, detailed, the "hero catalog shot."
-  2. PROFILE VIEW (smaller, floating right): The product rotated ~60° showing its side/depth. Dramatic side-lighting reveals form factor and build quality.
-  3. MACRO DETAIL (small floating frame, bottom-center of this zone): An extreme close-up of the product's most interesting physical detail — texture grain, mechanism, button, material weave, LED indicator, logo emboss. This shot screams "quality."
-- Each shot has subtle drop shadows making them feel layered/floating. Thin ${hex} accent lines or glow traces connect them subtly.
-- A small feature-zoom headline near the macro shot.
+▸ MULTI-ANGLE PRODUCT SHOWCASE (top 40%):
+- FIVE product perspectives arranged in a cinematic editorial layout:
+  1. MAIN SHOT (largest, center): Product from a clean 3/4 front angle on a floating platform. Sharp, detailed.
+  2. PROFILE VIEW (floating right): Product rotated ~60° showing side/depth. Dramatic side-lighting.
+  3. TOP-DOWN VIEW (small, top corner): Bird's eye view showing the product from above.
+  4. MACRO DETAIL #1 (floating frame): Extreme close-up of texture/material/mechanism.
+  5. MACRO DETAIL #2 (floating frame): Different detail — stitching, button, surface finish, logo emboss.
+- Each shot has drop shadows for layered/floating feel. Thin ${hex} glow traces connect them.
 
-▸ FEATURES GRID (35%-70%):
-- Section title at top of zone, bold and clean.
+▸ FEATURES VISUAL GRID (40%-70%):
 - 4 FEATURE CARDS in a 2×2 grid layout:
-  * Each card: GLASSMORPHISM rectangle (frosted semi-transparent background, thin bright border, rounded corners ~12px).
-  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature (⚡ lightning, 🛡️ shield, 💎 diamond, 🎯 target — rendered as clean vector-style icons, NOT emoji).
-  * Card content: BOLD feature title + one short description line below in lighter weight.
-  * Cards have subtle inner glow and slight elevation shadow — they look like frosted glass floating above the background.
-- Between each card row, a thin subtle ${hex} horizontal line or gradient divider.
+  * Each card: GLASSMORPHISM rectangle, rounded corners.
+  * Each card: a rendered 3D icon in ${hex} (⚡, 🛡️, 💎, 🎯) + the feature title text ONLY (no descriptions). Keep text MINIMAL.
+  * Cards have inner glow and elevation shadow.
 
 ▸ BEFORE/AFTER TRANSFORMATION (70%-100%):
-- A dramatic horizontal split composition:
-  * LEFT HALF ("Before"): Desaturated, cold-toned, slightly blurred. Shows a relevant problem scene (relevant to what this product solves). A translucent dark overlay makes it feel gloomy. The Before label sits in a dark rounded badge.
-  * RIGHT HALF ("After"): Vibrant, warm, ${hex}-tinted highlights. Shows the problem SOLVED with the product visible. Bright, optimistic, sharp focus. The After label sits in a ${hex} rounded badge.
-  * DIVIDER: A dramatic diagonal gradient line (or lightning-bolt shaped cut) separates the two halves, with ${hex} glow along the edge.
-  * Problem text below left half, solution text below right half — short and impactful.${variantsPrompt}
+- Dramatic horizontal split — LEFT desaturated "Before" problem scene, RIGHT vibrant ${hex}-tinted "After" solution with product visible.
+- Diagonal gradient divider with ${hex} glow edge.
+- NO text labels on the before/after — let the visual contrast tell the story. Only small badge icons.${variantsPrompt}
 
 ${typoHeader}
-- Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
-- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
-- After label: "${tc.beforeAfter?.afterLabel || ''}"
+${productRef}`,
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Feature zoom headline: "${tc.featureZoom?.headline || ''}"
