@@ -1532,50 +1532,19 @@ ${productRef}`,
       : selectedType === 'detailed' ? detailedPrompts
       : simplePrompts;
 
-    const stripLeakySceneLabels = (prompt: string, rtl = false): string => {
-      let p = prompt
-        // Remove block headers & scene composition labels
+    const stripLeakySceneLabels = (prompt: string): string => {
+      return prompt
+        // Remove "BLOCK X of Y —" header lines (no layout value)
         .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
-        .replace(/^\s*SCENE COMPOSITION[^:]*:\s*$/gm, '')
-        // Remove ALL ▸ lines (these are structural headers)
-        .replace(/^\s*▸ .+$/gm, '')
-        // Remove bullet/numbered lines starting with ALL-CAPS English labels
-        .replace(/^(\s*[*-])\s+[A-Z][A-Z0-9 '&+\/:×-]{2,}:\s*/gm, '$1 ')
-        .replace(/^(\s*\d+\.)\s+[A-Z][A-Z0-9 '&+\/:×-]{2,}[^:]*:\s*/gm, '$1 ')
-        // Remove ALL known leaked structural phrases (case-insensitive)
-        .replace(/PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE(?:\s+CLIMAX)?|SHIPPING\s*[&+]\s*TRUST|CUSTOMER REVIEWS|FEATURES?\s*GRID|MULTI-ANGLE PRODUCT SHOWCASE|PRODUCT DEEP DIVE|SOCIAL PROOF\s*[&+]\s*CREDIBILITY|TRANSFORMATION\s*\+\s*SOCIAL PROOF(?:\s*\+\s*USAGE)?|USAGE GUIDE\s*\+\s*SHIPPING\s*\+\s*TRUST|FINAL OFFER\s*[&+]\s*CTA CLIMAX|CINEMATIC HERO\s*\+\s*(?:FEATURES|BENEFITS)|TRUST\s*\+\s*OFFER\s*\+\s*CTA CLIMAX|THE HEADLINE|THE HERO PRODUCT|STATS STRIP|PRICE\s*[&+]\s*VALUE|TAGLINE\s*[&+]\s*TRUST|QUICK USAGE GUIDE|THE PRICE SHOWDOWN|THE MEGA CTA|MEGA CTA|BEFORE\s*\/?\s*AFTER|FLOATING BADGES|MACRO DETAIL INSETS?|3D EMOJI[- ]STYLE ICONS?|MINI INFO STRIP|LIFESTYLE MICRO[- ]SHOTS?|BADGE CLUSTERS?|PROGRESS BARS?|COMPARISON MICRO[- ]GRAPHICS?|CINEMATIC HERO REVEAL|HERO REVEAL|PRODUCT SHOWCASE|OFFER STACK|GUARANTEE\s*[&+]\s*TRUST|SHIPPING INFO|HOW TO USE|FEATURE ZOOM|FINAL CTA|SOCIAL PROOF|GLASSMORPHISM|GOD[- ]RAYS?|BOKEH|MACRO DETAIL|ICON STRIP|TRUST BADGES|VISUAL METERS?|INFO STRIPS?|LIFESTYLE SHOTS?|BRAND STORY|VALUE PROP|BENEFIT GRID|URGENCY|SCARCITY/gi, '')
-        // Remove "Think: ..." inspirational lines
+        // Remove "Think: ..." inspirational comparison lines
         .replace(/^\s*Think:.*$/gm, '')
+        // Remove brand name comparisons
         .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote/gi, '')
-        // Remove standalone ALL-CAPS English phrases (2+ words, likely structural)
-        .replace(/\b[A-Z]{2,}(?:\s+[A-Z]{2,}){1,}\b/g, (match) => {
-          // Preserve currency codes and common short abbreviations
-          if (/^[A-Z]{2,4}$/.test(match.trim())) return match;
-          return '';
-        })
         // Clean up resulting empty lines
         .replace(/\n{3,}/g, '\n\n');
-
-      // For RTL/Arabic: aggressively strip any line containing 3+ consecutive English words
-      // (but preserve Typography section lines that contain the actual text in quotes)
-      if (rtl) {
-        p = p.split('\n').filter(line => {
-          const trimmed = line.trim();
-          // Always keep Typography data lines (contain quoted text to render)
-          if (trimmed.startsWith('- ') && trimmed.includes('"')) return true;
-          // Always keep empty lines
-          if (!trimmed) return true;
-          // Check for 3+ consecutive English words (not counting short words like "of", "the", "a")
-          const engWordRuns = trimmed.match(/[a-zA-Z]{4,}(?:\s+[a-zA-Z]{3,}){2,}/g);
-          if (engWordRuns && engWordRuns.length > 0) return false;
-          return true;
-        }).join('\n');
-      }
-
-      return p;
     };
 
-    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p, isRTL));
+    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p));
 
     // ── RTL Typography Stripping ──
     // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
