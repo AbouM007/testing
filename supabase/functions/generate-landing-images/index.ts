@@ -361,13 +361,13 @@ Deno.serve(async (req) => {
 
     // Build advanced context string for prompts
     const advancedContext = [
-      offer ? `SPECIAL OFFER (MUST appear prominently): ${offer}` : '',
-      delivery ? `DELIVERY INFO (MUST be shown): ${delivery}` : '',
-      variants ? `PRODUCT VARIANTS (MUST be displayed): ${variants}` : '',
-      compareToPrice ? `COMPARE-TO PRICE (use as original/crossed-out price): ${compareToPrice} ${currency}` : '',
-      specialRequest ? `SPECIAL REQUEST FROM USER (MUST be respected): ${specialRequest}` : '',
+      offer ? `offer_value: ${offer}` : '',
+      delivery ? `delivery_value: ${delivery}` : '',
+      variants ? `variants_value: ${variants}` : '',
+      compareToPrice ? `compare_to_price: ${compareToPrice} ${currency}` : '',
+      specialRequest ? `special_request: ${specialRequest}` : '',
     ].filter(Boolean).join('\n');
-    const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
+    const advancedPromptBlock = advancedContext ? `\n\nINTERNAL INPUT DATA (never render field names as text; use values only):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
     // ── Dialect guidance ──
@@ -440,7 +440,7 @@ IMAGE-RENDERING FRIENDLY WRITING:
 - Subtitles/details: short phrases or one short sentence only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
-- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "Amazing quality!"). Never write sentence-length testimonials.
+- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "كيخدم مزيان"). Never write sentence-length testimonials.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
@@ -626,7 +626,7 @@ ${dialectExamples}
 ${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
 - For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
-- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "جودة عالية مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
+- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "كيخدم مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
 - Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite into shorter simpler Arabic — do NOT return empty string.
 - ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
 - Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
@@ -923,20 +923,20 @@ CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
   * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
   * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
   * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + text (like "🚚 Free Shipping" or "⭐ 4.9/5 from 12,000+ users"). Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together — "Best Seller", "Top Rated", "Editor's Pick", "Trending". These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars showing "98% customer satisfaction" or "Limited: 73% sold". Adds urgency AND fills space.
+  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
+  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
+  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
   * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
   * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
   * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
 - Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
-- GLASSMORPHISM CARDS: Semi-transparent frosted glass rectangles (backdrop-blur effect, thin white/colored border, subtle inner glow). Use for feature cards, trust badges, review cards, step cards.
-- GRADIENT BADGES: Rounded pill shapes with gradient fills for prices, discounts, labels.
-- ICON CIRCLES: Small ${hex}-filled circles with white line icons inside for features and trust signals.
-- DIVIDER EFFECTS: Subtle horizontal gradient lines or soft glow bars to separate content zones within a block.
-- FLOATING ELEMENTS: Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
+- Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
+- Rounded luminous badges for prices, discounts, and labels.
+- Small accent icon circles for features and trust signals.
+- Subtle horizontal separators or soft glow bars between content zones.
+- Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 ${colorPalettePrompt}
@@ -945,9 +945,9 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Same background 
 `;
 
     // ── Variants context for image prompts ──
-    const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually (color swatches, size labels, or multiple product shots showing each variant).` : '';
-    const offerPrompt = offer ? `\nSPECIAL OFFER (display as a prominent badge/banner): "${offer}"` : '';
-    const deliveryPrompt = delivery ? `\nDELIVERY INFO (show with delivery icon): "${delivery}"` : '';
+    const variantsPrompt = variants ? `\nInternal variant data: ${variants}. Show variant options visually using swatches, labels, or multiple product shots, but never render the internal label text itself.` : '';
+    const offerPrompt = offer ? `\nInternal offer data: "${offer}". Show it as a prominent localized badge/banner only if it can be rendered in the target language.` : '';
+    const deliveryPrompt = delivery ? `\nInternal delivery data: "${delivery}". Show with a delivery icon only if it can be rendered fully in the target language.` : '';
 
     const typoHeader = `\nTypography (render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
@@ -969,7 +969,7 @@ SCENE COMPOSITION (top to bottom):
 - The headline text rendered MASSIVE — it should span nearly the full width. Think movie title card energy.
 - Bold weight, tight letter-spacing. Slight text shadow for depth against the smoky background.
 - Below it, one elegant subtitle line in thinner weight, slightly smaller. Breathing room between them.
-- FLOATING BADGES at top corners: a "Trending" badge (pill shape, bright accent) on one side, a "Top Rated" badge on the other. Small but visible.
+- FLOATING BADGES at top corners: use short localized badge text from Typography only. Small but visible.
 
 ▸ THE HERO PRODUCT (10%-48%):
 - The product LEVITATES above a glossy obsidian reflective surface. Its mirror reflection is visible below, gradually fading.
@@ -1543,8 +1543,11 @@ ${productRef}`,
         .replace(/^\s*Think:.*$/gm, '')
         // Remove brand name comparisons that could leak as visible text
         .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera|Apple product page|magazine advertisement/gi, '')
+        // Remove quoted English examples that can leak as visible labels
+        .replace(/"(?:Trending|Top Rated|Best Seller|Editor's Pick|Free Shipping|Limited:?\s*\d+%\s*sold|\d+(?:,\d+)?\+\s*users|\d+(?:\.\d+)?\/5(?:\s*from\s*\d+(?:,\d+)?\+\s*users)?)"/gi, '')
+        .replace(/🚚\s*Free Shipping|⭐\s*4\.9\/5\s*from\s*12,000\+\s*users/gi, '')
         // Remove standalone scaffold phrases that leak as visible English text (case-insensitive, word-boundary)
-        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|VISUAL REFERENCE|BACKGROUND CONTINUITY)\b/gi, '')
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|MINI INFO STRIPS|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|INTERNAL INPUT DATA|VISUAL REFERENCE|BACKGROUND CONTINUITY)\b/gi, '')
         // Remove "MUST appear prominently" / "MUST be shown" / "MUST be displayed" scaffold directives that leak
         .replace(/\(MUST (appear|be) [^)]+\)/gi, '')
         // Clean up resulting empty lines
