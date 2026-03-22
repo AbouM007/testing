@@ -1203,37 +1203,30 @@ This block makes the viewer think: "Everyone loves this — I need it too." Buil
 
 SCENE COMPOSITION (top to bottom):
 
-▸ LIFESTYLE PHOTOGRAPHY (top 35%):
-- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context. NOT a studio shot — this is aspirational photography:
-  * A person's hands naturally holding/using the product in a relevant, beautiful setting. The setting matches the target market (${targetCountry}).
+▸ CINEMATIC LIFESTYLE PHOTOGRAPHY (top 40%):
+- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context:
+  * A person's hands naturally holding/using the product in a beautiful setting matching ${targetCountry}.
   * CINEMATIC LIGHTING: Golden hour warmth OR dramatic indoor mood lighting. Shallow depth of field — product in razor-sharp focus, background beautifully blurred with bokeh.
-  * The scene tells a STORY — "this is what your life looks like with this product."
-  * Color grading: warm tones with ${hex} accent highlights. Think Instagram-influencer-level photography but MORE polished.
+  * Color grading: warm tones with ${hex} accent highlights.
   * The product must be clearly recognizable as "${productName}."
+- 2 ADDITIONAL MACRO ZOOM INSETS: floating rounded frames showing extreme product close-ups from new angles not seen in previous blocks.
 
-▸ CUSTOMER REVIEWS (35%-70%):
-- Section title: bold, centered, with a subtle line or glow accent beneath it.
-- 3 REVIEW CARDS arranged with slight rotation and overlap (like scattered premium postcards):
-  * Each card: white/cream frosted glassmorphism background, rounded corners (~16px), subtle drop shadow creating depth.
-  * Inside each card:
-    - A CIRCULAR avatar (photorealistic face illustration — diverse, friendly, trustworthy) with thin ${hex} border ring.
-    - Customer name below avatar, small and elegant.
-    - A row of 5 GOLD ★ stars (filled, bright yellow-gold).
-    - ${isRTL ? 'The EXACT review quote from Typography below the stars — rendered cleanly, character by character. If it cannot render perfectly, omit the text entirely.' : 'A short quote in elegant italic or lighter weight text.'}
-  * The "featured" review card (center) is slightly larger and more prominent than the two flanking it.
-  * Behind the cards: a subtle stats strip showing the metric (★ 4.9/5 — customer count).
+▸ SOCIAL PROOF VISUAL (40%-70%):
+- 3 REVIEW CARDS arranged with slight rotation and overlap (scattered premium postcards):
+  * Each card: frosted glassmorphism background, rounded corners, subtle drop shadow.
+  * Inside each card: CIRCULAR avatar with ${hex} border ring + customer name + 5 GOLD ★★★★★ stars.
+  * NO QUOTE TEXT — stars, avatar, and name ONLY. Let the visual star rating speak.
+  * Center card slightly larger (featured).
+- Behind cards: large ★★★★★ gold star rating rendered as 3D objects.
 
-▸ COMPARISON TABLE (70%-100%):
-- Clean side-by-side comparison layout:
-  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
-  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
-  * A section title above the comparison, and a subtitle explaining why this product wins.
-  * The visual weight clearly favors the left column — the viewer's eye should be drawn to YOUR product.
+▸ PRODUCT COMPARISON VISUAL (70%-100%):
+- Side-by-side visual comparison:
+  * LEFT: Well-lit cinematic product shot of "${productName}" with ${hex} glow border — the "winner."
+  * RIGHT: Dark silhouette of a generic competing product. Muted, less appealing.
+  * Rows of ✓ checkmarks in ${hex} circles (left) vs ✗ marks in red circles (right). ICONS ONLY — no text labels.
+  * The visual weight clearly favors the left column.
 
 ${typoHeader}
-${socialProofTypography}
-- Comparison title: "${tc.comparison?.title || ''}"
-- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
