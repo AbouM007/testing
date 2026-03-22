@@ -60,6 +60,8 @@ function callTypeLabel(type: string): string {
     case 'scrape': return '🌐 Web Scrape';
     case 'proofread': return '✅ Proofreading';
     case 'image_refine': return '🔄 Image Refine';
+    case 'combined_qa': return '🔍 QA Pass';
+    case 'pro_escalation_qa': return '⚡ QA Pro Escalation';
     default: return type;
   }
 }

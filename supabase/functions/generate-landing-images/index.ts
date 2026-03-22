@@ -616,47 +616,95 @@ Return ONLY valid JSON (no markdown fences):
       };
     }
 
-    // ── Step 1b: COMBINED QA pass (proofread + consistency + Arabic integrity) ──
-    // Previously 3 sequential AI calls (~30-60s). Now merged into 1 fast call.
-    const combinedQaPrompt = `You are a trilingual copy QA editor for premium e-commerce landing pages. You must perform THREE jobs in ONE pass:
+    // ── Step 1b: Deterministic pre-cleanup (fast, free, predictable) ──
+    if (isRTL) {
+      console.log('Running deterministic RTL pre-cleanup...');
+      const maxLengths: Record<string, number> = {
+        headline: 30, subtitle: 50, tagline: 40, title: 25,
+        f1: 25, f2: 25, f3: 25, f4: 25,
+        f1desc: 40, f2desc: 40, f3desc: 40, f4desc: 40,
+        quote1: 20, quote2: 20, quote3: 20,
+        step1: 30, step2: 30, step3: 30,
+        buttonText: 15, trendingBadge: 12, topRatedBadge: 12,
+        userCountLabel: 15, satisfactionLabel: 15, ratingLabel: 15,
+        limitedStock: 25, savings: 25,
+      };
+      const truncateRTLFields = (obj: any, prefix = '') => {
+        if (!obj || typeof obj !== 'object') return;
+        for (const [k, v] of Object.entries(obj)) {
+          if (typeof v === 'string') {
+            const max = maxLengths[k];
+            if (max && v.length > max * 2) {
+              const cut = v.slice(0, max * 2);
+              const lastSpace = cut.lastIndexOf(' ');
+              obj[k] = lastSpace > max ? cut.slice(0, lastSpace) : cut;
+              console.log(`Truncated ${prefix}${k}: ${v.length} → ${obj[k].length} chars`);
+            }
+          } else if (typeof v === 'object' && v !== null) {
+            truncateRTLFields(v, k + '.');
+          }
+        }
+      };
+      truncateRTLFields(tc);
+    }
+
+    // ── Step 1c: COMBINED QA pass (proofread + consistency + cleanup) ──
+    // Build compact payload with only visible fields to reduce token cost
+    const visibleFields: any = {
+      productLabel: tc.productLabel,
+      hero: tc.hero,
+      featureZoom: tc.featureZoom,
+      features: tc.features,
+      beforeAfter: tc.beforeAfter,
+      socialProof: tc.socialProof,
+      comparison: tc.comparison,
+      guarantee: tc.guarantee,
+      howToUse: tc.howToUse,
+      shipping: tc.shipping,
+      specs: tc.specs,
+      stats: tc.stats,
+      offerStack: { ...tc.offerStack },
+      cta: { ...tc.cta },
+    };
+    // Protect price fields from QA modification
+    delete visibleFields.offerStack?.originalPrice;
+    delete visibleFields.offerStack?.finalPrice;
+    delete visibleFields.cta?.price;
+
+    const combinedQaPrompt = `You are a trilingual copy QA editor for premium e-commerce landing pages. Perform THREE jobs in ONE pass.
+RETURN ONLY the corrected JSON — no markdown fences, no explanations, no extra keys. Keep it COMPACT (no pretty-printing).
 
 JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
-- Fix ALL spelling, grammar, awkward wording, and unnatural phrasing in ${language}.
-${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
-- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
-- For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
-- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "كيخدم مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
-- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite into shorter simpler Arabic — do NOT return empty string.
-- ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
-- Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
-- The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
-- Keep text compact and image-friendly. Do not expand short phrases.
-- Remove cheesy, awkward, or low-quality phrasing.
+- Fix ALL spelling, grammar, awkward wording in ${language}.
+${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
+- For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
+- quote1/quote2/quote3: ultra-short chips (2-4 words max). Crystal-clear ${language}.
+- Every string must be 100% correct compact Arabic. If broken, rewrite shorter.
+- ZERO English words (except brand tokens, currency codes MAD/USD/EUR, numbers).` : `- Natural native speaker phrasing for ${targetCountry}.`}
+- Hero headline: short (3-5 words), catchy — NOT the literal product name.
 
 JOB 2 — PRODUCT CONSISTENCY:
-The product is: "${productName}" — ${productDescription}.
-- ALL copy must be about THIS product and no other.
-- Never invent skincare/beauty copy unless the product IS a beauty product.
-- Never invent unrelated audiences or scenarios.
-- If any copy "could belong to a different product category", rewrite it.
-- Do NOT change prices, numbers, currency codes, or person names.
+Product: "${productName}" — ${productDescription}.
+- ALL copy about THIS product only. Rewrite anything that could belong to a different product.
 
-JOB 3 — FINAL CLEANUP:
-- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION, OFFER, TRUST, PROOF, SHOWCASE, REVEAL, CLIMAX, STRIP, GRID, GUIDE, STACK).
-- Remove hex color codes (#XXXXXX), font names, technical terms (px, rem, opacity, gradient, blur, bokeh, glassmorphism).
-- Remove design instructions (floating badges, macro detail, info strip, badge cluster, progress bar).
-- Delete awkward, bloated, or unnecessary wording.
-- Keep the EXACT same JSON structure and keys.
+JOB 3 — CLEANUP:
+- Remove English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION, OFFER, TRUST, PROOF).
+- Remove hex codes, font names, technical terms, design instructions.
+- Keep EXACT same JSON keys.
 
-Return ONLY corrected JSON (no markdown fences, no explanations):
+${JSON.stringify(visibleFields)}`;
 
-${JSON.stringify(tc, null, 2)}`;
+    // Use Flash for QA by default — cheap and fast
+    const qaModel = 'google/gemini-2.5-flash';
+    const qaModelCostIn = 0.15;
+    const qaModelCostOut = 0.60;
 
-    // Use stronger model for Arabic/RTL to ensure text quality
-    const qaModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
-    const qaModelCostIn = isRTL ? 1.25 : 0.15; // per 1M tokens
-    const qaModelCostOut = isRTL ? 10.0 : 0.60;
+    const protectedPrices = {
+      originalPrice: tc.offerStack?.originalPrice,
+      finalPrice: tc.offerStack?.finalPrice,
+      ctaPrice: tc.cta?.price,
+    };
 
     try {
       const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -674,7 +722,13 @@ ${JSON.stringify(tc, null, 2)}`;
         const qaCleaned = qaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
         const qaCorrected = JSON.parse(qaCleaned);
         Object.assign(tc, qaCorrected);
-        console.log(`Combined QA pass completed successfully (model: ${qaModel})`);
+        // Restore protected price fields
+        if (tc.offerStack) {
+          tc.offerStack.originalPrice = protectedPrices.originalPrice;
+          tc.offerStack.finalPrice = protectedPrices.finalPrice;
+        }
+        if (tc.cta) tc.cta.price = protectedPrices.ctaPrice;
+        console.log(`Combined QA pass completed (model: ${qaModel})`);
 
         if (projectId) {
           const usage = qaData?.usage || {};
@@ -691,6 +745,79 @@ ${JSON.stringify(tc, null, 2)}`;
             raw_usage: usage,
             cost_usd: costUsd,
           }).then(({ error }: any) => { if (error) console.error('Combined QA cost log error:', error); });
+        }
+
+        // ── Gated Pro escalation: only if Flash QA left Latin leaks in RTL ──
+        if (isRTL) {
+          const hasLatinLeak = (s: string): boolean => {
+            const cleaned = s
+              .replace(/\d+[%.,]?\d*/g, '')
+              .replace(/\b[A-Z]{2,3}\b/g, '')
+              .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, '');
+            return /[a-zA-Z]{3,}/.test(cleaned);
+          };
+          let needsProEscalation = false;
+          const checkObj = (obj: any) => {
+            if (!obj || typeof obj !== 'object') return;
+            for (const v of Object.values(obj)) {
+              if (typeof v === 'string' && v.length > 0 && hasLatinLeak(v)) {
+                needsProEscalation = true;
+                console.log(`Pro escalation triggered by Latin leak: "${(v as string).slice(0, 40)}"`);
+                return;
+              }
+              if (typeof v === 'object') checkObj(v);
+            }
+          };
+          checkObj(tc);
+
+          if (needsProEscalation) {
+            console.log('Escalating to Pro model for Arabic cleanup...');
+            const proQaPrompt = `Fix ALL English leakage in this Arabic e-commerce copy. Replace every English word with proper ${language}. Return ONLY corrected compact JSON, no markdown.
+${dialectExamples}
+${JSON.stringify(visibleFields)}`;
+            try {
+              const proRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+                method: 'POST',
+                headers: aiHeaders,
+                body: JSON.stringify({
+                  model: 'google/gemini-2.5-pro',
+                  messages: [{ role: 'user', content: proQaPrompt }],
+                }),
+              });
+              if (proRes.ok) {
+                const proData = await proRes.json();
+                const proRaw = proData.choices?.[0]?.message?.content || '';
+                const proCleaned = proRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+                const proCorrected = JSON.parse(proCleaned);
+                Object.assign(tc, proCorrected);
+                if (tc.offerStack) {
+                  tc.offerStack.originalPrice = protectedPrices.originalPrice;
+                  tc.offerStack.finalPrice = protectedPrices.finalPrice;
+                }
+                if (tc.cta) tc.cta.price = protectedPrices.ctaPrice;
+                console.log('Pro escalation QA completed');
+
+                if (projectId) {
+                  const usage = proData?.usage || {};
+                  const inputT = usage.prompt_tokens || 0;
+                  const outputT = usage.completion_tokens || 0;
+                  const costUsd = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 10.0;
+                  storageClient.from('generation_costs').insert({
+                    project_id: projectId,
+                    call_type: 'pro_escalation_qa',
+                    model: 'google/gemini-2.5-pro',
+                    block_index: null,
+                    input_tokens: inputT,
+                    output_tokens: outputT,
+                    raw_usage: usage,
+                    cost_usd: costUsd,
+                  }).then(({ error }: any) => { if (error) console.error('Pro QA cost log error:', error); });
+                }
+              }
+            } catch (proErr) {
+              console.warn('Pro escalation failed, continuing with Flash QA result:', proErr);
+            }
+          }
         }
       } else {
         console.warn('Combined QA pass failed, using original copy:', qaRes.status);
@@ -1813,7 +1940,7 @@ ${productRef}`,
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(2000);
+          // No fixed delay after successful blocks — only retries wait
         }
       })
     );
