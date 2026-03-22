@@ -259,18 +259,17 @@ export function PricingCard({
         </div>
       )}
 
-      {/* Credits ribbon badge top-left */}
-      <div className="absolute top-3 -left-2 z-10">
-        <div className="relative bg-foreground text-background text-[11px] font-bold px-3 py-1 rounded-r-md shadow-md">
-          🎯 {plan.credits} {t('pricing.credits')}
-          <div className="absolute top-full left-0 w-0 h-0 border-t-[6px] border-t-foreground/60 border-l-[8px] border-l-transparent" />
+      {/* Credits corner ribbon */}
+      <div className="absolute top-0 right-0 z-10 overflow-hidden w-24 h-24 pointer-events-none">
+        <div className="absolute top-[14px] -right-[28px] rotate-45 bg-foreground text-background text-[10px] font-bold text-center w-[120px] py-1 shadow-md">
+          {plan.credits} {t('pricing.credits')}
         </div>
       </div>
 
       {/* Card */}
       <div className={`
         rounded-2xl flex flex-col flex-1 p-5 sm:p-8 border ${borderClass}
-        bg-card text-card-foreground
+        bg-card text-card-foreground overflow-hidden
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
         {/* Plan name */}
