@@ -271,7 +271,7 @@ export default function ProjectPreview() {
       <Navbar />
       <main className="pt-14">
         {/* Toolbar — simplified for ad images */}
-        {isAdImage ? (
+        {(isAdImage || isVideoAd) ? (
           <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -280,19 +280,14 @@ export default function ProjectPreview() {
                 </Link>
                 <ImageIcon className="w-4 h-4 text-primary shrink-0" />
                 <h1 className="text-sm font-semibold text-foreground truncate">{project.name}</h1>
-                <span className="text-xs text-muted-foreground shrink-0">Ad Image · {adImageSize}</span>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {isVideoAd ? 'Video Ad' : `Ad Image · ${adImageSize}`}
+                </span>
               </div>
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                {adImageUrl && (
-                  <a
-                    href={adImageUrl}
-                    download={`${project.name || 'ad-image'}.png`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download
+                {isAdImage && adImageUrl && (
+                  <a href={adImageUrl} download={`${project.name || 'ad-image'}.png`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
+                    <Download className="w-3.5 h-3.5" /> Download
                   </a>
                 )}
               </div>
