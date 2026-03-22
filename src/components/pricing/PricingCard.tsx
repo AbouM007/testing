@@ -199,7 +199,9 @@ export function PricingCard({
 
     const btnClass = isCurrentPlan
       ? `${baseClasses} bg-primary/15 text-primary border-2 border-primary/30 cursor-default`
-      : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
+      : isSeller
+        ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
+        : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
 
     if (hasStripe) {
       return (
