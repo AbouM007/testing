@@ -160,6 +160,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
+  video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
 };
 
 function getProjectType(flow: string | null) {
@@ -167,8 +168,13 @@ function getProjectType(flow: string | null) {
   return { label: 'Landing Page', style: 'bg-sky-500/10 text-sky-600' };
 }
 
-function getCreditCost(flow: string | null) {
-  return flow === 'ad_image' ? 3 : 5;
+function getCreditCost(flow: string | null, intake?: any) {
+  if (flow === 'ad_image') return 3;
+  if (flow === 'video_ad') return 12;
+  const lpType = intake?.lpType;
+  if (lpType === 'detailed') return 8;
+  if (lpType === 'advanced') return 10;
+  return 5;
 }
 
 const PAGE_SIZE = 25;
