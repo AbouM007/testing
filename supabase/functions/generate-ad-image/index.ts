@@ -22,6 +22,7 @@ serve(async (req) => {
       projectId, productName, productDescription, targetCountry,
       price, currency, language, brandColor, imageSize,
       productImageUrl, productImageBase64,
+      offer, delivery, variants, compareToPrice, specialRequest,
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -33,6 +34,15 @@ serve(async (req) => {
 
     const dim = SIZE_MAP[imageSize] || SIZE_MAP["1:1"];
     const primaryColor = Array.isArray(brandColor) ? brandColor[0] : (brandColor || "#7C3AED");
+
+    // Build extra context from advanced fields
+    const extras: string[] = [];
+    if (offer) extras.push(`SPECIAL OFFER: ${offer}`);
+    if (delivery) extras.push(`DELIVERY INFO: ${delivery}`);
+    if (variants) extras.push(`VARIANTS: ${variants}`);
+    if (compareToPrice) extras.push(`COMPARE TO PRICE: ${compareToPrice} ${currency} (show crossed-out)`);
+    if (specialRequest) extras.push(`SPECIAL REQUEST: ${specialRequest}`);
+    const extraContext = extras.length > 0 ? `\n\nADDITIONAL DETAILS:\n${extras.join("\n")}` : "";
 
     // Build the image generation prompt
     const productImgRef = productImageUrl || productImageBase64;
@@ -46,7 +56,7 @@ PRICE: ${price} ${currency}
 TARGET MARKET: ${targetCountry}
 LANGUAGE: ${language} (ALL visible text MUST be in ${language})
 BRAND COLOR: ${primaryColor}
-DIMENSIONS: ${dim.width}x${dim.height} pixels (${imageSize} aspect ratio)
+DIMENSIONS: ${dim.width}x${dim.height} pixels (${imageSize} aspect ratio)${extraContext}
 
 DESIGN REQUIREMENTS:
 - Clean, modern, high-converting ad creative
