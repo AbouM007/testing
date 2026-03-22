@@ -48,6 +48,7 @@ export default function AdminPaymentMethods() {
         if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
         if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         if (s.key === 'whop_api_key') setWhopApiKey(s.value);
+        if (s.key === 'construction_mode') setConstructionMode(s.value === 'true');
       });
     }
     setLoading(false);
