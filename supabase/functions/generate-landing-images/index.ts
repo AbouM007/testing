@@ -398,7 +398,7 @@ COPYWRITING STYLE:
 - Adapt power words naturally to ${language} — don't just translate English marketing clichés.
 - Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
 
-The product is: "${productName}". All copy must be specifically about THIS product and no other. Do NOT generalize or substitute with a similar product category.
+The product is: "${productName}" — "${productDescription}". All copy must be specifically about THIS EXACT product and no other. Do NOT generalize, substitute, or confuse with a similar product category. A waterproof tape is NOT a cream. A headphone is NOT a speaker. Read the product name and description carefully and write copy that matches EXACTLY.
 
 Product: ${productName}
 Description: ${productDescription}
