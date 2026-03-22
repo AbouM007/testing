@@ -887,6 +887,7 @@ export default function NewProject() {
     }, 3000);
   };
 
+  const previewSections = liveData.productName
     ? generateMockSections(liveData.productName, liveData.productDescription || 'Your amazing product')
     : generateMockSections('Your Product', 'Add a product name to see your live preview populate here.');
 
