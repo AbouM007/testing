@@ -1045,7 +1045,7 @@ ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory.
-- Render ALL text elements from Typography below. Each element is ultra-short (2-4 words) — render them ALL at LARGE, BOLD sizes.
+- Render ALL text elements from Typography below at LARGE, BOLD sizes with generous spacing.
 - Use generous spacing between text elements — well-separated text renders more accurately.
 - For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-3 words from Typography). If the chip cannot render cleanly, show only stars + name + avatar.
 - Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
