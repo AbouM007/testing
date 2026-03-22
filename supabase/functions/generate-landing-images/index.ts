@@ -1271,8 +1271,8 @@ SCENE COMPOSITION (top to bottom):
 ▸ SHIPPING INFO (40%-65%):
 - A PREMIUM INFO CARD (large glassmorphism rectangle, centered):
   * TOP: A delivery truck icon or package icon in ${hex}, slightly oversized.
-  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}, payment method info.
-  * BOTTOM OF CARD: A row of small payment icons (Visa, Mastercard, and if applicable COD badge) — clean, recognizable, trust-building.
+  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}.
+  * BOTTOM OF CARD: A prominent Cash on Delivery badge — clean, recognizable, trust-building.
   * If targeting Morocco/Arab countries: include a small Moroccan flag icon or country-specific delivery badge.
   * The card has a thin ${hex} top border accent and subtle inner glow.${deliveryPrompt}
 
@@ -1281,7 +1281,7 @@ SCENE COMPOSITION (top to bottom):
 - THREE TRUST CARDS in a horizontal row:
   * Card 1 (Free Shipping): Shield/truck icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
   * Card 2 (Money-Back): Refund/arrow-back icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 3 (Secure Payment): Lock/shield icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
+  * Card 3 (Cash on Delivery): Package/handshake icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
   * Each card has rounded corners, frosted glass effect, subtle elevation shadow, and a thin ${hex} left or top border accent.
   * The three cards together should look like a premium "confidence strip" — professional and reassuring.
 
