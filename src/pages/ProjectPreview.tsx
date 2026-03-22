@@ -101,6 +101,7 @@ export default function ProjectPreview() {
   const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
   const isAdImage = dbProject?.generation_flow === 'ad_image';
+  const isVideoAd = dbProject?.generation_flow === 'video_ad';
 
   // Extract ad image URL and size info
   const adImageUrl = isAdImage
@@ -109,6 +110,11 @@ export default function ProjectPreview() {
   const adImageSize = isAdImage
     ? (dbProject?.text_content as any)?.intake_inputs?.imageSize || '1:1'
     : '1:1';
+
+  // Extract video scenes
+  const videoScenes = isVideoAd && Array.isArray(dbProject?.generated_images)
+    ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => img.url)
+    : [];
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
