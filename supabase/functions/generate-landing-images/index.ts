@@ -436,11 +436,16 @@ COPY STYLE:
 
 IMAGE-RENDERING FRIENDLY WRITING:
 - Headline fields: 2-5 words.
-- Titles/labels: 1-4 words.
-- Subtitles/details: short phrases or one short sentence only.
+- Titles/labels: 1-3 words.
+- Subtitles/details: 2-4 words only.
 - Keep each field visually compact and easy to typeset.
-- For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
-- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "كيخدم مزيان"). Never write sentence-length testimonials.
+- For Arabic and Darija:
+  * Use ONLY common, high-frequency Arabic/Darija words. No rare, literary, or formal vocabulary.
+  * Every field (except headline) must be 2-4 words maximum. Headline: 2-5 words max.
+  * Prefer the shortest correct form of every phrase. "توصيل مجاني" not "خدمة التوصيل بالمجان".
+  * If a word has more than 5 connected Arabic letters, use a shorter synonym.
+  * Write like a billboard: ultra-short, crystal-clear, impossible to misread.
+- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-3 words max each, like "منتج خطير" or "كيخدم مزيان"). Never write sentence-length testimonials.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
@@ -679,8 +684,11 @@ ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording in ${language}.
 ${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
 - For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
-- quote1/quote2/quote3: ultra-short chips (2-4 words max). Crystal-clear ${language}.
+- quote1/quote2/quote3: ultra-short chips (2-3 words max). Crystal-clear ${language}.
 - Every string must be 100% correct compact Arabic. If broken, rewrite shorter.
+- SIMPLIFY every phrase to its SHORTEST correct form. Prefer 2-word phrases over 4-word. Use only commonly-written, high-frequency Arabic words.
+- Replace any complex, literary, or uncommon Arabic word with a simpler, more common synonym.
+- No field (except headline) should exceed 4 words. If longer, shorten it while keeping the meaning.
 - ZERO English words (except brand tokens, currency codes MAD/USD/EUR, numbers).` : `- Natural native speaker phrasing for ${targetCountry}.`}
 - Hero headline: short (3-5 words), catchy — NOT the literal product name.
 
@@ -827,44 +835,74 @@ ${JSON.stringify(visibleFields)}`;
     }
 
     // ── Programmatic Arabic Sanitization ──
-    // After QA, strip any remaining English words from Arabic text fields
+    // After QA, strip any remaining English words and enforce word-count limits
     if (isRTL) {
       console.log('Running programmatic Arabic sanitization...');
       const hasEnglishWords = (s: string): boolean => {
-        // Remove allowed patterns: numbers, currency codes (2-3 uppercase), brand tokens
         const cleaned = s
-          .replace(/\d+[%.,]?\d*/g, '') // numbers
-          .replace(/\b[A-Z]{2,3}\b/g, '') // currency codes like MAD, USD, EUR
-          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, ''); // tech abbreviations
-        // Check if 3+ consecutive Latin letters remain
+          .replace(/\d+[%.,]?\d*/g, '')
+          .replace(/\b[A-Z]{2,3}\b/g, '')
+          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, '');
         return /[a-zA-Z]{3,}/.test(cleaned);
       };
 
-      const sanitizeValue = (val: any): any => {
+      // Word-count limits per field type for Arabic rendering quality
+      const wordLimits: Record<string, number> = {
+        headline: 5, subtitle: 4, tagline: 4, title: 3,
+        f1: 3, f2: 3, f3: 3, f4: 3,
+        f1desc: 4, f2desc: 4, f3desc: 4, f4desc: 4,
+        quote1: 3, quote2: 3, quote3: 3,
+        step1: 4, step2: 4, step3: 4,
+        step1desc: 4, step2desc: 4, step3desc: 4,
+        line1: 4, line2: 4, line3: 4,
+        line1desc: 4, line2desc: 4, line3desc: 4,
+        detail: 4, problemLine: 4, problemDetail: 4,
+        solutionLine: 4, solutionDetail: 4,
+        buttonText: 3, trendingBadge: 2, topRatedBadge: 2,
+        userCountLabel: 3, satisfactionLabel: 3, ratingLabel: 3,
+        limitedStock: 4, savings: 4, urgency: 4,
+        bonus1: 4, bonus2: 4, bonus3: 4,
+        statsLine: 4, beforeLabel: 2, afterLabel: 2,
+        s1: 4, s2: 4, s3: 4,
+      };
+
+      const truncateToWordLimit = (val: string, key: string): string => {
+        const limit = wordLimits[key];
+        if (!limit) return val;
+        const words = val.trim().split(/\s+/);
+        if (words.length <= limit) return val;
+        console.log(`Word-truncated ${key}: ${words.length} → ${limit} words`);
+        return words.slice(0, limit).join(' ');
+      };
+
+      const sanitizeValue = (val: any, key = ''): any => {
         if (typeof val === 'string') {
           if (hasEnglishWords(val)) {
             console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
             return '';
           }
-          return val;
+          return truncateToWordLimit(val, key);
         }
         if (val && typeof val === 'object' && !Array.isArray(val)) {
           const result: any = {};
           for (const [k, v] of Object.entries(val)) {
-            result[k] = sanitizeValue(v);
+            result[k] = sanitizeValue(v, k);
           }
           return result;
         }
         return val;
       };
 
-      // Sanitize all tc string values except product name, price, currency
       const protectedKeys = new Set(['price', 'originalPrice', 'finalPrice', 'currency', 'productName']);
       for (const [key, value] of Object.entries(tc)) {
         if (protectedKeys.has(key)) continue;
-        if (typeof value === 'string' && hasEnglishWords(value)) {
-          console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
-          (tc as any)[key] = '';
+        if (typeof value === 'string') {
+          if (hasEnglishWords(value)) {
+            console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
+            (tc as any)[key] = '';
+          } else {
+            (tc as any)[key] = truncateToWordLimit(value, key);
+          }
         } else if (value && typeof value === 'object') {
           (tc as any)[key] = sanitizeValue(value);
         }
@@ -1032,14 +1070,15 @@ TEXT RENDERING:
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
 ${isRTL ? `
-ARABIC TEXT (CRITICAL):
+ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
-- RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
-- Render ONLY: headline, price, CTA button, feature titles, step titles, and ultra-short review chips (2-4 words each). Skip long descriptions and detail text.
-- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-4 words max, from Typography section). Keep the review text VERY short to avoid garbled rendering. If the chip text cannot be rendered cleanly, show only stars + name + avatar.
-- If the selected language is Arabic, visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
-- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge, illustration) instead. Never show broken/garbled Arabic.
+- RIGHT-TO-LEFT mandatory.
+- Render ALL text elements from Typography below. Each element is ultra-short (2-4 words) — render them ALL at LARGE, BOLD sizes.
+- Use generous spacing between text elements — well-separated text renders more accurately.
+- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-3 words from Typography). If the chip cannot render cleanly, show only stars + name + avatar.
+- Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
+- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
 CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
