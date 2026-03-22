@@ -341,7 +341,7 @@ function inferEventFromPayload(body: Record<string, unknown>): string | undefine
 
   // Membership objects have IDs starting with "mem_"
   if (id?.startsWith("mem_")) {
-    if (status === "active") return "membership.went_valid";
+    if (status === "active" || status === "completed") return "membership.went_valid";
     if (status === "inactive" || status === "cancelled" || status === "expired") return "membership.went_invalid";
   }
 
