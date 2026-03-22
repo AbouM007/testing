@@ -1450,8 +1450,8 @@ SCENE COMPOSITION (top to bottom):
 
 ▸ SHIPPING INFO (40%-65%):
 - PREMIUM GLASSMORPHISM CARD (large, centered):
-  * Delivery truck/package icon in ${hex}. Shipping title bold. Delivery time, payment info.
-  * Bottom of card: payment icons row (Visa, Mastercard, COD if applicable). Clean, recognizable.
+  * Delivery truck/package icon in ${hex}. Shipping title bold. Delivery time to ${targetCountry}.
+  * Bottom of card: prominent Cash on Delivery badge. Clean, recognizable.
   * Thin ${hex} top border, subtle inner glow.${deliveryPrompt}
 
 ▸ TRUST BADGES (65%-100%):
