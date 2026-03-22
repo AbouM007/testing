@@ -835,44 +835,74 @@ ${JSON.stringify(visibleFields)}`;
     }
 
     // ── Programmatic Arabic Sanitization ──
-    // After QA, strip any remaining English words from Arabic text fields
+    // After QA, strip any remaining English words and enforce word-count limits
     if (isRTL) {
       console.log('Running programmatic Arabic sanitization...');
       const hasEnglishWords = (s: string): boolean => {
-        // Remove allowed patterns: numbers, currency codes (2-3 uppercase), brand tokens
         const cleaned = s
-          .replace(/\d+[%.,]?\d*/g, '') // numbers
-          .replace(/\b[A-Z]{2,3}\b/g, '') // currency codes like MAD, USD, EUR
-          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, ''); // tech abbreviations
-        // Check if 3+ consecutive Latin letters remain
+          .replace(/\d+[%.,]?\d*/g, '')
+          .replace(/\b[A-Z]{2,3}\b/g, '')
+          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, '');
         return /[a-zA-Z]{3,}/.test(cleaned);
       };
 
-      const sanitizeValue = (val: any): any => {
+      // Word-count limits per field type for Arabic rendering quality
+      const wordLimits: Record<string, number> = {
+        headline: 5, subtitle: 4, tagline: 4, title: 3,
+        f1: 3, f2: 3, f3: 3, f4: 3,
+        f1desc: 4, f2desc: 4, f3desc: 4, f4desc: 4,
+        quote1: 3, quote2: 3, quote3: 3,
+        step1: 4, step2: 4, step3: 4,
+        step1desc: 4, step2desc: 4, step3desc: 4,
+        line1: 4, line2: 4, line3: 4,
+        line1desc: 4, line2desc: 4, line3desc: 4,
+        detail: 4, problemLine: 4, problemDetail: 4,
+        solutionLine: 4, solutionDetail: 4,
+        buttonText: 3, trendingBadge: 2, topRatedBadge: 2,
+        userCountLabel: 3, satisfactionLabel: 3, ratingLabel: 3,
+        limitedStock: 4, savings: 4, urgency: 4,
+        bonus1: 4, bonus2: 4, bonus3: 4,
+        statsLine: 4, beforeLabel: 2, afterLabel: 2,
+        s1: 4, s2: 4, s3: 4,
+      };
+
+      const truncateToWordLimit = (val: string, key: string): string => {
+        const limit = wordLimits[key];
+        if (!limit) return val;
+        const words = val.trim().split(/\s+/);
+        if (words.length <= limit) return val;
+        console.log(`Word-truncated ${key}: ${words.length} → ${limit} words`);
+        return words.slice(0, limit).join(' ');
+      };
+
+      const sanitizeValue = (val: any, key = ''): any => {
         if (typeof val === 'string') {
           if (hasEnglishWords(val)) {
             console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
             return '';
           }
-          return val;
+          return truncateToWordLimit(val, key);
         }
         if (val && typeof val === 'object' && !Array.isArray(val)) {
           const result: any = {};
           for (const [k, v] of Object.entries(val)) {
-            result[k] = sanitizeValue(v);
+            result[k] = sanitizeValue(v, k);
           }
           return result;
         }
         return val;
       };
 
-      // Sanitize all tc string values except product name, price, currency
       const protectedKeys = new Set(['price', 'originalPrice', 'finalPrice', 'currency', 'productName']);
       for (const [key, value] of Object.entries(tc)) {
         if (protectedKeys.has(key)) continue;
-        if (typeof value === 'string' && hasEnglishWords(value)) {
-          console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
-          (tc as any)[key] = '';
+        if (typeof value === 'string') {
+          if (hasEnglishWords(value)) {
+            console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
+            (tc as any)[key] = '';
+          } else {
+            (tc as any)[key] = truncateToWordLimit(value, key);
+          }
         } else if (value && typeof value === 'object') {
           (tc as any)[key] = sanitizeValue(value);
         }
