@@ -933,16 +933,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const getFontRules = (lang: string, rtl: boolean): string => {
       const langLower = lang.toLowerCase();
       if (rtl) {
-        return `\n- TYPOGRAPHY (ARABIC):
-  * The quoted strings below are the ONLY text to render. Everything outside quotes is an invisible layout instruction — NEVER render it as visible text.
-  * If you see English words outside quotes, they are NOT text to display — ignore them completely.
+        return `\n- TYPOGRAPHY (ARABIC — MINIMAL TEXT):
+  * This landing page has ALMOST NO TEXT. Only 2-3 text elements in the entire page: headline, price, button.
+  * The quoted strings below are the ONLY text to render. Everything outside quotes is invisible — NEVER render it.
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
-  * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
-  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
-  * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
-  * Render ALL Arabic text elements provided — do not skip any. Use large bold text with generous spacing between elements.
-  * ZERO English words in the rendered image (except global brands like iPhone, Samsung, Nike).
-  * Only render the Typography items provided below. Never invent visible text outside that list.`;
+  * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected = FAIL.
+  * Copy each Arabic string CHARACTER-BY-CHARACTER. Do NOT rephrase.
+  * If Arabic cannot be rendered PERFECTLY, OMIT IT and show a product macro zoom instead. Never show garbled Arabic.
+  * ZERO English words in the image (except brand names).
+  * Make text HUGE when it appears — headline should be movie-poster scale.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
