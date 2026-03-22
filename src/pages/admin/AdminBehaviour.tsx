@@ -100,17 +100,26 @@ export default function AdminBehaviour() {
     (adminProfiles || []).forEach((p: any) => adminIds.add(p.id));
 
     // 1. Unique visitors from site_visits
-    let visitorsQ = supabase.from('site_visits' as any).select('visitor_id, user_id');
+    let visitorsQ = supabase.from('site_visits' as any).select('visitor_id, user_id, page_path');
     if (from) visitorsQ = visitorsQ.gte('created_at', from);
     if (to) visitorsQ = visitorsQ.lt('created_at', to);
     const { data: visitorRows } = await visitorsQ;
 
     const uniqueVisitors = new Set<string>();
+    const pageVisitorsMap: Record<string, Set<string>> = {};
     (visitorRows || []).forEach((r: any) => {
       if (r.user_id && adminIds.has(r.user_id)) return;
       uniqueVisitors.add(r.visitor_id);
+      const page = r.page_path || '/';
+      if (!pageVisitorsMap[page]) pageVisitorsMap[page] = new Set();
+      pageVisitorsMap[page].add(r.visitor_id);
     });
     setVisitors(uniqueVisitors.size);
+    setPageUniqueVisitors(
+      Object.entries(pageVisitorsMap)
+        .map(([page, set]) => ({ page, count: set.size }))
+        .sort((a, b) => b.count - a.count)
+    );
 
     // 2. Unique signups from profiles
     let signupsQ = supabase.from('profiles').select('id');
