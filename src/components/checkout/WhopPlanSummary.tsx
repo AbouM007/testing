@@ -48,16 +48,16 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-3 border-t border-border">
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <CheckCircle className="w-3.5 h-3.5 text-primary" />
+        <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <CheckCircle className="w-4 h-4 text-primary" />
           {t('checkout.instantActivation')}
         </span>
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Shield className="w-3.5 h-3.5 text-primary" />
+        <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Shield className="w-4 h-4 text-primary" />
           {t('checkout.securePayment')}
         </span>
-        <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <Clock className="w-3.5 h-3.5 text-primary" />
+        <span className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <Clock className="w-4 h-4 text-primary" />
           {lastBenefit}
         </span>
       </div>
