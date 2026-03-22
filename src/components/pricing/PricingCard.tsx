@@ -356,7 +356,7 @@ export function PricingCard({
             onClick={() => fireAddToCart(plan.name, plan.price_mad)}
             className="w-full h-[40px] sm:h-[44px] rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white flex items-center justify-center gap-2 text-sm font-semibold transition-colors"
           >
-            <WhatsAppIcon className="w-5 h-5" />
+            <WhatsAppIcon className="w-5 h-5" /> WhatsApp
           </a>
         </div>
       </div>
