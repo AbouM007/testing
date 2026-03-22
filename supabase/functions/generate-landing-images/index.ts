@@ -696,7 +696,52 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Combined QA error, using original copy:', qaErr);
     }
 
-    // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
+    // ── Programmatic Arabic Sanitization ──
+    // After QA, strip any remaining English words from Arabic text fields
+    if (isRTL) {
+      console.log('Running programmatic Arabic sanitization...');
+      const hasEnglishWords = (s: string): boolean => {
+        // Remove allowed patterns: numbers, currency codes (2-3 uppercase), brand tokens
+        const cleaned = s
+          .replace(/\d+[%.,]?\d*/g, '') // numbers
+          .replace(/\b[A-Z]{2,3}\b/g, '') // currency codes like MAD, USD, EUR
+          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, ''); // tech abbreviations
+        // Check if 3+ consecutive Latin letters remain
+        return /[a-zA-Z]{3,}/.test(cleaned);
+      };
+
+      const sanitizeValue = (val: any): any => {
+        if (typeof val === 'string') {
+          if (hasEnglishWords(val)) {
+            console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
+            return '';
+          }
+          return val;
+        }
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          const result: any = {};
+          for (const [k, v] of Object.entries(val)) {
+            result[k] = sanitizeValue(v);
+          }
+          return result;
+        }
+        return val;
+      };
+
+      // Sanitize all tc string values except product name, price, currency
+      const protectedKeys = new Set(['price', 'originalPrice', 'finalPrice', 'currency', 'productName']);
+      for (const [key, value] of Object.entries(tc)) {
+        if (protectedKeys.has(key)) continue;
+        if (typeof value === 'string' && hasEnglishWords(value)) {
+          console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
+          (tc as any)[key] = '';
+        } else if (value && typeof value === 'object') {
+          (tc as any)[key] = sanitizeValue(value);
+        }
+      }
+      console.log('Arabic sanitization complete');
+    }
+
     // (Supabase storage URLs sometimes cause issues with Gemini's URL fetcher)
     let referenceImageUrl: string | undefined = productImageBase64;
     if (!referenceImageUrl && productImageUrl) {
