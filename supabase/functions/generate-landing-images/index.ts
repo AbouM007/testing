@@ -868,13 +868,15 @@ OUTPUT REQUIREMENTS:
 ANTI-LABEL LEAKAGE (ABSOLUTE ZERO TOLERANCE — THIS IS THE #1 RULE):
 - The ONLY visible text allowed in the final image = the exact quoted strings from the Typography section below. NOTHING ELSE. EVER.
 - BANNED from appearing as visible text (if ANY of these appear, the image is REJECTED):
-  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP
-  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING
-  * ANY hidden scaffold phrase from this prompt: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE
+  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP, STRIP, GRID, STACK, REVEAL, CLIMAX, GUIDE, SHOWCASE, PROOF, TRUST, STORY, PROP
+  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING, BEST SELLER, TOP RATED, EDITOR'S PICK, TRENDING, MEGA CTA, FINAL CTA, HERO REVEAL, PRICE SHOWDOWN, THE HEADLINE, THE HERO PRODUCT, STATS STRIP, PRICE & VALUE, TAGLINE & TRUST, QUICK USAGE GUIDE
+  * ANY hidden scaffold phrase: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE, CINEMATIC HERO, BADGE CLUSTERS, FLOATING BADGES, MACRO DETAIL INSETS, 3D EMOJI-STYLE ICONS, MINI INFO STRIP, LIFESTYLE MICRO-SHOTS, PROGRESS BARS, COMPARISON MICRO-GRAPHICS, VISUAL METERS, INFO STRIPS, ICON STRIP, BENEFIT GRID, VALUE PROP, BRAND STORY, URGENCY, SCARCITY, GUARANTEE & TRUST
+  * ANY design vocabulary: GLASSMORPHISM, BOKEH, GOD-RAYS, MACRO DETAIL, VOLUMETRIC, CINEMATIC, SPECULAR, RIM LIGHT, PARALLAX
   * ANY color code or hex value: #EF4444, #FFFFFF, #7C3AED, #0a0a0c, or ANY string starting with "#"
-  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial
-  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism
-  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions
+  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial, Noto Sans Arabic, Zen Maru Gothic, Hiragino Sans
+  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism, base64, URL, JSON
+  * ANY brand comparison: Apple, Nike, Wieden+Kennedy, AKQA, Kickstarter, RED camera
+  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions, "Think:", layout references
 - When the prompt says things like "upper area", "middle section", "lower section" — these describe WHERE to place content, NOT text to render.
 
 CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
