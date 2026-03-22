@@ -259,11 +259,12 @@ export function PricingCard({
         </div>
       )}
 
-      {/* Credits badge top-right */}
-      <div className="absolute -top-2.5 right-3 z-20">
-        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-foreground text-background text-[11px] font-bold shadow-md">
+      {/* Credits ribbon badge top-left */}
+      <div className="absolute top-3 -left-2 z-10">
+        <div className="relative bg-foreground text-background text-[11px] font-bold px-3 py-1 rounded-r-md shadow-md">
           🎯 {plan.credits} {t('pricing.credits')}
-        </span>
+          <div className="absolute top-full left-0 w-0 h-0 border-t-[6px] border-t-foreground/60 border-l-[8px] border-l-transparent" />
+        </div>
       </div>
 
       {/* Card */}
