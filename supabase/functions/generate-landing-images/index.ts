@@ -684,8 +684,11 @@ ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording in ${language}.
 ${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
 - For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
-- quote1/quote2/quote3: ultra-short chips (2-4 words max). Crystal-clear ${language}.
+- quote1/quote2/quote3: ultra-short chips (2-3 words max). Crystal-clear ${language}.
 - Every string must be 100% correct compact Arabic. If broken, rewrite shorter.
+- SIMPLIFY every phrase to its SHORTEST correct form. Prefer 2-word phrases over 4-word. Use only commonly-written, high-frequency Arabic words.
+- Replace any complex, literary, or uncommon Arabic word with a simpler, more common synonym.
+- No field (except headline) should exceed 4 words. If longer, shorten it while keeping the meaning.
 - ZERO English words (except brand tokens, currency codes MAD/USD/EUR, numbers).` : `- Natural native speaker phrasing for ${targetCountry}.`}
 - Hero headline: short (3-5 words), catchy — NOT the literal product name.
 
