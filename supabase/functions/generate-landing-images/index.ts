@@ -1421,30 +1421,30 @@ ${socialProofTypography}
 ${productRef}`,
 
       // ── BLOCK 3: SHIPPING + TRUST + OFFER + CTA ──
-      \`\${vStitch}
+      `${vStitch}
 
-BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "\${productName}"
+BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
 ▸ SHIPPING & TRUST (top 28%):
-- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in \${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).\${deliveryPrompt}
-- 3 TRUST BADGES below in horizontal row: glassmorphism cards, \${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
-- STATS MICRO-STRIP between shipping and trust: "\${tc.stats?.userCount || '50,000+'} \${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
+- STATS MICRO-STRIP between shipping and trust: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
 
 ▸ OFFER + PRICE (28%-62%):
-- Product at PEAK DRAMA: intensified \${hex} backlight aura, god-rays, energy particles.
+- Product at PEAK DRAMA: intensified ${hex} backlight aura, god-rays, energy particles.
 - 2 MACRO DETAIL INSETS floating near the product showing different close-up details.
-- 3 bonus cards with \${hex} checkmarks showing value.
-- PRICE SHOWDOWN: Original price with thick red diagonal strikethrough. Final price 3-4x BIGGER in glowing \${hex}. Savings badge (gold/green). Urgency badge (dark, pulsing dot).
-- Small "\${tc.stats?.trendingBadge || ''}" pill badge near the product.
+- 3 bonus cards with ${hex} checkmarks showing value.
+- PRICE SHOWDOWN: Original price with thick red diagonal strikethrough. Final price 3-4x BIGGER in glowing ${hex}. Savings badge (gold/green). Urgency badge (dark, pulsing dot).
+- Small "${tc.stats?.trendingBadge || ''}" pill badge near the product.
 
 ▸ MEGA CTA (62%-100%):
 - CTA headline: BOLD, fills width, text glow.
-- MASSIVE pill button in solid \${hex}, white bold text — the LARGEST element. Soft \${hex} glow beneath for 3D pressable feel.
-- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: 🛡️ guarantee, 🚚 free shipping, 🔒 secure) in small glassmorphism pills.
-- STATS FOOTER: "\${tc.stats?.rating || '4.9★'} — \${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
-- Final urgency text. IMPOSSIBLE to scroll past without clicking.\${offerPrompt}\${variantsPrompt}
+- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath for 3D pressable feel.
+- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, secure) in small glassmorphism pills.
+- STATS FOOTER: "${tc.stats?.rating || '4.9★'} — ${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
+- Final urgency text. IMPOSSIBLE to scroll past without clicking.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
