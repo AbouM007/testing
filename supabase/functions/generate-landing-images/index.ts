@@ -1051,22 +1051,14 @@ ${productRef}`,
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate the first block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a product hero:
-- The product as the undeniable hero — magazine-cover quality editorial photography.
-- ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
-- Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
-- The flag of ${targetCountry} as a small elegant metallic badge.
-- Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
-- The product should look like it costs 10x its actual price — pure luxury presentation.
-
-Flowing naturally downward (same background, no dividers), include technical specifications:
-- Engineering blueprint aesthetic meets premium Apple product page.
-- The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
-- Each spec has a glass-morphism card with icon + title (no long descriptions).
-- Subtle X-ray/cutaway hints revealing internal quality and precision engineering.
-- Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
+This block should combine premium hero energy with product understanding:
+- Lead with a cinematic magazine-quality hero shot of the exact product.
+- Use rich lighting, clean reflections, and luxurious depth.
+- Then transition into a refined spec/benefit presentation.
+- Show only real specifications or attributes supported by the product.
+- Use minimal callout lines and premium information cards. No fake blueprint clutter, no unnecessary badges.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label: "${productTextLabel || ''}"
@@ -1090,26 +1082,14 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate the second block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a before/after transformation:
-- A dramatic split showing the problem vs. solution:
-  * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
-  * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
-- The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
-
-Continuing seamlessly downward (same background), integrate customer reviews:
-- Display the testimonials section title (from Typography below) prominently.
-- 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
-- ${isRTL ? 'Glass-morphism cards with 5-star ratings, customer names, and one short endorsement chip only.' : 'Glass-morphism quote cards with 5-star ratings, customer quotes, and names.'}
-- Warm, authentic feel — these should look like real satisfied customers.
-
-Further down in the same continuous scene, integrate a comparison table:
-- Display the comparison section title (from Typography below) above the table.
-- Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
-- CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead use dark silhouettes, blurred outlines, or question mark placeholders. Competitors must look anonymous and inferior.
-- 5-6 comparison points. All row labels must be in ${language}. The product clearly dominates every row.
-- Premium glass-morphism table styling.
+This block should prove the product in real life:
+- Start with a believable problem/solution transformation or use-case contrast.
+- Keep it grounded in the exact product category and real customer context.
+- Then add testimonial cards with warm, trustworthy portraits and premium review styling.
+- If comparison is shown, keep it clean, relevant, and easy to read.
+- The overall tone should feel persuasive and polished, never gimmicky.
 
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
@@ -1124,24 +1104,14 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate the third block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a step-by-step usage guide:
-- Display the usage guide title (from Typography below) prominently.
-- Three numbered steps flowing vertically, each with:
-  * Large circled number (1, 2, 3) with ${hex} gradient fill
-  * Lifestyle photo of a real person using the product at that step (warm, inviting, ${targetCountry} setting)
-  * Glass-morphism card with step instruction
-  * Connecting lines/gradient flow between steps
-
-Continuing seamlessly downward (same background), integrate delivery information:
-- ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
-- Delivery visualization: sleek package, route illustration, timeline graphic.
-- Payment method icons as glass badges.
-
-Further down in the same continuous scene, integrate trust badges:
-- Display the guarantee section title (from Typography below) above the badges.
-- 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
+This block should explain usage, delivery, and trust with clarity:
+- Show step-by-step product use in realistic scenes.
+- Communicate shipping and payment information in a premium, minimal way.
+- Use trust badges only if they feel useful and clean.
+- No unnecessary country flags, decorative clutter, or filler visuals.
+- Keep the composition reassuring, polished, and conversion-friendly.${deliveryPrompt}
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
@@ -1165,20 +1135,14 @@ ${typoHeader}
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate the fourth and final block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate the exclusive offer:
-- Display the offer headline (from Typography below) prominently.
-- Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
-- Each bonus as a glass card with green checkmark.
-- Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
-- Savings badge prominently displayed.
-
-Further down in the same continuous scene, integrate the call-to-action:
-- Extreme visual intensity: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
-- Very large action button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
-- Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
-- Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
+This block closes the sale:
+- Present the offer and price hierarchy with strong premium emphasis.
+- Make the product and final price instantly scannable.
+- Show the CTA as bold, elegant, and highly clickable.
+- Use urgency tastefully — no messy coupon-flyer energy.
+- The result should feel expensive, cinematic, and conversion-driven.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
@@ -1200,26 +1164,14 @@ ${productRef}`,
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate the first block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate the product hero:
-- The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
-- This must look like a professional product photoshoot — Apple keynote presentation quality.
-- The flag of ${targetCountry} as an elegant small metallic badge.
-- The product should look irresistible, premium, and worth every penny.
-
-Continuing seamlessly downward (same background), integrate 4 key benefits:
-- Display the features section title (from Typography below) if provided.
-- Four benefit callouts arranged elegantly around or below the product.
-- Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
-- Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
-- The benefits should feel like they're orbiting the product — part of its aura.
-
-Further down in the same continuous scene, integrate a feature close-up:
-- Extreme macro close-up of the product's key differentiating feature.
-- Show material quality, texture detail, precision craftsmanship.
-- Glass-morphism info card highlighting the feature name.
-- Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
+This block must be clean, premium, and instantly convincing:
+- Lead with one stunning hero shot of the exact product.
+- Add 3-4 concise benefits only if they are real and useful.
+- Use one refined macro or close-up detail to prove quality.
+- Keep the design spacious, premium, and uncluttered.
+- No irrelevant symbols, no fake info, no noisy decorative extras.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label: "${productTextLabel || ''}"
@@ -1240,26 +1192,13 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
-      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a clean landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate the second block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate a before/after transformation:
-- Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
-- Before (use the before label from Typography): a person struggling without the product — muted, frustrating, lifeless.
-- After (use the after label from Typography): same person thriving with the product — warm, happy, glowing.
-- The transition is a dramatic ${hex} luminous sweep between the two halves.
-- Editorial photography quality — cinematic lighting in both scenes.
-
-Continuing seamlessly downward (same background), integrate customer reviews:
-- Display the testimonials section title (from Typography below) prominently.
-- Three glass-morphism testimonial cards staggered for depth.
-- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text and customer name.
-- Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
-
-Further down in the same continuous scene, integrate step-by-step usage:
-- Display the usage guide title (from Typography below).
-- Three numbered steps arranged vertically with connecting flow lines.
-- Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
-- Warm, inviting photography in a ${targetCountry} home setting.
+This block should quickly build belief:
+- Show a believable problem/solution or use-case contrast that matches the exact product.
+- Add clean social proof with authentic portraits and short review lines.
+- Add a minimal, easy-to-read usage flow only if it improves clarity.
+- Keep everything warm, cinematic, and human — not crowded.
 
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
@@ -1279,28 +1218,13 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate the third and final block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate delivery and trust:
-- The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
-- Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
-- Display the guarantee section title (from Typography below) above the badges.
-- 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
-- Each badge in a glass-morphism card with ${hex} icon color.
-
-Continuing seamlessly downward (same background), integrate the exclusive offer:
-- Display the offer headline (from Typography below) prominently.
-- The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
-- Each bonus listed as a floating glass card with green checkmark ✓.
-- Dramatic price comparison:
-  * Original price: large with bold red strikethrough
-  * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
-  * Savings badge displayed prominently
-
-Further down in the same continuous scene, integrate the call-to-action:
-- Extreme visual intensity: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
-- Very large action button: ${hex} pill, bold white text, 3D depth with shadow.
-- Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+This block should close the sale with clarity:
+- Present shipping/trust info in a clean and minimal way.
+- Show the offer with strong hierarchy around final price and value.
+- End with a bold premium CTA and polished urgency.
+- Keep the result cinematic and decisive, without noisy promo clutter.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
