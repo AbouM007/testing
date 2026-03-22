@@ -859,49 +859,60 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     const typographyRules = getFontRules(language, isRTL);
 
-    const vStitch = `You are a world-class advertising art director creating a single ultra-tall (9:30 ratio) image block for a premium e-commerce landing page.
+    const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (9:30 ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
-- Aspect ratio: 9:30 (extremely tall portrait, like a phone screen scrolled far). Fill EVERY inch with rich content top-to-bottom.
+- Aspect ratio: 9:30 (extremely tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
-- This block is part of a multi-block vertical stack — the top and bottom edges must use the SAME dark background tone so blocks blend seamlessly when stacked.
+- This block is part of a vertical stack — top/bottom edges use the SAME background so blocks seamlessly merge.
 
 ANTI-LABEL LEAKAGE (CRITICAL):
-- NEVER render ANY English layout/structural words in the image. Words like: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "SECTION", "BLOCK" are INVISIBLE instructions for you — they must NEVER appear as visible text in the generated image.
-- The ONLY text that should appear in the image are the exact quoted strings from the Typography section below.
+- NEVER render ANY English layout words in the image: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "SECTION", "BLOCK" — these are INVISIBLE instructions, NEVER visible text.
+- The ONLY visible text = exact quoted strings from the Typography section.
 
-BACKGROUND CONTINUITY (CRITICAL — ALL BLOCKS MUST MATCH):
-- Every block in this LP uses the EXACT SAME background recipe. Do NOT change colors, mood, or atmosphere between blocks.
-- Background recipe: deep cinematic gradient from #0d0d0f (near-black) transitioning to very dark tones of ${hex} (at ~15% opacity). The gradient direction is top-to-bottom.
-- Atmospheric layer: subtle soft bokeh circles (large, out-of-focus, ~5% opacity), faint wispy fog/smoke at lower third, very gentle ${hex}-tinted light spill from center.
-- Texture layer: extremely subtle noise grain across the entire surface for premium feel.
-- This EXACT background must be IDENTICAL across all blocks. Same gradient direction, same bokeh density, same fog intensity, same color temperature. A viewer scrolling through the LP must feel it's ONE continuous design.
+CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
+Every block uses this EXACT multi-layered background recipe:
+- BASE LAYER: Deep cinematic gradient from #0a0a0c (near-black) to very dark ${hex} at ~12% saturation. NOT a flat color — a living, breathing gradient.
+- SMOKE LAYER: Soft volumetric smoke/fog wisps drifting across the lower thirds. The smoke catches ${hex}-tinted light, creating ethereal depth. Think concert stage fog under colored spotlights.
+- PARTICLE LAYER: Floating luminous micro-particles (like dust in a sunbeam or ember sparks). Scattered sparsely, glowing faintly in ${hex}. Some bokeh circles (large, soft, ~4% opacity) floating at random depths.
+- LIGHT SPILL LAYER: Dramatic directional light beams cutting through the atmosphere from behind the product. ${hex}-tinted volumetric god-rays creating depth and cinema.
+- ACCENT LAYER: Subtle ${hex} color splashes/nebula effects in the mid-background — NOT flat, but organic, like watercolor dropped in water. These add richness without overwhelming.
+- TEXTURE: Ultra-fine film grain across everything. The image should feel like it was shot on a RED cinema camera, not generated.
+- ALL blocks MUST share this IDENTICAL atmosphere. Same gradient, same smoke density, same particle count, same color temperature. Scrolling must feel like ONE continuous cinematic world.
 
-PRODUCT PHOTOGRAPHY (THE STAR):
-- ${lightingStyle} lighting setup, ${cameraAngle} camera angle.
-- The product must look PHOTOREALISTIC — sharp focus, accurate materials, natural shadows, realistic reflections.
-- Studio-quality three-point lighting: key light creating highlights, fill light reducing harsh shadows, rim/edge light in ${hex} separating product from background.
-- If a reference photo is provided, the product must be IDENTICAL — same shape, colors, proportions, details.
+PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
+- ${lightingStyle} lighting. ${cameraAngle} angle.
+- The product must look PHOTOREALISTIC — razor-sharp focus, accurate materials, natural micro-shadows, realistic surface reflections.
+- THREE-POINT CINEMATIC LIGHTING: (1) Strong key light from upper-right creating crisp specular highlights. (2) Soft fill light reducing harsh shadows. (3) Dramatic ${hex}-colored rim/edge light from behind — this creates a glowing contour that lifts the product off the background like a movie poster.
+- Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection underneath.
+- HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
 
-TEXT RENDERING RULES:
-- Render ONLY the exact strings from the Typography section. English labels (before colons) are invisible instructions — NEVER render them.
-- Maximum 4-5 text elements per block. Make them LARGE and BEAUTIFUL.
-- Every character must be perfectly formed in ${language}. Zero gibberish, zero broken letters.
-- No hex codes, English labels, metadata, or placeholder text visible anywhere.
+TEXT RENDERING:
+- Render ONLY exact strings from Typography. Labels before colons (like "Headline:") are INVISIBLE instructions.
+- Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
+- Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
+- TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
 ${isRTL ? `
 ARABIC TEXT (CRITICAL):
-- Use premium Arabic display fonts: Cairo Bold, Tajawal Bold, or Noto Sans Arabic Bold.
+- Premium Arabic display fonts: Cairo Black/Bold, Tajawal Bold, or Noto Sans Arabic Bold. NEVER thin weights for headlines.
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
-- RIGHT-TO-LEFT direction mandatory. Short phrases only (2-5 words per element).
-- Render ONLY: headline, price, CTA button, 1-2 short labels. Skip detailed text.
-- For reviews/testimonials: show ONLY star ratings (★★★★★), customer name, and a small avatar. Do NOT attempt to render the quote text — use visual design elements (colored cards, rating graphics) instead of long Arabic text.
-- If you cannot render Arabic PERFECTLY, use visual design (icons, graphics) instead.
+- RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
+- Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions.
+- For reviews: show ONLY ★★★★★ gold stars, customer name, small circular avatar. Do NOT render quote text — use premium card design instead.
+- If Arabic can't be rendered PERFECTLY, use visual design (icons, graphics, badges) instead.
 ` : ''}${typographyRules}
+
+DESIGN ELEMENTS VOCABULARY (use these throughout):
+- GLASSMORPHISM CARDS: Semi-transparent frosted glass rectangles (backdrop-blur effect, thin white/colored border, subtle inner glow). Use for feature cards, trust badges, review cards, step cards.
+- GRADIENT BADGES: Rounded pill shapes with gradient fills for prices, discounts, labels.
+- ICON CIRCLES: Small ${hex}-filled circles with white line icons inside for features and trust signals.
+- DIVIDER EFFECTS: Subtle horizontal gradient lines or soft glow bars to separate content zones within a block.
+- FLOATING ELEMENTS: Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 ${colorPalettePrompt}
 
-CONTINUITY REMINDER: This block continues the EXACT same visual environment as every other block — same background colors (#0d0d0f to dark ${hex}), same atmospheric density, same lighting temperature. Do NOT deviate.
+CONTINUITY REMINDER: This block is part of ONE seamless design. Same background layers, same smoke, same particles, same color temperature as every other block. NO deviations.
 `;
 
     // ── Variants context for image prompts ──
