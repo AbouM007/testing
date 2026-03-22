@@ -602,209 +602,79 @@ Return ONLY valid JSON (no markdown fences):
       };
     }
 
-    // ── Step 1b: Proofread and correct the generated copy ──
-    const proofreadPrompt = `You are a native ${language} linguist and premium e-commerce proofreader. Your ONLY job is to fix language quality issues in the JSON below.
+    // ── Step 1b: COMBINED QA pass (proofread + consistency + Arabic integrity) ──
+    // Previously 3 sequential AI calls (~30-60s). Now merged into 1 fast call.
+    const combinedQaPrompt = `You are a trilingual copy QA editor for premium e-commerce landing pages. You must perform THREE jobs in ONE pass:
+
+JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
+- Fix ALL spelling, grammar, awkward wording, and unnatural phrasing in ${language}.
+${isRTL ? `- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
+- For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
+- For RTL social proof quote1/quote2/quote3: return empty strings. Arabic reviews rely on stars + names only.
+- Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite or return empty string.
+- Remove ANY English words (except true global brand tokens, prices, currency codes).` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
+- The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
+- Keep text compact and image-friendly. Do not expand short phrases.
+- Remove cheesy, awkward, or low-quality phrasing.
 
-RULES:
-1. Fix ALL spelling mistakes, grammar errors, awkward wording, and unnatural phrasing in ${language}.
-2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions. THIS IS THE #1 PRIORITY — every single phrase must pass a "would a young Moroccan say this?" test.
-3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
-4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
-5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
-6. The hero headline MUST be a short (3-5 words), catchy marketing headline in ${language} — NOT the literal English product title. If it's still the raw English product name, rewrite it as a compelling emotional headline in ${language}.
-7. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
-8. Keep text lengths compact and image-friendly. Do not expand short phrases into long sentences.
-9. Do NOT change prices, numbers, currency codes, or person names.
-10. Ensure proper use of punctuation marks for ${language}.
-11. For RTL languages: ensure text direction markers are not needed (clean text only).
-12. Remove cheesy, awkward, or low-quality phrasing so the copy feels publishable and professional.
-13. For Arabic outputs, make each phrase concise and OCR-friendly while preserving natural meaning.
-14. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
-15. Never return gibberish, pseudo-Arabic, disconnected Arabic letters, or transliterated filler.
-16. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
-17. For Arabic outputs, visible customer-facing copy must be flawless. If any value is even slightly broken, mixed-language, or unnatural, rewrite it into short, fully correct Arabic rather than keeping it.
+JOB 2 — PRODUCT CONSISTENCY:
+The product is: "${productName}" — ${productDescription}.
+- ALL copy must be about THIS product and no other.
+- Never invent skincare/beauty copy unless the product IS a beauty product.
+- Never invent unrelated audiences or scenarios.
+- If any copy "could belong to a different product category", rewrite it.
+- Do NOT change prices, numbers, currency codes, or person names.
 
-Return ONLY the corrected JSON (no markdown fences, no explanations):
+JOB 3 — FINAL CLEANUP:
+- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION).
+- Remove hex color codes, font names, technical terms (px, rem, opacity).
+- Delete awkward, bloated, or unnecessary wording.
+- Keep the EXACT same JSON structure and keys.
+
+Return ONLY corrected JSON (no markdown fences, no explanations):
 
 ${JSON.stringify(tc, null, 2)}`;
 
     try {
-      const proofRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
           model: 'google/gemini-2.5-flash',
-          messages: [{ role: 'user', content: proofreadPrompt }],
+          messages: [{ role: 'user', content: combinedQaPrompt }],
         }),
       });
 
-      if (proofRes.ok) {
-        const proofData = await proofRes.json();
-        const proofRaw = proofData.choices?.[0]?.message?.content || '';
-        const proofCleaned = proofRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
-        const proofed = JSON.parse(proofCleaned);
-        Object.assign(tc, proofed);
-        console.log('Proofreading pass completed successfully');
+      if (qaRes.ok) {
+        const qaData = await qaRes.json();
+        const qaRaw = qaData.choices?.[0]?.message?.content || '';
+        const qaCleaned = qaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+        const qaCorrected = JSON.parse(qaCleaned);
+        Object.assign(tc, qaCorrected);
+        console.log('Combined QA pass completed successfully');
 
         if (projectId) {
-          const usage = proofData?.usage || {};
+          const usage = qaData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          // Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
           const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
-            call_type: 'proofread',
+            call_type: 'combined_qa',
             model: 'google/gemini-2.5-flash',
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
             raw_usage: usage,
             cost_usd: costUsd,
-          }).then(({ error }: any) => { if (error) console.error('Proofread cost log error:', error); });
+          }).then(({ error }: any) => { if (error) console.error('Combined QA cost log error:', error); });
         }
       } else {
-        console.warn('Proofreading request failed, using original copy:', proofRes.status);
+        console.warn('Combined QA pass failed, using original copy:', qaRes.status);
       }
-    } catch (proofErr) {
-      console.warn('Proofreading error, using original copy:', proofErr);
-    }
-
-    // ── Step 1c: Enforce strict product consistency across all generated copy ──
-    const consistencyPrompt = `You are a strict product-fidelity and conversion editor for e-commerce copy.
-
-Your job: inspect the JSON below and rewrite ONLY text values that drift away from the REAL product.
-
-REAL PRODUCT (SOURCE OF TRUTH):
-- Product name: "${productName}"
-- Product description: "${productDescription}"
-- Language: ${language}
-- Target country: ${targetCountry}
-
-CRITICAL RULES:
-1. Every text field must clearly fit THIS EXACT product and no other.
-2. Keep the EXACT same JSON structure and keys.
-3. Keep the same language and similar length/style.
-4. Remove any category drift, hallucination, or unrelated use case.
-5. NEVER invent skincare/beauty/face/hair/body copy unless the product is explicitly a beauty product.
-6. NEVER invent unrelated audiences or scenarios unless explicitly supported by the source product.
-7. The problem/solution, features, testimonials, comparison, guarantee, how-to-use, shipping, specs, offer, and CTA must all be plausible for the exact product above.
-8. If a value is generic but still valid for the product, you may keep it. Rewrite ONLY invalid or off-product values.
-9. Do NOT change prices, currency, numbers, or person names unless they directly cause product mismatch.
-10. Before returning JSON, do this check: "Could this copy belong to a different product category?" If yes, rewrite until the answer is no.
-11. Delete awkward, bloated, or unnecessary wording. Keep the copy premium, concise, and highly usable inside image-based landing pages.
-
-EXAMPLES OF INVALID DRIFT:
-- Camera product rewritten as skincare
-- Tape product rewritten as cosmetics
-- Security device rewritten as fashion or wellness
-
-Return ONLY corrected JSON (no markdown fences, no explanations):
-
-${JSON.stringify(tc, null, 2)}`;
-
-    try {
-      const consistencyRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-        method: 'POST',
-        headers: aiHeaders,
-        body: JSON.stringify({
-          model: 'google/gemini-2.5-pro',
-          messages: [{ role: 'user', content: consistencyPrompt }],
-        }),
-      });
-
-      if (consistencyRes.ok) {
-        const consistencyData = await consistencyRes.json();
-        const consistencyRaw = consistencyData.choices?.[0]?.message?.content || '';
-        const consistencyCleaned = consistencyRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
-        const corrected = JSON.parse(consistencyCleaned);
-        Object.assign(tc, corrected);
-        console.log('Product consistency pass completed successfully');
-
-        if (projectId) {
-          const usage = consistencyData?.usage || {};
-          const inputT = usage.prompt_tokens || 0;
-          const outputT = usage.completion_tokens || 0;
-          storageClient.from('generation_costs').insert({
-            project_id: projectId,
-            call_type: 'consistency_repair',
-            model: 'google/gemini-2.5-pro',
-            block_index: null,
-            input_tokens: inputT,
-            output_tokens: outputT,
-            raw_usage: usage,
-            cost_usd: null,
-          }).then(({ error }: any) => { if (error) console.error('Consistency cost log error:', error); });
-        }
-      } else {
-        console.warn('Consistency pass failed, using proofread copy:', consistencyRes.status);
-      }
-    } catch (consistencyErr) {
-      console.warn('Consistency pass error, using proofread copy:', consistencyErr);
-    }
-
-    if (isRTL) {
-      const arabicIntegrityPrompt = `You are a strict Arabic-language QA editor for premium landing pages.
-${dialectExamples}
-
-Your task: rewrite the JSON below so EVERY customer-visible text value is fully correct, natural, compact, and publishable in ${language} for ${targetCountry}.
-
-ABSOLUTE RULES:
-1. Every visible string must be 100% correct Arabic for the selected variant. No spelling mistakes. No grammar mistakes. No malformed words. No mixed-language leakage.
-2. If the selected language is Arabic (Darija), use authentic Moroccan Darija only. Never use Gulf Arabic, Egyptian Arabic, or stiff MSA phrasing.
-3. If the selected language is standard Arabic, use fully correct formal Arabic with proper spelling and phrasing.
-4. Remove any remaining English words unless they are true global brand tokens or locked price/currency tokens.
-5. Keep the EXACT same JSON structure and keys.
-6. Keep all phrases SHORT and image-friendly. Prefer simple, crystal-clear Arabic over decorative wording.
-7. For RTL social proof quote1/quote2/quote3, return empty strings. Reviews for Arabic layouts must rely on stars + names only.
-8. Person names should be local and written naturally in Arabic script.
-9. Do NOT change prices, numbers, currency codes, or product facts.
-10. If a value cannot be made perfect Arabic while staying compact, replace it with an empty string instead of returning weak text.
-
-Return ONLY corrected JSON (no markdown fences, no explanations):
-
-${JSON.stringify(tc, null, 2)}`;
-
-      try {
-        const arabicQaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: aiHeaders,
-          body: JSON.stringify({
-            model: 'google/gemini-2.5-pro',
-            messages: [{ role: 'user', content: arabicIntegrityPrompt }],
-          }),
-        });
-
-        if (arabicQaRes.ok) {
-          const arabicQaData = await arabicQaRes.json();
-          const arabicQaRaw = arabicQaData.choices?.[0]?.message?.content || '';
-          const arabicQaCleaned = arabicQaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
-          const arabicCorrected = JSON.parse(arabicQaCleaned);
-          Object.assign(tc, arabicCorrected);
-          console.log('Arabic integrity pass completed successfully');
-
-          if (projectId) {
-            const usage = arabicQaData?.usage || {};
-            const inputT = usage.prompt_tokens || 0;
-            const outputT = usage.completion_tokens || 0;
-            storageClient.from('generation_costs').insert({
-              project_id: projectId,
-              call_type: 'arabic_integrity',
-              model: 'google/gemini-2.5-pro',
-              block_index: null,
-              input_tokens: inputT,
-              output_tokens: outputT,
-              raw_usage: usage,
-              cost_usd: null,
-            }).then(({ error }: any) => { if (error) console.error('Arabic integrity cost log error:', error); });
-          }
-        } else {
-          console.warn('Arabic integrity pass failed, using current copy:', arabicQaRes.status);
-        }
-      } catch (arabicQaErr) {
-        console.warn('Arabic integrity pass error, using current copy:', arabicQaErr);
-      }
+    } catch (qaErr) {
+      console.warn('Combined QA error, using original copy:', qaErr);
     }
 
     // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
@@ -1610,7 +1480,7 @@ ${productRef}`,
     let shouldCountTowardFailureBlock = true;
     let cooldownUntil: string | null = null;
 
-    const IMAGE_CONCURRENCY = 1;
+    const IMAGE_CONCURRENCY = 2;
     const MAX_IMAGE_RETRIES = 2;
     const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
     const getRetryDelay = (attempt: number, status?: number) => {
@@ -1799,7 +1669,7 @@ ${productRef}`,
           const i = nextIndex++;
           const result = await generateOne(imagePrompts[i], i);
           generatedImages[i] = result;
-          await sleep(5000);
+          await sleep(2000);
         }
       })
     );
