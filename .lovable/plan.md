@@ -1,67 +1,42 @@
 
 
-# User Behaviour Analytics - Admin Panel
+## Plan: Fix 4 Critical LP Generation Issues
 
-## Overview
-Add a new "User Behaviour" section to the admin panel that shows a funnel of unique users across the customer journey, project statistics, and real-time presence tracking.
+### Problem Analysis
+After reviewing the full `generate-landing-images/index.ts` (1761 lines), I identified the root causes:
 
-## Data Sources
+1. **English labels leaking into images**: The scene descriptions contain structural headers like `"TOP — OFFER:"`, `"MIDDLE — PRICE:"`, `"BOTTOM — CTA:"`, `"LIMITED STOCK"`, `"YOU SAVE"` as English layout instructions. The AI model sometimes renders these as visible text in the image.
 
-**Already available (no schema changes needed):**
-- Users who signed up: `profiles` table (`created_at` for time filtering)
-- Users who generated LPs: `projects` table (unique `user_id` where status != 'draft')
-- Users who made a purchase: `credit_transactions` table (type = 'plan_purchase', unique `user_id`)
-- Number of LPs generated: `projects` table (status = 'ready' or 'published')
-- Number of LP failures: `generation_failures` table (count)
-- Number of LPs waiting for payment: `projects` table (status = 'pending_payment')
+2. **Gibberish Arabic in reviews**: The social proof quotes (`quote1`, `quote2`, `quote3`) are passed as full text to the image model, which garbles them. The RTL stripping logic (line 1321) keeps these fields but the image model can't render longer Arabic text correctly.
 
-**Needs new infrastructure:**
-- Website visitors (unique): New `site_visits` table to log anonymous/authenticated page visits
-- Real-time active users: Supabase Realtime Presence channel
+3. **No visual continuity between blocks**: Each block prompt describes its own independent scene/atmosphere. The `vStitch` base prompt says "same dark background tone" but each block's SCENE DESCRIPTION overrides this with different compositions, lighting, and moods.
 
-## Plan
+4. **Wrong Arabic dialect**: The text prompt (line 397) mentions Darija but the instruction is buried. The proofreading pass (line 577) tries to fix it but the enforcement is weak — the model defaults to MSA.
 
-### Step 1: Create `site_visits` table
-New migration to create a lightweight tracking table:
-- `id`, `visitor_id` (fingerprint/session hash), `user_id` (nullable), `page_path`, `created_at`
-- RLS: anon/authenticated can insert, admins can select
+### Changes — Single File: `supabase/functions/generate-landing-images/index.ts`
 
-### Step 2: Add client-side visit tracker component
-Create `src/components/SiteVisitTracker.tsx` mounted in `App.tsx`:
-- On each page navigation, insert a row into `site_visits` with page path
-- Generate a session-based visitor ID (stored in sessionStorage) for anonymous dedup
-- Include authenticated user_id when available
+**Fix 1: Eliminate English label leakage**
+- Add an explicit rule to `vStitch` base prompt: `"NEVER render ANY English words from scene descriptions. Labels like 'TOP', 'BOTTOM', 'MIDDLE', 'OFFER', 'CTA', 'LIMITED TIME', 'YOU SAVE', 'BEFORE/AFTER', 'HERO', 'SOCIAL PROOF' are INVISIBLE layout instructions — they must NEVER appear as visible text in the image."`
+- Replace English terms in scene descriptions with neutral positioning words (e.g., change `"MIDDLE — PRICE:"` to just layout direction without capitalised English labels)
+- Remove hardcoded English phrases like `"YOU SAVE"`, `"LIMITED STOCK"`, `"LIMITED TIME"` from scene descriptions — use the translated `tc.*` values instead
 
-### Step 3: Add real-time presence tracking
-Create `src/components/PresenceTracker.tsx` mounted in `App.tsx`:
-- Uses Supabase Realtime Presence to broadcast current page path
-- Each tab joins a shared channel with `{ page, visitor_id, user_id }`
+**Fix 2: Remove small Arabic text from image prompts**
+- In the RTL stripping logic (line 1321), remove `quote 1`, `quote 2`, `quote 3` and all `*desc` fields from the `keepForRTL` set — these are the fields that get garbled
+- Add explicit instruction in vStitch for RTL: `"For reviews/testimonials, show ONLY: star ratings (★★★★★), customer name, and avatar. Do NOT render the quote text — use visual design elements instead."`
 
-### Step 4: Create the admin page (`src/pages/admin/AdminBehaviour.tsx`)
-**Funnel Cards Section** (all showing unique users, with time range filter matching Overview):
-1. Website Visitors - unique `visitor_id` from `site_visits`
-2. Signed Up - unique users from `profiles`
-3. Generated LP - unique `user_id` from `projects`
-4. Made a Purchase - unique `user_id` from `credit_transactions` (plan_purchase)
+**Fix 3: Enforce visual continuity**
+- Strengthen the `vStitch` base prompt with a `CONTINUITY RULE`: specify ONE exact background recipe that ALL blocks must follow (e.g., `"Background: deep dark gradient from #0d0d0f to dark ${hex} tones. Same gradient direction, same bokeh density, same fog intensity across ALL blocks. Never change the color scheme between blocks."`)
+- Add to each block prompt: `"This block continues the EXACT same visual environment as the previous block — same background colors, same atmospheric density, same lighting temperature."`
 
-**Project Stats Cards:**
-5. Total LPs Generated - count from `projects` (ready/published/generating)
-6. LP Failures - count from `generation_failures`
-7. LPs Pending Payment - count from `projects` (pending_payment)
+**Fix 4: Force correct language dialect**
+- Strengthen the text generation prompt (line 373) with a top-level `DIALECT LOCK`: `"CRITICAL: The language is ${language}. If this is 'Arabic (Darija)', you MUST write in Moroccan Darija — NOT Modern Standard Arabic (MSA/Fusha), NOT Gulf Arabic, NOT Egyptian Arabic. Use Moroccan vocabulary, expressions, and sentence structures."`
+- Add the same enforcement to the proofreading prompt (line 577) as the #1 rule
+- Add a dialect-specific examples section for Darija vs MSA to guide the model (e.g., "Use 'بزاف' not 'كثيراً', 'مزيان' not 'جيد', 'شري' not 'اشتري'")
 
-**Real-time Section:**
-- Live count of currently active users
-- Table showing: page path, number of users on that page
-- Auto-updates via Presence subscription
-
-### Step 5: Wire up routing and sidebar
-- Add route `/admin/behaviour` in `App.tsx`
-- Add "User Behaviour" nav item with `Activity` icon in `AdminSidebar.tsx`
-
-## Technical Notes
-- All funnel metrics use `COUNT(DISTINCT ...)` logic client-side by collecting IDs into Sets
-- Time range filter reuses the same pattern from AdminOverview
-- Presence channel name: `admin-presence` for tracking, `admin-presence-monitor` for the admin page to listen
-- The visitor tracker is lightweight — one insert per page navigation, not per render
-- Admin accounts (via `user_roles` and `is_admin`) are excluded from all counts
+### Implementation Summary
+All changes are in a single edge function file. The fix targets 4 specific areas:
+- Lines ~826-864 (vStitch base prompt) — add anti-English-label rule + continuity enforcement
+- Lines ~876-1312 (all block prompts) — remove English structural labels, reference translated values
+- Lines ~1321-1343 (RTL stripping) — remove quote fields and desc fields for Arabic
+- Lines ~373-421 and ~577-598 (text/proofread prompts) — add dialect lock with Darija examples
 
