@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
+import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
@@ -111,10 +112,19 @@ export default function ProjectPreview() {
     ? (dbProject?.text_content as any)?.intake_inputs?.imageSize || '1:1'
     : '1:1';
 
-  // Extract video scenes
+  // Extract video scenes as enriched objects for the player
   const videoScenes = isVideoAd && Array.isArray(dbProject?.generated_images)
-    ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => img.url)
+    ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
+        url: img.url,
+        timestamp: img.timestamp || '',
+        visual: img.visual || '',
+        textOverlay: img.textOverlay || '',
+        narration: img.narration || '',
+        transition: img.transition || 'crossfade',
+        durationMs: img.durationMs || 3000,
+      }))
     : [];
+  const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
@@ -439,27 +449,12 @@ export default function ProjectPreview() {
 
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
-            <h2 className="text-lg font-semibold text-foreground">Video Ad Storyboard</h2>
-            <p className="text-sm text-muted-foreground">Scene-by-scene preview of your video ad</p>
             {videoScenes.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl w-full">
-                {videoScenes.map((url: string, idx: number) => {
-                  const sceneData = Array.isArray(dbProject?.generated_images) ? dbProject.generated_images[idx] : null;
-                  return (
-                    <div key={idx} className="rounded-xl border border-border overflow-hidden bg-card shadow-lg">
-                      <img src={url} alt={`Scene ${idx + 1}`} className="w-full aspect-video object-cover" />
-                      <div className="p-3">
-                        <p className="text-xs font-semibold text-foreground">Scene {idx + 1}</p>
-                        {sceneData?.timestamp && <p className="text-[10px] text-muted-foreground">{sceneData.timestamp}</p>}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
-                <ImageIcon className="w-12 h-12" />
-                <p className="text-sm">Video scenes are being generated…</p>
+                <Video className="w-12 h-12" />
+                <p className="text-sm">Video is being generated…</p>
                 <Loader2 className="w-5 h-5 animate-spin" />
               </div>
             )}
