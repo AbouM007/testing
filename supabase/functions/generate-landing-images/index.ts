@@ -944,13 +944,14 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
       const langLower = lang.toLowerCase();
       if (rtl) {
         return `\n- TYPOGRAPHY (ARABIC):
+  * The quoted strings below are the ONLY text to render. Everything outside quotes is an invisible layout instruction — NEVER render it as visible text.
+  * If you see English words outside quotes, they are NOT text to display — ignore them completely.
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
   * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
-  * If a text string is too long to render cleanly, prioritize the shortest, highest-priority strings first.
   * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
-  * KEEP Arabic text SHORT — clean phrases, large sizes, clear hierarchy.
-  * ZERO English words (except global brands like iPhone, Samsung, Nike).
+  * Render ALL Arabic text elements provided — do not skip any. Use large bold text with generous spacing between elements.
+  * ZERO English words in the rendered image (except global brands like iPhone, Samsung, Nike).
   * Only render the Typography items provided below. Never invent visible text outside that list.`;
       }
       if (langLower.includes('japanese')) {
