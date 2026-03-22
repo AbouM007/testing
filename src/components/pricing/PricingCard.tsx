@@ -119,18 +119,18 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 }
 
 const TIER_BORDER: Record<string, string> = {
-  starter: 'border-primary/50',
-  tester: 'border-border',
-  quick_start: 'border-border',
-  seller: 'border-emerald-500/50',
-  solo_seller: 'border-emerald-500/50',
-  growth: 'border-primary/50',
-  pro: 'border-border',
-  growth_master: 'border-border',
-  agency: 'border-amber-500/50',
-  'agency elite': 'border-amber-500/50',
-  expert: 'border-amber-500/50',
-  agency_elite: 'border-amber-500/50',
+  starter: 'border-2 border-primary/70',
+  tester: 'border border-border',
+  quick_start: 'border border-border',
+  seller: 'border-2 border-emerald-500/70',
+  solo_seller: 'border-2 border-emerald-500/70',
+  growth: 'border-2 border-primary/70',
+  pro: 'border border-border',
+  growth_master: 'border border-border',
+  agency: 'border-2 border-amber-500/70',
+  'agency elite': 'border-2 border-amber-500/70',
+  expert: 'border-2 border-amber-500/70',
+  agency_elite: 'border-2 border-amber-500/70',
 };
 
 export function PricingCard({
@@ -270,7 +270,7 @@ export function PricingCard({
 
       {/* Card */}
       <div className={`
-        rounded-2xl flex flex-col flex-1 p-5 sm:p-8 border ${borderClass}
+        rounded-2xl flex flex-col flex-1 p-5 sm:p-8 ${borderClass || 'border border-border'}
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
