@@ -1260,14 +1260,17 @@ ${productRef}`,
       : simplePrompts;
 
     // ── RTL Typography Stripping ──
-    // For Arabic/RTL, keep ONLY: product label, headline, price, button text, before/after labels.
-    // Everything else gets omitted — the image model renders Arabic text poorly.
+    // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
     if (isRTL) {
       const keepForRTL = new Set([
-        'product label', 'headline', 'price', 'original price', 'final price',
-        'button text', 'before label', 'after label', 'limited stock',
-        'offer headline', 'action headline', 'features title', 'reviews title',
-        'guarantee title', 'comparison title',
+        'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
+        'button text', 'before label', 'after label', 'problem', 'solution',
+        'offer headline', 'action headline', 'action subtitle', 'limited stock',
+        'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
+        'reviews title', 'reviews subtitle', 'comparison title', 'comparison subtitle',
+        'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
+        'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
+        'spec 1', 'spec 2', 'spec 3', 'spec 4', 'specifications title',
       ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
