@@ -104,7 +104,7 @@ Deno.serve(async (req) => {
     console.log("[create-credit-checkout] Whop response:", whopRes.status, responseText.slice(0, 500));
 
     if (!whopRes.ok) {
-      console.error("[create-credit-checkout] Whop v5 API error:", whopRes.status, responseText);
+      console.error("[create-credit-checkout] Whop API error:", whopRes.status, responseText);
       return new Response(
         JSON.stringify({ error: "Failed to create checkout", details: responseText.slice(0, 200) }),
         {
