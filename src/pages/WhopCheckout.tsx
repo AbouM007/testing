@@ -29,6 +29,7 @@ export default function WhopCheckout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, profile, refreshProfile } = useAuth();
+  const { t, isRTL } = useLanguage();
   const [checkoutData, setCheckoutData] = useState<CheckoutData | null>(null);
   const [loading, setLoading] = useState(true);
   const [embedState, setEmbedState] = useState<EmbedState>('booting');
