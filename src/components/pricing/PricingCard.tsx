@@ -245,19 +245,26 @@ export function PricingCard({
     >
       {/* Badges */}
       {isPopular && (
-        <div className="absolute -top-4 inset-x-0 flex justify-center z-20">
+        <div className="absolute -top-4 left-0 right-0 flex justify-center z-20" style={{ pointerEvents: 'none' }}>
           <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-primary-foreground text-xs font-bold uppercase tracking-wide shadow-lg">
             <Crown className="w-3.5 h-3.5" /> {t('pricing.mostPopular')}
           </span>
         </div>
       )}
       {isBestValue && (
-        <div className="absolute -top-4 inset-x-0 flex justify-center z-20">
+        <div className="absolute -top-4 left-0 right-0 flex justify-center z-20" style={{ pointerEvents: 'none' }}>
           <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold uppercase tracking-wide shadow-lg">
             <Star className="w-3.5 h-3.5" /> {t('pricing.bestValue')}
           </span>
         </div>
       )}
+
+      {/* Credits badge top-right */}
+      <div className="absolute -top-2.5 right-3 z-20">
+        <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-foreground text-background text-[11px] font-bold shadow-md">
+          🎯 {plan.credits} {t('pricing.credits')}
+        </span>
+      </div>
 
       {/* Card */}
       <div className={`
