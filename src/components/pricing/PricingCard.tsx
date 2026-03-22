@@ -259,24 +259,45 @@ export function PricingCard({
         </div>
       )}
 
-      {/* Credits corner ribbon */}
-      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[100px] h-[100px] pointer-events-none">
+      {/* Credits corner ribbon – 3D gold */}
+      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[105px] h-[105px] pointer-events-none">
+        {/* Shadow layer behind ribbon */}
         <div
-          className="absolute top-[16px] -right-[26px] rotate-45 text-center w-[130px] py-1.5 shadow-lg"
+          className="absolute top-[20px] -right-[24px] rotate-45 w-[130px] h-[6px]"
+          style={{ background: 'rgba(0,0,0,0.15)', filter: 'blur(4px)' }}
+        />
+        {/* Main ribbon */}
+        <div
+          className="absolute top-[14px] -right-[24px] rotate-45 text-center w-[130px] py-[6px]"
           style={{
-            background: 'linear-gradient(135deg, #f6d365 0%, #d4a017 50%, #b8860b 100%)',
-            color: '#1a1000',
-            fontWeight: 800,
-            fontSize: '11px',
-            letterSpacing: '0.5px',
-            fontFamily: '"Georgia", "Times New Roman", serif',
-            textShadow: '0 1px 0 rgba(255,255,255,0.3)',
-            borderTop: '1px solid rgba(255,255,255,0.4)',
-            borderBottom: '1px solid rgba(139,101,8,0.5)',
+            background: 'linear-gradient(180deg, #ffe066 0%, #f0c030 30%, #c8960c 70%, #a67c00 100%)',
+            boxShadow: '0 3px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(0,0,0,0.2)',
+            borderTop: '1px solid rgba(255,255,255,0.6)',
+            borderBottom: '1px solid rgba(100,70,0,0.6)',
           }}
         >
-          {plan.credits} ✦
+          <span
+            style={{
+              fontFamily: '"Georgia", serif',
+              fontWeight: 900,
+              fontSize: '12px',
+              color: '#3d2800',
+              textShadow: '0 1px 0 rgba(255,235,150,0.8)',
+              letterSpacing: '0.3px',
+            }}
+          >
+            {plan.credits} cr.
+          </span>
         </div>
+        {/* Fold triangles */}
+        <div
+          className="absolute top-[28px] right-[80px] rotate-45"
+          style={{
+            width: 0, height: 0,
+            borderLeft: '6px solid transparent',
+            borderBottom: '6px solid #8b6914',
+          }}
+        />
       </div>
 
       {/* Card */}
