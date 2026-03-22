@@ -1354,31 +1354,23 @@ ${productRef}`,
       : simplePrompts;
 
     // ── RTL Typography Stripping ──
-    // For Arabic/RTL, remove all "detail", "description", "smaller", "subtitle" Typography lines
-    // so the image model never attempts to render small Arabic text (which it garbles).
-    // Only keep bold headlines, prices, button text, and short labels.
+    // For Arabic/RTL, keep ONLY: product label, headline, price, button text, before/after labels.
+    // Everything else gets omitted — the image model renders Arabic text poorly.
     if (isRTL) {
+      const keepForRTL = new Set([
+        'product label', 'headline', 'price', 'original price', 'final price',
+        'button text', 'before label', 'after label', 'limited stock',
+        'offer headline', 'action headline', 'features title', 'reviews title',
+        'guarantee title', 'comparison title',
+      ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
-          // Only filter Typography lines (lines starting with "- " that contain a quoted value)
           const trimmed = line.trim();
           if (!trimmed.startsWith('- ') || !trimmed.includes('"')) return true;
-          // Keep lines with bold/MASSIVE/GIGANTIC/accent/price/button/pill/strikethrough/urgent
-          const lower = trimmed.toLowerCase();
-          if (lower.includes('(bold') || lower.includes('massive') || lower.includes('gigantic') || 
-              lower.includes('price') || lower.includes('button') || lower.includes('pill') || 
-              lower.includes('strikethrough') || lower.includes('urgent') || lower.includes('accent') ||
-              lower.includes('product label') || lower.includes('headline') || lower.includes('title') ||
-              lower.includes('before label') || lower.includes('after label') ||
-              lower.includes('bonus') || lower.includes('savings') || lower.includes('limited stock') ||
-              lower.includes('stats line')) return true;
-          // Remove lines with detail/description/smaller/subtitle/elegant/medium/muted/faded/small
-          if (lower.includes('detail') || lower.includes('desc') || lower.includes('smaller') || 
-              lower.includes('subtitle') || lower.includes('elegant') || lower.includes('medium') ||
-              lower.includes('muted') || lower.includes('faded') || lower.includes('small') ||
-              lower.includes('quote') || lower.includes('payment') || lower.includes('delivery info') ||
-              lower.includes('shipping detail')) return false;
-          return true;
+          const labelMatch = trimmed.match(/^- ([^:]+):/);
+          if (!labelMatch) return true;
+          const label = labelMatch[1].trim().toLowerCase();
+          return keepForRTL.has(label);
         }).join('\n');
       };
       imagePrompts = imagePrompts.map(stripSmallTypography);
