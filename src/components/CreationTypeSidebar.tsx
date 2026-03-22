@@ -18,14 +18,14 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
 
   if (isMobile) {
     return (
-      <div className="flex gap-1.5 px-4 pt-3 pb-1">
+      <div className="flex gap-1 p-2">
         {items.map((item) => {
           const active = value === item.type;
           return (
             <button
               key={item.type}
               onClick={() => onChange(item.type)}
-              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-all ${
                 active
                   ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'bg-muted text-muted-foreground hover:text-foreground'
