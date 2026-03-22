@@ -40,7 +40,7 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-foreground leading-tight truncate">{title}</h1>
             <p className="text-sm text-muted-foreground">{priceLabel}</p>
-            <p className="text-xs text-muted-foreground/80">{secondaryLabel}</p>
+            {billingPeriod !== 'monthly' && <p className="text-xs text-muted-foreground/80">{secondaryLabel}</p>}
           </div>
         </div>
         <div className="text-right shrink-0">
