@@ -1141,8 +1141,8 @@ SCENE COMPOSITION (top to bottom):
 - The tagline rendered in clean, elegant typography. Premium feel.
 - Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
 - A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
-- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, secure). These fill the bottom edge.
-- Product detail micro-shots scattered in corners — leave NO empty space.${offerPrompt}${variantsPrompt}
+- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, COD). These fill the bottom edge.
+- Product detail micro-shots in corners for visual interest.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
