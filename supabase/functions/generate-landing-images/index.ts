@@ -1697,25 +1697,29 @@ ${productRef}`,
     const stripRtlEnglishScaffold = (prompt: string): string => {
       const arabicCharRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
       const englishInstructionPatterns = /\b(arranged|floating|connected|rendered|showing|displaying|overlaid|positioned|centered|scattered|stacked|layered|gradient flow|cinema|dramatic|glossy|reflective|macro detail|inset|lifestyle|progress bar|comparison|visual meter|decorative|glamour|peak drama|postcards|background continuity)\b/i;
+      // Critical structural keywords that must NEVER be stripped — they control output format
+      const criticalKeywords = /\b(aspect ratio|9:30|OUTPUT|REQUIREMENT|MANDATORY|PRODUCT IDENTITY|PRODUCT CATEGORY|ANTI-HALLUCINATION|VISUAL REFERENCE|COLOR PALETTE|TYPOGRAPHY|ZERO TOLERANCE|BACKGROUND CONTINUITY|DENSITY|edge-to-edge|portrait|ultra-tall)\b/i;
 
       return prompt
         .split('\n')
         .filter((line) => {
           const trimmed = line.trim();
           if (!trimmed) return true;
+          // Always keep lines with critical structural keywords
+          if (criticalKeywords.test(trimmed)) return true;
           // Always keep lines with quoted Arabic content
           if (trimmed.includes('"') && arabicCharRegex.test(trimmed)) return true;
           // Always keep lines that are purely Arabic (no English)
           if (arabicCharRegex.test(trimmed) && !/[a-zA-Z]{3,}/.test(trimmed.replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH|MAD|USD|EUR|DH)\b/gi, ''))) return true;
-          // Remove ALL-CAPS headers
+          // Always keep lines starting with "- " that have a quoted string (typography lines already cleaned by stripTypographyLabels)
+          if (/^-\s*"/.test(trimmed)) return true;
+          // Remove ALL-CAPS headers (but not if they contain critical keywords — already caught above)
           if (/^[A-Z][A-Z\s&():'+\-]{2,}$/.test(trimmed)) return false;
-          // Remove lines with English instruction patterns
+          // Remove lines with English instruction patterns (decorative/layout instructions)
           if (englishInstructionPatterns.test(trimmed)) return false;
-          // Remove lines with 4+ consecutive English words and no Arabic
+          // Remove lines with 5+ consecutive English words and no Arabic (increased threshold from 4 to avoid stripping important instructions)
           const englishWordCount = (trimmed.match(/[a-zA-Z]{2,}/g) || []).length;
-          if (englishWordCount >= 4 && !arabicCharRegex.test(trimmed)) return false;
-          // Remove lines that start with a capital letter with no Arabic and no quoted string
-          if (/^[A-Z]/.test(trimmed) && !arabicCharRegex.test(trimmed) && !trimmed.includes('"')) return false;
+          if (englishWordCount >= 5 && !arabicCharRegex.test(trimmed) && !criticalKeywords.test(trimmed)) return false;
           return true;
         })
         .join('\n')
