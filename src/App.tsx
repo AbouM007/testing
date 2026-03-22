@@ -23,6 +23,9 @@ import AdminPlans from "./pages/admin/AdminPlans";
 import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import AdminBlockedUsers from "./pages/admin/AdminBlockedUsers";
 import AdminTransactions from "./pages/admin/AdminTransactions";
+import AdminBehaviour from "./pages/admin/AdminBehaviour";
+import { SiteVisitTracker } from "./components/SiteVisitTracker";
+import { PresenceTracker } from "./components/PresenceTracker";
 import PublicLanding from "./pages/PublicLanding";
 import ChoosePlan from "./pages/ChoosePlan";
 import WhopCheckout from "./pages/WhopCheckout";
@@ -67,6 +70,7 @@ const App = () => (
               <Route path="payments" element={<AdminPaymentMethods />} />
               <Route path="blocked" element={<AdminBlockedUsers />} />
               <Route path="transactions" element={<AdminTransactions />} />
+              <Route path="behaviour" element={<AdminBehaviour />} />
             </Route>
             <Route path="/p/:slug" element={<PublicLanding />} />
             <Route path="/terms" element={<Terms />} />
@@ -75,6 +79,8 @@ const App = () => (
             <Route path="/about" element={<AboutUs />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          <SiteVisitTracker />
+          <PresenceTracker />
         </BrowserRouter>
         <WhatsAppButton />
       </TooltipProvider>
