@@ -923,20 +923,20 @@ CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
   * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
   * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
   * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + text (like "🚚 Free Shipping" or "⭐ 4.9/5 from 12,000+ users"). Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together — "Best Seller", "Top Rated", "Editor's Pick", "Trending". These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars showing "98% customer satisfaction" or "Limited: 73% sold". Adds urgency AND fills space.
+  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
+  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
+  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
   * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
   * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
   * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
 - Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
-- GLASSMORPHISM CARDS: Semi-transparent frosted glass rectangles (backdrop-blur effect, thin white/colored border, subtle inner glow). Use for feature cards, trust badges, review cards, step cards.
-- GRADIENT BADGES: Rounded pill shapes with gradient fills for prices, discounts, labels.
-- ICON CIRCLES: Small ${hex}-filled circles with white line icons inside for features and trust signals.
-- DIVIDER EFFECTS: Subtle horizontal gradient lines or soft glow bars to separate content zones within a block.
-- FLOATING ELEMENTS: Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
+- Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
+- Rounded luminous badges for prices, discounts, and labels.
+- Small accent icon circles for features and trust signals.
+- Subtle horizontal separators or soft glow bars between content zones.
+- Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 ${colorPalettePrompt}
@@ -969,7 +969,7 @@ SCENE COMPOSITION (top to bottom):
 - The headline text rendered MASSIVE — it should span nearly the full width. Think movie title card energy.
 - Bold weight, tight letter-spacing. Slight text shadow for depth against the smoky background.
 - Below it, one elegant subtitle line in thinner weight, slightly smaller. Breathing room between them.
-- FLOATING BADGES at top corners: a "Trending" badge (pill shape, bright accent) on one side, a "Top Rated" badge on the other. Small but visible.
+- FLOATING BADGES at top corners: use short localized badge text from Typography only. Small but visible.
 
 ▸ THE HERO PRODUCT (10%-48%):
 - The product LEVITATES above a glossy obsidian reflective surface. Its mirror reflection is visible below, gradually fading.
