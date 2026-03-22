@@ -124,7 +124,7 @@ const TIER_BORDER: Record<string, string> = {
   quick_start: 'border-border',
   seller: 'border-emerald-500/50',
   solo_seller: 'border-emerald-500/50',
-  growth: 'border-border',
+  growth: 'border-primary/50',
   pro: 'border-border',
   growth_master: 'border-border',
   agency: 'border-amber-500/50',
