@@ -87,6 +87,21 @@ export const ARABIC_DIALECTS = [
   'Gulf Arabic', 'Tunisian Arabic', 'Algerian Arabic',
 ];
 
+export interface VideoScript {
+  title: string;
+  tone: string;
+  narration: string;
+  sellingPoints: string[];
+}
+
+export interface VideoTimelineEntry {
+  timestamp: string;
+  visual: string;
+  textOverlay?: string;
+  narration?: string;
+  transition?: string;
+}
+
 export interface VideoIntakeFormData {
   productUrl: string;
   productName: string;
