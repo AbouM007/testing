@@ -856,13 +856,13 @@ ${colorPalettePrompt}
     // ── V-Stitch Blocks — 3 LP Types (all use 9:30 ultra-tall ratio) ──
     const TALL_RATIO = `\nCRITICAL ASPECT RATIO: This image must be EXTREMELY TALL — use a 9:30 portrait ratio (much taller than wide, like a very long phone screen). Fill the ENTIRE tall canvas from absolute top edge to absolute bottom edge with rich, detailed content. No empty space, no padding at top/bottom, no breathing room — wall-to-wall premium design content covering every inch.`;
 
-    // Visual Style Directives per block type — each enforces ONE unified background
+    // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE — CINEMATIC HERO: Use ONE continuous dark gradient background from top to bottom (e.g., deep charcoal to near-black). ${lightingStyle} lighting at its most dramatic. All content zones share the SAME atmospheric depth — particles, fog, and ${hex} light spills flow continuously across the entire image. No background changes between hero area and feature area. One unified cinematic poster.`,
-      features: `\nVISUAL STYLE — EDITORIAL/MAGAZINE: ONE consistent dark-to-medium gradient background spanning the entire image. Apple product-page aesthetic with clean lines and precise layout. The background gradient should be subtle and continuous — never shifting abruptly between content zones. Glass-morphism cards float on this single unified backdrop. Particles and atmospheric effects flow from top to bottom without interruption.`,
-      socialProof: `\nVISUAL STYLE — WARM & TRUSTWORTHY: ONE warm-toned gradient background that flows continuously from top to bottom. Warm dark tones (deep amber-grey to charcoal) with ${hex} accent lighting throughout. Natural, inviting feel. The SAME atmospheric treatment (warm particles, soft bokeh) spans all content areas — testimonials and comparison should feel like parts of one warm, cohesive scene, not separate sections.`,
-      shipping: `\nVISUAL STYLE — CLEAN INFOGRAPHIC: ONE clean, professional dark gradient background throughout. All content (usage steps, shipping info, trust badges) sits on this SINGLE backdrop. No color band changes between zones. Sharp iconography with clear visual hierarchy. Professional and reassuring. Consistent ${hex} accent usage from top to bottom.`,
-      cta: `\nVISUAL STYLE — EXPLOSIVE FINALE: ONE intense gradient background building from dark to ${hex}-infused throughout. Maximum visual energy with ${hex} light rays, particles, and lens flares flowing across the ENTIRE image. The offer section and CTA section share the same explosive atmosphere — it's one continuous climactic scene, not two stacked sections.`,
+      hero: `\nVISUAL STYLE: Cinematic dark gradient background. ${lightingStyle} lighting at its most dramatic. Particles, fog, and accent light spills flow continuously. One unified cinematic poster.`,
+      features: `\nVISUAL STYLE: Apple product-page aesthetic. Clean dark gradient background. Glass-morphism cards on a unified backdrop. Precise, editorial layout.`,
+      socialProof: `\nVISUAL STYLE: Warm, trustworthy atmosphere. Warm dark gradient with accent lighting. Soft bokeh, inviting feel. One cohesive warm scene.`,
+      shipping: `\nVISUAL STYLE: Clean, professional dark gradient. Sharp iconography, clear visual hierarchy. Professional and reassuring.`,
+      cta: `\nVISUAL STYLE: Explosive finale energy. Intense accent-colored light rays, particles, lens flares. Maximum visual intensity. One continuous climactic scene.`,
     };
 
 
