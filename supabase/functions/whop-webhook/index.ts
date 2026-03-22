@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
       }
 
       const userEmail = membership?.user?.email;
-      const planId = membership?.plan?.id;
+      const membershipPlanId = membership?.plan?.id;
       const membershipId = membership?.id;
 
       // Try metadata user_id first, then fall back to email matching
@@ -117,7 +117,7 @@ Deno.serve(async (req) => {
         });
       }
 
-      if (!planId) {
+      if (!membershipPlanId) {
         console.error("[whop-webhook] Missing plan_id");
         return new Response(JSON.stringify({ error: "Missing plan_id" }), {
           status: 400,
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       const { data: monthlyPlan } = await supabase
         .from("pricing_plans")
         .select("*")
-        .eq("whop_plan_id", planId)
+        .eq("whop_plan_id", membershipPlanId)
         .single();
 
       if (monthlyPlan) {
@@ -143,14 +143,14 @@ Deno.serve(async (req) => {
         const { data: yearlyPlan } = await supabase
           .from("pricing_plans")
           .select("*")
-          .eq("whop_plan_id_yearly", planId)
+          .eq("whop_plan_id_yearly", membershipPlanId)
           .single();
         plan = yearlyPlan;
         isYearlyPlan = !!yearlyPlan;
       }
 
       if (!plan) {
-        console.error("[whop-webhook] Plan not found for whop_plan_id:", planId);
+        console.error("[whop-webhook] Plan not found for whop_plan_id:", membershipPlanId);
         return new Response(JSON.stringify({ error: "Plan not found" }), {
           status: 404,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
