@@ -485,11 +485,11 @@ Return ONLY valid JSON (no markdown fences):
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
     "subtitle": "<short trust-building subtitle in ${language}, max 6 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote1": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote2": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote3": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name3": "<local name>",
     "statsLine": "<credible social proof stat in ${language}, max 6 words>"
   },
@@ -1041,6 +1041,13 @@ TEXT RENDERING:
 - Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
+
+EXACT TEXT MATCH (CRITICAL — EVERY TEXT ELEMENT):
+- Every text string from Typography below must be copied EXACTLY — character by character, letter by letter.
+- This includes SMALL texts: review quotes, subtitles, feature descriptions, step details, badge labels.
+- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text. If the Typography says "منتج رائع بزاف", render EXACTLY "منتج رائع بزاف" — not a similar phrase.
+- Small text is NOT filler — it is precise copy that must match exactly.
+- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled or approximate text.
 ${isRTL ? `
 ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
@@ -1048,7 +1055,7 @@ ARABIC TEXT RENDERING (CRITICAL):
 - RIGHT-TO-LEFT mandatory.
 - Render ALL text elements from Typography below at LARGE, BOLD sizes with generous spacing.
 - Use generous spacing between text elements — well-separated text renders more accurately.
-- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-3 words from Typography). If the chip cannot render cleanly, show only stars + name + avatar.
+- For reviews/testimonials: show ★★★★★ gold stars + customer first name + avatar + the EXACT review quote from Typography rendered cleanly. If the quote cannot render perfectly, show only stars + name + avatar — never garbled text.
 - Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
@@ -1087,8 +1094,8 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
     const deliveryPrompt = delivery ? `\nInternal delivery data: "${delivery}". Show with a delivery icon only if it can be rendered fully in the target language.` : '';
 
     const typoHeader = isRTL
-      ? `\nLocalized render strings (exact quoted strings only — never render any English labels or section names):`
-      : `\nTypography (render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
+      ? `\nLocalized render strings (Copy each line below EXACTLY as written — zero rephrasing, zero approximation — never render any English labels or section names):`
+      : `\nTypography (Copy each line below EXACTLY as written — zero rephrasing, zero approximation. Render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
     // ══════════════════════════════════════════════
     //  ADVANCED LP — 5 BLOCKS (the ultimate experience)
@@ -1230,7 +1237,7 @@ SCENE COMPOSITION (top to bottom):
     - A CIRCULAR avatar (photorealistic face illustration — diverse, friendly, trustworthy) with thin ${hex} border ring.
     - Customer name below avatar, small and elegant.
     - A row of 5 GOLD ★ stars (filled, bright yellow-gold).
-    - ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep it tiny and clean. If it cannot render perfectly, omit it.' : 'A short quote in elegant italic or lighter weight text.'}
+    - ${isRTL ? 'The EXACT review quote from Typography below the stars — rendered cleanly, character by character. If it cannot render perfectly, omit the text entirely.' : 'A short quote in elegant italic or lighter weight text.'}
   * The "featured" review card (center) is slightly larger and more prominent than the two flanking it.
   * Behind the cards: a subtle stats strip showing the metric (★ 4.9/5 — customer count).
 
