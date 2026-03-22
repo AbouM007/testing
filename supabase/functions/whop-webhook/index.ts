@@ -184,6 +184,79 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Handle payment.processed for credit purchases (one-time payments)
+    if (event === "payment.processed") {
+      const payment = body.data || body;
+      const paymentStatus = payment?.status;
+      const planData = payment?.plan;
+      const planId = planData?.id;
+
+      // Only process paid/succeeded payments
+      if (paymentStatus === "paid" || payment?.substatus === "succeeded") {
+        // Check if this is a credit purchase by looking up the plan metadata
+        // We need to fetch plan details from Whop API since webhook may not include metadata
+        const userEmail = payment?.user?.email;
+        
+        if (userEmail && planId) {
+          // Check if this plan exists in our pricing_plans (subscription)
+          const { data: existingPlan } = await supabase
+            .from("pricing_plans")
+            .select("id")
+            .or(`whop_plan_id.eq.${planId},whop_plan_id_yearly.eq.${planId}`)
+            .single();
+
+          if (!existingPlan) {
+            // Not a subscription plan - likely a credit purchase
+            // Try to find user and add credits from plan metadata
+            const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
+            if (WHOP_API_KEY && planId) {
+              try {
+                const planRes = await fetch(`https://api.whop.com/api/v2/plans/${planId}`, {
+                  headers: { Authorization: `Bearer ${WHOP_API_KEY}` },
+                });
+                if (planRes.ok) {
+                  const planInfo = await planRes.json();
+                  const metadata = planInfo.metadata || {};
+                  
+                  if (metadata.type === "credit_purchase" && metadata.user_id && metadata.credits) {
+                    const credits = parseInt(metadata.credits, 10);
+                    const userId = metadata.user_id;
+                    
+                    if (credits > 0) {
+                      const { error: creditError } = await supabase.rpc("add_credits", {
+                        p_user_id: userId,
+                        p_amount: credits,
+                        p_type: "credit_purchase",
+                        p_description: `One-time credit purchase - ${credits} credits ($${metadata.amount_usd || "?"})`,
+                      });
+                      
+                      if (creditError) {
+                        console.error("[whop-webhook] payment.processed credit add failed:", creditError);
+                      } else {
+                        console.log("[whop-webhook] payment.processed credits added:", { userId, credits });
+                        return new Response(JSON.stringify({ ok: true, credits }), {
+                          status: 200,
+                          headers: { ...corsHeaders, "Content-Type": "application/json" },
+                        });
+                      }
+                    }
+                  }
+                }
+              } catch (e) {
+                console.error("[whop-webhook] Failed to fetch plan details:", e);
+              }
+            }
+          }
+        }
+      }
+
+      // Acknowledge payment.processed events we don't handle
+      return new Response(JSON.stringify({ ok: true, skipped: "payment_processed" }), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Handle monthly renewal payments
     if (event === "payment.succeeded" || event === "payment_succeeded") {
       const payment = body.data || body;
@@ -341,7 +414,7 @@ function inferEventFromPayload(body: Record<string, unknown>): string | undefine
 
   // Membership objects have IDs starting with "mem_"
   if (id?.startsWith("mem_")) {
-    if (status === "active") return "membership.went_valid";
+    if (status === "active" || status === "completed") return "membership.went_valid";
     if (status === "inactive" || status === "cancelled" || status === "expired") return "membership.went_invalid";
   }
 
