@@ -202,7 +202,7 @@ export default function NewProject() {
       }
     };
     checkAccess();
-  }, [user, profile, onboardingFlow, navigate, generating]);
+  }, [user, profile, onboardingFlow, navigate, generating, creationType]);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
