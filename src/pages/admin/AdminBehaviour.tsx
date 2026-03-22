@@ -71,6 +71,7 @@ export default function AdminBehaviour() {
   const [signups, setSignups] = useState(0);
   const [generators, setGenerators] = useState(0);
   const [purchasers, setPurchasers] = useState(0);
+  const [pageUniqueVisitors, setPageUniqueVisitors] = useState<{page: string; count: number}[]>([]);
 
   // Project stats
   const [totalLPs, setTotalLPs] = useState(0);
@@ -99,17 +100,26 @@ export default function AdminBehaviour() {
     (adminProfiles || []).forEach((p: any) => adminIds.add(p.id));
 
     // 1. Unique visitors from site_visits
-    let visitorsQ = supabase.from('site_visits' as any).select('visitor_id, user_id');
+    let visitorsQ = supabase.from('site_visits' as any).select('visitor_id, user_id, page_path');
     if (from) visitorsQ = visitorsQ.gte('created_at', from);
     if (to) visitorsQ = visitorsQ.lt('created_at', to);
     const { data: visitorRows } = await visitorsQ;
 
     const uniqueVisitors = new Set<string>();
+    const pageVisitorsMap: Record<string, Set<string>> = {};
     (visitorRows || []).forEach((r: any) => {
       if (r.user_id && adminIds.has(r.user_id)) return;
       uniqueVisitors.add(r.visitor_id);
+      const page = r.page_path || '/';
+      if (!pageVisitorsMap[page]) pageVisitorsMap[page] = new Set();
+      pageVisitorsMap[page].add(r.visitor_id);
     });
     setVisitors(uniqueVisitors.size);
+    setPageUniqueVisitors(
+      Object.entries(pageVisitorsMap)
+        .map(([page, set]) => ({ page, count: set.size }))
+        .sort((a, b) => b.count - a.count)
+    );
 
     // 2. Unique signups from profiles
     let signupsQ = supabase.from('profiles').select('id');
@@ -315,7 +325,34 @@ export default function AdminBehaviour() {
         </div>
       </div>
 
-      {/* Real-time Presence */}
+      {/* Unique Visitors Per Page */}
+      <div className="mb-6 rounded-xl border border-border bg-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold text-foreground">Unique Visitors Per Page</h2>
+        </div>
+        {pageUniqueVisitors.length === 0 ? (
+          <div className="px-5 py-8 text-center text-sm text-muted-foreground">
+            No visit data for this period
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/30">
+                <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground uppercase tracking-wider">Page</th>
+                <th className="text-right px-5 py-2.5 font-medium text-xs text-muted-foreground uppercase tracking-wider">Unique Visitors</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageUniqueVisitors.map(({ page, count }) => (
+                <tr key={page} className="border-t border-border">
+                  <td className="px-5 py-3 text-foreground font-mono text-xs">{page}</td>
+                  <td className="text-right px-5 py-3 font-semibold text-foreground">{count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
