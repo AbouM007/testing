@@ -411,7 +411,7 @@ export default function ProjectPreview() {
         </div>
         )}
 
-        {!isAdImage && published && project.slug && (
+        {!isAdImage && !isVideoAd && published && project.slug && (
           <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center flex items-center justify-center gap-2">
             <span className="text-xs text-emerald-400">
               {t('preview.liveAt')}{' '}
