@@ -260,9 +260,22 @@ export function PricingCard({
       )}
 
       {/* Credits corner ribbon */}
-      <div className="absolute top-0 right-0 z-10 overflow-hidden w-24 h-24 pointer-events-none">
-        <div className="absolute top-[14px] -right-[28px] rotate-45 bg-foreground text-background text-[10px] font-bold text-center w-[120px] py-1 shadow-md">
-          {plan.credits} {t('pricing.credits')}
+      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[100px] h-[100px] pointer-events-none">
+        <div
+          className="absolute top-[16px] -right-[26px] rotate-45 text-center w-[130px] py-1.5 shadow-lg"
+          style={{
+            background: 'linear-gradient(135deg, #f6d365 0%, #d4a017 50%, #b8860b 100%)',
+            color: '#1a1000',
+            fontWeight: 800,
+            fontSize: '11px',
+            letterSpacing: '0.5px',
+            fontFamily: '"Georgia", "Times New Roman", serif',
+            textShadow: '0 1px 0 rgba(255,255,255,0.3)',
+            borderTop: '1px solid rgba(255,255,255,0.4)',
+            borderBottom: '1px solid rgba(139,101,8,0.5)',
+          }}
+        >
+          {plan.credits} ✦
         </div>
       </div>
 
