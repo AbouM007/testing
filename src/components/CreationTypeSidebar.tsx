@@ -1,4 +1,5 @@
 import { LayoutTemplate, ImageIcon } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 export type CreationType = 'lp' | 'ad';
 
@@ -13,6 +14,9 @@ const items = [
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
+  const isMobile = useIsMobile();
+  if (!isMobile) return null;
+
   return (
     <div className="flex items-center gap-1 p-1 rounded-xl bg-muted/60 border border-border w-fit">
       {items.map((item) => {
