@@ -865,7 +865,7 @@ ${JSON.stringify(visibleFields)}`;
             console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
             (tc as any)[key] = '';
           } else {
-            (tc as any)[key] = truncateToWordLimit(value, key);
+            // No truncation — keep natural Arabic text
           }
         } else if (value && typeof value === 'object') {
           (tc as any)[key] = sanitizeValue(value);
