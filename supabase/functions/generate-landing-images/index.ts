@@ -1060,21 +1060,17 @@ ARABIC TEXT RENDERING (CRITICAL):
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
-- This is an ultra-tall image. There should be ABSOLUTE ZERO empty/wasted space. If you can see background without content, you have FAILED.
-- Think INFOGRAPHIC-DENSE. Every vertical centimeter must contain meaningful visual content. Imagine scrolling through an Apple product page or a Kickstarter campaign — that level of density.
-- MANDATORY DENSITY ELEMENTS (use generously throughout every block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★", "30-DAY". Show user counts, satisfaction rates, rating scores. Place in small glassmorphism badges/pills scattered strategically.
-  * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
-  * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
-  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
-  * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
-  * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
-- Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
+CONTENT DENSITY (BALANCED — EDITORIAL MAGAZINE FEEL):
+- Aim for a 60% VISUAL / 40% TEXT balance. The image should feel like a premium magazine editorial — spacious yet intentional.
+- Leave BREATHING ROOM between text elements. White space is premium, not wasted. Cluttered text kills readability and conversions.
+- DENSITY ELEMENTS (use selectively, max 3-4 per block):
+  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★". Place in small glassmorphism badges sparingly.
+  * 3D-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Rendered as polished 3D objects matching ${hex}.
+  * PRODUCT DETAIL INSETS: Small floating rounded frames showing close-ups of the product — material texture, mechanism, surface finish. Use 1-2 per block.
+  * LIFESTYLE MICRO-SHOTS: Small circular inset photos showing the product in real-life use — adds relatability.
+  * DECORATIVE FILLS: Subtle smoke, particles, light layered into background — prevents areas from feeling barren without adding text clutter.
+- DO NOT use: progress bars, comparison micro-graphics, mini info strips, or badge clusters. These create visual noise.
+- Each section should have clear visual hierarchy: ONE focal point, supporting elements around it, generous padding between zones.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
 - Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
