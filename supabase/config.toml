@@ -25,3 +25,9 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.create-credit-checkout]
     verify_jwt = false
+  [functions.generate-video-scripts]
+    verify_jwt = false
+  [functions.generate-video-timeline]
+    verify_jwt = false
+  [functions.generate-video-ad]
+    verify_jwt = false
