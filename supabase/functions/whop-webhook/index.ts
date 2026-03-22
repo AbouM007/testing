@@ -226,85 +226,74 @@ Deno.serve(async (req) => {
     if (event === "payment.processed") {
       const payment = body.data || body;
       const paymentStatus = payment?.status;
-      const planData = payment?.plan;
-      const planId = planData?.id;
+      const planId = payment?.plan?.id;
 
-      // Only process paid/succeeded payments
-      if (paymentStatus === "paid" || payment?.substatus === "succeeded") {
-        // Check if this is a credit purchase by looking up the plan metadata
-        // We need to fetch plan details from Whop API since webhook may not include metadata
-        const userEmail = payment?.user?.email;
-        
-        if (userEmail && planId) {
-          // Check if this plan exists in our pricing_plans (subscription)
-          const { data: existingPlan } = await supabase
-            .from("pricing_plans")
-            .select("id")
-            .or(`whop_plan_id.eq.${planId},whop_plan_id_yearly.eq.${planId}`)
-            .single();
+      if ((paymentStatus === "paid" || payment?.substatus === "succeeded") && planId) {
+        const { data: existingPlan } = await supabase
+          .from("pricing_plans")
+          .select("id")
+          .or(`whop_plan_id.eq.${planId},whop_plan_id_yearly.eq.${planId}`)
+          .maybeSingle();
 
-          if (!existingPlan) {
-            // Not a subscription plan - likely a credit purchase
-            // Try to find user and add credits from plan metadata
-            const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
-            if (WHOP_API_KEY && planId) {
-              try {
-                const planRes = await fetch(`https://api.whop.com/api/v2/plans/${planId}`, {
-                  headers: { Authorization: `Bearer ${WHOP_API_KEY}` },
-                });
-                if (planRes.ok) {
-                  const planInfo = await planRes.json();
-                  const metadata = planInfo.metadata || {};
-                  
-                  if (metadata.type === "credit_purchase" && metadata.user_id && metadata.credits) {
-                    const credits = parseInt(metadata.credits, 10);
-                    const userId = metadata.user_id;
-                    
-                    const topupKey = `Whop top-up ${planId}`;
-                    const { data: existingTopup } = await supabase
-                      .from("credit_transactions")
-                      .select("id")
-                      .eq("user_id", userId)
-                      .eq("type", "plan_purchase")
-                      .ilike("description", `${topupKey}%`)
-                      .maybeSingle();
+        if (!existingPlan) {
+          const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
 
-                    if (existingTopup) {
-                      console.log("[whop-webhook] payment.processed top-up already processed:", { userId, planId });
-                      return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
-                        status: 200,
-                        headers: { ...corsHeaders, "Content-Type": "application/json" },
-                      });
-                    }
+          if (WHOP_API_KEY) {
+            try {
+              const planRes = await fetch(`https://api.whop.com/api/v2/plans/${planId}`, {
+                headers: { Authorization: `Bearer ${WHOP_API_KEY}` },
+              });
 
-                    const { error: creditError } = await supabase.rpc("add_credits", {
-                      p_user_id: userId,
-                      p_amount: credits,
-                      p_type: "plan_purchase",
-                      p_description: `${topupKey} - ${credits} credits ($${metadata.amount_usd || "?"})`,
+              if (planRes.ok) {
+                const planInfo = await planRes.json();
+                const metadata = planInfo.metadata || {};
+
+                if (metadata.type === "credit_purchase" && metadata.user_id && metadata.credits) {
+                  const credits = parseInt(metadata.credits, 10);
+                  const userId = metadata.user_id;
+                  const topupKey = `Whop top-up ${planId}`;
+
+                  const { data: existingTopup } = await supabase
+                    .from("credit_transactions")
+                    .select("id")
+                    .eq("user_id", userId)
+                    .eq("type", "plan_purchase")
+                    .ilike("description", `${topupKey}%`)
+                    .maybeSingle();
+
+                  if (existingTopup) {
+                    console.log("[whop-webhook] payment.processed top-up already processed:", { userId, planId });
+                    return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
                     });
-                    
-                    if (creditError) {
-                      console.error("[whop-webhook] payment.processed credit add failed:", creditError);
-                    } else {
-                      console.log("[whop-webhook] payment.processed credits added:", { userId, credits, planId });
-                      return new Response(JSON.stringify({ ok: true, credits }), {
-                        status: 200,
-                        headers: { ...corsHeaders, "Content-Type": "application/json" },
-                      });
-                    }
-                    }
+                  }
+
+                  const { error: creditError } = await supabase.rpc("add_credits", {
+                    p_user_id: userId,
+                    p_amount: credits,
+                    p_type: "plan_purchase",
+                    p_description: `${topupKey} - ${credits} credits ($${metadata.amount_usd || "?"})`,
+                  });
+
+                  if (creditError) {
+                    console.error("[whop-webhook] payment.processed credit add failed:", creditError);
+                  } else {
+                    console.log("[whop-webhook] payment.processed credits added:", { userId, credits, planId });
+                    return new Response(JSON.stringify({ ok: true, credits }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    });
                   }
                 }
-              } catch (e) {
-                console.error("[whop-webhook] Failed to fetch plan details:", e);
               }
+            } catch (e) {
+              console.error("[whop-webhook] Failed to fetch plan details:", e);
             }
           }
         }
       }
 
-      // Acknowledge payment.processed events we don't handle
       return new Response(JSON.stringify({ ok: true, skipped: "payment_processed" }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
