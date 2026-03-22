@@ -766,7 +766,7 @@ PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex
 
 EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, ${hex} border, backdrop blur). Gradient meshes in background. Subtle vignette. ${hex} as dominant accent for all glow/highlights/buttons/badges.
 
-TEXT RULES: All text baked into image. High contrast, immediately readable. Headlines: massive, bold. Price: large, ${hex}. CTA buttons: ${hex} pill, white bold text, shadow. Badges: glass-morphism pills. Clean spacing, never overlapping product.
+TEXT RULES: All text baked into image. High contrast, immediately readable. Headlines: massive, bold. Price: large, accent color. CTA buttons: accent-colored pill, white bold text, shadow. Badges: glass-morphism pills. Clean spacing, never overlapping product.
 
 MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
 
@@ -832,11 +832,11 @@ The entire image flows as one scene — the hero drama at top naturally dissolve
 
 ${typoHeader}
 - Product label (short, localized): "${productTextLabel || ''}"
-- Headline (MASSIVE, ultra-bold, white with subtle ${hex} glow shadow): "${tc.hero?.headline || ''}"
+- Headline (MASSIVE, ultra-bold, white with subtle accent glow shadow): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter weight, slightly transparent white): "${tc.hero?.subtitle || ''}"
 - Tagline (medium weight, positioned below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (floating glass-morphism pill with ${hex} accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
-- Feature headline (bold, clean, ${hex} accent): "${tc.featureZoom?.headline || ''}"
+- Price badge (floating glass-morphism pill with accent border): "${price} ${currency}"${compareToPrice ? `\n- Original price (smaller, with clear strikethrough line): "${compareToPrice} ${currency}"` : ''}
+- Feature headline (bold, clean, accent color): "${tc.featureZoom?.headline || ''}"
 - Feature subtitle (small, clean): "${tc.featureZoom?.subtitle || ''}"
 - Feature detail (small text below subtitle): "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
@@ -873,10 +873,10 @@ ${typoHeader}
 - Feature 4 (glass card, bold title): "${tc.features?.f4 || ''}"
 - Feature 4 description (smaller text below): "${tc.features?.f4desc || ''}"
 - Before label (faded, desaturated): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (glowing ${hex}): "${tc.beforeAfter?.afterLabel || ''}"
+- After label (glowing, accent color): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem statement (muted text): "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail (smaller, below problem): "${tc.beforeAfter?.problemDetail || ''}"
-- Solution statement (bright, ${hex} accent): "${tc.beforeAfter?.solutionLine || ''}"
+- Solution statement (bright, accent color): "${tc.beforeAfter?.solutionLine || ''}"
 - Solution detail (smaller, below solution): "${tc.beforeAfter?.solutionDetail || ''}"
 ${productRef}`,
 
@@ -989,19 +989,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, ${hex}, commanding): "${tc.offerStack?.headline || ''}"
+- Offer headline (bold, accent color, commanding): "${tc.offerStack?.headline || ''}"
 - Offer subtitle (medium, below headline): "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 (with ✓): "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 (with ✓): "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 (with ✓): "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough, large): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, ${hex}, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Final price (GIGANTIC, accent color, glowing): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings badge: "${tc.offerStack?.savings || ''}"
 - Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
-- Action headline (very large, bold, gradient ${hex}): "${tc.cta?.headline || ''}"
+- Action headline (very large, bold, gradient accent): "${tc.cta?.headline || ''}"
 - Action subtitle (persuasive line below): "${tc.cta?.subtitle || ''}"
 - Urgency line (amber/yellow, pulsing feel): "${tc.cta?.urgency || ''}"
-- Action button text (large ${hex} pill, white bold text): "${tc.cta?.buttonText || ''}"
+- Action button text (large accent pill, white bold text): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1030,7 +1030,7 @@ ${typoHeader}
 - Headline (MASSIVE, ultra-bold): "${tc.hero?.headline || ''}"
 - Subtitle (elegant, lighter): "${tc.hero?.subtitle || ''}"
 - Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
 - Spec 1 (bold): "${tc.features?.f1 || ''}"
 - Spec 1 detail: "${tc.features?.f1desc || ''}"
@@ -1070,7 +1070,7 @@ Further down in the same continuous scene, integrate a comparison table:
 
 ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
@@ -1138,19 +1138,19 @@ Further down in the same continuous scene, integrate the call-to-action:
 - Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
-- Offer headline (bold, ${hex}): "${tc.offerStack?.headline || ''}"
+- Offer headline (bold, accent color): "${tc.offerStack?.headline || ''}"
 - Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1 ✓: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock (urgent badge): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold): "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
-- Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
+- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
@@ -1182,7 +1182,7 @@ ${typoHeader}
 - Product label (bold, LARGE, localized): "${productTextLabel || ''}"
 - Subtitle (elegant): "${tc.hero?.subtitle || ''}"
 - Tagline (medium, below subtitle): "${tc.hero?.tagline || ''}"
-- Price badge (${hex} glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price badge (accent glass pill): "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Features title: "${tc.features?.title || ''}"
 - Benefit 1 (bold): "${tc.features?.f1 || ''}"
 - Benefit 1 detail: "${tc.features?.f1desc || ''}"
@@ -1220,7 +1220,7 @@ Further down in the same continuous scene, integrate step-by-step usage:
 
 ${typoHeader}
 - Before label (faded): "${tc.beforeAfter?.beforeLabel || ''}"
-- After label (${hex} glow): "${tc.beforeAfter?.afterLabel || ''}"
+- After label (accent glow): "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
@@ -1277,13 +1277,13 @@ ${typoHeader}
 - Bonus 2 ✓: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3 ✓: "${tc.offerStack?.bonus3 || ''}"
 - Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price (GIGANTIC, ${hex}): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Final price (GIGANTIC, accent color): "${tc.offerStack?.finalPrice || price + ' ' + currency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock (urgent): "${tc.offerStack?.limitedStock || ''}"
 - Action headline (very large, bold): "${tc.cta?.headline || ''}"
 - Action subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency (amber): "${tc.cta?.urgency || ''}"
-- Action button text (${hex} pill): "${tc.cta?.buttonText || ''}"
+- Action button text (accent pill): "${tc.cta?.buttonText || ''}"
 ${productRef}`,
     ];
 
