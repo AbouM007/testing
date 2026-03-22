@@ -88,9 +88,10 @@ Deno.serve(async (req) => {
       visibility: "hidden",
     };
 
-    console.log("[create-credit-checkout] Creating plan via v5:", JSON.stringify(planBody));
+    console.log("[create-credit-checkout] Creating plan:", JSON.stringify(planBody));
 
-    const whopRes = await fetch("https://api.whop.com/api/v5/plans", {
+    // Try v2 API first (established endpoint)
+    const whopRes = await fetch("https://api.whop.com/api/v2/plans", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${WHOP_API_KEY}`,
@@ -100,7 +101,7 @@ Deno.serve(async (req) => {
     });
 
     const responseText = await whopRes.text();
-    console.log("[create-credit-checkout] Whop v5 response:", whopRes.status, responseText.slice(0, 500));
+    console.log("[create-credit-checkout] Whop response:", whopRes.status, responseText.slice(0, 500));
 
     if (!whopRes.ok) {
       console.error("[create-credit-checkout] Whop v5 API error:", whopRes.status, responseText);
