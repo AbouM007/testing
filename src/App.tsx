@@ -70,6 +70,7 @@ const App = () => (
               <Route path="payments" element={<AdminPaymentMethods />} />
               <Route path="blocked" element={<AdminBlockedUsers />} />
               <Route path="transactions" element={<AdminTransactions />} />
+              <Route path="behaviour" element={<AdminBehaviour />} />
             </Route>
             <Route path="/p/:slug" element={<PublicLanding />} />
             <Route path="/terms" element={<Terms />} />
