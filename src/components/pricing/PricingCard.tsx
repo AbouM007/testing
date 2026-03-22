@@ -270,7 +270,7 @@ export function PricingCard({
 
       {/* Card */}
       <div className={`
-        rounded-2xl flex flex-col flex-1 p-5 sm:p-8 ${borderClass || 'border border-border'}
+        rounded-2xl flex flex-col flex-1 p-5 sm:py-8 sm:px-6 ${borderClass || 'border border-border'}
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
