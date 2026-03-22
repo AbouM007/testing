@@ -632,6 +632,78 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Proofreading error, using original copy:', proofErr);
     }
 
+    // ── Step 1c: Enforce strict product consistency across all generated copy ──
+    const consistencyPrompt = `You are a strict product-fidelity editor for e-commerce copy.
+
+Your job: inspect the JSON below and rewrite ONLY text values that drift away from the REAL product.
+
+REAL PRODUCT (SOURCE OF TRUTH):
+- Product name: "${productName}"
+- Product description: "${productDescription}"
+- Language: ${language}
+- Target country: ${targetCountry}
+
+CRITICAL RULES:
+1. Every text field must clearly fit THIS EXACT product and no other.
+2. Keep the EXACT same JSON structure and keys.
+3. Keep the same language and similar length/style.
+4. Remove any category drift, hallucination, or unrelated use case.
+5. NEVER invent skincare/beauty/face/hair/body copy unless the product is explicitly a beauty product.
+6. NEVER invent unrelated audiences or scenarios unless explicitly supported by the source product.
+7. The problem/solution, features, testimonials, comparison, guarantee, how-to-use, shipping, specs, offer, and CTA must all be plausible for the exact product above.
+8. If a value is generic but still valid for the product, you may keep it. Rewrite ONLY invalid or off-product values.
+9. Do NOT change prices, currency, numbers, or person names unless they directly cause product mismatch.
+10. Before returning JSON, do this check: "Could this copy belong to a different product category?" If yes, rewrite until the answer is no.
+
+EXAMPLES OF INVALID DRIFT:
+- Camera product rewritten as skincare
+- Tape product rewritten as cosmetics
+- Security device rewritten as fashion or wellness
+
+Return ONLY corrected JSON (no markdown fences, no explanations):
+
+${JSON.stringify(tc, null, 2)}`;
+
+    try {
+      const consistencyRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: aiHeaders,
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-pro',
+          messages: [{ role: 'user', content: consistencyPrompt }],
+        }),
+      });
+
+      if (consistencyRes.ok) {
+        const consistencyData = await consistencyRes.json();
+        const consistencyRaw = consistencyData.choices?.[0]?.message?.content || '';
+        const consistencyCleaned = consistencyRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
+        const corrected = JSON.parse(consistencyCleaned);
+        Object.assign(tc, corrected);
+        console.log('Product consistency pass completed successfully');
+
+        if (projectId) {
+          const usage = consistencyData?.usage || {};
+          const inputT = usage.prompt_tokens || 0;
+          const outputT = usage.completion_tokens || 0;
+          storageClient.from('generation_costs').insert({
+            project_id: projectId,
+            call_type: 'consistency_repair',
+            model: 'google/gemini-2.5-pro',
+            block_index: null,
+            input_tokens: inputT,
+            output_tokens: outputT,
+            raw_usage: usage,
+            cost_usd: null,
+          }).then(({ error }: any) => { if (error) console.error('Consistency cost log error:', error); });
+        }
+      } else {
+        console.warn('Consistency pass failed, using proofread copy:', consistencyRes.status);
+      }
+    } catch (consistencyErr) {
+      console.warn('Consistency pass error, using proofread copy:', consistencyErr);
+    }
+
     // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
     // (Supabase storage URLs sometimes cause issues with Gemini's URL fetcher)
     let referenceImageUrl: string | undefined = productImageBase64;
