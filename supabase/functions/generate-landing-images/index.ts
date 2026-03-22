@@ -361,13 +361,13 @@ Deno.serve(async (req) => {
 
     // Build advanced context string for prompts
     const advancedContext = [
-      offer ? `SPECIAL OFFER (MUST appear prominently): ${offer}` : '',
-      delivery ? `DELIVERY INFO (MUST be shown): ${delivery}` : '',
-      variants ? `PRODUCT VARIANTS (MUST be displayed): ${variants}` : '',
-      compareToPrice ? `COMPARE-TO PRICE (use as original/crossed-out price): ${compareToPrice} ${currency}` : '',
-      specialRequest ? `SPECIAL REQUEST FROM USER (MUST be respected): ${specialRequest}` : '',
+      offer ? `offer_value: ${offer}` : '',
+      delivery ? `delivery_value: ${delivery}` : '',
+      variants ? `variants_value: ${variants}` : '',
+      compareToPrice ? `compare_to_price: ${compareToPrice} ${currency}` : '',
+      specialRequest ? `special_request: ${specialRequest}` : '',
     ].filter(Boolean).join('\n');
-    const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
+    const advancedPromptBlock = advancedContext ? `\n\nINTERNAL INPUT DATA (never render field names as text; use values only):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
     // ── Dialect guidance ──
@@ -440,7 +440,7 @@ IMAGE-RENDERING FRIENDLY WRITING:
 - Subtitles/details: short phrases or one short sentence only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
-- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "Amazing quality!"). Never write sentence-length testimonials.
+- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "كيخدم مزيان"). Never write sentence-length testimonials.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
@@ -626,7 +626,7 @@ ${dialectExamples}
 ${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
 - For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
-- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "جودة عالية مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
+- For RTL social proof quote1/quote2/quote3: keep them as ultra-short endorsement chips (2-4 words max each). They must be crystal-clear, natural ${language}. Examples: "منتج خطير بزاف", "كيخدم مزيان". If a quote sounds awkward, rewrite it shorter and simpler.
 - Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite into shorter simpler Arabic — do NOT return empty string.
 - ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
 - Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
