@@ -907,29 +907,42 @@ Think: Apple product launch × Nike campaign × luxury perfume ad. This first im
 
 SCENE COMPOSITION (top to bottom):
 
-▸ THE HEADLINE (top 12%):
+▸ THE HEADLINE (top 10%):
 - The headline text rendered MASSIVE — it should span nearly the full width. Think movie title card energy.
 - Bold weight, tight letter-spacing. Slight text shadow for depth against the smoky background.
 - Below it, one elegant subtitle line in thinner weight, slightly smaller. Breathing room between them.
+- FLOATING BADGES at top corners: a "Trending" badge (pill shape, bright accent) on one side, a "Top Rated" badge on the other. Small but visible.
 
-▸ THE HERO PRODUCT (12%-55%):
+▸ THE HERO PRODUCT (10%-48%):
 - The product LEVITATES above a glossy obsidian reflective surface. Its mirror reflection is visible below, gradually fading.
 - DRAMATIC LIGHTING: A powerful ${hex}-colored backlight creates a radiant aura/halo BEHIND the product — like a sunrise behind a mountain. Volumetric god-rays pierce through smoke around the product edges.
-- The product itself is lit with razor-sharp three-point studio lighting: bright key light (upper-right) revealing every surface detail, soft fill (left), and strong ${hex} rim light creating a glowing contour edge.
+- Three-point studio lighting: bright key light (upper-right), soft fill (left), strong ${hex} rim light for glowing contour edge.
 - Floating ember-like particles drift around the product, caught in the light beams.
-- The product must look SO real you want to reach through the screen and grab it.
-- If product has interesting details, show one ZOOMED MACRO INSET — a small floating frame (rounded corners, thin border) showing an extreme close-up of a key detail (texture, mechanism, label, stitching). This inset floats near the main product with a subtle connecting line.
+- 2 MACRO DETAIL INSETS floating near the product: small rounded frames (thin ${hex} border) showing EXTREME close-ups of the product's most interesting details (texture, mechanism, material, label). Connected to main product with subtle thin lines.
+- 3D EMOJI-STYLE ICONS floating around the product: rendered as small polished 3D objects (⚡ lightning bolt, ★ star, 🛡️ shield) with subtle shadows — NOT text emoji. 3-4 of these scattered around the product adding energy and visual interest.
+- A small "${tc.stats?.trendingBadge || ''}" pill badge floats near the top-left of the product area.
+
+▸ STATS STRIP (48%-55%):
+- A horizontal strip with 3-4 STATS COUNTERS in glassmorphism pill badges, evenly spaced:
+  * "${tc.stats?.userCount || '50,000+'}" + "${tc.stats?.userCountLabel || ''}" 
+  * "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.ratingLabel || ''}"
+  * "${tc.stats?.satisfactionRate || '98%'}" + "${tc.stats?.satisfactionLabel || ''}"
+- Each stat: LARGE bold number in ${hex} + small label text below. Inside frosted glass pills.
+- A thin gradient divider line below the strip.
 
 ▸ PRICE & VALUE (55%-72%):
 - A prominent price display: the selling price rendered in LARGE bold ${hex} text with a subtle outer glow.
 - If there's a compare-to/original price, show it nearby with a bold red diagonal strikethrough line through it, slightly smaller and faded.
 - The price sits inside or near a premium glassmorphism card/badge — frosted glass effect, thin bright border, subtle inner glow.
 - A small savings badge (bright accent like gold or green on dark) showing discount percentage or amount.
+- AROUND the price card: scattered small trust badges (🛡️ Guarantee, 🚚 Free Shipping icons as small 3D rendered elements).
 
 ▸ TAGLINE & TRUST (72%-100%):
 - The tagline rendered in clean, elegant typography. Premium feel.
 - Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
-- Subtle trust indicators: tiny shield icon + "guarantee" text, or a small delivery icon + delivery promise — very minimal, just enough to build confidence.${offerPrompt}${variantsPrompt}
+- A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
+- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, secure). These fill the bottom edge.
+- Product detail micro-shots scattered in corners — leave NO empty space.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
@@ -937,6 +950,11 @@ ${typoHeader}
 - Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
 - Product label: "${productTextLabel || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+- Trending badge: "${tc.stats?.trendingBadge || ''}"
+- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
