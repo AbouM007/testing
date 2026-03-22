@@ -1237,7 +1237,7 @@ SCENE COMPOSITION (top to bottom):
     - A CIRCULAR avatar (photorealistic face illustration — diverse, friendly, trustworthy) with thin ${hex} border ring.
     - Customer name below avatar, small and elegant.
     - A row of 5 GOLD ★ stars (filled, bright yellow-gold).
-    - ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep it tiny and clean. If it cannot render perfectly, omit it.' : 'A short quote in elegant italic or lighter weight text.'}
+    - ${isRTL ? 'The EXACT review quote from Typography below the stars — rendered cleanly, character by character. If it cannot render perfectly, omit the text entirely.' : 'A short quote in elegant italic or lighter weight text.'}
   * The "featured" review card (center) is slightly larger and more prominent than the two flanking it.
   * Behind the cards: a subtle stats strip showing the metric (★ 4.9/5 — customer count).
 
