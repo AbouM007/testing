@@ -10,7 +10,7 @@ interface WhopPlanSummaryProps {
 }
 
 export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPlanSummaryProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const yearlyTotal = price * 10;
   const discountedMonthly = yearlyTotal / 12;
 
