@@ -1041,6 +1041,13 @@ TEXT RENDERING:
 - Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
+
+EXACT TEXT MATCH (CRITICAL — EVERY TEXT ELEMENT):
+- Every text string from Typography below must be copied EXACTLY — character by character, letter by letter.
+- This includes SMALL texts: review quotes, subtitles, feature descriptions, step details, badge labels.
+- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text. If the Typography says "منتج رائع بزاف", render EXACTLY "منتج رائع بزاف" — not a similar phrase.
+- Small text is NOT filler — it is precise copy that must match exactly.
+- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled or approximate text.
 ${isRTL ? `
 ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
