@@ -1278,7 +1278,7 @@ SCENE COMPOSITION (top to bottom):
 - 3 REVIEW CARDS with slight rotation and overlap (scattered premium postcards):
   * Each card: frosted glassmorphism, rounded corners (~16px), drop shadow.
   * Inside: circular avatar with ${hex} border ring, customer name, 5 GOLD ★ stars.
-  * ${isRTL ? 'NO quote text — just stars, name, and avatar. Premium visual design speaks for itself.' : 'Short quote in elegant lighter weight text.'}
+  * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in elegant lighter weight text.'}
   * Center card slightly larger (featured review).
 - Behind cards: subtle stats strip with metric (★ 4.9/5 — customer count).
 
