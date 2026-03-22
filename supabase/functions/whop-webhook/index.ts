@@ -260,23 +260,39 @@ Deno.serve(async (req) => {
                     const credits = parseInt(metadata.credits, 10);
                     const userId = metadata.user_id;
                     
-                    if (credits > 0) {
-                      const { error: creditError } = await supabase.rpc("add_credits", {
-                        p_user_id: userId,
-                        p_amount: credits,
-                        p_type: "credit_purchase",
-                        p_description: `One-time credit purchase - ${credits} credits ($${metadata.amount_usd || "?"})`,
+                    const topupKey = `Whop top-up ${planId}`;
+                    const { data: existingTopup } = await supabase
+                      .from("credit_transactions")
+                      .select("id")
+                      .eq("user_id", userId)
+                      .eq("type", "plan_purchase")
+                      .ilike("description", `${topupKey}%`)
+                      .maybeSingle();
+
+                    if (existingTopup) {
+                      console.log("[whop-webhook] payment.processed top-up already processed:", { userId, planId });
+                      return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+                        status: 200,
+                        headers: { ...corsHeaders, "Content-Type": "application/json" },
                       });
-                      
-                      if (creditError) {
-                        console.error("[whop-webhook] payment.processed credit add failed:", creditError);
-                      } else {
-                        console.log("[whop-webhook] payment.processed credits added:", { userId, credits });
-                        return new Response(JSON.stringify({ ok: true, credits }), {
-                          status: 200,
-                          headers: { ...corsHeaders, "Content-Type": "application/json" },
-                        });
-                      }
+                    }
+
+                    const { error: creditError } = await supabase.rpc("add_credits", {
+                      p_user_id: userId,
+                      p_amount: credits,
+                      p_type: "plan_purchase",
+                      p_description: `${topupKey} - ${credits} credits ($${metadata.amount_usd || "?"})`,
+                    });
+                    
+                    if (creditError) {
+                      console.error("[whop-webhook] payment.processed credit add failed:", creditError);
+                    } else {
+                      console.log("[whop-webhook] payment.processed credits added:", { userId, credits, planId });
+                      return new Response(JSON.stringify({ ok: true, credits }), {
+                        status: 200,
+                        headers: { ...corsHeaders, "Content-Type": "application/json" },
+                      });
+                    }
                     }
                   }
                 }
