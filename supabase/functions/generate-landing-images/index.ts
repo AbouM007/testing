@@ -398,7 +398,16 @@ COPYWRITING STYLE:
 - Adapt power words naturally to ${language} — don't just translate English marketing clichés.
 - Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
 
-The product is: "${productName}" — "${productDescription}". All copy must be specifically about THIS EXACT product and no other. Do NOT generalize, substitute, or confuse with a similar product category. A waterproof tape is NOT a cream. A headphone is NOT a speaker. Read the product name and description carefully and write copy that matches EXACTLY.
+ PRODUCT FIDELITY — ABSOLUTE REQUIREMENT:
+ - The product is EXACTLY: "${productName}" — "${productDescription}".
+ - First, internally identify the exact product category in 2-5 words from the product name + description.
+ - Then write ALL sections so they stay locked to that same category. Every field in the JSON must describe the SAME exact product.
+ - NEVER switch category, use case, audience, body part, or industry. A waterproof tape is NOT a cream. A camera is NOT skincare. A kitchen tool is NOT a fashion item.
+ - NEVER invent beauty/skin/face/hair/body-care copy unless the product description explicitly says it is a beauty or personal-care product.
+ - NEVER invent a female, male, baby, pet, car, or medical use case unless clearly supported by the product name/description.
+ - The problem/solution, features, testimonials, comparison, guarantee, how-to-use, shipping, specs, offer, and CTA must ALL be plausible for this exact product only.
+ - If the product is a physical object with a clear visible form (camera, tape, lamp, drill, bottle, chair, etc.), the copy must reflect that real object and what it actually does.
+ - Before returning JSON, run this self-check: "Would every line still make sense for '${productName}' and not for a totally different product?" If any line fails, rewrite it.
 
 Product: ${productName}
 Description: ${productDescription}
