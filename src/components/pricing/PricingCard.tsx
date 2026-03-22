@@ -119,7 +119,7 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
 }
 
 const TIER_BORDER: Record<string, string> = {
-  starter: 'border-border',
+  starter: 'border-primary/50',
   tester: 'border-border',
   quick_start: 'border-border',
   seller: 'border-primary/50',
