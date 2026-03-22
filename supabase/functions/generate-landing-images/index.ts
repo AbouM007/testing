@@ -503,8 +503,8 @@ Return ONLY valid JSON (no markdown fences):
     "line1desc": "<brief expansion of shipping promise, max 6 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
     "line2desc": "<brief expansion of guarantee, max 6 words>",
-    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
-    "line3desc": "<brief expansion of payment security, max 6 words>"
+    "line3": "<cash on delivery trust promise in ${language}, max 6 words, NO emoji>",
+    "line3desc": "<brief expansion of COD convenience, max 6 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
