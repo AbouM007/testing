@@ -176,7 +176,7 @@ export default function NewProject() {
     const hasPending = sessionStorage.getItem('pendingGenerationData');
     if (hasPending) return;
 
-    const minCreditCost = creationType === 'ad' ? AD_IMAGE_CREDIT_COST : 5;
+    const minCreditCost = creationType === 'ad' ? AD_IMAGE_CREDIT_COST : creationType === 'video' ? VIDEO_AD_CREDIT_COST : 5;
     const userCredits = profile.credits ?? 0;
     const userPlan = profile.plan || 'free';
 
