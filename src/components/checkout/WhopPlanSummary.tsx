@@ -1,5 +1,6 @@
 import { CheckCircle, Clock, Shield, Zap } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
 interface WhopPlanSummaryProps {
   credits: number;
@@ -9,7 +10,7 @@ interface WhopPlanSummaryProps {
 }
 
 export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPlanSummaryProps) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const yearlyTotal = price * 10;
   const discountedMonthly = yearlyTotal / 12;
 
@@ -25,7 +26,8 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
       ? t('checkout.noSubscription')
       : t('checkout.billedMonthly');
 
-  const title = billingPeriod === 'one_time' ? name : `${name} ${t('checkout.plan')}`;
+  const localizedName = getLocalizedPlanName(name, lang);
+  const title = billingPeriod === 'one_time' ? localizedName : `${localizedName} ${t('checkout.plan')}`;
   const lastBenefit = billingPeriod === 'one_time' ? t('checkout.noCommitment') : t('checkout.cancelAnytime');
 
   return (
