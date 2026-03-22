@@ -17,6 +17,9 @@ export function PresenceTracker() {
   const { user } = useAuth();
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
+  // Skip admin pages
+  const isAdmin = location.pathname.startsWith('/admin');
+
   useEffect(() => {
     const visitorId = getVisitorId();
     const channel = supabase.channel('site-presence', {
