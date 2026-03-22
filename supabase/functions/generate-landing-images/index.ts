@@ -485,11 +485,11 @@ Return ONLY valid JSON (no markdown fences):
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
     "subtitle": "<short trust-building subtitle in ${language}, max 6 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote1": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote2": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
+    "quote3": "<short natural customer endorsement in ${language}, clear and error-free>",
     "name3": "<local name>",
     "statsLine": "<credible social proof stat in ${language}, max 6 words>"
   },
