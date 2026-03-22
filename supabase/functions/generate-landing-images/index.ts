@@ -866,9 +866,14 @@ OUTPUT REQUIREMENTS:
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a vertical stack — top/bottom edges use the SAME background so blocks seamlessly merge.
 
-ANTI-LABEL LEAKAGE (CRITICAL):
-- NEVER render ANY English layout words in the image: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "SECTION", "BLOCK" — these are INVISIBLE instructions, NEVER visible text.
-- The ONLY visible text = exact quoted strings from the Typography section.
+ANTI-LABEL LEAKAGE (CRITICAL — ZERO TOLERANCE):
+- NEVER render ANY of these as visible text in the image:
+  * Layout words: "HERO", "OFFER", "CTA", "TOP", "MIDDLE", "BOTTOM", "SECTION", "BLOCK", "ZONE A", "ZONE B", "ZONE C"
+  * English phrases: "LIMITED TIME", "LIMITED STOCK", "YOU SAVE", "BEFORE", "AFTER", "SOCIAL PROOF", "STEP 1", "STEP 2", "STEP 3" (use the translated Typography strings instead)
+  * Color codes: NEVER show hex codes like "#EF4444", "#FFFFFF", "#7C3AED", or ANY "#XXXXXX" pattern as visible text. These are invisible design instructions.
+  * Font names: NEVER show font names like "Cairo Bold", "Tajawal Bold", "Montserrat", "DM Sans", "Noto Sans Arabic", "SF Pro Display" as visible text. These are invisible rendering instructions.
+  * Technical labels: NEVER show "ZONE A", "ZONE B", "ZONE C", "BLOCK 1", "BLOCK 2", aspect ratios, percentages, or ANY prompt/layout instruction as visible text.
+- The ONLY visible text allowed = the exact quoted strings from the Typography section below. NOTHING ELSE.
 
 CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
 Every block uses this EXACT multi-layered background recipe:
