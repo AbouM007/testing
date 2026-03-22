@@ -67,7 +67,7 @@ export default function WhopCheckout() {
         }
 
         setCheckoutData({
-          name: 'Credit Top-up',
+          name: t('checkout.creditTopup'),
           selected_whop_plan_id: data.planId,
           credits,
           price_mad: amount,
