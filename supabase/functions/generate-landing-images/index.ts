@@ -933,15 +933,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const getFontRules = (lang: string, rtl: boolean): string => {
       const langLower = lang.toLowerCase();
       if (rtl) {
-        return `\n- TYPOGRAPHY (ARABIC — MINIMAL TEXT):
-  * This landing page has ALMOST NO TEXT. Only 2-3 text elements in the entire page: headline, price, button.
-  * The quoted strings below are the ONLY text to render. Everything outside quotes is invisible — NEVER render it.
+        return `\n- TYPOGRAPHY (ARABIC — BALANCED TEXT):
+  * Render ONLY the quoted strings from Typography below. Everything outside quotes is invisible — NEVER render it.
+  * Keep all text SHORT and BOLD. Headlines 3-5 words, feature titles 2-4 words, labels 2-3 words.
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
   * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected = FAIL.
   * Copy each Arabic string CHARACTER-BY-CHARACTER. Do NOT rephrase.
-  * If Arabic cannot be rendered PERFECTLY, OMIT IT and show a product macro zoom instead. Never show garbled Arabic.
-  * ZERO English words in the image (except brand names).
-  * Make text HUGE when it appears — headline should be movie-poster scale.`;
+  * If Arabic text cannot be rendered PERFECTLY, OMIT that specific element and show a product shot instead.
+  * ZERO English words in the image (except brand names and currency codes).
+  * Text should be LARGE and bold — never small or dense. Movie-poster scale typography.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
