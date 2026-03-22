@@ -269,7 +269,7 @@ export function PricingCard({
       {/* Card */}
       <div className={`
         rounded-2xl flex flex-col flex-1 p-5 sm:p-8 border ${borderClass}
-        bg-card text-card-foreground
+        bg-card text-card-foreground overflow-hidden
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
         {/* Plan name */}
