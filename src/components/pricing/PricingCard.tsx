@@ -263,9 +263,26 @@ export function PricingCard({
       {/* Card */}
       <div className={`
         rounded-2xl flex flex-col flex-1 p-5 sm:p-8 border ${borderClass}
-        bg-card text-card-foreground overflow-hidden
+        bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
+        {/* Corner ribbon */}
+        <div className="absolute top-0 right-0 w-[110px] h-[110px] overflow-hidden pointer-events-none z-10">
+          <div
+            className="absolute rotate-45 text-center w-[155px] shadow-md"
+            style={{
+              top: '18px',
+              right: '-34px',
+              background: 'linear-gradient(180deg, #fde68a 0%, #eab308 25%, #ca8a04 50%, #a16207 80%, #854d0e 100%)',
+              boxShadow: 'inset 0 2px 0 rgba(255,255,200,0.5), inset 0 -1px 0 rgba(80,50,0,0.4), 0 2px 8px rgba(0,0,0,0.3)',
+              padding: '5px 0',
+            }}
+          >
+            <span className="text-[11px] font-extrabold tracking-wide" style={{ color: '#422006', textShadow: '0 1px 0 rgba(253,230,138,0.8)', fontFamily: 'Georgia, serif' }}>
+              {plan.credits} credits
+            </span>
+          </div>
+        </div>
         {/* Plan name */}
         <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
           {displayName}
