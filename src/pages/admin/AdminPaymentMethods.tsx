@@ -14,6 +14,7 @@ export default function AdminPaymentMethods() {
   const [stripeKey, setStripeKey] = useState('');
   const [stripeEnabled, setStripeEnabled] = useState(true);
   const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
+  const [constructionMode, setConstructionMode] = useState(false);
   const [showWhatsappButton, setShowWhatsappButton] = useState(true);
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
