@@ -431,7 +431,7 @@ export default function ProjectPreview() {
           </div>
         )}
 
-        {!isAdImage && editMode && (
+        {!isAdImage && !isVideoAd && editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
             <span className="text-xs text-primary">{t('preview.clickToEdit')}</span>
           </div>
