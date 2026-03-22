@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
+    const cameraAngle = styleSeed?.cameraAngle || 'hero';
     // Support both legacy single hex string and new array format
     const rawHex = styleSeed?.hex;
     const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
@@ -369,145 +370,150 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
-    const textPrompt = `You are a world-class direct-response copywriter AND native ${language} linguist for e-commerce.
-Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text MUST be in ${language}.
+    const textPrompt = `You are a senior direct-response copy chief and native ${language} e-commerce editor.
+Write polished landing-page copy for ONE exact product only. This copy will be rendered inside generated images, so it must be concise, elegant, specific, and error-free.
 
-ABSOLUTE LANGUAGE ACCURACY RULES:
-1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
-2. Do NOT mix languages. Zero English words allowed. Even the product name MUST be translated/adapted into ${language} unless it is an internationally recognized brand name (like "iPhone", "Samsung", "Nike"). If the product name is a generic English description (e.g., "Wireless Bluetooth Headphones"), you MUST translate it fully into ${language}.
-3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
-4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic. Darija is informal and colloquial — think how a young Moroccan influencer would talk. Examples of good Darija: "هاد المنتوج غادي يغير حياتك", "جربو و ماغاديش تندم", "الجودة لي كتستاهل". Avoid stiff MSA phrasing.
-5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
-6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
-7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
-8. Testimonial names must be culturally appropriate for ${targetCountry}.
+SOURCE OF TRUTH:
+- Product name: "${productName}"
+- Product description: "${productDescription}"
+- Target country: ${targetCountry}
+- Exact language: ${language}
+- Exact selling price: ${price} ${currency}
+${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${currency}
+` : ''}${advancedContext ? `${advancedContext}
+` : ''}
+NON-NEGOTIABLE RULES:
+1. Every line must fit THIS exact product only. No category drift, no generic filler, no unrelated scenarios.
+2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk.
+3. The copy must sound professionally written for a premium landing page — not cheesy, spammy, or awkward.
+4. Keep the writing clean and minimal. Remove unnecessary information. If a line does not help conversion, clarity, trust, or product understanding, do not include it.
+5. Respect the exact inputs. Do not change the product type, core benefit, target use case, price, currency, offer, delivery info, or variants.
+6. Never invent unsupported claims, fake certifications, fake ingredients, fake materials, medical claims, or technical details not implied by the product.
+7. Every line must be immediately understandable and visually renderable inside an image. Prefer short, strong, professional phrases.
 
-HERO HEADLINE RULES — CRITICAL:
-- The hero headline is the MOST IMPORTANT text on the page. It must be SHORT (3-5 words max), CATCHY, and EMOTIONAL.
-- It must capture a FEELING or TRANSFORMATION, not describe the product. Think: desire, aspiration, relief, excitement.
-- It must be FULLY in ${language} — translate/adapt the product concept, do NOT paste the English product title.
-- It should NOT be the literal product name. Instead, create a compelling marketing headline that captures the product's key benefit or emotional appeal.
-- Think like a top copywriter: What would make someone STOP SCROLLING? What's the #1 dream/fear this product addresses?
-- Example: For "Wireless Noise Cancelling Headphones" in Arabic → "صوت نقي بلا حدود" (not "سماعات لاسلكية بإلغاء الضوضاء").
-- Example: For a skincare product in French → "Révélez Votre Éclat" (not "Crème Hydratante Pour Le Visage").
+LANGUAGE QUALITY:
+1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
+2. Use the version of ${language} that sounds native in ${targetCountry}.
+3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational.
+4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
+5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
+6. Use culturally appropriate testimonial names for ${targetCountry}.
 
-COPYWRITING STYLE:
-- Write like the best direct-response copywriters: emotional, specific, benefit-driven.
-- Every line should either: build desire, remove objection, or create urgency.
-- Use power words: exclusive, proven, instant, transform, secret, limited, guaranteed.
-- Adapt power words naturally to ${language} — don't just translate English marketing clichés.
-- Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
+COPY STYLE:
+- Tone: premium, trustworthy, persuasive, clean.
+- Focus on tangible benefits, believable transformation, and purchase confidence.
+- Avoid fluff, empty hype, exaggerated clichés, and awkward urgency.
+- Hero headline must be short, memorable, and emotionally compelling — not just the raw product title.
+- Supporting lines must clarify value in a direct, elegant way.
 
- PRODUCT FIDELITY — ABSOLUTE REQUIREMENT:
- - The product is EXACTLY: "${productName}" — "${productDescription}".
- - First, internally identify the exact product category in 2-5 words from the product name + description.
- - Then write ALL sections so they stay locked to that same category. Every field in the JSON must describe the SAME exact product.
- - NEVER switch category, use case, audience, body part, or industry. A waterproof tape is NOT a cream. A camera is NOT skincare. A kitchen tool is NOT a fashion item.
- - NEVER invent beauty/skin/face/hair/body-care copy unless the product description explicitly says it is a beauty or personal-care product.
- - NEVER invent a female, male, baby, pet, car, or medical use case unless clearly supported by the product name/description.
- - The problem/solution, features, testimonials, comparison, guarantee, how-to-use, shipping, specs, offer, and CTA must ALL be plausible for this exact product only.
- - If the product is a physical object with a clear visible form (camera, tape, lamp, drill, bottle, chair, etc.), the copy must reflect that real object and what it actually does.
- - Before returning JSON, run this self-check: "Would every line still make sense for '${productName}' and not for a totally different product?" If any line fails, rewrite it.
+IMAGE-RENDERING FRIENDLY WRITING:
+- Headline fields: 2-5 words.
+- Titles/labels: 1-4 words.
+- Subtitles/details: short phrases or one short sentence only.
+- Keep each field visually compact and easy to typeset.
+- For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
 
-Product: ${productName}
-Description: ${productDescription}
-Price: ${price} ${currency}${compareToPrice ? `\nOriginal/Compare-to Price: ${compareToPrice} ${currency}` : ''}
-Target: ${targetCountry}${advancedPromptBlock}
+FINAL SELF-CHECK BEFORE RETURNING JSON:
+- Does every field clearly belong to "${productName}"?
+- Is every phrase natural in ${language}?
+- Are price, currency, offer, delivery, variants, and product facts respected exactly?
+- Does the copy feel premium and publishable?
+If any answer is no, rewrite before returning.
 
 Return ONLY valid JSON (no markdown fences):
 {
   "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
-    "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
-    "subtitle": "<1 sentence benefit, in ${language}>",
-    "tagline": "<short persuasive tagline about the product's unique value, 6-10 words, in ${language}>"
+    "headline": "<2-5 words, premium and emotionally compelling, FULLY in ${language}, NOT just the raw product title>",
+    "subtitle": "<short premium benefit line in ${language}, max 10 words>",
+    "tagline": "<short polished value line in ${language}, max 8 words>"
   },
   "featureZoom": {
-    "headline": "<max 5 words about key feature, in ${language}>",
-    "subtitle": "<1 short sentence, in ${language}>",
-    "detail": "<1 sentence explaining what makes this feature special, in ${language}>"
+    "headline": "<max 4 words about a real key feature, in ${language}>",
+    "subtitle": "<short supporting line, max 8 words, in ${language}>",
+    "detail": "<short premium detail, max 10 words, in ${language}>"
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
-    "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
-    "f1desc": "<1 sentence explaining feature 1 benefit, in ${language}, max 12 words>",
-    "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
-    "f2desc": "<1 sentence explaining feature 2 benefit, in ${language}, max 12 words>",
-    "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
-    "f3desc": "<1 sentence explaining feature 3 benefit, in ${language}, max 12 words>",
-    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>",
-    "f4desc": "<1 sentence explaining feature 4 benefit, in ${language}, max 12 words>"
+    "f1": "<real product benefit, max 4 words, NO emoji>",
+    "f1desc": "<compact benefit detail, max 8 words>",
+    "f2": "<real product benefit, max 4 words, NO emoji>",
+    "f2desc": "<compact benefit detail, max 8 words>",
+    "f3": "<real product benefit, max 4 words, NO emoji>",
+    "f3desc": "<compact benefit detail, max 8 words>",
+    "f4": "<real product benefit, max 4 words, NO emoji>",
+    "f4desc": "<compact benefit detail, max 8 words>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
-    "problemLine": "<short problem statement in ${language}>",
-    "problemDetail": "<1 sentence expanding on the problem, in ${language}, max 15 words>",
-    "solutionLine": "<short solution statement in ${language}>",
-    "solutionDetail": "<1 sentence expanding on the solution, in ${language}, max 15 words>"
+    "problemLine": "<short believable problem statement in ${language}, max 5 words>",
+    "problemDetail": "<compact clarification, max 8 words>",
+    "solutionLine": "<short believable solution statement in ${language}, max 5 words>",
+    "solutionDetail": "<compact clarification, max 8 words>"
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "subtitle": "<short social proof subtitle, e.g. 'trusted by thousands' in ${language}, max 8 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "subtitle": "<short trust-building subtitle in ${language}, max 6 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name3": "<local name>",
-    "statsLine": "<impressive stat about the product, e.g. '10,000+ happy customers' in ${language}, max 8 words>"
+    "statsLine": "<credible social proof stat in ${language}, max 6 words>"
   },
   "comparison": {
-    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>",
-    "subtitle": "<1 sentence about why this product beats competition, in ${language}, max 12 words>"
+    "title": "<comparison section title in ${language}, max 4 words>",
+    "subtitle": "<short reason this product wins, max 8 words>"
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
     "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
-    "line1desc": "<brief expansion of shipping promise, in ${language}, max 10 words>",
+    "line1desc": "<brief expansion of shipping promise, max 6 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
-    "line2desc": "<brief expansion of guarantee, in ${language}, max 10 words>",
+    "line2desc": "<brief expansion of guarantee, max 6 words>",
     "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
-    "line3desc": "<brief expansion of payment security, in ${language}, max 10 words>"
+    "line3desc": "<brief expansion of payment security, max 6 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
     "step1": "<step 1 short instruction in ${language}, max 6 words>",
-    "step1desc": "<1 sentence expanding step 1, in ${language}, max 12 words>",
+    "step1desc": "<short supporting line, max 7 words>",
     "step2": "<step 2 short instruction in ${language}, max 6 words>",
-    "step2desc": "<1 sentence expanding step 2, in ${language}, max 12 words>",
+    "step2desc": "<short supporting line, max 7 words>",
     "step3": "<step 3 short instruction in ${language}, max 6 words>",
-    "step3desc": "<1 sentence expanding step 3, in ${language}, max 12 words>"
+    "step3desc": "<short supporting line, max 7 words>"
   },
   "shipping": {
     "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
-    "line1": "<delivery time estimate in ${language}, max 8 words>",
-    "line2": "<cash on delivery or payment info in ${language}, max 8 words>",
-    "detail": "<additional shipping detail, e.g. 'tracked delivery with updates' in ${language}, max 10 words>"
+    "line1": "<delivery time estimate in ${language}, max 6 words>",
+    "line2": "<cash on delivery or payment info in ${language}, max 6 words>",
+    "detail": "<additional shipping detail in ${language}, max 6 words>"
   },
   "specs": {
     "title": "<specifications/details title in ${language}, max 4 words>",
-    "s1": "<spec 1, e.g. material/size/weight, in ${language}, max 8 words>",
-    "s2": "<spec 2, e.g. dimensions/capacity/power, in ${language}, max 8 words>",
-    "s3": "<spec 3, e.g. compatibility/warranty, in ${language}, max 8 words>"
+    "s1": "<real spec 1 in ${language}, max 6 words>",
+    "s2": "<real spec 2 in ${language}, max 6 words>",
+    "s3": "<real spec 3 in ${language}, max 6 words>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
-    "subtitle": "<1 sentence about the offer value, in ${language}, max 12 words>",
-    "bonus1": "<bonus item or perk in ${language}, max 8 words>",
-    "bonus2": "<another bonus/perk in ${language}, max 8 words>",
-    "bonus3": "<a third bonus/perk in ${language}, max 8 words>",
+    "subtitle": "<short offer value line, max 8 words>",
+    "bonus1": "<bonus item or perk in ${language}, max 6 words>",
+    "bonus2": "<another bonus/perk in ${language}, max 6 words>",
+    "bonus3": "<a third bonus/perk in ${language}, max 6 words>",
     "originalPrice": "${fakeOriginal} ${currency}",
     "finalPrice": "${price} ${currency}",
-    "savings": "<you save X in ${language}>",
-    "limitedStock": "<limited stock urgency phrase in ${language}, max 8 words>"
+    "savings": "<you save X in ${language}, max 5 words>",
+    "limitedStock": "<limited stock urgency phrase in ${language}, max 5 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
-    "subtitle": "<1 persuasive sentence pushing to action, in ${language}, max 12 words>",
+    "subtitle": "<short persuasive line, max 8 words>",
     "price": "${price} ${currency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
-    "urgency": "<limited stock/time urgency line in ${language}, max 10 words>"
+    "urgency": "<limited stock/time urgency line in ${language}, max 6 words>"
   }
 }`;
 
@@ -568,23 +574,25 @@ Return ONLY valid JSON (no markdown fences):
     }
 
     // ── Step 1b: Proofread and correct the generated copy ──
-    const proofreadPrompt = `You are a native ${language} linguist and proofreader. Your ONLY job is to fix language errors in the JSON below.
+    const proofreadPrompt = `You are a native ${language} linguist and premium e-commerce proofreader. Your ONLY job is to fix language quality issues in the JSON below.
 
 RULES:
-1. Fix ALL spelling mistakes, grammar errors, and unnatural phrasing in ${language}.
+1. Fix ALL spelling mistakes, grammar errors, awkward wording, and unnatural phrasing in ${language}.
 2. For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not Modern Standard Arabic. Use Darija vocabulary and expressions.
 3. For Arabic (Standard/MSA): ensure proper grammar, correct hamza placement, taa marbuta, and natural sentence structure.
 4. For any language: ensure it reads naturally as written by a native speaker from ${targetCountry}.
 5. Remove ANY English words that leaked in. If the product name appears in English and it's NOT an internationally recognized brand (like iPhone, Samsung, Nike), translate it into ${language}.
 6. The hero headline MUST be a short (3-5 words), catchy marketing headline in ${language} — NOT the literal English product title. If it's still the raw English product name, rewrite it as a compelling emotional headline in ${language}.
 7. Keep the EXACT same JSON structure and keys — only change the text values where corrections are needed.
-8. Keep text lengths similar (don't expand short phrases into long sentences).
+8. Keep text lengths compact and image-friendly. Do not expand short phrases into long sentences.
 9. Do NOT change prices, numbers, currency codes, or person names.
 10. Ensure proper use of punctuation marks for ${language}.
 11. For RTL languages: ensure text direction markers are not needed (clean text only).
-12. For Arabic outputs, make each phrase concise and OCR-friendly (prefer 2-4 words where feasible) while preserving meaning.
-13. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
-14. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
+12. Remove cheesy, awkward, or low-quality phrasing so the copy feels publishable and professional.
+13. For Arabic outputs, make each phrase concise and OCR-friendly while preserving natural meaning.
+14. If any value still contains avoidable Latin words, replace them with natural ${language} wording (except true global brand tokens).
+15. Never return gibberish, pseudo-Arabic, disconnected Arabic letters, or transliterated filler.
+16. For RTL social proof, rewrite quote1/quote2/quote3 as ultra-short endorsement chips only (2-4 words max each). Never return sentence-length testimonial text for those three fields.
 
 Return ONLY the corrected JSON (no markdown fences, no explanations):
 
@@ -633,7 +641,7 @@ ${JSON.stringify(tc, null, 2)}`;
     }
 
     // ── Step 1c: Enforce strict product consistency across all generated copy ──
-    const consistencyPrompt = `You are a strict product-fidelity editor for e-commerce copy.
+    const consistencyPrompt = `You are a strict product-fidelity and conversion editor for e-commerce copy.
 
 Your job: inspect the JSON below and rewrite ONLY text values that drift away from the REAL product.
 
@@ -654,6 +662,7 @@ CRITICAL RULES:
 8. If a value is generic but still valid for the product, you may keep it. Rewrite ONLY invalid or off-product values.
 9. Do NOT change prices, currency, numbers, or person names unless they directly cause product mismatch.
 10. Before returning JSON, do this check: "Could this copy belong to a different product category?" If yes, rewrite until the answer is no.
+11. Delete awkward, bloated, or unnecessary wording. Keep the copy premium, concise, and highly usable inside image-based landing pages.
 
 EXAMPLES OF INVALID DRIFT:
 - Camera product rewritten as skincare
@@ -771,11 +780,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
   * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
   * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
-  * If you cannot render Arabic text correctly, OMIT it entirely. Bad text is worse than no text.
+  * If a text string is too long to render cleanly, prioritize the shortest, highest-priority strings first.
   * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
-  * KEEP Arabic text SHORT — 2-4 word phrases rendered large and clean.
+  * KEEP Arabic text SHORT — clean phrases, large sizes, clear hierarchy.
   * ZERO English words (except global brands like iPhone, Samsung, Nike).
-  * Only render the Typography items provided below. They have been pre-filtered to only include text you can render well.`;
+  * Only render the Typography items provided below. Never invent visible text outside that list.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
@@ -815,34 +824,54 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const typographyRules = getFontRules(language, isRTL);
 
     const vStitch = `
-DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
-Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
+DESIGN GOAL — PREMIUM PRODUCT LANDING PAGE IMAGE:
+Create a luxurious, high-converting, cinematic e-commerce composition with clear hierarchy and zero visual clutter.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background.
+PRIORITIES (IN THIS ORDER):
+1. Exact product fidelity.
+2. Exact language fidelity.
+3. Clean premium layout.
+4. Cinematic product photography.
+5. Conversion-focused polish.
 
-UNIFIED DESIGN: This image must look like ONE continuous poster — same background gradient, same atmosphere, same lighting from top to bottom. NO section dividers, NO abrupt color shifts, NO horizontal lines. Content zones flow into each other through shared particles, gradients, and light sources.
+CANVAS: Portrait orientation, edge-to-edge, zero black bars, zero accidental empty space. Every area should feel intentionally designed.
+
+UNIFIED COMPOSITION: The image must read like one polished campaign poster. No hard section dividers, no awkward collage feeling, no random mini-elements that cheapen the design.
+
+LAYOUT DISCIPLINE:
+- Show only what is useful. Delete decorative noise, irrelevant badges, fake data, random flags, or unnecessary informational clutter.
+- Keep the product dominant and recognizable.
+- Support the product with believable scenes, close-ups, and premium UI-like cards only when helpful.
+- Everything shown must make sense for this exact product and target market.
 
 TEXT RENDERING:
-- Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
-- MANDATORY: headline, price, CTA button. These MUST always appear.
-- OPTIONAL: subtitle, feature titles. Only if you can render them EXACTLY and cleanly.
-- Every rendered word MUST be a real word in ${language}. If you cannot render it perfectly, OMIT IT.
+- Render fewer text elements, but make them larger, sharper, and more intentional.
+- MANDATORY: key headline/title, price, CTA button.
+- OPTIONAL: one or two supporting text lines if they can be rendered perfectly.
+- Maximum 6 visible text elements per block.
 - ONLY render the exact quoted text from the Typography section below. The English labels before colons are layout instructions — NEVER render them as visible text.
-- ZERO English words allowed (except global brands like iPhone, Samsung, Nike).
-- No hex codes, no prompt fragments, no placeholder text should ever appear as visible text.
+- Every rendered word must be a real, correct word in ${language}. No gibberish, no pseudo-letters, no prompt leakage.
+- No hex codes, no English labels, no metadata, no placeholder text should ever appear.
 ${isRTL ? `
-ARABIC/RTL — VISUAL-FIRST APPROACH:
-- This image is PRIMARILY VISUAL. Arabic text is secondary to stunning product photography and design.
-- Render ONLY: prices/numbers, the product label, and the CTA button text in Arabic.
-- ALL other text should be OMITTED and replaced with: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
-- Any Arabic text you DO render must have properly connected letters. Disconnected letters = FAIL. If unsure, OMIT.
-- Maximum 3-4 Arabic text elements per block.
+ARABIC/RTL QUALITY RULES:
+- Use large, premium Arabic typography with perfectly connected letters.
+- Prefer short, high-confidence phrases over dense text.
+- Do NOT render long paragraphs or tiny Arabic captions.
+- Prioritize: headline, price, CTA, short section titles, and short benefit chips.
+- Never output meaningless Arabic-looking letters. If a line cannot be rendered cleanly, leave space for the other core elements instead.
 ` : ''}
-PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with accent-colored rim lights, volumetric rays, atmospheric haze. Realistic reflections and material textures.
+PHOTOGRAPHY:
+- Cinematic product photography with ${lightingStyle} lighting and a ${cameraAngle} camera angle.
+- Razor-sharp product silhouette, premium materials, believable reflections, natural shadows, cinematic atmosphere.
+- Scenes must look like high-end ad photography, not generic AI collage.
+- If a reference image exists, the product in the result must be unmistakably the same item.
 
-EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, accent border, backdrop blur). Gradient meshes in background. Accent color as dominant highlight for all glow/buttons/badges.
+COLOR AND ATMOSPHERE:
+- Use the brand palette precisely.
+- Use accent lighting, reflections, and gradients tastefully.
+- Keep contrast premium and controlled — rich, expensive, cinematic.
 
-MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}.${typographyRules}${advancedPromptBlock}
+MOOD: ${mood}. The result should feel premium, professional, and immediately trustworthy for shoppers in ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
@@ -856,38 +885,33 @@ ${colorPalettePrompt}
 
     // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE: Cinematic dark gradient background. ${lightingStyle} lighting at its most dramatic. Particles, fog, and accent light spills flow continuously. One unified cinematic poster.`,
-      features: `\nVISUAL STYLE: Apple product-page aesthetic. Clean dark gradient background. Glass-morphism cards on a unified backdrop. Precise, editorial layout.`,
-      socialProof: `\nVISUAL STYLE: Warm, trustworthy atmosphere. Warm dark gradient with accent lighting. Soft bokeh, inviting feel. One cohesive warm scene.`,
-      shipping: `\nVISUAL STYLE: Clean, professional dark gradient. Sharp iconography, clear visual hierarchy. Professional and reassuring.`,
-      cta: `\nVISUAL STYLE: Explosive finale energy. Intense accent-colored light rays, particles, lens flares. Maximum visual intensity. One continuous climactic scene.`,
+      hero: `\nVISUAL STYLE: Hero campaign shot. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish.`,
+      features: `\nVISUAL STYLE: Premium product-detail editorial. Refined close-ups, restrained glass panels, Apple-level cleanliness without looking generic.`,
+      socialProof: `\nVISUAL STYLE: Human, warm, documentary-luxury atmosphere. Authentic portraits, believable product use, premium trust cues.`,
+      shipping: `\nVISUAL STYLE: Clear, reassuring, professional. Minimal clutter, crisp icons, polished delivery and trust communication.`,
+      cta: `\nVISUAL STYLE: High-intensity premium conversion moment. Powerful but elegant — more luxury campaign than cheap promo flyer.`,
     };
 
 
-    const typoHeader = `Typography (render ALL text in ${language}):`;
+    const typoHeader = `Typography (render ONLY these exact quoted strings in ${language}; English labels are instructions only):`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
       // 1 — Hero + Feature Zoom
-      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the first image of a premium landing page. This must be the MOST VISUALLY STUNNING product hero image imaginable.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate the first block of the ADVANCED LP for "${productName}".
 
-Starting at the top of the composition, seamlessly integrate a product hero:
-- The product is THE STAR — positioned prominently with ${lightingStyle} lighting creating dramatic shadows and ${hex}-tinted rim lights.
-- Behind/around the product: volumetric fog, floating particles catching light, subtle bokeh circles, and ${hex} light rays emanating from the product.
-- The product should appear to be floating on an invisible surface or emerging from atmospheric mist.
-- Add realistic reflections below the product on a glossy surface.
-- The flag of ${targetCountry} appears as a small, elegant metallic badge or holographic sticker — premium, not cheap-looking.
-- Background: rich dark gradient with subtle geometric patterns or mesh gradients using ${hex} tones.
+This block is the premium hero statement:
+- Put the exact product at center stage with luxurious cinematic lighting and a ${cameraAngle} view.
+- Make the product feel expensive, precise, and highly desirable.
+- Use one dominant hero shot plus 1-2 refined close-up crops that reveal real materials, texture, finish, and craftsmanship.
+- The close-ups must highlight true product details only — no fake internals or invented mechanisms.
+- Use atmosphere, reflections, subtle light beams, and premium depth, but keep the composition disciplined and professional.
+- Avoid irrelevant country symbols or extra badges unless directly required by the offer or shipping text.
 
-Flowing naturally downward (same background, no dividers), include feature close-ups:
-- Seamlessly transitioning from the hero, show 2-3 extreme macro close-up details of the product revealing:
-  * Material quality and texture (grain of metal, weave of fabric, precision of components)
-  * Key differentiating features with elegant annotation lines pointing to specific areas
-  * Premium craftsmanship details that justify the price
-- These close-ups should feel like they're part of the same visual world — connected through shared lighting, particles, and ${hex} accent glow.
-- Between close-ups, use glass-morphism info cards with feature callouts.
-
-The entire image flows as one scene — the hero drama at top naturally dissolves into intimate product exploration below. No dividers, no sections, just a cinematic vertical journey.${offerPrompt}${variantsPrompt}
+The lower part of the same composition should transition into a feature zoom story:
+- Show the most valuable product detail or benefit visually.
+- Support it with clean, sparse design elements and maybe one elegant glass panel if useful.
+- The whole image should feel like one cinematic ad frame, not multiple stacked mini-designs.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label: "${productTextLabel || ''}"
@@ -901,25 +925,20 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Features Grid + Before/After
-      `${vStitch}${TALL_RATIO}${visualStyles.features}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the second image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.features}\n\nCreate the second block of the ADVANCED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a features showcase:
-- Display the features section title (from Typography below) prominently at the top.
-- The product centered with 4 key features radiating outward as elegant callout cards.
-- Each feature has: a minimal line/icon, short bold title, and the product shown at an angle that highlights that specific feature.
-- Use thin elegant annotation lines connecting from the product to each feature card (like Apple's product pages).
-- Feature cards use glass-morphism styling: frosted glass background, subtle ${hex} border, rounded corners, soft shadow.
-- Add subtle X-ray or cutaway view elements showing internal quality/technology where relevant.
-- Background: dark with ${hex} gradient glow behind the product, geometric grid lines fading into the background.
+This block should explain the product visually and convincingly:
+- Build a refined feature showcase with the product still clearly visible.
+- Show 3-4 real benefits or selling points in a clean editorial layout.
+- Use elegant callout cards, restrained icons, and close-up angles that prove the benefits.
+- No fake technical blueprint clutter; keep it premium and believable.
 
-Flowing naturally downward (same background, no dividers), include a before/after transformation:
-- Split into two contrasting scenes that flow naturally from the features section above:
-  * The "before" side (use the before label from Typography): desaturated, cool-toned, slightly blurred/grainy. Show the problem the product solves. A person or scene looking frustrated/struggling. Muted, flat, lifeless colors.
-  * The "after" side (use the after label from Typography): vibrant, warm, sharp, glowing. Show the solution with the product in use. Happy, confident, successful. Rich ${hex} color grading, warm highlights.
-- The transition between before/after should be a dramatic ${hex} luminous dividing line or gradient sweep — not a simple hard line.
-- Both scenes must feel cinematically lit — this is editorial photography, not stock photos.
-
-Features flow naturally into the before/after — perhaps the product at center serves as the visual bridge between the two zones.${variantsPrompt}
+Then transition into a believable before/after or problem/solution scene:
+- Show a real-life pain point this exact product solves.
+- The “before” should feel dull, inconvenient, or low-performing.
+- The “after” should feel easier, sharper, more efficient, more comfortable, or more desirable — depending on the product.
+- The transformation must remain realistic for the exact product category.
+- Keep both zones cinematic and tasteful, never cheesy or overacted.${variantsPrompt}
 
 ${typoHeader}
 - Features title: "${tc.features?.title || ''}"
@@ -940,34 +959,22 @@ ${typoHeader}
 ${productRef}`,
 
       // 3 — Social Proof + Comparison Chart
-      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the third image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate the third block of the ADVANCED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a customer reviews section:
-- Display a section title (from Typography below) prominently at the top of this zone.
-- 3 customer testimonial cards arranged in an elegant editorial layout (staggered, slightly overlapping for depth).
-- Each testimonial card features:
-  * A realistic portrait photo of a person from ${targetCountry} (diverse ages, natural expressions of satisfaction)
-  * Glass-morphism card with frosted background, subtle ${hex} border glow
-  * Star rating (5 gold/yellow stars)
-  * ${isRTL ? 'NO paragraph quote. Show only one short endorsement chip (2-4 Arabic words max) plus the customer name.' : 'Quote text in elegant typography'}
-  * ${isRTL ? 'Customer name as the main readable text element inside the card.' : 'Customer name below the quote'}
-- Between testimonial cards, show subtle lifestyle shots of the product being used in real ${targetCountry} settings.
-- Background: warm, inviting gradient with floating particles and soft ${hex} glow.
+This block builds trust with social proof and visual comparison:
+- Use 2-3 premium testimonial cards with authentic-looking people from ${targetCountry}.
+- Keep the review styling elegant and believable, not like a spammy marketplace screenshot.
+- For RTL text, use only short endorsement chips and names.
+- Show the product naturally in a believable lifestyle context.
 
-Flowing naturally downward (same background, no dividers), include a comparison table:
-- Display the comparison section title (from Typography below) above the table.
-- A sleek, modern comparison table showing this product vs 2 generic competitors.
-- CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead:
-  * Show competitors as dark silhouettes, blurred outlines, or question mark placeholders.
-  * Or show generic unbranded products in the same category but with clearly different, inferior designs.
-  * The competitors must look anonymous and inferior — they should NOT be recognizable as the same product.
-- The product column GLOWS — it has a ${hex} header, ${hex} border/highlight, and green checkmarks (✓) for every feature.
-- Competitor columns are greyed out, muted, with red X marks (✗) for features they lack.
-- 5-6 comparison points (relevant to the product category): quality, price value, durability, features, customer satisfaction, warranty. All comparison row labels must be in ${language}.
-- The table uses glass-morphism styling with rounded corners, subtle grid lines, and premium typography.
-- The product clearly WINS every comparison point — visual dominance through color and layout.
+Then transition into a clean comparison story:
+- Compare this product against generic alternatives in the same category.
+- Competitors must look anonymous, darker, and less refined.
+- The real product must visually dominate through clarity, design, and hierarchy.
+- Only include comparison points that truly fit the product category.
+- Keep the table sleek, minimal, and legible — no cluttered spreadsheet feeling.
 
-Testimonials above naturally lead to the comparison below — the social proof builds trust, then the comparison seals the deal.
+This block should feel like premium persuasion, not aggressive sales noise.
 
 ${typoHeader}
 ${socialProofTypography}
@@ -976,32 +983,18 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 4 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fourth image of a premium landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate the fourth block of the ADVANCED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a step-by-step usage guide:
-- Display the usage guide title (from Typography below) prominently.
-- Three numbered steps arranged vertically, each step in its own visual zone but flowing as one continuous scene.
-- Each step features:
-  * A large circled number (1, 2, 3) with ${hex} gradient fill and subtle glow
-  * A lifestyle photograph showing a real person using the product at that step
-  * A glass-morphism info card with the step title
-  * Subtle connecting lines or gradient flow between steps showing progression
-- The photography should be warm, inviting, and show the product in a real-life ${targetCountry} home/environment.
-- Steps flow naturally top-to-bottom — the person/setting evolves from preparation to enjoyment.
+This block should explain usage and reinforce trust:
+- Show a clean, premium step-by-step usage flow with believable product-in-use scenes.
+- Each step should feel realistic for this exact product and easy to understand at a glance.
+- Use refined numbering, disciplined spacing, and minimal supporting cards.
 
-Continuing seamlessly downward (same background), integrate delivery information:
-- The flag of ${targetCountry} displayed prominently — a beautiful, realistic waving flag or elegant badge.
-- A premium delivery visualization: sleek package box with ${hex} branding, delivery route animation/illustration.
-- Timeline graphic showing delivery speed with dates.
-- Cash on delivery or payment method icons styled as premium glass badges.
-
-Further down in the same continuous scene, integrate trust badges:
-- Display the guarantee section title (from Typography below) above the badges.
-- 3 trust badges in a horizontal row, each with:
-  * A premium icon (shield for security, truck for shipping, circular arrow for guarantee)
-  * Short bold text below
-  * Glass-morphism card styling with ${hex} icon color
-- Background: warm gradient transitioning from the lifestyle tones above to a professional, trustworthy darker tone below.${deliveryPrompt}
+Then transition into shipping and trust communication:
+- Visualize delivery and reassurance in a polished way without overloading the composition.
+- No giant flags or random patriotic symbols unless absolutely necessary.
+- Use premium icons and clear trust markers only where they help conversion.
+- Keep the lower part calm, reassuring, and polished.${deliveryPrompt}
 
 ${typoHeader}
 - Usage guide title (bold): "${tc.howToUse?.title || ''}"
@@ -1025,27 +1018,18 @@ ${typoHeader}
 ${productRef}`,
 
       // 5 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — this is the fifth and final image of the landing page. This must be the MOST VISUALLY EXPLOSIVE and CONVERSION-DRIVING image of the entire set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate the fifth and final block of the ADVANCED LP for "${productName}".
 
-Starting from the top, seamlessly integrate the exclusive offer section:
-- Display the offer headline (from Typography below) prominently at the top.
-- The product displayed at its most glamorous angle, surrounded by bonus items/accessories floating in ${hex}-tinted glow.
-- Each bonus/perk listed as a floating glass-morphism card with a green checkmark (✓) and short text.
-- The entire offer zone has an exclusive, VIP, limited-edition feel — golden/premium particles, subtle sparkle effects.
-- A dramatic price comparison display:
-  * Original price: large, with a bold red/dark strikethrough line crossing it out
-  * Arrow or transition effect pointing down to the final price
-  * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
-  * Savings amount displayed in a badge
+This is the conversion climax:
+- Present the product at its most glamorous and desirable angle.
+- Build a premium offer section with clean hierarchy around price, savings, and bonuses.
+- If bonuses are shown, they must feel relevant and professionally presented.
+- Make the final price dominant and extremely clear.
 
-Further down in the same continuous scene, integrate the call-to-action:
-- This is the climax of the entire landing page — extreme visual intensity:
-  * Intense ${hex} light rays bursting from behind/around the product
-  * Floating particles, lens flares, volumetric light beams, energy effects
-  * The product appears to radiate power and desirability
-- A very large action button: rounded pill shape, solid ${hex} fill, bold white text, 3D depth with shadow, subtle pulse/glow effect.
-- Urgency indicators: countdown-style element, limited-stock badge with warning icon, fire/hot emoji-style visual elements.
-- Movie poster meets luxury advertisement meets Black Friday sale energy.${offerPrompt}${variantsPrompt}
+The CTA area should feel powerful but premium:
+- Strong lighting, cinematic energy, and visual focus on the action button.
+- Urgency should feel refined and believable, never cheap or chaotic.
+- Think luxury campaign meets conversion design.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
@@ -1067,22 +1051,14 @@ ${productRef}`,
     // Detailed (4 blocks) — rich detail, all product info
     const detailedPrompts = [
       // 1 — Hero + Technical Specs
-      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate the first block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a product hero:
-- The product as the undeniable hero — magazine-cover quality editorial photography.
-- ${lightingStyle} lighting with dramatic shadows, realistic reflections on a glossy surface, and ${hex} color-tinted rim lights.
-- Volumetric fog/haze behind the product, floating particles, bokeh circles, subtle lens flares.
-- The flag of ${targetCountry} as a small elegant metallic badge.
-- Background: rich dark gradient with subtle geometric patterns, mesh gradients using ${hex} tones.
-- The product should look like it costs 10x its actual price — pure luxury presentation.
-
-Flowing naturally downward (same background, no dividers), include technical specifications:
-- Engineering blueprint aesthetic meets premium Apple product page.
-- The product shown from a technical angle with thin, elegant annotation lines pointing to 4 key specs/features.
-- Each spec has a glass-morphism card with icon + title (no long descriptions).
-- Subtle X-ray/cutaway hints revealing internal quality and precision engineering.
-- Background transitions from the hero's atmospheric darkness to a slightly lighter technical zone with grid/blueprint patterns.${offerPrompt}${variantsPrompt}
+This block should combine premium hero energy with product understanding:
+- Lead with a cinematic magazine-quality hero shot of the exact product.
+- Use rich lighting, clean reflections, and luxurious depth.
+- Then transition into a refined spec/benefit presentation.
+- Show only real specifications or attributes supported by the product.
+- Use minimal callout lines and premium information cards. No fake blueprint clutter, no unnecessary badges.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label: "${productTextLabel || ''}"
@@ -1106,26 +1082,14 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + Comparison
-      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate the second block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a before/after transformation:
-- A dramatic split showing the problem vs. solution:
-  * Before zone (use the before label from Typography): desaturated, cold, blurred/grainy — a person/scene struggling without the product. Muted, lifeless.
-  * After zone (use the after label from Typography): vibrant, warm, sharp — the same person/scene thriving WITH the product. Rich ${hex} color grading.
-- The transition is a dramatic ${hex} luminous sweep or gradient — cinematic and impactful.
-
-Continuing seamlessly downward (same background), integrate customer reviews:
-- Display the testimonials section title (from Typography below) prominently.
-- 3 testimonial cards with editorial-quality portraits of people from ${targetCountry}.
-- ${isRTL ? 'Glass-morphism cards with 5-star ratings, customer names, and one short endorsement chip only.' : 'Glass-morphism quote cards with 5-star ratings, customer quotes, and names.'}
-- Warm, authentic feel — these should look like real satisfied customers.
-
-Further down in the same continuous scene, integrate a comparison table:
-- Display the comparison section title (from Typography below) above the table.
-- Sleek table: the product column glowing in ${hex} with green checkmarks vs. grey competitor columns with red X marks.
-- CRITICAL — COMPETITOR IMAGES: Do NOT show the same product photo for competitors. Instead use dark silhouettes, blurred outlines, or question mark placeholders. Competitors must look anonymous and inferior.
-- 5-6 comparison points. All row labels must be in ${language}. The product clearly dominates every row.
-- Premium glass-morphism table styling.
+This block should prove the product in real life:
+- Start with a believable problem/solution transformation or use-case contrast.
+- Keep it grounded in the exact product category and real customer context.
+- Then add testimonial cards with warm, trustworthy portraits and premium review styling.
+- If comparison is shown, keep it clean, relevant, and easy to read.
+- The overall tone should feel persuasive and polished, never gimmicky.
 
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
@@ -1140,24 +1104,14 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — How to Use + Shipping + Trust
-      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate a single cohesive vertical composition for "${productName}" — the third image of a detailed landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.shipping}\n\nCreate the third block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate a step-by-step usage guide:
-- Display the usage guide title (from Typography below) prominently.
-- Three numbered steps flowing vertically, each with:
-  * Large circled number (1, 2, 3) with ${hex} gradient fill
-  * Lifestyle photo of a real person using the product at that step (warm, inviting, ${targetCountry} setting)
-  * Glass-morphism card with step instruction
-  * Connecting lines/gradient flow between steps
-
-Continuing seamlessly downward (same background), integrate delivery information:
-- ${targetCountry} flag displayed prominently (realistic waving flag or premium badge).
-- Delivery visualization: sleek package, route illustration, timeline graphic.
-- Payment method icons as glass badges.
-
-Further down in the same continuous scene, integrate trust badges:
-- Display the guarantee section title (from Typography below) above the badges.
-- 3 premium trust badges (shield icon, truck icon, guarantee icon) in glass-morphism cards with ${hex} accents.${deliveryPrompt}
+This block should explain usage, delivery, and trust with clarity:
+- Show step-by-step product use in realistic scenes.
+- Communicate shipping and payment information in a premium, minimal way.
+- Use trust badges only if they feel useful and clean.
+- No unnecessary country flags, decorative clutter, or filler visuals.
+- Keep the composition reassuring, polished, and conversion-friendly.${deliveryPrompt}
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
@@ -1181,20 +1135,14 @@ ${typoHeader}
 ${productRef}`,
 
       // 4 — Offer Stack + Final CTA
-      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the fourth and final image, the grand finale.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate the fourth and final block of the DETAILED LP for "${productName}".
 
-Starting from the top, seamlessly integrate the exclusive offer:
-- Display the offer headline (from Typography below) prominently.
-- Product surrounded by floating bonus items in ${hex} glow, sparkle particles, VIP exclusive feel.
-- Each bonus as a glass card with green checkmark.
-- Dramatic price comparison: original price with bold strikethrough → HUGE final price in ${hex} glow.
-- Savings badge prominently displayed.
-
-Further down in the same continuous scene, integrate the call-to-action:
-- Extreme visual intensity: ${hex} light rays, particles, lens flares, volumetric glow bursting from the product.
-- Very large action button: ${hex} pill, bold white text, 3D shadow, pulsing glow effect.
-- Urgency: countdown-style element, limited-stock badge, warning/fire visuals.
-- Movie poster meets luxury ad meets Black Friday energy.${offerPrompt}${variantsPrompt}
+This block closes the sale:
+- Present the offer and price hierarchy with strong premium emphasis.
+- Make the product and final price instantly scannable.
+- Show the CTA as bold, elegant, and highly clickable.
+- Use urgency tastefully — no messy coupon-flyer energy.
+- The result should feel expensive, cinematic, and conversion-driven.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
@@ -1216,26 +1164,14 @@ ${productRef}`,
     // Simple (3 blocks) — clean, effective, all essentials
     const simplePrompts = [
       // 1 — Hero + Benefits + Feature Zoom
-      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate a single cohesive vertical composition for "${productName}" — the first image of a clean, high-converting landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.hero}\n\nCreate the first block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate the product hero:
-- The product commands the frame with stunning ${lightingStyle} lighting, dramatic ${hex} rim lights, reflections on a glossy dark surface, volumetric fog, and bokeh.
-- This must look like a professional product photoshoot — Apple keynote presentation quality.
-- The flag of ${targetCountry} as an elegant small metallic badge.
-- The product should look irresistible, premium, and worth every penny.
-
-Continuing seamlessly downward (same background), integrate 4 key benefits:
-- Display the features section title (from Typography below) if provided.
-- Four benefit callouts arranged elegantly around or below the product.
-- Each benefit has: a small premium icon (line-art style), and a short bold text phrase.
-- Glass-morphism cards or subtle floating labels connected to the product with thin elegant lines.
-- The benefits should feel like they're orbiting the product — part of its aura.
-
-Further down in the same continuous scene, integrate a feature close-up:
-- Extreme macro close-up of the product's key differentiating feature.
-- Show material quality, texture detail, precision craftsmanship.
-- Glass-morphism info card highlighting the feature name.
-- Seamless transition from the benefits section above.${offerPrompt}${variantsPrompt}
+This block must be clean, premium, and instantly convincing:
+- Lead with one stunning hero shot of the exact product.
+- Add 3-4 concise benefits only if they are real and useful.
+- Use one refined macro or close-up detail to prove quality.
+- Keep the design spacious, premium, and uncluttered.
+- No irrelevant symbols, no fake info, no noisy decorative extras.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Product label: "${productTextLabel || ''}"
@@ -1256,26 +1192,13 @@ ${typoHeader}
 ${productRef}`,
 
       // 2 — Before/After + Social Proof + How to Use
-      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate a single cohesive vertical composition for "${productName}" — the second image of a clean landing page.
+      `${vStitch}${TALL_RATIO}${visualStyles.socialProof}\n\nCreate the second block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate a before/after transformation:
-- Dramatic split composition showing the problem (desaturated, cold, blurred) vs. the solution (vibrant, warm, ${hex}-tinted).
-- Before (use the before label from Typography): a person struggling without the product — muted, frustrating, lifeless.
-- After (use the after label from Typography): same person thriving with the product — warm, happy, glowing.
-- The transition is a dramatic ${hex} luminous sweep between the two halves.
-- Editorial photography quality — cinematic lighting in both scenes.
-
-Continuing seamlessly downward (same background), integrate customer reviews:
-- Display the testimonials section title (from Typography below) prominently.
-- Three glass-morphism testimonial cards staggered for depth.
-- Each card: realistic portrait of a person from ${targetCountry}, 5 gold stars, quote text and customer name.
-- Warm, authentic, trustworthy feel. Diverse ages and expressions of genuine satisfaction.
-
-Further down in the same continuous scene, integrate step-by-step usage:
-- Display the usage guide title (from Typography below).
-- Three numbered steps arranged vertically with connecting flow lines.
-- Each step: large ${hex} circled number, lifestyle photo of product in use, glass card with instruction.
-- Warm, inviting photography in a ${targetCountry} home setting.
+This block should quickly build belief:
+- Show a believable problem/solution or use-case contrast that matches the exact product.
+- Add clean social proof with authentic portraits and short review lines.
+- Add a minimal, easy-to-read usage flow only if it improves clarity.
+- Keep everything warm, cinematic, and human — not crowded.
 
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
@@ -1295,28 +1218,13 @@ ${socialProofTypography}
 ${productRef}`,
 
       // 3 — Shipping + Trust + Offer + CTA
-      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate a single cohesive vertical composition for "${productName}" — the third and final image. This must be the most visually explosive and conversion-driving image of the set.
+      `${vStitch}${TALL_RATIO}${visualStyles.cta}\n\nCreate the third and final block of the SIMPLE LP for "${productName}".
 
-Starting from the top, seamlessly integrate delivery and trust:
-- The flag of ${targetCountry} displayed prominently — realistic waving flag or premium holographic badge.
-- Premium delivery visualization: sleek branded package, delivery timeline graphic, route illustration.
-- Display the guarantee section title (from Typography below) above the badges.
-- 3 trust badges in a row: shield (security), truck (free shipping), circular arrow (money-back guarantee).
-- Each badge in a glass-morphism card with ${hex} icon color.
-
-Continuing seamlessly downward (same background), integrate the exclusive offer:
-- Display the offer headline (from Typography below) prominently.
-- The product surrounded by bonus items floating in ${hex} glow with sparkle particles.
-- Each bonus listed as a floating glass card with green checkmark ✓.
-- Dramatic price comparison:
-  * Original price: large with bold red strikethrough
-  * Final price: ENORMOUS, ${hex} colored, glowing, impossible to miss
-  * Savings badge displayed prominently
-
-Further down in the same continuous scene, integrate the call-to-action:
-- Extreme visual intensity: ${hex} light rays bursting from the product, particles, lens flares, volumetric glow.
-- Very large action button: ${hex} pill, bold white text, 3D depth with shadow.
-- Urgency: limited-stock badge, countdown-style element, fire/warning visuals.${deliveryPrompt}${offerPrompt}${variantsPrompt}
+This block should close the sale with clarity:
+- Present shipping/trust info in a clean and minimal way.
+- Show the offer with strong hierarchy around final price and value.
+- End with a bold premium CTA and polished urgency.
+- Keep the result cinematic and decisive, without noisy promo clutter.${deliveryPrompt}${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
@@ -1352,14 +1260,17 @@ ${productRef}`,
       : simplePrompts;
 
     // ── RTL Typography Stripping ──
-    // For Arabic/RTL, keep ONLY: product label, headline, price, button text, before/after labels.
-    // Everything else gets omitted — the image model renders Arabic text poorly.
+    // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
     if (isRTL) {
       const keepForRTL = new Set([
-        'product label', 'headline', 'price', 'original price', 'final price',
-        'button text', 'before label', 'after label', 'limited stock',
-        'offer headline', 'action headline', 'features title', 'reviews title',
-        'guarantee title', 'comparison title',
+        'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
+        'button text', 'before label', 'after label', 'problem', 'solution',
+        'offer headline', 'action headline', 'action subtitle', 'limited stock',
+        'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
+        'reviews title', 'reviews subtitle', 'comparison title', 'comparison subtitle',
+        'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
+        'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
+        'spec 1', 'spec 2', 'spec 3', 'spec 4', 'specifications title',
       ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
