@@ -1232,57 +1232,32 @@ ${productRef}`,
       // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
-
-This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
+BLOCK 4 of 5 — USAGE GUIDE + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ 3-STEP USAGE GUIDE (top 40%):
-- Section title at top: bold, clean, with a small icon (like a numbered list icon in a ${hex} circle).
-- THREE STEPS arranged vertically, each step is a mini-scene:
-  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action — unboxing, setup, or preparation. The product looks fresh and new. A LARGE circled "1" in solid ${hex} (bold number inside circle) floats to the left. Bold step title + one instruction line to the right.
-  * STEP 2: Similar vignette showing the product being ACTIVELY USED — hands interacting, the key action happening. Circled "2" in ${hex}. Bold title + instruction.
-  * STEP 3: The RESULT — the satisfied end state, the outcome. Circled "3" in ${hex}. Bold title + instruction.
-  * CONNECTING FLOW: A subtle dotted line or gradient flow line connects step 1 → 2 → 3 vertically, creating visual continuity.
-  * Each step vignette has a thin ${hex} border and subtle drop shadow, floating above the smoky background.
+▸ 3-STEP VISUAL USAGE GUIDE (top 45%):
+- THREE STEPS arranged vertically, each step is a CINEMATIC VIGNETTE:
+  * STEP 1: Photorealistic scene showing unboxing/setup. LARGE circled "1" in solid ${hex}. The product looks fresh and new.
+  * STEP 2: Product being ACTIVELY USED — hands interacting, key action happening. Circled "2" in ${hex}.
+  * STEP 3: The RESULT — satisfied end state. Circled "3" in ${hex}.
+  * Each vignette fills ~30% width with cinematic lighting. Connected by gradient flow line.
+  * NO TEXT LABELS on steps — let the numbered circles and visuals tell the story.
 
-▸ SHIPPING INFO (40%-65%):
-- A PREMIUM INFO CARD (large glassmorphism rectangle, centered):
-  * TOP: A delivery truck icon or package icon in ${hex}, slightly oversized.
-  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}, payment method info.
-  * BOTTOM OF CARD: A row of small payment icons (Visa, Mastercard, and if applicable COD badge) — clean, recognizable, trust-building.
-  * If targeting Morocco/Arab countries: include a small Moroccan flag icon or country-specific delivery badge.
-  * The card has a thin ${hex} top border accent and subtle inner glow.${deliveryPrompt}
+▸ PRODUCT DETAIL GALLERY (45%-70%):
+- A GALLERY of 4-5 macro zoom shots of the product arranged in a mosaic/collage layout:
+  * Different extreme close-ups: texture, material, mechanism, surface finish, craftsmanship details.
+  * Each in a rounded frame with thin ${hex} border and soft glow.
+  * This is the "quality proof" zone — every shot screams premium craftsmanship.
 
-▸ TRUST BADGES (65%-100%):
-- Section title: guarantee/trust heading, bold.
-- THREE TRUST CARDS in a horizontal row:
-  * Card 1 (Free Shipping): Shield/truck icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 2 (Money-Back): Refund/arrow-back icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 3 (Secure Payment): Lock/shield icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Each card has rounded corners, frosted glass effect, subtle elevation shadow, and a thin ${hex} left or top border accent.
-  * The three cards together should look like a premium "confidence strip" — professional and reassuring.
+▸ TRUST SIGNALS (70%-100%):
+- THREE TRUST ICONS in horizontal row — VISUAL ONLY:
+  * 🛡️ Shield icon (guarantee), 🚚 Truck icon (shipping), 🔒 Lock icon (secure) — all rendered as polished 3D objects in ${hex}.
+  * Each inside a glassmorphism card with subtle elevation.
+  * NO text labels — the icons alone communicate trust.
+- Payment icons row at the bottom: Visa, Mastercard, COD badge — clean, recognizable.${deliveryPrompt}
 
 ${typoHeader}
-- Usage guide title: "${tc.howToUse?.title || ''}"
-- Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
-- Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
-- Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
-- Shipping title: "${tc.shipping?.title || ''}"
-- Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Shipping detail: "${tc.shipping?.detail || ''}"
-- Guarantee title: "${tc.guarantee?.title || ''}"
-- Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
-- Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
-- Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
