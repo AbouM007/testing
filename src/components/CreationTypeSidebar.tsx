@@ -18,20 +18,20 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
 
   if (isMobile) {
     return (
-      <div className="flex gap-2 px-4 pt-4">
+      <div className="flex gap-1.5 px-4 pt-3 pb-1">
         {items.map((item) => {
           const active = value === item.type;
           return (
             <button
               key={item.type}
               onClick={() => onChange(item.type)}
-              className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+              className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all ${
                 active
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-secondary border border-border text-muted-foreground hover:text-foreground'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'bg-muted text-muted-foreground hover:text-foreground'
               }`}
             >
-              <item.icon className="w-4 h-4" />
+              <item.icon className="w-3.5 h-3.5" />
               {item.label}
             </button>
           );
