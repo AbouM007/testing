@@ -1465,6 +1465,10 @@ ${typoHeader}
 - CTA headline: "${tc.cta?.headline || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'}"
+- Review count: "${tc.stats?.reviewCount || '3,200+'}"
+- Trending badge: "${tc.stats?.trendingBadge || ''}"
 ${productRef}`,
     ];
 
