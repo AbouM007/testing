@@ -1,51 +1,63 @@
 
 
-## Plan: Improve Arabic Text Quality Without Removing Text
+## Plan: Fix English Leakage in Arabic/Darija LPs + Remove Word Limits
 
-### Problem
-The user wants all Arabic text elements to remain visible in the LP — headlines, features, steps, reviews, etc. — but they must be **correctly written Arabic**, not garbled or broken. Previous fixes went too far by removing text; this fix focuses on making the text the image model receives as render-friendly as possible.
+### Root Cause Analysis
 
-### Root Cause
-The image model (`gemini-3.1-flash-image-preview`) struggles with Arabic rendering when:
-1. Text strings are too long (more connected Arabic glyphs = more errors)
-2. Too many text elements compete in one block
-3. Uncommon or complex Arabic words are used
+The English text leaking into Arabic LP images comes from **two sources that survive all current filters**:
 
-The fix is not to remove text, but to make every Arabic string **ultra-short, ultra-simple, and high-frequency** so the image model has the best chance of rendering it correctly.
+1. **Typography labels**: Lines like `- Headline: "Arabic text"`, `- Feature 1 detail: "Arabic text"` — the `stripLeakySceneLabels` regex on line 1718 tries to strip the English label before the colon but doesn't catch all patterns (multi-word labels like "Feature 1 detail", "Original price (strikethrough)", "Usage guide title", etc.)
+
+2. **Structural English in the prompt body**: Phrases like `"BLOCK 1 of 3"`, `"SCENE COMPOSITION"`, section headers (`▸ HERO`, `▸ FEATURES`), and composition instructions that contain English words the model sometimes renders. The `stripLeakySceneLabels` removes `▸` lines but many English instruction sentences remain (e.g., "THREE STEPS vertically arranged", "Connected by gradient flow line").
+
+3. **`stripRtlEnglishScaffold`** (line 1724) only removes lines that are ALL-CAPS headers — it keeps any line with mixed case or quoted content, so English instruction sentences pass through.
+
+The word-limit constraints (lines 438-448 in text prompt, lines 850-876 in sanitization) artificially truncate Arabic text.
 
 ### Changes (all in `supabase/functions/generate-landing-images/index.ts`)
 
-#### 1. Tighten the text generation prompt for Arabic
-- Add explicit instruction: every Arabic field must use only **common, high-frequency Arabic/Darija words** (no rare vocabulary)
-- Enforce **maximum 3-4 words per field** for all supporting text (descriptions, steps, trust lines, review chips)
-- Add a rule: "If a word has more than 6 connected Arabic letters, split it into shorter words or use a simpler synonym"
-- This gives the image model shorter, simpler strings to render
+#### 1. Remove all Arabic word-count limits
+- **Text generation prompt** (lines 438-448): Remove the "2-4 words maximum", "2-5 words max", "billboard: ultra-short" rules. Let the AI write natural, well-formed Arabic of any reasonable length.
+- **QA prompt** (lines 688-691): Remove "No field should exceed 4 words" and "Prefer 2-word phrases over 4-word" instructions. Keep the instruction to simplify/use common words but remove hard word caps.
+- **Programmatic sanitization** (lines 850-876): Remove the `wordLimits` map and `truncateToWordLimit` function entirely. Keep the English-stripping logic.
 
-#### 2. Strengthen the QA pass for Arabic rendering quality
-- Add a new QA instruction: "Simplify every Arabic phrase to the shortest possible correct form. Prefer 2-word phrases over 4-word phrases. Use only commonly-written Arabic words."
-- Add: "Replace any complex or uncommon Arabic word with a simpler, more common synonym"
+#### 2. Rewrite Typography sections to be label-free for RTL
+For RTL prompts, transform the Typography section format from:
+```
+- Headline: "Arabic text"
+- Feature 1: "Arabic text"  
+- Feature 1 detail: "Arabic text"
+```
+To a pure quoted-strings-only format with no English labels:
+```
+"Arabic text"
+"Arabic text"
+"Arabic text"
+```
 
-#### 3. Add a deterministic Arabic simplification pass
-After QA, add a code-level check that:
-- Flags any Arabic field longer than 5 words and truncates to the first 3-4 words at a word boundary
-- This is a safety net — the AI should already produce short text, but this catches edge cases
+This is done by adding a new `stripTypographyLabels` function applied after all other filters for RTL. It will:
+- Match any line with pattern `- SomeEnglishLabel: "value"` or `- SomeEnglishLabel (parenthetical): "value"`
+- Replace with just `- "value"`
+- This is more aggressive than the current regex on line 1718 which misses many patterns
 
-#### 4. Keep all text fields in RTL Typography (do NOT remove)
-- The current `keepForRTL` set already includes most fields — keep it as-is
-- Do NOT strip feature descriptions, step descriptions, review chips, or trust lines
-- Instead, make sure those fields contain **very short** Arabic text (2-3 words)
+#### 3. Aggressively strip English instruction sentences for RTL
+Enhance `stripRtlEnglishScaffold` to remove not just ALL-CAPS headers but any line that:
+- Contains 5+ consecutive English words (unless the line also contains a quoted string with Arabic)
+- Is a pure instruction sentence (starts with a capital letter, no Arabic characters, no quoted string)
+- Contains known English instruction patterns like "arranged", "floating", "connected", "rendered", "showing"
 
-#### 5. Update image prompt Arabic instructions
-- Change the current instruction from "skip long descriptions" to "render ALL text elements but keep each one to 2-4 words"
-- Add: "For Arabic, prefer large bold text with generous spacing between elements — this improves Arabic glyph rendering accuracy"
-- Add: "If any Arabic text element cannot be rendered perfectly, attempt it at a larger font size with fewer surrounding elements"
+This removes English composition instructions from the RTL prompt while preserving the Arabic content strings.
+
+#### 4. Keep the typoHeader for RTL even more explicit
+Update the RTL `typoHeader` to say:
+"The following quoted strings are the ONLY text to render. Everything outside quotes is an invisible instruction. If you see English words outside quotes, they are NOT text — ignore them completely."
 
 ### Files to update
 - `supabase/functions/generate-landing-images/index.ts`
 
 ### Expected result
-- Arabic LPs keep ALL text elements (headlines, features, steps, reviews, trust, etc.)
-- Each text element is ultra-short (2-4 words) using common Arabic vocabulary
-- Image model has the best possible chance of rendering Arabic correctly
-- No cost or speed impact (only prompt text changes, no model changes)
+- Arabic/Darija LPs have natural-length Arabic text without artificial truncation
+- No English labels (Headline, Feature, Before label, etc.) leak into rendered images
+- English instruction sentences stripped from RTL prompts so the model only sees Arabic quoted strings + minimal structural context
+- No cost or speed impact (only prompt filtering changes)
 
