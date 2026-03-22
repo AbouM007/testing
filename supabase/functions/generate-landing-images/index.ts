@@ -412,7 +412,7 @@ ${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${curre
 ` : ''}
 NON-NEGOTIABLE RULES:
 1. Every line must fit THIS exact product only. No category drift, no generic filler, no unrelated scenarios.
-2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk.
+2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk. Translate ALL product feature names, technical terms, and brand descriptors into ${language} — never leave English words like model names, feature labels, or marketing terms untranslated.
 3. The copy must sound professionally written for a premium landing page — not cheesy, spammy, or awkward.
 4. Keep the writing clean and minimal. Remove unnecessary information. If a line does not help conversion, clarity, trust, or product understanding, do not include it.
 5. Respect the exact inputs. Do not change the product type, core benefit, target use case, price, currency, offer, delivery info, or variants.
@@ -503,8 +503,8 @@ Return ONLY valid JSON (no markdown fences):
     "line1desc": "<brief expansion of shipping promise, max 6 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
     "line2desc": "<brief expansion of guarantee, max 6 words>",
-    "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
-    "line3desc": "<brief expansion of payment security, max 6 words>"
+    "line3": "<cash on delivery trust promise in ${language}, max 6 words, NO emoji>",
+    "line3desc": "<brief expansion of COD convenience, max 6 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
@@ -1060,21 +1060,17 @@ ARABIC TEXT RENDERING (CRITICAL):
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
-- This is an ultra-tall image. There should be ABSOLUTE ZERO empty/wasted space. If you can see background without content, you have FAILED.
-- Think INFOGRAPHIC-DENSE. Every vertical centimeter must contain meaningful visual content. Imagine scrolling through an Apple product page or a Kickstarter campaign — that level of density.
-- MANDATORY DENSITY ELEMENTS (use generously throughout every block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★", "30-DAY". Show user counts, satisfaction rates, rating scores. Place in small glassmorphism badges/pills scattered strategically.
-  * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
-  * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
-  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
-  * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
-  * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
-- Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
+CONTENT DENSITY (BALANCED — EDITORIAL MAGAZINE FEEL):
+- Aim for a 60% VISUAL / 40% TEXT balance. The image should feel like a premium magazine editorial — spacious yet intentional.
+- Leave BREATHING ROOM between text elements. White space is premium, not wasted. Cluttered text kills readability and conversions.
+- DENSITY ELEMENTS (use selectively, max 3-4 per block):
+  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★". Place in small glassmorphism badges sparingly.
+  * 3D-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Rendered as polished 3D objects matching ${hex}.
+  * PRODUCT DETAIL INSETS: Small floating rounded frames showing close-ups of the product — material texture, mechanism, surface finish. Use 1-2 per block.
+  * LIFESTYLE MICRO-SHOTS: Small circular inset photos showing the product in real-life use — adds relatability.
+  * DECORATIVE FILLS: Subtle smoke, particles, light layered into background — prevents areas from feeling barren without adding text clutter.
+- DO NOT use: progress bars, comparison micro-graphics, mini info strips, or badge clusters. These create visual noise.
+- Each section should have clear visual hierarchy: ONE focal point, supporting elements around it, generous padding between zones.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
 - Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
@@ -1145,8 +1141,8 @@ SCENE COMPOSITION (top to bottom):
 - The tagline rendered in clean, elegant typography. Premium feel.
 - Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
 - A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
-- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, secure). These fill the bottom edge.
-- Product detail micro-shots scattered in corners — leave NO empty space.${offerPrompt}${variantsPrompt}
+- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, COD). These fill the bottom edge.
+- Product detail micro-shots in corners for visual interest.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
@@ -1275,8 +1271,8 @@ SCENE COMPOSITION (top to bottom):
 ▸ SHIPPING INFO (40%-65%):
 - A PREMIUM INFO CARD (large glassmorphism rectangle, centered):
   * TOP: A delivery truck icon or package icon in ${hex}, slightly oversized.
-  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}, payment method info.
-  * BOTTOM OF CARD: A row of small payment icons (Visa, Mastercard, and if applicable COD badge) — clean, recognizable, trust-building.
+  * CONTENT: Shipping title bold and centered. Below: delivery time estimate to ${targetCountry}.
+  * BOTTOM OF CARD: A prominent Cash on Delivery badge — clean, recognizable, trust-building.
   * If targeting Morocco/Arab countries: include a small Moroccan flag icon or country-specific delivery badge.
   * The card has a thin ${hex} top border accent and subtle inner glow.${deliveryPrompt}
 
@@ -1285,7 +1281,7 @@ SCENE COMPOSITION (top to bottom):
 - THREE TRUST CARDS in a horizontal row:
   * Card 1 (Free Shipping): Shield/truck icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
   * Card 2 (Money-Back): Refund/arrow-back icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 3 (Secure Payment): Lock/shield icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
+  * Card 3 (Cash on Delivery): Package/handshake icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
   * Each card has rounded corners, frosted glass effect, subtle elevation shadow, and a thin ${hex} left or top border accent.
   * The three cards together should look like a premium "confidence strip" — professional and reassuring.
 
@@ -1454,8 +1450,8 @@ SCENE COMPOSITION (top to bottom):
 
 ▸ SHIPPING INFO (40%-65%):
 - PREMIUM GLASSMORPHISM CARD (large, centered):
-  * Delivery truck/package icon in ${hex}. Shipping title bold. Delivery time, payment info.
-  * Bottom of card: payment icons row (Visa, Mastercard, COD if applicable). Clean, recognizable.
+  * Delivery truck/package icon in ${hex}. Shipping title bold. Delivery time to ${targetCountry}.
+  * Bottom of card: prominent Cash on Delivery badge. Clean, recognizable.
   * Thin ${hex} top border, subtle inner glow.${deliveryPrompt}
 
 ▸ TRUST BADGES (65%-100%):
@@ -1632,8 +1628,8 @@ BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
 SCENE COMPOSITION (top to bottom):
 
 ▸ SHIPPING & TRUST (top 28%):
-- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, payment icons (Visa/MC/COD).${deliveryPrompt}
-- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/lock), bold titles. Confidence strip.
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/package), bold titles. Confidence strip.
 - STATS MICRO-STRIP between shipping and trust: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
 
 ▸ OFFER + PRICE (28%-62%):
@@ -1646,7 +1642,7 @@ SCENE COMPOSITION (top to bottom):
 ▸ MEGA CTA (62%-100%):
 - CTA headline: BOLD, fills width, text glow.
 - MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath for 3D pressable feel.
-- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, secure) in small glassmorphism pills.
+- BELOW BUTTON: a row of 3 micro-trust-badges (3D rendered icons: guarantee, free shipping, COD) in small glassmorphism pills.
 - STATS FOOTER: "${tc.stats?.rating || '4.9★'} — ${tc.stats?.reviewCount || '3,200+'}" in elegant small text.
 - Final urgency text. IMPOSSIBLE to scroll past without clicking.${offerPrompt}${variantsPrompt}
 
@@ -1690,7 +1686,7 @@ ${productRef}`,
         .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera|Apple product page|magazine advertisement/gi, '')
         .replace(/"(?:Trending|Top Rated|Best Seller|Editor's Pick|Free Shipping|Limited:?\s*\d+%\s*sold|\d+(?:,\d+)?\+\s*users|\d+(?:\.\d+)?\/5(?:\s*from\s*\d+(?:,\d+)?\+\s*users)?)"/gi, '')
         .replace(/🚚\s*Free Shipping|⭐\s*4\.9\/5\s*from\s*12,000\+\s*users/gi, '')
-        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|PREMIUM CTA|CTA BUTTON|CTA ZONE|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|MINI INFO STRIPS|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|BENEFITS|REVIEWS|QUICK USAGE GUIDE|TRUST STRIP|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|TYPOGRAPHY|LOCALIZED RENDER STRINGS|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|INTERNAL INPUT DATA|VISUAL REFERENCE|BACKGROUND CONTINUITY|IN-FOCUS|PREMIUM INFO CARD|PREMIUM GLASSMORPHISM|COMPARISON TABLE|BEFORE\s*[&\/]\s*AFTER|HOW.TO.USE|USAGE GUIDE)\b/gi, '')
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|PREMIUM CTA|CTA BUTTON|CTA ZONE|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|MINI INFO STRIPS|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|BENEFITS|REVIEWS|QUICK USAGE GUIDE|TRUST STRIP|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|TYPOGRAPHY|LOCALIZED RENDER STRINGS|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|INTERNAL INPUT DATA|VISUAL REFERENCE|BACKGROUND CONTINUITY|IN-FOCUS|PREMIUM INFO CARD|PREMIUM GLASSMORPHISM|COMPARISON TABLE|BEFORE\s*[&\/]\s*AFTER|HOW.TO.USE|USAGE GUIDE|INFOGRAPHIC|PAYMENT\s*&?\s*TRUST|SHIPPING\s*&?\s*TRUST\s*INFOGRAPHIC|PAYMENT\s*INFOGRAPHIC|TRUST\s*INFOGRAPHIC|SECURE\s*PAYMENT|CREDIT\s*CARD|MONEY\s*BACK\s*GUARANTEE|Water\s*Modes?|TURBO)\b/gi, '')
         .replace(/\(MUST (appear|be) [^)]+\)/gi, '')
         .replace(/^(\s*-\s*)([A-Z][A-Z0-9/& +'()_-]{2,}):\s*/gm, '$1')
         .replace(/^(\s*-\s*)[A-Za-z][A-Za-z0-9/& +'()_-]{1,40}:\s*(".*")\s*$/gm, '$1$2')
