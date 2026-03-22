@@ -145,12 +145,14 @@ export function PricingCard({
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
+  const nameLower = plan.name.toLowerCase();
   const isPopular = plan.is_popular;
   const isBestValue = isLast && !isPopular;
+  const isSeller = nameLower === 'seller' || nameLower === 'solo_seller';
   const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
   const lps = Math.floor(plan.credits / 5);
   const displayName = getLocalizedPlanName(plan.name, lang);
-  const borderClass = TIER_BORDER[plan.name.toLowerCase()] || 'border-border';
+  const borderClass = TIER_BORDER[nameLower] || 'border-border';
 
   const monthlyPrice = plan.price_mad;
   const yearlyTotal = monthlyPrice * 10;
