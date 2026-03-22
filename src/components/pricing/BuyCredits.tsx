@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 const CREDITS_PER_DOLLAR = 5;
-const MIN_AMOUNT = 1.25;
+const MIN_AMOUNT = 1;
 const MIN_CREDITS_FOR_LP = 5;
 const PRESETS = [5, 10, 25];
 
