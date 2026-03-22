@@ -87,6 +87,10 @@ Deno.serve(async (req) => {
         amount_usd: String(amount),
       },
       card_payments: true,
+      coinbase_payments: false,
+      solana_payments: false,
+      cashapp_payments: false,
+      cross_chain_payments: false,
       visibility: "hidden",
     };
 
