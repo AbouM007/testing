@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Crown, Star, Zap } from 'lucide-react';
+import { Check, Loader2, Crown, Star, Zap, Gift } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { motion } from 'framer-motion';
 import type { PricingPlan } from './types';
