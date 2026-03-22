@@ -909,8 +909,8 @@ ARABIC TEXT (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory. Short phrases only (2-5 words per element).
-- Render ONLY: headline, price, CTA button, feature titles, step titles. Skip long descriptions and detail text.
-- For reviews/testimonials: show ONLY ★★★★★ gold stars + customer first name + small circular avatar photo. ABSOLUTELY NO quote text, no review body text, no sentences. The review card design communicates trust visually through the stars and avatar — text would only be garbled. Leave the card clean.
+- Render ONLY: headline, price, CTA button, feature titles, step titles, and ultra-short review chips (2-4 words each). Skip long descriptions and detail text.
+- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-4 words max, from Typography section). Keep the review text VERY short to avoid garbled rendering. If the chip text cannot be rendered cleanly, show only stars + name + avatar.
 - If the selected language is Arabic, visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge, illustration) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
