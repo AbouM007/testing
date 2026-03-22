@@ -325,7 +325,34 @@ export default function AdminBehaviour() {
         </div>
       </div>
 
-      {/* Real-time Presence */}
+      {/* Unique Visitors Per Page */}
+      <div className="mb-6 rounded-xl border border-border bg-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold text-foreground">Unique Visitors Per Page</h2>
+        </div>
+        {pageUniqueVisitors.length === 0 ? (
+          <div className="px-5 py-8 text-center text-sm text-muted-foreground">
+            No visit data for this period
+          </div>
+        ) : (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-muted/30">
+                <th className="text-left px-5 py-2.5 font-medium text-xs text-muted-foreground uppercase tracking-wider">Page</th>
+                <th className="text-right px-5 py-2.5 font-medium text-xs text-muted-foreground uppercase tracking-wider">Unique Visitors</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pageUniqueVisitors.map(({ page, count }) => (
+                <tr key={page} className="border-t border-border">
+                  <td className="px-5 py-3 text-foreground font-mono text-xs">{page}</td>
+                  <td className="text-right px-5 py-3 font-semibold text-foreground">{count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
       <div className="rounded-xl border border-border bg-card overflow-hidden">
         <div className="px-5 py-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
