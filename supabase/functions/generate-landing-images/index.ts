@@ -1541,8 +1541,10 @@ ${productRef}`,
         .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
         // Remove "Think: ..." inspirational comparison lines
         .replace(/^\s*Think:.*$/gm, '')
-        // Remove brand name comparisons
-        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote/gi, '')
+        // Remove brand name comparisons that could leak as visible text
+        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera/gi, '')
+        // Remove standalone scaffold phrases that leak as visible English text (case-insensitive, word-boundary)
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\+PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING & TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE & TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR)\b/gi, '')
         // Clean up resulting empty lines
         .replace(/\n{3,}/g, '\n\n');
     };
