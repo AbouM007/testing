@@ -370,8 +370,35 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
+    // ── Dialect guidance ──
+    const dialectExamples = (() => {
+      const l = language.toLowerCase();
+      if (l.includes('darija') || (l.includes('arabic') && l.includes('morocc'))) {
+        return `
+DIALECT LOCK — MOROCCAN DARIJA (CRITICAL):
+You MUST write in authentic Moroccan Darija — NOT Modern Standard Arabic (MSA/Fusha), NOT Gulf Arabic, NOT Egyptian Arabic, NOT Levantine Arabic.
+Darija vocabulary examples (USE THESE, not MSA equivalents):
+- "بزاف" NOT "كثيراً" (a lot)
+- "مزيان" NOT "جيد" or "ممتاز" (good/great)
+- "شري" NOT "اشتري" (buy)
+- "خدام" NOT "يعمل" (works/functions)
+- "كيعجبني" NOT "يعجبني" (I like)
+- "فلوس" NOT "أموال" or "مال" (money)
+- "غادي توصلك" NOT "ستصلك" (will reach you)
+- "ماشي" NOT "ليس" (not)
+- "واخا" NOT "حسناً" (okay)
+- "ديال" NOT "الخاص بـ" (of/belonging to)
+- "بلا" NOT "بدون" (without)
+- "هاد" NOT "هذا" (this)
+Sentence structure: casual, modern, conversational Moroccan. Think how a young Moroccan influencer on Instagram writes — not a news anchor.
+If ANY phrase sounds like it belongs in a news broadcast or a formal letter, rewrite it in Darija.`;
+      }
+      return '';
+    })();
+
     const textPrompt = `You are a senior direct-response copy chief and native ${language} e-commerce editor.
 Write polished landing-page copy for ONE exact product only. This copy will be rendered inside generated images, so it must be concise, elegant, specific, and error-free.
+${dialectExamples}
 
 SOURCE OF TRUTH:
 - Product name: "${productName}"
@@ -394,7 +421,7 @@ NON-NEGOTIABLE RULES:
 LANGUAGE QUALITY:
 1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
 2. Use the version of ${language} that sounds native in ${targetCountry}.
-3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational.
+3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational. See DIALECT LOCK above.
 4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
 5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
 6. Use culturally appropriate testimonial names for ${targetCountry}.
@@ -412,10 +439,11 @@ IMAGE-RENDERING FRIENDLY WRITING:
 - Subtitles/details: short phrases or one short sentence only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
+- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-4 words max each, like "منتج خطير بزاف" or "Amazing quality!"). Never write sentence-length testimonials.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
-- Is every phrase natural in ${language}?
+- Is every phrase natural in ${language}?${dialectExamples ? '\n- Does every phrase sound like Moroccan Darija (NOT MSA)?' : ''}
 - Are price, currency, offer, delivery, variants, and product facts respected exactly?
 - Does the copy feel premium and publishable?
 If any answer is no, rewrite before returning.
