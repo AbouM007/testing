@@ -945,9 +945,9 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Same background 
 `;
 
     // ── Variants context for image prompts ──
-    const variantsPrompt = variants ? `\nPRODUCT VARIANTS: Show that this product comes in: ${variants}. Display variant options visually (color swatches, size labels, or multiple product shots showing each variant).` : '';
-    const offerPrompt = offer ? `\nSPECIAL OFFER (display as a prominent badge/banner): "${offer}"` : '';
-    const deliveryPrompt = delivery ? `\nDELIVERY INFO (show with delivery icon): "${delivery}"` : '';
+    const variantsPrompt = variants ? `\nInternal variant data: ${variants}. Show variant options visually using swatches, labels, or multiple product shots, but never render the internal label text itself.` : '';
+    const offerPrompt = offer ? `\nInternal offer data: "${offer}". Show it as a prominent localized badge/banner only if it can be rendered in the target language.` : '';
+    const deliveryPrompt = delivery ? `\nInternal delivery data: "${delivery}". Show with a delivery icon only if it can be rendered fully in the target language.` : '';
 
     const typoHeader = `\nTypography (render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
@@ -1543,8 +1543,11 @@ ${productRef}`,
         .replace(/^\s*Think:.*$/gm, '')
         // Remove brand name comparisons that could leak as visible text
         .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote|Kickstarter campaign|Instagram-influencer|RED cinema camera|Apple product page|magazine advertisement/gi, '')
+        // Remove quoted English examples that can leak as visible labels
+        .replace(/"(?:Trending|Top Rated|Best Seller|Editor's Pick|Free Shipping|Limited:?\s*\d+%\s*sold|\d+(?:,\d+)?\+\s*users|\d+(?:\.\d+)?\/5(?:\s*from\s*\d+(?:,\d+)?\+\s*users)?)"/gi, '')
+        .replace(/🚚\s*Free Shipping|⭐\s*4\.9\/5\s*from\s*12,000\+\s*users/gi, '')
         // Remove standalone scaffold phrases that leak as visible English text (case-insensitive, word-boundary)
-        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|VISUAL REFERENCE|BACKGROUND CONTINUITY)\b/gi, '')
+        .replace(/\b(SOCIAL PROOF|CUSTOMER REVIEWS|FEATURES GRID|PRODUCT DEEP DIVE|CINEMATIC HERO|HERO REVEAL|PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE CLIMAX|MEGA CTA|FINAL CTA|MULTI-ANGLE PRODUCT SHOWCASE|SHIPPING\s*&?\s*TRUST|BADGE CLUSTERS|FLOATING BADGES|MACRO DETAIL INSETS|3D EMOJI-STYLE ICONS|MINI INFO STRIP|MINI INFO STRIPS|LIFESTYLE MICRO-SHOTS|PROGRESS BARS|COMPARISON MICRO-GRAPHICS|VISUAL METERS|INFO STRIPS|ICON STRIP|BENEFIT GRID|VALUE PROP|BRAND STORY|URGENCY|SCARCITY|GUARANTEE\s*&?\s*TRUST|CONFIDENCE STRIP|PREMIUM POSTCARDS|SCATTERED PREMIUM|GLAMOUR PRODUCT|PEAK DRAMA|PEAK GLAMOUR|SPECIAL OFFER|DELIVERY INFO|PRODUCT VARIANTS|CONTENT DENSITY|DENSITY ELEMENTS|DESIGN ELEMENTS|GLASSMORPHISM CARDS|GRADIENT BADGES|ICON CIRCLES|DIVIDER EFFECTS|FLOATING ELEMENTS|STATS COUNTERS|DECORATIVE FILLS|CONTINUITY REMINDER|MANDATORY DENSITY|PRODUCT CATEGORY LOCK|PRODUCT IDENTITY|COLOR PALETTE|MOOD:|ANTI-LABEL|ZERO TOLERANCE|USER-PROVIDED DETAILS|INTERNAL INPUT DATA|VISUAL REFERENCE|BACKGROUND CONTINUITY)\b/gi, '')
         // Remove "MUST appear prominently" / "MUST be shown" / "MUST be displayed" scaffold directives that leak
         .replace(/\(MUST (appear|be) [^)]+\)/gi, '')
         // Clean up resulting empty lines
