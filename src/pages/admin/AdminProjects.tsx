@@ -147,6 +147,16 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             {isAd && adSize && (
               <IntakeInfoRow label="Image Size" value={adSize} alwaysShow />
             )}
+            {isVideo && (
+              <>
+                <IntakeInfoRow label="Video Type" value={intake.videoType} alwaysShow />
+                <IntakeInfoRow label="Video Size" value={intake.videoSize} alwaysShow />
+                <IntakeInfoRow label="Video Length" value={intake.videoLength ? `${intake.videoLength}s` : undefined} alwaysShow />
+                <IntakeInfoRow label="Presenter" value={intake.presenterGender} alwaysShow />
+                <IntakeInfoRow label="Age Range" value={intake.ageRange} alwaysShow />
+                <IntakeInfoRow label="Dialect" value={intake.dialect} />
+              </>
+            )}
           </div>
           {resolvedProductUrl && (
             <a href={resolvedProductUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline">
