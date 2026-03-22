@@ -20,6 +20,7 @@ const items = [
   { title: 'Plans', url: '/admin/plans', icon: Tag },
   { title: 'Transactions', url: '/admin/transactions', icon: Receipt },
   { title: 'Blocked Users', url: '/admin/blocked', icon: ShieldBan },
+  { title: 'User Behaviour', url: '/admin/behaviour', icon: Activity },
   { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
 
