@@ -61,7 +61,7 @@ export default function WhopCheckout() {
         if (!isMounted) return;
 
         if (error || !data?.planId) {
-          toast.error(data?.error || 'Failed to initialize credit checkout');
+          toast.error(data?.error || t('checkout.missingDetails'));
           navigate('/pricing');
           return;
         }
