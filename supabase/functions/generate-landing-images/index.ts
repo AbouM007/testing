@@ -1229,7 +1229,7 @@ TOP — OFFER:
 Product at maximum drama: intensified ${hex} backlight, energy glow aura, light particles. 3 bonus cards stacked with ${hex} checkmarks showing value.
 
 MIDDLE — PRICE:
-Original price LARGE with red strikethrough. Final price 3x BIGGER in glowing ${hex}. "YOU SAVE" badge. "LIMITED STOCK" urgency badge.
+Original price LARGE with red strikethrough. Final price 3x BIGGER in glowing ${hex}. Savings badge. Urgency badge (use text from Typography section).
 
 BOTTOM — CTA:
 MASSIVE rounded button in solid ${hex}, white bold text. Subtle glow beneath. Reassurance line + urgency below.${offerPrompt}${variantsPrompt}
