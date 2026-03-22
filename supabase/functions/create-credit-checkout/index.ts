@@ -57,8 +57,9 @@ Deno.serve(async (req) => {
 
     const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
     const WHOP_PRODUCT_ID = Deno.env.get("WHOP_PRODUCT_ID");
+    const WHOP_COMPANY_ID = Deno.env.get("WHOP_COMPANY_ID");
 
-    if (!WHOP_API_KEY || !WHOP_PRODUCT_ID) {
+    if (!WHOP_API_KEY || !WHOP_PRODUCT_ID || !WHOP_COMPANY_ID) {
       console.error("[create-credit-checkout] Missing Whop configuration");
       return new Response(
         JSON.stringify({ error: "Payment system not configured" }),
@@ -69,11 +70,12 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create a one-time plan on Whop using v2 API
-    const planBody: Record<string, unknown> = {
+    // Create a one-time plan on Whop using v5 API
+    const planBody = {
+      company_id: WHOP_COMPANY_ID,
       product_id: WHOP_PRODUCT_ID,
       plan_type: "one_time",
-      base_currency: "usd",
+      currency: "usd",
       initial_price: amount,
       internal_notes: `Credit purchase: ${credits} credits for $${amount}`,
       metadata: {
@@ -83,11 +85,12 @@ Deno.serve(async (req) => {
         amount_usd: String(amount),
       },
       card_payments: true,
+      visibility: "hidden",
     };
 
-    console.log("[create-credit-checkout] Creating plan:", JSON.stringify(planBody));
+    console.log("[create-credit-checkout] Creating plan via v5:", JSON.stringify(planBody));
 
-    const whopRes = await fetch("https://api.whop.com/api/v2/plans", {
+    const whopRes = await fetch("https://api.whop.com/api/v5/plans", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${WHOP_API_KEY}`,
@@ -97,10 +100,10 @@ Deno.serve(async (req) => {
     });
 
     const responseText = await whopRes.text();
-    console.log("[create-credit-checkout] Whop response:", whopRes.status, responseText.slice(0, 500));
+    console.log("[create-credit-checkout] Whop v5 response:", whopRes.status, responseText.slice(0, 500));
 
     if (!whopRes.ok) {
-      console.error("[create-credit-checkout] Whop API error:", whopRes.status, responseText);
+      console.error("[create-credit-checkout] Whop v5 API error:", whopRes.status, responseText);
       return new Response(
         JSON.stringify({ error: "Failed to create checkout", details: responseText.slice(0, 200) }),
         {
