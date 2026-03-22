@@ -775,7 +775,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
   * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
   * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
   * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.`;
+  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.
+  * CRITICAL — SMALL TEXT PROHIBITION: Do NOT render Arabic description text, detail text, or any text labeled "(smaller)" in Typography. ONLY render text labeled "(bold)", "(MASSIVE)", prices, and button text. Skip ALL small/detail/description Arabic text — replace with visual elements instead.
+  * If a Typography line says "detail", "desc", "smaller", or "description" — DO NOT RENDER IT. Use an icon or decorative element in its place.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
@@ -842,6 +844,17 @@ TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
 - Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
 - Never shrink text into tiny unreadable micro-copy just to fit more words. Use fewer lines, larger sizes, and cleaner spacing.
 - If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
+${isRTL ? `
+ARABIC/RTL TEXT RENDERING — EXTRA RULES (CRITICAL):
+- Arabic script is EXTREMELY hard to render correctly at small sizes. Therefore:
+- ONLY render text you are 100% confident will appear with correct Arabic letter connections (initial/medial/final forms).
+- For SMALL text (descriptions, details, sub-labels, feature descriptions, step descriptions, badge details): DEFAULT TO OMITTING THEM. Only render the SHORT BOLD headings/titles.
+- Maximum Arabic text elements per block: 3-5 items TOTAL. Prefer headlines + price + CTA only.
+- If ANY Arabic word would appear with disconnected letters, misspelled, or garbled — OMIT the entire text element.
+- NEVER attempt to render Arabic paragraphs or sentences longer than 5 words. Keep every Arabic text element to 2-5 words MAX.
+- Replace omitted small text with MORE visual design elements: icons, graphics, product photos, decorative elements.
+- The result should be a VISUALLY DRIVEN image with minimal but PERFECT Arabic text, not a text-heavy design with broken Arabic.
+` : ''}
 
 PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
 
