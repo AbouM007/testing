@@ -348,7 +348,7 @@ export function PricingCard({
         )}
 
         {/* CTA row: main button + WhatsApp icon */}
-        <div className="flex flex-col gap-2 mt-auto">
+        <div className="flex items-center gap-2 mt-auto">
           {renderCTA()}
           <a
             href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
