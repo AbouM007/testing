@@ -95,6 +95,41 @@ export default function AdminPaymentMethods() {
       />
 
       <div className="space-y-4 max-w-2xl">
+        {/* Construction Mode */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Construction className="w-4 h-4 text-orange-500" />
+              Construction Mode
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Put the entire website in maintenance mode. Only admins can access the site.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className={`flex items-center justify-between p-4 rounded-xl border ${constructionMode ? 'border-orange-500/50 bg-orange-500/10' : 'border-border bg-muted/30'}`}>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {constructionMode ? '🚧 Maintenance Mode Active' : '✅ Website is Live'}
+                </p>
+                <p className="text-xs text-muted-foreground max-w-sm">
+                  {constructionMode
+                    ? 'All non-admin users see a maintenance page. Toggle off to go live.'
+                    : 'Website is accessible to everyone. Toggle on to block access.'}
+                </p>
+              </div>
+              <Switch
+                checked={constructionMode}
+                onCheckedChange={async (checked) => {
+                  setConstructionMode(checked);
+                  await handleSave('construction_mode', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'construction_mode'}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Onboarding Flow */}
         <Card>
           <CardHeader className="pb-3">
