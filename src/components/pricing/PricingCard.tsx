@@ -259,43 +259,60 @@ export function PricingCard({
         </div>
       )}
 
-      {/* Credits corner ribbon – 3D gold */}
-      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[105px] h-[105px] pointer-events-none">
-        {/* Shadow layer behind ribbon */}
+      {/* Credits corner ribbon – 3D gold folded */}
+      <div className="absolute top-0 right-0 z-10 overflow-hidden w-[120px] h-[120px] pointer-events-none">
+        {/* Ribbon shadow */}
         <div
-          className="absolute top-[20px] -right-[24px] rotate-45 w-[130px] h-[6px]"
-          style={{ background: 'rgba(0,0,0,0.15)', filter: 'blur(4px)' }}
+          className="absolute top-[18px] -right-[18px] rotate-45 w-[160px] h-[8px]"
+          style={{ background: 'rgba(0,0,0,0.25)', filter: 'blur(6px)', transform: 'rotate(45deg) translateY(4px)' }}
         />
-        {/* Main ribbon */}
+        {/* Main ribbon band */}
         <div
-          className="absolute top-[14px] -right-[24px] rotate-45 text-center w-[130px] py-[6px]"
+          className="absolute top-[10px] -right-[22px] rotate-45 text-center w-[160px]"
           style={{
-            background: 'linear-gradient(180deg, #ffe066 0%, #f0c030 30%, #c8960c 70%, #a67c00 100%)',
-            boxShadow: '0 3px 6px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(0,0,0,0.2)',
-            borderTop: '1px solid rgba(255,255,255,0.6)',
-            borderBottom: '1px solid rgba(100,70,0,0.6)',
+            background: 'linear-gradient(180deg, #fde68a 0%, #eab308 20%, #ca8a04 50%, #a16207 80%, #854d0e 100%)',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,200,0.6), inset 0 -2px 0 rgba(80,50,0,0.4)',
+            padding: '7px 0',
           }}
         >
           <span
             style={{
-              fontFamily: '"Georgia", serif',
+              fontFamily: '"Georgia", "Palatino", serif',
               fontWeight: 900,
-              fontSize: '12px',
-              color: '#3d2800',
-              textShadow: '0 1px 0 rgba(255,235,150,0.8)',
-              letterSpacing: '0.3px',
+              fontSize: '13px',
+              color: '#422006',
+              textShadow: '0 1px 0 rgba(253,230,138,0.9)',
+              letterSpacing: '0.8px',
             }}
           >
-            {plan.credits} cr.
+            {plan.credits} Credits
           </span>
         </div>
-        {/* Fold triangles */}
+        {/* Bottom-left fold */}
         <div
-          className="absolute top-[28px] right-[80px] rotate-45"
+          className="absolute"
           style={{
-            width: 0, height: 0,
-            borderLeft: '6px solid transparent',
-            borderBottom: '6px solid #8b6914',
+            top: '42px',
+            right: '113px',
+            width: 0,
+            height: 0,
+            borderStyle: 'solid',
+            borderWidth: '0 8px 8px 0',
+            borderColor: 'transparent #92400e transparent transparent',
+            transform: 'rotate(45deg)',
+          }}
+        />
+        {/* Top-right fold */}
+        <div
+          className="absolute"
+          style={{
+            top: '-2px',
+            right: '0px',
+            width: 0,
+            height: 0,
+            borderStyle: 'solid',
+            borderWidth: '0 0 10px 10px',
+            borderColor: 'transparent transparent #78350f transparent',
           }}
         />
       </div>
