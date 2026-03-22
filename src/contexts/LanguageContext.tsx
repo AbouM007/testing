@@ -622,7 +622,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'buyCredits.notEnough': 'تحتاج 5 أرصدة على الأقل لإنشاء صفحة هبوط. أدخل $1.25 أو أكثر.',
     'buyCredits.buy': 'شراء',
     'buyCredits.creditsFor': 'رصيد بـ',
-    'buyCredits.enterAmount': 'أدخل المبلغ ($1.25 كحد أدنى)',
+    'buyCredits.enterAmount': 'أدخل المبلغ ($1 كحد أدنى)',
     'buyCredits.processing': 'جاري إنشاء الدفع…',
     'buyCredits.signInRequired': 'يرجى تسجيل الدخول لشراء الأرصدة',
   },
