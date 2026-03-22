@@ -838,6 +838,17 @@ CANVAS: Portrait orientation, edge-to-edge, zero black bars, zero accidental emp
 
 UNIFIED COMPOSITION: The image must read like one polished campaign poster. No hard section dividers, no awkward collage feeling, no random mini-elements that cheapen the design.
 
+SEAMLESS VISUAL CONTINUITY (CRITICAL — READ CAREFULLY):
+This image is ONE BLOCK in a multi-block landing page. ALL blocks will be stacked vertically into a single seamless scroll.
+- ALL blocks MUST share the SAME unified background treatment — a continuous dark, rich atmosphere derived from the brand colors.
+- The background must be a deep, dark tone built from the brand palette: very dark shade of ${hex} mixed with near-black.
+- Use the SAME background color/gradient direction across ALL blocks so they feel like one continuous page when stacked.
+- Transition zones (top 15% and bottom 15% of each block) must use the SAME dark base tone so blocks blend seamlessly.
+- DO NOT use white backgrounds, bright backgrounds, or dramatically different background colors between blocks.
+- DO NOT introduce random background themes per block (one blue, next brown, next green). The entire LP must feel like ONE cohesive design.
+- Subtle atmospheric variations are OK (different lighting angle, fog density), but the BASE BACKGROUND TONE must remain consistent.
+- Think of it as one long magazine ad split into panels — same paper, same ink, same world.
+
 LAYOUT DISCIPLINE:
 - Show only what is useful. Delete decorative noise, irrelevant badges, fake data, random flags, or unnecessary informational clutter.
 - Keep the product dominant and recognizable.
@@ -867,12 +878,16 @@ PHOTOGRAPHY:
 - If a reference image exists, the product in the result must be unmistakably the same item.
 
 COLOR AND ATMOSPHERE:
-- Use the brand palette precisely.
-- Use accent lighting, reflections, and gradients tastefully.
+- BACKGROUND (MANDATORY): Deep, dark cinematic background — near-black with subtle ${hex} color infusion at 5-10% opacity. This creates a unified, brand-tinted dark canvas.
+- ACCENT ELEMENTS: Use ${hex} at full saturation for buttons, glow effects, highlights, rim lights, badges, and text accents.
+- This SAME dark brand-tinted background must be used in EVERY block for seamless vertical continuity.
+- Accent lighting, reflections, and gradients use brand colors as highlights against the dark base — never as the background itself.
 - Keep contrast premium and controlled — rich, expensive, cinematic.
 
 MOOD: ${mood}. The result should feel premium, professional, and immediately trustworthy for shoppers in ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
+
+BACKGROUND CONTINUITY REMINDER: Use a deep dark shade of ${hex} blended with near-black as the universal background across ALL blocks. This ensures when blocks are stacked, they look like one continuous premium page.
 `;
 
     // ── Variants context for image prompts ──
@@ -885,11 +900,11 @@ ${colorPalettePrompt}
 
     // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE: Hero campaign shot. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish.`,
-      features: `\nVISUAL STYLE: Premium product-detail editorial. Refined close-ups, restrained glass panels, Apple-level cleanliness without looking generic.`,
-      socialProof: `\nVISUAL STYLE: Human, warm, documentary-luxury atmosphere. Authentic portraits, believable product use, premium trust cues.`,
-      shipping: `\nVISUAL STYLE: Clear, reassuring, professional. Minimal clutter, crisp icons, polished delivery and trust communication.`,
-      cta: `\nVISUAL STYLE: High-intensity premium conversion moment. Powerful but elegant — more luxury campaign than cheap promo flyer.`,
+      hero: `\nVISUAL STYLE: Hero campaign shot on the SAME dark brand-tinted background. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish. Background: deep dark ${hex}-tinted near-black.`,
+      features: `\nVISUAL STYLE: Premium product-detail editorial on the SAME dark brand-tinted background. Refined close-ups, restrained glass panels, Apple-level cleanliness. Background must match the hero block's dark tone exactly.`,
+      socialProof: `\nVISUAL STYLE: Warm, documentary-luxury atmosphere on the SAME dark brand-tinted background. Authentic portraits, believable product use, premium trust cues. Keep the same dark base as previous blocks.`,
+      shipping: `\nVISUAL STYLE: Clear, reassuring, professional on the SAME dark brand-tinted background. Minimal clutter, crisp icons. Background continuity with all other blocks.`,
+      cta: `\nVISUAL STYLE: High-intensity premium conversion on the SAME dark brand-tinted background. Powerful but elegant. Same dark base tone as all previous blocks for seamless stacking.`,
     };
 
 
