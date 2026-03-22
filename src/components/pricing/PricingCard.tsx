@@ -62,6 +62,7 @@ const FEATURE_AR: Record<string, string> = {
   'Support available': 'دعم فني متاح',
   'Support': 'دعم فني',
   '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
+  '15 Credits + 1 FREE Welcome LP': '15 اعتماد + صفحة هبوط ترحيبية مجانية',
   'Facebook & TikTok Pixels available (beta)': 'بكسلات Facebook و TikTok متاحة (تجريبي)',
   '65 Credits + 1 FREE Welcome LP': '65 اعتماد + صفحة هبوط ترحيبية مجانية',
   'FB/TikTok/Snap Pixel integration (beta)': 'تكامل بكسلات FB/TikTok/Snap (تجريبي)',
