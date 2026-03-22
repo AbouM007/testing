@@ -70,6 +70,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
   const isAd = project.generation_flow === 'ad_image';
+  const isVideo = project.generation_flow === 'video_ad';
   const adSize = project.style_seed?.imageSize || intake?.imageSize;
 
   return (
@@ -87,10 +88,18 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
                 {adSize && <span className="text-xs text-muted-foreground">Size: {adSize}</span>}
                 <span className="text-xs text-muted-foreground">• 3 credits</span>
               </>
+            ) : isVideo ? (
+              <>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600">Video Ad</span>
+                {intake?.videoType && <span className="text-xs text-muted-foreground">Type: {intake.videoType}</span>}
+                {intake?.videoLength && <span className="text-xs text-muted-foreground">• {intake.videoLength}s</span>}
+                {intake?.videoSize && <span className="text-xs text-muted-foreground">• {intake.videoSize}</span>}
+                <span className="text-xs text-muted-foreground">• 12 credits</span>
+              </>
             ) : (
               <>
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600">Landing Page</span>
-                <span className="text-xs text-muted-foreground">• 5 credits</span>
+                <span className="text-xs text-muted-foreground">• {getCreditCost(null, intake)} credits</span>
               </>
             )}
           </div>
@@ -138,6 +147,16 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
             {isAd && adSize && (
               <IntakeInfoRow label="Image Size" value={adSize} alwaysShow />
             )}
+            {isVideo && (
+              <>
+                <IntakeInfoRow label="Video Type" value={intake.videoType} alwaysShow />
+                <IntakeInfoRow label="Video Size" value={intake.videoSize} alwaysShow />
+                <IntakeInfoRow label="Video Length" value={intake.videoLength ? `${intake.videoLength}s` : undefined} alwaysShow />
+                <IntakeInfoRow label="Presenter" value={intake.presenterGender} alwaysShow />
+                <IntakeInfoRow label="Age Range" value={intake.ageRange} alwaysShow />
+                <IntakeInfoRow label="Dialect" value={intake.dialect} />
+              </>
+            )}
           </div>
           {resolvedProductUrl && (
             <a href={resolvedProductUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-primary text-sm font-medium hover:underline">
@@ -160,6 +179,7 @@ const STATUS_STYLES: Record<string, string> = {
 
 const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
+  video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
 };
 
 function getProjectType(flow: string | null) {
@@ -167,8 +187,13 @@ function getProjectType(flow: string | null) {
   return { label: 'Landing Page', style: 'bg-sky-500/10 text-sky-600' };
 }
 
-function getCreditCost(flow: string | null) {
-  return flow === 'ad_image' ? 3 : 5;
+function getCreditCost(flow: string | null, intake?: any) {
+  if (flow === 'ad_image') return 3;
+  if (flow === 'video_ad') return 12;
+  const lpType = intake?.lpType;
+  if (lpType === 'detailed') return 8;
+  if (lpType === 'advanced') return 10;
+  return 5;
 }
 
 const PAGE_SIZE = 25;
@@ -378,7 +403,7 @@ export default function AdminProjects() {
                       )}
                     </TableCell>
                    <TableCell className="text-sm font-medium">
-                     {getCreditCost(p.generation_flow)}
+                     {getCreditCost(p.generation_flow, p.text_content?.intake_inputs)}
                    </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {new Date(p.created_at).toLocaleDateString()}

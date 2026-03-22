@@ -101,6 +101,7 @@ export default function ProjectPreview() {
   const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
   const isAdImage = dbProject?.generation_flow === 'ad_image';
+  const isVideoAd = dbProject?.generation_flow === 'video_ad';
 
   // Extract ad image URL and size info
   const adImageUrl = isAdImage
@@ -109,6 +110,11 @@ export default function ProjectPreview() {
   const adImageSize = isAdImage
     ? (dbProject?.text_content as any)?.intake_inputs?.imageSize || '1:1'
     : '1:1';
+
+  // Extract video scenes
+  const videoScenes = isVideoAd && Array.isArray(dbProject?.generated_images)
+    ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => img.url)
+    : [];
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
@@ -265,7 +271,7 @@ export default function ProjectPreview() {
       <Navbar />
       <main className="pt-14">
         {/* Toolbar — simplified for ad images */}
-        {isAdImage ? (
+        {(isAdImage || isVideoAd) ? (
           <div className="sticky top-14 z-40 glass border-b border-border px-3 sm:px-6 py-2 sm:py-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -274,19 +280,14 @@ export default function ProjectPreview() {
                 </Link>
                 <ImageIcon className="w-4 h-4 text-primary shrink-0" />
                 <h1 className="text-sm font-semibold text-foreground truncate">{project.name}</h1>
-                <span className="text-xs text-muted-foreground shrink-0">Ad Image · {adImageSize}</span>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {isVideoAd ? 'Video Ad' : `Ad Image · ${adImageSize}`}
+                </span>
               </div>
               <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-                {adImageUrl && (
-                  <a
-                    href={adImageUrl}
-                    download={`${project.name || 'ad-image'}.png`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download
+                {isAdImage && adImageUrl && (
+                  <a href={adImageUrl} download={`${project.name || 'ad-image'}.png`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors">
+                    <Download className="w-3.5 h-3.5" /> Download
                   </a>
                 )}
               </div>
@@ -410,7 +411,7 @@ export default function ProjectPreview() {
         </div>
         )}
 
-        {!isAdImage && published && project.slug && (
+        {!isAdImage && !isVideoAd && published && project.slug && (
           <div className="bg-emerald-500/10 border-b border-emerald-500/20 px-6 py-2 text-center flex items-center justify-center gap-2">
             <span className="text-xs text-emerald-400">
               {t('preview.liveAt')}{' '}
@@ -430,13 +431,40 @@ export default function ProjectPreview() {
           </div>
         )}
 
-        {!isAdImage && editMode && (
+        {!isAdImage && !isVideoAd && editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
             <span className="text-xs text-primary">{t('preview.clickToEdit')}</span>
           </div>
         )}
 
-        {isAdImage ? (
+        {isVideoAd ? (
+          <div className="flex flex-col items-center py-10 px-4 gap-6">
+            <h2 className="text-lg font-semibold text-foreground">Video Ad Storyboard</h2>
+            <p className="text-sm text-muted-foreground">Scene-by-scene preview of your video ad</p>
+            {videoScenes.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 max-w-5xl w-full">
+                {videoScenes.map((url: string, idx: number) => {
+                  const sceneData = Array.isArray(dbProject?.generated_images) ? dbProject.generated_images[idx] : null;
+                  return (
+                    <div key={idx} className="rounded-xl border border-border overflow-hidden bg-card shadow-lg">
+                      <img src={url} alt={`Scene ${idx + 1}`} className="w-full aspect-video object-cover" />
+                      <div className="p-3">
+                        <p className="text-xs font-semibold text-foreground">Scene {idx + 1}</p>
+                        {sceneData?.timestamp && <p className="text-[10px] text-muted-foreground">{sceneData.timestamp}</p>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
+                <ImageIcon className="w-12 h-12" />
+                <p className="text-sm">Video scenes are being generated…</p>
+                <Loader2 className="w-5 h-5 animate-spin" />
+              </div>
+            )}
+          </div>
+        ) : isAdImage ? (
           <div className="flex flex-col items-center justify-center py-10 px-4 gap-6">
             {adImageUrl ? (
               <div className="rounded-xl border border-border shadow-2xl overflow-hidden bg-card">

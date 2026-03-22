@@ -47,6 +47,85 @@ export const AD_IMAGE_SIZES: { value: AdImageSize; label: string; description: s
 
 export const AD_IMAGE_CREDIT_COST = 3;
 
+// Video Ad types
+export type VideoAdSize = '9:16' | '3:4' | '16:9';
+export type VideoAdLength = 15 | 30 | 60;
+export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing';
+export type PresenterGender = 'male' | 'female';
+export type AgeRange = '18-25' | '25-35' | '35-45' | '45+';
+
+export const VIDEO_AD_CREDIT_COST = 12;
+
+export const VIDEO_SIZES: { value: VideoAdSize; label: string; description: string }[] = [
+  { value: '9:16', label: 'Story / Vertical', description: 'Stories, Reels, TikTok' },
+  { value: '3:4', label: 'Portrait', description: 'Feed Ads' },
+  { value: '16:9', label: 'Landscape', description: 'YouTube, Horizontal Ads' },
+];
+
+export const VIDEO_LENGTHS: { value: VideoAdLength; label: string; description: string }[] = [
+  { value: 15, label: '15s', description: 'Quick hook ad' },
+  { value: 30, label: '30s', description: 'Standard ad' },
+  { value: 60, label: '60s', description: 'Detailed ad' },
+];
+
+export const VIDEO_TYPES: { value: VideoAdType; label: string; description: string; icon: string }[] = [
+  { value: 'ugc', label: 'UGC', description: 'User-generated content style', icon: '📱' },
+  { value: 'review', label: 'Review', description: 'Product review & testimonial', icon: '⭐' },
+  { value: 'promotional', label: 'Promotional', description: 'Brand promotional ad', icon: '🎯' },
+  { value: 'unboxing', label: 'Unboxing', description: 'Unboxing experience', icon: '📦' },
+];
+
+export const AGE_RANGES: { value: AgeRange; label: string }[] = [
+  { value: '18-25', label: '18–25' },
+  { value: '25-35', label: '25–35' },
+  { value: '35-45', label: '35–45' },
+  { value: '45+', label: '45+' },
+];
+
+export const ARABIC_DIALECTS = [
+  'Moroccan Darija', 'Egyptian Arabic', 'Saudi Arabic', 'Levantine Arabic',
+  'Gulf Arabic', 'Tunisian Arabic', 'Algerian Arabic',
+];
+
+export interface VideoScript {
+  title: string;
+  tone: string;
+  narration: string;
+  sellingPoints: string[];
+}
+
+export interface VideoTimelineEntry {
+  timestamp: string;
+  visual: string;
+  textOverlay?: string;
+  narration?: string;
+  transition?: string;
+}
+
+export interface VideoIntakeFormData {
+  productUrl: string;
+  productName: string;
+  productDescription: string;
+  imageFile?: File;
+  imageUrl?: string;
+  productImageBase64?: string;
+  targetCountry: string;
+  language: string;
+  dialect?: string;
+  price: string;
+  currency: string;
+  videoType: VideoAdType;
+  videoSize: VideoAdSize;
+  videoLength: VideoAdLength;
+  presenterGender: PresenterGender;
+  ageRange: AgeRange;
+  brandColor?: string[];
+  // AI-generated
+  scripts?: VideoScript[];
+  selectedScript?: VideoScript;
+  timeline?: VideoTimelineEntry[];
+}
+
 export interface AdIntakeFormData {
   productUrl: string;
   productName: string;
