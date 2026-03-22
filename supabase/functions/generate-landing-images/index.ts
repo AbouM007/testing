@@ -767,17 +767,15 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const getFontRules = (lang: string, rtl: boolean): string => {
       const langLower = lang.toLowerCase();
       if (rtl) {
-        return `\n- TYPOGRAPHY (CRITICAL FOR ARABIC — READ CAREFULLY):
-  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo. NEVER use a Latin font for Arabic text.
-  * Arabic letters MUST be properly connected in their contextual forms (initial, medial, final, isolated). Disconnected Arabic letters = FAIL.
-  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT retype, rephrase, or approximate — paste the EXACT string.
-  * If you cannot render a piece of Arabic text correctly, OMIT it entirely rather than rendering garbled/broken text.
-  * Headlines: ultra-bold, large size, right-aligned. Subtitles: medium weight, right-aligned.
-  * High contrast: white or light text on dark backgrounds, dark text on light backgrounds. Text must be instantly readable.
-  * KEEP Arabic text SHORT — prefer 2-4 word phrases rendered large and clean over long sentences rendered small and messy.
-  * DO NOT render any English words except true global brand names (iPhone, Samsung, Nike). Zero tolerance for stray English labels.
-  * CRITICAL — SMALL TEXT PROHIBITION: Do NOT render Arabic description text, detail text, or any text labeled "(smaller)" in Typography. ONLY render text labeled "(bold)", "(MASSIVE)", prices, and button text. Skip ALL small/detail/description Arabic text — replace with visual elements instead.
-  * If a Typography line says "detail", "desc", "smaller", or "description" — DO NOT RENDER IT. Use an icon or decorative element in its place.`;
+        return `\n- TYPOGRAPHY (ARABIC):
+  * Use ONLY premium Arabic fonts: Noto Sans Arabic, Tajawal, or Cairo.
+  * Arabic letters MUST be properly connected (initial, medial, final forms). Disconnected letters = FAIL.
+  * Copy each Arabic string from Typography below CHARACTER-BY-CHARACTER. Do NOT rephrase or approximate.
+  * If you cannot render Arabic text correctly, OMIT it entirely. Bad text is worse than no text.
+  * Headlines: ultra-bold, large, right-aligned. High contrast on backgrounds.
+  * KEEP Arabic text SHORT — 2-4 word phrases rendered large and clean.
+  * ZERO English words (except global brands like iPhone, Samsung, Nike).
+  * Only render the Typography items provided below. They have been pre-filtered to only include text you can render well.`;
       }
       if (langLower.includes('japanese')) {
         return `\n- TYPOGRAPHY (JAPANESE — PREMIUM FONTS MANDATORY):
