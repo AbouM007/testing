@@ -77,6 +77,8 @@ Deno.serve(async (req) => {
       plan_type: "one_time",
       currency: "usd",
       initial_price: amount,
+      stock: 1,
+      unlimited_stock: false,
       internal_notes: `Credit purchase: ${credits} credits for $${amount}`,
       metadata: {
         user_id: user.id,
