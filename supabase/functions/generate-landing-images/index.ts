@@ -82,6 +82,7 @@ Deno.serve(async (req) => {
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
+    const cameraAngle = styleSeed?.cameraAngle || 'hero';
     // Support both legacy single hex string and new array format
     const rawHex = styleSeed?.hex;
     const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
@@ -369,145 +370,150 @@ Deno.serve(async (req) => {
     const advancedPromptBlock = advancedContext ? `\n\nUSER-PROVIDED DETAILS (MANDATORY — override defaults when applicable):\n${advancedContext}` : '';
 
     // ── Step 1: Generate copy ──
-    const textPrompt = `You are a world-class direct-response copywriter AND native ${language} linguist for e-commerce.
-Create MINIMAL, HIGH-IMPACT copy for a landing page. ALL text MUST be in ${language}.
+    const textPrompt = `You are a senior direct-response copy chief and native ${language} e-commerce editor.
+Write polished landing-page copy for ONE exact product only. This copy will be rendered inside generated images, so it must be concise, elegant, specific, and error-free.
 
-ABSOLUTE LANGUAGE ACCURACY RULES:
-1. Every single word, phrase, and sentence MUST be grammatically correct ${language}. No exceptions.
-2. Do NOT mix languages. Zero English words allowed. Even the product name MUST be translated/adapted into ${language} unless it is an internationally recognized brand name (like "iPhone", "Samsung", "Nike"). If the product name is a generic English description (e.g., "Wireless Bluetooth Headphones"), you MUST translate it fully into ${language}.
-3. Use natural, fluent ${language} as spoken by native speakers in ${targetCountry}. Avoid robotic or Google-Translate-style phrasing.
-4. For Arabic (Darija): Use authentic Moroccan Darija expressions and vocabulary, NOT Modern Standard Arabic. Darija is informal and colloquial — think how a young Moroccan influencer would talk. Examples of good Darija: "هاد المنتوج غادي يغير حياتك", "جربو و ماغاديش تندم", "الجودة لي كتستاهل". Avoid stiff MSA phrasing.
-5. For Arabic (Standard): Use proper Modern Standard Arabic with correct grammar (إعراب), proper hamza placement, and correct taa marbuta usage.
-6. Double-check every word for spelling errors, missing diacritical marks where critical, and proper sentence structure.
-7. Numbers and currency should follow ${language} conventions (e.g., Arabic: use Eastern Arabic numerals ٫٩٨٧ or Western 987 based on context).
-8. Testimonial names must be culturally appropriate for ${targetCountry}.
+SOURCE OF TRUTH:
+- Product name: "${productName}"
+- Product description: "${productDescription}"
+- Target country: ${targetCountry}
+- Exact language: ${language}
+- Exact selling price: ${price} ${currency}
+${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${currency}
+` : ''}${advancedContext ? `${advancedContext}
+` : ''}
+NON-NEGOTIABLE RULES:
+1. Every line must fit THIS exact product only. No category drift, no generic filler, no unrelated scenarios.
+2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk.
+3. The copy must sound professionally written for a premium landing page — not cheesy, spammy, or awkward.
+4. Keep the writing clean and minimal. Remove unnecessary information. If a line does not help conversion, clarity, trust, or product understanding, do not include it.
+5. Respect the exact inputs. Do not change the product type, core benefit, target use case, price, currency, offer, delivery info, or variants.
+6. Never invent unsupported claims, fake certifications, fake ingredients, fake materials, medical claims, or technical details not implied by the product.
+7. Every line must be immediately understandable and visually renderable inside an image. Prefer short, strong, professional phrases.
 
-HERO HEADLINE RULES — CRITICAL:
-- The hero headline is the MOST IMPORTANT text on the page. It must be SHORT (3-5 words max), CATCHY, and EMOTIONAL.
-- It must capture a FEELING or TRANSFORMATION, not describe the product. Think: desire, aspiration, relief, excitement.
-- It must be FULLY in ${language} — translate/adapt the product concept, do NOT paste the English product title.
-- It should NOT be the literal product name. Instead, create a compelling marketing headline that captures the product's key benefit or emotional appeal.
-- Think like a top copywriter: What would make someone STOP SCROLLING? What's the #1 dream/fear this product addresses?
-- Example: For "Wireless Noise Cancelling Headphones" in Arabic → "صوت نقي بلا حدود" (not "سماعات لاسلكية بإلغاء الضوضاء").
-- Example: For a skincare product in French → "Révélez Votre Éclat" (not "Crème Hydratante Pour Le Visage").
+LANGUAGE QUALITY:
+1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
+2. Use the version of ${language} that sounds native in ${targetCountry}.
+3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational.
+4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
+5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
+6. Use culturally appropriate testimonial names for ${targetCountry}.
 
-COPYWRITING STYLE:
-- Write like the best direct-response copywriters: emotional, specific, benefit-driven.
-- Every line should either: build desire, remove objection, or create urgency.
-- Use power words: exclusive, proven, instant, transform, secret, limited, guaranteed.
-- Adapt power words naturally to ${language} — don't just translate English marketing clichés.
-- Features must be expressed as BENEFITS: "Waterproof" → "Never worry about rain or spills again".
+COPY STYLE:
+- Tone: premium, trustworthy, persuasive, clean.
+- Focus on tangible benefits, believable transformation, and purchase confidence.
+- Avoid fluff, empty hype, exaggerated clichés, and awkward urgency.
+- Hero headline must be short, memorable, and emotionally compelling — not just the raw product title.
+- Supporting lines must clarify value in a direct, elegant way.
 
- PRODUCT FIDELITY — ABSOLUTE REQUIREMENT:
- - The product is EXACTLY: "${productName}" — "${productDescription}".
- - First, internally identify the exact product category in 2-5 words from the product name + description.
- - Then write ALL sections so they stay locked to that same category. Every field in the JSON must describe the SAME exact product.
- - NEVER switch category, use case, audience, body part, or industry. A waterproof tape is NOT a cream. A camera is NOT skincare. A kitchen tool is NOT a fashion item.
- - NEVER invent beauty/skin/face/hair/body-care copy unless the product description explicitly says it is a beauty or personal-care product.
- - NEVER invent a female, male, baby, pet, car, or medical use case unless clearly supported by the product name/description.
- - The problem/solution, features, testimonials, comparison, guarantee, how-to-use, shipping, specs, offer, and CTA must ALL be plausible for this exact product only.
- - If the product is a physical object with a clear visible form (camera, tape, lamp, drill, bottle, chair, etc.), the copy must reflect that real object and what it actually does.
- - Before returning JSON, run this self-check: "Would every line still make sense for '${productName}' and not for a totally different product?" If any line fails, rewrite it.
+IMAGE-RENDERING FRIENDLY WRITING:
+- Headline fields: 2-5 words.
+- Titles/labels: 1-4 words.
+- Subtitles/details: short phrases or one short sentence only.
+- Keep each field visually compact and easy to typeset.
+- For Arabic and Darija, prefer short, crystal-clear wording that can be rendered large with zero ambiguity.
 
-Product: ${productName}
-Description: ${productDescription}
-Price: ${price} ${currency}${compareToPrice ? `\nOriginal/Compare-to Price: ${compareToPrice} ${currency}` : ''}
-Target: ${targetCountry}${advancedPromptBlock}
+FINAL SELF-CHECK BEFORE RETURNING JSON:
+- Does every field clearly belong to "${productName}"?
+- Is every phrase natural in ${language}?
+- Are price, currency, offer, delivery, variants, and product facts respected exactly?
+- Does the copy feel premium and publishable?
+If any answer is no, rewrite before returning.
 
 Return ONLY valid JSON (no markdown fences):
 {
   "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
   "hero": {
-    "headline": "<3-5 words, SHORT catchy emotional marketing headline, FULLY in ${language}, NOT the product name>",
-    "subtitle": "<1 sentence benefit, in ${language}>",
-    "tagline": "<short persuasive tagline about the product's unique value, 6-10 words, in ${language}>"
+    "headline": "<2-5 words, premium and emotionally compelling, FULLY in ${language}, NOT just the raw product title>",
+    "subtitle": "<short premium benefit line in ${language}, max 10 words>",
+    "tagline": "<short polished value line in ${language}, max 8 words>"
   },
   "featureZoom": {
-    "headline": "<max 5 words about key feature, in ${language}>",
-    "subtitle": "<1 short sentence, in ${language}>",
-    "detail": "<1 sentence explaining what makes this feature special, in ${language}>"
+    "headline": "<max 4 words about a real key feature, in ${language}>",
+    "subtitle": "<short supporting line, max 8 words, in ${language}>",
+    "detail": "<short premium detail, max 10 words, in ${language}>"
   },
   "features": {
     "title": "<features section title in ${language}, max 4 words>",
-    "f1": "<feature 1 short phrase in ${language}, max 5 words, NO emoji>",
-    "f1desc": "<1 sentence explaining feature 1 benefit, in ${language}, max 12 words>",
-    "f2": "<feature 2 short phrase in ${language}, max 5 words, NO emoji>",
-    "f2desc": "<1 sentence explaining feature 2 benefit, in ${language}, max 12 words>",
-    "f3": "<feature 3 short phrase in ${language}, max 5 words, NO emoji>",
-    "f3desc": "<1 sentence explaining feature 3 benefit, in ${language}, max 12 words>",
-    "f4": "<feature 4 short phrase in ${language}, max 5 words, NO emoji>",
-    "f4desc": "<1 sentence explaining feature 4 benefit, in ${language}, max 12 words>"
+    "f1": "<real product benefit, max 4 words, NO emoji>",
+    "f1desc": "<compact benefit detail, max 8 words>",
+    "f2": "<real product benefit, max 4 words, NO emoji>",
+    "f2desc": "<compact benefit detail, max 8 words>",
+    "f3": "<real product benefit, max 4 words, NO emoji>",
+    "f3desc": "<compact benefit detail, max 8 words>",
+    "f4": "<real product benefit, max 4 words, NO emoji>",
+    "f4desc": "<compact benefit detail, max 8 words>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
-    "problemLine": "<short problem statement in ${language}>",
-    "problemDetail": "<1 sentence expanding on the problem, in ${language}, max 15 words>",
-    "solutionLine": "<short solution statement in ${language}>",
-    "solutionDetail": "<1 sentence expanding on the solution, in ${language}, max 15 words>"
+    "problemLine": "<short believable problem statement in ${language}, max 5 words>",
+    "problemDetail": "<compact clarification, max 8 words>",
+    "solutionLine": "<short believable solution statement in ${language}, max 5 words>",
+    "solutionDetail": "<compact clarification, max 8 words>"
   },
   "socialProof": {
     "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "subtitle": "<short social proof subtitle, e.g. 'trusted by thousands' in ${language}, max 8 words>",
-    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "subtitle": "<short trust-building subtitle in ${language}, max 6 words>",
+    "quote1": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name1": "<local name>",
-    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "quote2": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name2": "<local name>",
-    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 15 words'}>",
+    "quote3": "<${isRTL ? 'ultra-short customer endorsement in ' + language + ', 2-4 words max, NOT a sentence' : 'short testimonial in ' + language + ', max 10 words'}>",
     "name3": "<local name>",
-    "statsLine": "<impressive stat about the product, e.g. '10,000+ happy customers' in ${language}, max 8 words>"
+    "statsLine": "<credible social proof stat in ${language}, max 6 words>"
   },
   "comparison": {
-    "title": "<comparison section title in ${language}, max 4 words, e.g. 'why choose us' or 'the best choice'>",
-    "subtitle": "<1 sentence about why this product beats competition, in ${language}, max 12 words>"
+    "title": "<comparison section title in ${language}, max 4 words>",
+    "subtitle": "<short reason this product wins, max 8 words>"
   },
   "guarantee": {
     "title": "<trust/guarantee section title in ${language}, max 5 words>",
     "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
-    "line1desc": "<brief expansion of shipping promise, in ${language}, max 10 words>",
+    "line1desc": "<brief expansion of shipping promise, max 6 words>",
     "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
-    "line2desc": "<brief expansion of guarantee, in ${language}, max 10 words>",
+    "line2desc": "<brief expansion of guarantee, max 6 words>",
     "line3": "<secure payment promise in ${language}, max 6 words, NO emoji>",
-    "line3desc": "<brief expansion of payment security, in ${language}, max 10 words>"
+    "line3desc": "<brief expansion of payment security, max 6 words>"
   },
   "howToUse": {
     "title": "<how to use title in ${language}, max 4 words>",
     "step1": "<step 1 short instruction in ${language}, max 6 words>",
-    "step1desc": "<1 sentence expanding step 1, in ${language}, max 12 words>",
+    "step1desc": "<short supporting line, max 7 words>",
     "step2": "<step 2 short instruction in ${language}, max 6 words>",
-    "step2desc": "<1 sentence expanding step 2, in ${language}, max 12 words>",
+    "step2desc": "<short supporting line, max 7 words>",
     "step3": "<step 3 short instruction in ${language}, max 6 words>",
-    "step3desc": "<1 sentence expanding step 3, in ${language}, max 12 words>"
+    "step3desc": "<short supporting line, max 7 words>"
   },
   "shipping": {
     "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
-    "line1": "<delivery time estimate in ${language}, max 8 words>",
-    "line2": "<cash on delivery or payment info in ${language}, max 8 words>",
-    "detail": "<additional shipping detail, e.g. 'tracked delivery with updates' in ${language}, max 10 words>"
+    "line1": "<delivery time estimate in ${language}, max 6 words>",
+    "line2": "<cash on delivery or payment info in ${language}, max 6 words>",
+    "detail": "<additional shipping detail in ${language}, max 6 words>"
   },
   "specs": {
     "title": "<specifications/details title in ${language}, max 4 words>",
-    "s1": "<spec 1, e.g. material/size/weight, in ${language}, max 8 words>",
-    "s2": "<spec 2, e.g. dimensions/capacity/power, in ${language}, max 8 words>",
-    "s3": "<spec 3, e.g. compatibility/warranty, in ${language}, max 8 words>"
+    "s1": "<real spec 1 in ${language}, max 6 words>",
+    "s2": "<real spec 2 in ${language}, max 6 words>",
+    "s3": "<real spec 3 in ${language}, max 6 words>"
   },
   "offerStack": {
     "headline": "<urgent offer headline in ${language}, max 6 words>",
-    "subtitle": "<1 sentence about the offer value, in ${language}, max 12 words>",
-    "bonus1": "<bonus item or perk in ${language}, max 8 words>",
-    "bonus2": "<another bonus/perk in ${language}, max 8 words>",
-    "bonus3": "<a third bonus/perk in ${language}, max 8 words>",
+    "subtitle": "<short offer value line, max 8 words>",
+    "bonus1": "<bonus item or perk in ${language}, max 6 words>",
+    "bonus2": "<another bonus/perk in ${language}, max 6 words>",
+    "bonus3": "<a third bonus/perk in ${language}, max 6 words>",
     "originalPrice": "${fakeOriginal} ${currency}",
     "finalPrice": "${price} ${currency}",
-    "savings": "<you save X in ${language}>",
-    "limitedStock": "<limited stock urgency phrase in ${language}, max 8 words>"
+    "savings": "<you save X in ${language}, max 5 words>",
+    "limitedStock": "<limited stock urgency phrase in ${language}, max 5 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
-    "subtitle": "<1 persuasive sentence pushing to action, in ${language}, max 12 words>",
+    "subtitle": "<short persuasive line, max 8 words>",
     "price": "${price} ${currency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
-    "urgency": "<limited stock/time urgency line in ${language}, max 10 words>"
+    "urgency": "<limited stock/time urgency line in ${language}, max 6 words>"
   }
 }`;
 
