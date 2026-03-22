@@ -1,5 +1,6 @@
 import { CheckCircle, Clock, Shield, Zap } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getLocalizedPlanName } from '@/components/pricing/plan-labels';
 
 interface WhopPlanSummaryProps {
   credits: number;
