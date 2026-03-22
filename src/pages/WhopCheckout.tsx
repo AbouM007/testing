@@ -237,7 +237,7 @@ export default function WhopCheckout() {
                         className="mt-1 space-y-2 text-center"
                       >
                         <p className="text-xs text-muted-foreground">
-                          Taking longer than expected.
+                          {t('checkout.takingLong')}
                         </p>
                         <Button
                           type="button"
@@ -247,7 +247,7 @@ export default function WhopCheckout() {
                           onClick={() => setReloadNonce((c) => c + 1)}
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
-                          Reload form
+                          {t('checkout.reloadForm')}
                         </Button>
                       </motion.div>
                     )}
