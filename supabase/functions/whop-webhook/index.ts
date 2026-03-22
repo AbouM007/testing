@@ -35,7 +35,28 @@ Deno.serve(async (req) => {
     // Handle one-time credit purchases
     if (event === "membership.went_valid" || event === "membership.activated" || event === "membership_active") {
       const membership = body.data || body;
-      const metadata = membership?.plan?.metadata || membership?.metadata || {};
+      let metadata = membership?.plan?.metadata || membership?.metadata || {};
+      const planId = membership?.plan?.id;
+
+      // Whop often doesn't include plan metadata in webhook payloads
+      // Fetch it from the API if missing
+      if ((!metadata?.type) && planId) {
+        const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
+        if (WHOP_API_KEY) {
+          try {
+            const planRes = await fetch(`https://api.whop.com/api/v2/plans/${planId}`, {
+              headers: { Authorization: `Bearer ${WHOP_API_KEY}` },
+            });
+            if (planRes.ok) {
+              const planInfo = await planRes.json();
+              metadata = planInfo.metadata || {};
+              console.log("[whop-webhook] Fetched plan metadata from API:", JSON.stringify(metadata));
+            }
+          } catch (e) {
+            console.error("[whop-webhook] Failed to fetch plan metadata:", e);
+          }
+        }
+      }
 
       if (metadata?.type === "credit_purchase") {
         const userId = metadata.user_id;
