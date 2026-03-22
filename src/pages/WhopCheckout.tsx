@@ -181,7 +181,7 @@ export default function WhopCheckout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
       <Navbar />
       <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
         <motion.button
