@@ -24,6 +24,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const [form, setForm] = useState<AdIntakeFormData>({
     productUrl: '',
