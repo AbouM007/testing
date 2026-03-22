@@ -1685,16 +1685,36 @@ ${productRef}`,
 
     imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p));
 
+    // ── Enhanced RTL English Stripping ──
+    // For RTL: strip ALL English labels from typography lines and remove English instruction sentences
+    const stripTypographyLabels = (prompt: string): string => {
+      // Transform "- Some English Label: "Arabic text"" → "- "Arabic text""
+      // Also handles "- Label (parenthetical): "value""
+      return prompt.replace(/^(\s*-\s*)[A-Za-z][A-Za-z0-9/& +'()_,.-]{0,60}:\s*(")/gm, '$1$2');
+    };
+
     const stripRtlEnglishScaffold = (prompt: string): string => {
+      const arabicCharRegex = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+      const englishInstructionPatterns = /\b(arranged|floating|connected|rendered|showing|displaying|overlaid|positioned|centered|scattered|stacked|layered|gradient flow|cinema|dramatic|glossy|reflective|macro detail|inset|lifestyle|progress bar|comparison|visual meter|decorative|glamour|peak drama|postcards|background continuity)\b/i;
+
       return prompt
         .split('\n')
         .filter((line) => {
           const trimmed = line.trim();
           if (!trimmed) return true;
-          if (trimmed.startsWith('- "')) return true;
-          if (trimmed.startsWith('"')) return true;
-          if (/^[-*]\s*".*"\s*$/.test(trimmed)) return true;
-          if (/^[A-Z][A-Z\s&():'+\-]+$/.test(trimmed)) return false;
+          // Always keep lines with quoted Arabic content
+          if (trimmed.includes('"') && arabicCharRegex.test(trimmed)) return true;
+          // Always keep lines that are purely Arabic (no English)
+          if (arabicCharRegex.test(trimmed) && !/[a-zA-Z]{3,}/.test(trimmed.replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH|MAD|USD|EUR|DH)\b/gi, ''))) return true;
+          // Remove ALL-CAPS headers
+          if (/^[A-Z][A-Z\s&():'+\-]{2,}$/.test(trimmed)) return false;
+          // Remove lines with English instruction patterns
+          if (englishInstructionPatterns.test(trimmed)) return false;
+          // Remove lines with 4+ consecutive English words and no Arabic
+          const englishWordCount = (trimmed.match(/[a-zA-Z]{2,}/g) || []).length;
+          if (englishWordCount >= 4 && !arabicCharRegex.test(trimmed)) return false;
+          // Remove lines that start with a capital letter with no Arabic and no quoted string
+          if (/^[A-Z]/.test(trimmed) && !arabicCharRegex.test(trimmed) && !trimmed.includes('"')) return false;
           return true;
         })
         .join('\n')
@@ -1702,35 +1722,10 @@ ${productRef}`,
     };
 
     if (isRTL) {
+      // First strip typography labels (English labels before quoted Arabic text)
+      imagePrompts = imagePrompts.map(stripTypographyLabels);
+      // Then strip remaining English scaffold lines
       imagePrompts = imagePrompts.map(stripRtlEnglishScaffold);
-    }
-
-    // ── RTL Typography Stripping ──
-    // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
-    if (isRTL) {
-      const keepForRTL = new Set([
-        'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
-        'button text', 'before label', 'after label', 'problem', 'solution',
-        'offer headline', 'limited stock', 'savings',
-        'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
-        'reviews title', 'stats',
-        'quote 1', 'quote 2', 'quote 3',
-        'name 1', 'name 2', 'name 3',
-        'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
-        'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
-        'user count', 'rating', 'satisfaction', 'review count', 'trending badge', 'top rated badge',
-      ]);
-      const stripSmallTypography = (prompt: string): string => {
-        return prompt.split('\n').filter(line => {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('- ') || !trimmed.includes('"')) return true;
-          const labelMatch = trimmed.match(/^- ([^:]+):/);
-          if (!labelMatch) return true;
-          const label = labelMatch[1].trim().toLowerCase();
-          return keepForRTL.has(label);
-        }).join('\n');
-      };
-      imagePrompts = imagePrompts.map(stripSmallTypography);
     }
 
     // ── Image generation ──
