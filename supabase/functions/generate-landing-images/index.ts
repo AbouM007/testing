@@ -1076,9 +1076,8 @@ DESIGN ELEMENTS VOCABULARY (use these throughout):
 - Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
-${colorPalettePrompt}
 
-CONTINUITY REMINDER: This block is part of ONE seamless design. Same background layers, same smoke, same particles, same color temperature as every other block. NO deviations.
+CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradient to ${darkTintHex}, smoke in ${smokeTintHex}, particles in ${particleGlowHex}. ALL accents in ${hex}. ZERO deviations from these exact colors.
 `;
 
     // ── Variants context for image prompts ──
