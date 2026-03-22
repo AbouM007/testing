@@ -435,17 +435,12 @@ COPY STYLE:
 - Supporting lines must clarify value in a direct, elegant way.
 
 IMAGE-RENDERING FRIENDLY WRITING:
-- Headline fields: 2-5 words.
-- Titles/labels: 1-3 words.
-- Subtitles/details: 2-4 words only.
 - Keep each field visually compact and easy to typeset.
 - For Arabic and Darija:
   * Use ONLY common, high-frequency Arabic/Darija words. No rare, literary, or formal vocabulary.
-  * Every field (except headline) must be 2-4 words maximum. Headline: 2-5 words max.
-  * Prefer the shortest correct form of every phrase. "توصيل مجاني" not "خدمة التوصيل بالمجان".
-  * If a word has more than 5 connected Arabic letters, use a shorter synonym.
-  * Write like a billboard: ultra-short, crystal-clear, impossible to misread.
-- For social proof quotes (quote1, quote2, quote3): write ULTRA-SHORT endorsement chips only (2-3 words max each, like "منتج خطير" or "كيخدم مزيان"). Never write sentence-length testimonials.
+  * Write natural, well-formed Arabic — no artificial truncation. Quality over brevity.
+  * If a phrase sounds clunky, rewrite it more naturally — don't just shorten it.
+  * ZERO English words anywhere. Every single visible string must be 100% Arabic/Darija.
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
