@@ -1,61 +1,58 @@
 
 
-# Fix English Leaks, Remove Card Payment, and Improve LP Section Balance
+# Add Creation Type Menu + Ad Image Generator
 
-## Problems Identified
+## Overview
+Add a left-side menu to the `/new` page letting users choose between "Landing Page" (existing flow) and "Ad Image" (new). The Ad Image flow reuses the same product intake step, then collects market/price/palette settings plus an image size selector, and generates a single ad image costing 3 credits.
 
-From the screenshot, the Arabic LP has:
-- English words leaking: "TURBO", "Water Modes", "PAYMENT & TRUST INFOGRAPHIC", "SHIPPING & TRUST INFOGRAPHIC", "credit", "Guarantee", "Money Back Guarantee"
-- Visa/Mastercard/credit card payment icons shown despite COD being the default payment method
-- Sections are text-heavy with too many labels crammed together, making it hard to read
-- Section ordering feels cluttered rather than professionally structured
+## Changes
 
-## Root Causes
+### 1. Update types (`src/types/project.ts`)
+- Add `AdImageSize` type: `'1:1' | '3:4' | '4:5' | '9:16'`
+- Add `AdIntakeFormData` interface extending relevant fields from `IntakeFormData` plus `imageSize: AdImageSize`
+- Add `AD_IMAGE_CREDIT_COST = 3` constant
 
-1. **English leaks come from two sources**:
-   - The `vStitch` base prompt uses English section description words like "PAYMENT & TRUST INFOGRAPHIC", "SHIPPING & TRUST INFOGRAPHIC" which the AI model renders as visible text
-   - The `stripLeakySceneLabels` regex doesn't catch patterns like "PAYMENT & TRUST INFOGRAPHIC" or "SHIPPING & TRUST INFOGRAPHIC"
-   - Product-specific English terms ("TURBO", "Water Modes") leak from the product description into the image when the text copy should have been translated
+### 2. Create Creation Type Sidebar (`src/components/CreationTypeSidebar.tsx`)
+- A slim left panel (w-56) visible on the `/new` page
+- Two menu items with icons: "Landing Page" (default, selected) and "Ad Image"
+- Highlights the active selection
+- On mobile: horizontal tabs at the top instead of sidebar
 
-2. **Card payment icons**: The shipping/trust block prompts explicitly mention "payment icons (Visa, Mastercard, COD badge)" — this should be removed since COD is the default
+### 3. Create Ad Image Intake Form (`src/components/AdImageIntakeForm.tsx`)
+- **Step 0**: Same product URL fetch + manual entry + image upload (reuse logic from IntakeForm)
+- **Step 1**: Country, language, price, currency, palette colors (same fields as LP step 1) PLUS an image size picker (grid of aspect ratio options: Square 1:1, Portrait 3:4, Story 4:5, Vertical 9:16)
+- Generate button shows "3 credits" cost
+- Submits to parent with all data
 
-3. **Text density**: The prompts demand "ABSOLUTE ZERO empty/wasted space" and "INFOGRAPHIC-DENSE", which causes the AI to cram too much text, making sections unreadable
+### 4. Create Ad Image Generation Edge Function (`supabase/functions/generate-ad-image/index.ts`)
+- Accepts: product info, market data, palette, image size
+- Uses Gemini 3.1 Flash Image model (same as LP generation) to generate a single ad creative
+- Prompt: professional product ad image with the product photo, price badge, brand colors, localized text
+- Calculates pixel dimensions from aspect ratio (e.g., 1:1 = 1024x1024, 3:4 = 768x1024)
+- Uploads result to `landing-images` bucket under `ad-images/{projectId}/`
+- Updates project record with the generated ad image
 
-4. **Section ordering**: The guarantee/trust section appears in the middle alongside payment info, creating a cluttered feel
+### 5. Add `deduct_ad_credit` DB function (migration)
+- Similar to `deduct_credit` but deducts 3 credits
+- Transaction type: `'ad_usage'` with description "Ad image generation (3 credits)"
+- Add `'ad_usage'` to the credit_transactions type check constraint
 
-## Changes (all in `supabase/functions/generate-landing-images/index.ts`)
+### 6. Update NewProject page (`src/pages/NewProject.tsx`)
+- Add state for `creationType: 'lp' | 'ad'`
+- Render `CreationTypeSidebar` on the left
+- Conditionally render `IntakeForm` (LP) or `AdImageIntakeForm` (Ad) based on selection
+- For Ad: on submit, deduct 3 credits, create project with a flag (e.g., `generation_flow: 'ad_image'`), invoke `generate-ad-image` edge function
+- On completion, navigate to project preview where the ad image is displayed
 
-### 1. Fix English leaks in vStitch base prompt
-- Remove or translate all English structural labels that could leak ("PAYMENT & TRUST INFOGRAPHIC", etc.)
-- Add these patterns to the `stripLeakySceneLabels` regex
-- Add "INFOGRAPHIC" and common English leaking words to the catch-all stripping
+### 7. Update credit check logic
+- When `creationType === 'ad'`, minimum credit cost = 3 instead of 5
+- Update the credit insufficiency redirect logic accordingly
 
-### 2. Remove card payment references from all block prompts
-- Remove "Visa, Mastercard" payment icon references from Block 4 (advanced), Block 3 (detailed), Block 3 (simple) shipping sections
-- Replace with COD-only payment badge language: "Cash on Delivery badge" or localized equivalent
-- Remove the `guarantee.line3` / `line3desc` fields about "secure payment" from the text prompt JSON since payment is always COD
-- Update the shipping section prompt to focus on COD delivery instead of card payments
-
-### 3. Reduce text density — improve image-to-text balance
-- In the `vStitch` base prompt, change "CONTENT DENSITY" from "ABSOLUTE ZERO empty space" to a balanced approach: "60% visual content (product photos, icons, graphics) / 40% text" 
-- Remove or soften "INFOGRAPHIC-DENSE" instruction — replace with "magazine editorial" density
-- Reduce mandatory density elements: remove "PROGRESS BARS / VISUAL METERS", "COMPARISON MICRO-GRAPHICS", "MINI INFO STRIPS" — these create text clutter
-- Add explicit instruction: "Leave breathing room between text elements. White space is premium, not wasted."
-- Reduce max text elements per zone from "4-5" to "3-4"
-
-### 4. Improve section ordering for better conversion flow
-- Reorder the block compositions for a professional sales funnel:
-  - **Block 1**: Hero + Price (first impression, emotional hook)
-  - **Block 2**: Features + Before/After (rational justification)
-  - **Block 3**: Social proof + Reviews (trust building)
-  - **Block 4**: Shipping/COD + Guarantee (objection removal)
-  - **Block 5**: Offer stack + CTA (close the sale)
-- This is already roughly the order, but clean up the mixing (e.g., don't put comparison tables mid-flow)
-
-### 5. Strengthen the English stripping for RTL
-- Add more patterns to `stripLeakySceneLabels`: "INFOGRAPHIC", "PAYMENT", "TRUST", "CREDIT"
-- In the text copy prompt, add explicit instruction: "Never include English product feature names like 'TURBO', 'Water Modes' etc. — translate ALL product terminology to the target language"
-
-## Files Modified
-- `supabase/functions/generate-landing-images/index.ts` — all changes in one file
+## Files Modified/Created
+- `src/types/project.ts` — new types and constant
+- `src/components/CreationTypeSidebar.tsx` — new component
+- `src/components/AdImageIntakeForm.tsx` — new component
+- `supabase/functions/generate-ad-image/index.ts` — new edge function
+- `src/pages/NewProject.tsx` — integrate sidebar + ad flow
+- Migration SQL — `deduct_ad_credit` function + constraint update
 
