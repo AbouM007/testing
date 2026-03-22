@@ -1363,12 +1363,12 @@ ${productRef}`,
       const keepForRTL = new Set([
         'product label', 'headline', 'subtitle', 'tagline', 'price', 'original price', 'final price',
         'button text', 'before label', 'after label', 'problem', 'solution',
-        'offer headline', 'action headline', 'action subtitle', 'limited stock',
+        'offer headline', 'limited stock', 'savings',
         'features title', 'feature 1', 'feature 2', 'feature 3', 'feature 4',
-        'reviews title', 'reviews subtitle', 'comparison title', 'comparison subtitle',
+        'reviews title', 'stats',
         'guarantee title', 'shipping title', 'delivery', 'payment', 'usage guide title',
         'step 1', 'step 2', 'step 3', 'trust 1', 'trust 2', 'trust 3',
-        'spec 1', 'spec 2', 'spec 3', 'spec 4', 'specifications title',
+        'name 1', 'name 2', 'name 3',
       ]);
       const stripSmallTypography = (prompt: string): string => {
         return prompt.split('\n').filter(line => {
