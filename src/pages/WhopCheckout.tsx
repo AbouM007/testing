@@ -95,7 +95,7 @@ export default function WhopCheckout() {
         : data?.whop_plan_id || null;
 
       if (error || !data || !selectedWhopPlanId) {
-        toast.error('Plan not found');
+        toast.error(t('checkout.planNotFound'));
         navigate('/pricing');
         return;
       }
