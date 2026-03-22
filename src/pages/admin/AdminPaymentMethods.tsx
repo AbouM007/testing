@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap, Construction } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
@@ -14,6 +14,7 @@ export default function AdminPaymentMethods() {
   const [stripeKey, setStripeKey] = useState('');
   const [stripeEnabled, setStripeEnabled] = useState(true);
   const [onboardingFlow, setOnboardingFlow] = useState<'subscribe' | 'watermark'>('subscribe');
+  const [constructionMode, setConstructionMode] = useState(false);
   const [showWhatsappButton, setShowWhatsappButton] = useState(true);
   const [paddleEnabled, setPaddleEnabled] = useState(false);
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
@@ -32,7 +33,7 @@ export default function AdminPaymentMethods() {
         'whatsapp_number', 'stripe_publishable_key', 'stripe_enabled',
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
-        'whop_enabled', 'whop_api_key',
+        'whop_enabled', 'whop_api_key', 'construction_mode',
       ]);
 
     if (data) {
@@ -47,6 +48,7 @@ export default function AdminPaymentMethods() {
         if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
         if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         if (s.key === 'whop_api_key') setWhopApiKey(s.value);
+        if (s.key === 'construction_mode') setConstructionMode(s.value === 'true');
       });
     }
     setLoading(false);
@@ -93,6 +95,41 @@ export default function AdminPaymentMethods() {
       />
 
       <div className="space-y-4 max-w-2xl">
+        {/* Construction Mode */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Construction className="w-4 h-4 text-orange-500" />
+              Construction Mode
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Put the entire website in maintenance mode. Only admins can access the site.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className={`flex items-center justify-between p-4 rounded-xl border ${constructionMode ? 'border-orange-500/50 bg-orange-500/10' : 'border-border bg-muted/30'}`}>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {constructionMode ? '🚧 Maintenance Mode Active' : '✅ Website is Live'}
+                </p>
+                <p className="text-xs text-muted-foreground max-w-sm">
+                  {constructionMode
+                    ? 'All non-admin users see a maintenance page. Toggle off to go live.'
+                    : 'Website is accessible to everyone. Toggle on to block access.'}
+                </p>
+              </div>
+              <Switch
+                checked={constructionMode}
+                onCheckedChange={async (checked) => {
+                  setConstructionMode(checked);
+                  await handleSave('construction_mode', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'construction_mode'}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Onboarding Flow */}
         <Card>
           <CardHeader className="pb-3">

@@ -8,6 +8,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { MaintenanceGuard } from "@/components/MaintenanceGuard";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -52,6 +53,7 @@ const App = () => (
         <TikTokPixel />
         <FacebookPixel />
         <BrowserRouter>
+          <MaintenanceGuard>
           <Routes>
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
@@ -81,6 +83,7 @@ const App = () => (
           </Routes>
           <SiteVisitTracker />
           <PresenceTracker />
+          </MaintenanceGuard>
         </BrowserRouter>
         <WhatsAppButton />
       </TooltipProvider>
