@@ -7,7 +7,7 @@ const corsHeaders = {
 };
 
 const CREDITS_PER_DOLLAR = 5;
-const MIN_AMOUNT = 1.25;
+const MIN_AMOUNT = 1;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
