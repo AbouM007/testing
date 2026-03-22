@@ -820,62 +820,31 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 DESIGN RULES — PREMIUM E-COMMERCE IMAGE:
 Generate a HIGH-CONVERTING e-commerce landing page image. Top-tier creative agency quality.
 
-CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background. Rule of thirds.
+CANVAS: Portrait orientation, fill edge-to-edge — ZERO black bars/margins. Every pixel intentional. Layered depth: foreground→mid→background.
 
-SEAMLESS VISUAL CONTINUITY — CRITICAL (NON-NEGOTIABLE):
-- This image must look like ONE SINGLE UNIFIED DESIGN, not multiple sections stacked together.
-- Use ONE consistent background treatment throughout the ENTIRE image — the same gradient direction, same color temperature, same atmospheric effects from top to bottom.
-- DO NOT change backgrounds between content zones. No sudden color shifts, no visible dividers, no "section breaks", no horizontal lines, no color bands that separate areas.
-- Content zones within this image must FLOW into each other using shared atmospheric elements: continuous gradients, flowing particles, shared light sources, progressive depth changes.
-- Think of it as ONE continuous scene shot by a single camera, not a collage of separate sections pasted together.
-- The background must be a SINGLE cohesive gradient or atmospheric treatment that spans the entire canvas height.
-- Decorative elements (particles, bokeh, light rays, fog) should span across content zones — NOT be confined to individual sections.
-- If there are glass-morphism cards, they should all share the SAME style, border color, blur level, and opacity throughout.
-- Typography styling (font, weight, color scheme) must be IDENTICAL across all content areas — same headline style, same body style, same accent color usage.
-- FORBIDDEN: Horizontal divider lines, section separators, abrupt background color changes, "band" layouts where each section has its own distinct background color, any visual element that creates a "this is a different section" feeling.
-- The viewer should perceive this as a single, beautifully designed poster — not as 3 separate designs stacked vertically.
+UNIFIED DESIGN: This image must look like ONE continuous poster — same background gradient, same atmosphere, same lighting from top to bottom. NO section dividers, NO abrupt color shifts, NO horizontal lines. Content zones flow into each other through shared particles, gradients, and light sources.
 
-TEXT DENSITY — "LESS TEXT, BIGGER, CLEANER" (CRITICAL):
-- Quality over quantity. Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
-- MANDATORY text (always render): headline, price, CTA button text. These must ALWAYS appear.
-- IMPORTANT text (render if clean): subtitle, tagline, feature titles. Render these if you can do it perfectly.
-- OPTIONAL text (render only if space allows and quality is perfect): descriptions, details, small labels. If an optional line cannot be rendered EXACTLY and cleanly, OMIT the entire line.
-- Maximum visible text elements: Hero blocks = 5-6 items. Other blocks = 8-10 items. Fewer is better.
-- Every rendered word MUST be a real word in ${language}. Run a mental spell-check before finalizing.
-- Never shrink text into tiny unreadable micro-copy just to fit more words. Use fewer lines, larger sizes, and cleaner spacing.
-- If you CANNOT render a text element cleanly and perfectly, OMIT IT ENTIRELY. Bad text is worse than no text.
+TEXT RENDERING:
+- Render FEWER text elements but make each one LARGE, BOLD, and PERFECTLY LEGIBLE.
+- MANDATORY: headline, price, CTA button. These MUST always appear.
+- OPTIONAL: subtitle, feature titles. Only if you can render them EXACTLY and cleanly.
+- Every rendered word MUST be a real word in ${language}. If you cannot render it perfectly, OMIT IT.
+- ONLY render the exact quoted text from the Typography section below. The English labels before colons are layout instructions — NEVER render them as visible text.
+- ZERO English words allowed (except global brands like iPhone, Samsung, Nike).
+- No hex codes, no prompt fragments, no placeholder text should ever appear as visible text.
 ${isRTL ? `
-ARABIC/RTL TEXT RENDERING — EXTRA RULES (CRITICAL):
-- This image should be VISUALLY DRIVEN with MINIMAL Arabic text. Focus on stunning product photography, icons, and design — NOT text.
-- Render ONLY the Arabic text provided in the Typography section below. Do NOT invent any additional text.
-- The Typography section has already been filtered to only include text you CAN render well. Render each line EXACTLY as provided.
-- Maximum Arabic text elements per block: 3-5 items TOTAL. If a Typography line would appear too small to be legible, OMIT it.
-- Every Arabic word must have properly connected letters (initial/medial/final forms). Disconnected letters = FAIL.
-- Fill space freed by omitted text with MORE: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
+ARABIC/RTL — VISUAL-FIRST APPROACH:
+- This image is PRIMARILY VISUAL. Arabic text is secondary to stunning product photography and design.
+- Render ONLY: prices/numbers, the product label, and the CTA button text in Arabic.
+- ALL other text should be OMITTED and replaced with: product close-ups, premium icons, glass-morphism decorative cards, bokeh, particles, gradient effects.
+- Any Arabic text you DO render must have properly connected letters. Disconnected letters = FAIL. If unsure, OMIT.
+- Maximum 3-4 Arabic text elements per block.
 ` : ''}
+PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with accent-colored rim lights, volumetric rays, atmospheric haze. Realistic reflections and material textures.
 
-PHOTOGRAPHY: Cinematic product photography. ${lightingStyle} lighting with ${hex}-tinted rim lights, volumetric rays, atmospheric haze, lens flares. Realistic reflections, specular highlights, material textures. Soft ambient occlusion shadows.
+EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, accent border, backdrop blur). Gradient meshes in background. Accent color as dominant highlight for all glow/buttons/badges.
 
-EFFECTS: Floating particles, bokeh, glass-morphism panels (frosted glass, ${hex} border, backdrop blur). Gradient meshes in background. Subtle vignette. ${hex} as dominant accent for all glow/highlights/buttons/badges.
-
-TEXT RULES: All text baked into image. High contrast, immediately readable. Headlines: massive, bold. Price: large, accent color. CTA buttons: accent-colored pill, white bold text, shadow. Badges: glass-morphism pills. Clean spacing, never overlapping product.
-
-MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}. Warm highlights, cool shadows.
-
-SCRIPT LOCK (NON-NEGOTIABLE):
-- Treat the Typography section below as an EXACT SCRIPT, not inspiration.
-- Every visible text string must match one of the provided Typography strings CHARACTER-FOR-CHARACTER.
-- Do NOT paraphrase, shorten, expand, respell, re-order, transliterate, or "improve" any provided line.
-- This applies to SMALL TEXT TOO: captions, chips, labels, badges, benefit details, and micro-copy must either be EXACT or be omitted entirely.
-- If a line is too small to render perfectly, OMIT the full line. Never invent a shorter replacement.
-- Never split one provided phrase into multiple altered fragments.
-
-LANGUAGE RULE (MANDATORY): ALL visible text MUST be in ${language}. ZERO English. Only exception: global brands (iPhone, Samsung, Nike). Use provided copy exactly — character-by-character. Do NOT render any English instructions/labels from this prompt.
-FORBIDDEN VISIBLE TEXT — NEVER render ANY of these as visible text in the image: "TOP AREA", "MIDDLE AREA", "BOTTOM AREA", "EXCLUSIVE OFFER", "LIMITED OFFER", "LIMITED TIME", "SPECIAL OFFER", "ORDER NOW", "BUY NOW", "SHOP NOW", "BEFORE", "AFTER", "PREMIUM", "FEATURE", "BENEFIT", "Typography", "ZONE", "AREA", "bold", "elegant", "glass pill", "glow", "faded", "strikethrough", "GIGANTIC", "urgent", "amber", "pill", "Product label", "Headline", "Subtitle", "Tagline", "Price badge", "Feature headline", "Feature subtitle", "Feature detail", "CTA", "Action button", "Trust", "Bonus", "Offer headline", "Savings", "Step", "Usage guide", "Shipping title", "Delivery", "Payment", "Guarantee", "Social proof", "Before label", "After label", "Problem", "Solution", "Specs", "Comparison", "Limited stock", any hex color code (like #7C3AED, #FF0000, #000000, or any #XXXXXX pattern), or any English word/phrase not found inside quotation marks in Typography below.
-TYPOGRAPHY FORMAT RULE (CRITICAL): The Typography section below uses this format: '- English label (formatting hint): "actual text value"'. ONLY the text INSIDE the quotation marks ("...") may appear as visible text in the image. The English label before the colon (e.g., "Product label", "Feature 1", "Headline") and formatting hints in parentheses (e.g., "(bold)", "(elegant)", "(glass pill)") are internal instructions for layout/styling — they must ABSOLUTELY NEVER be rendered as visible text in the output image.
-ABSOLUTE RULE: ONLY the quoted text values from Typography items below may appear as visible text. Nothing else. NEVER render placeholder text, lorem ipsum, prompt instruction fragments, English labels, hex color codes, or formatting descriptions.
-TEXT QUALITY GATE: If ANY English word from these prompt instructions appears as visible text in your output (e.g., "Typography", "bold", "elegant", "Product label", "Feature", "Headline", "CTA", "glass pill", "glow", or any hex code like #7C3AED), the generation has FAILED. Every visible word must be real ${language} text copied character-by-character from the quoted values in Typography.${isRTL ? '\nARABIC/RTL STRICTNESS: Arabic script must match the exact provided line character-by-character with properly connected letters. Prefer fewer, larger Arabic phrases over many tiny captions. ABSOLUTELY NO ENGLISH TEXT should appear anywhere — not even small labels, section titles, captions, color codes, formatting hints, or watermarks. If you cannot render an Arabic phrase perfectly, OMIT IT entirely rather than showing garbled or English text.' : ''}
-MANDATORY TEXT RENDERING: headline, price, and CTA button text MUST appear. Other Typography items may appear only if you can render them EXACTLY and cleanly.${typographyRules}${advancedPromptBlock}
+MOOD: ${mood}. Trigger "I WANT THIS" response. Premium but accessible to ${targetCountry}.${typographyRules}${advancedPromptBlock}
 ${colorPalettePrompt}
 `;
 
