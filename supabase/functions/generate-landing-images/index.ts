@@ -582,14 +582,13 @@ Return ONLY valid JSON (no markdown fences):
         const usage = textData?.usage || {};
         const inputT = usage.prompt_tokens || 0;
         const outputT = usage.completion_tokens || 0;
-        // Google Gemini 2.5 Flash: $0.15/1M input, $0.60/1M output
-        const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+        const costUsd = (inputT / 1_000_000) * textModelCostIn + (outputT / 1_000_000) * textModelCostOut;
         const resHeaders: Record<string, string> = {};
         textRes.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
         storageClient.from('generation_costs').insert({
           project_id: projectId,
           call_type: 'text',
-          model: 'google/gemini-2.5-flash',
+          model: textModel,
           block_index: null,
           input_tokens: inputT,
           output_tokens: outputT,
