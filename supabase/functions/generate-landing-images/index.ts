@@ -620,11 +620,13 @@ Return ONLY valid JSON (no markdown fences):
 JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording, and unnatural phrasing in ${language}.
-${isRTL ? `- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
+${isRTL ? `- READ EVERY ARABIC STRING OUT LOUD. If it sounds unnatural, forced, or contains grammar errors, REWRITE it completely in natural ${language}. Do NOT patch — rewrite from scratch.
+- For Arabic Darija: ensure it sounds like authentic spoken Moroccan Arabic, not MSA. Use Darija vocabulary. Every phrase must pass a "would a young Moroccan say this?" test.
 - For standard Arabic: ensure proper grammar, correct hamza placement, taa marbuta, natural structure.
 - For RTL social proof quote1/quote2/quote3: return empty strings. Arabic reviews rely on stars + names only.
 - Every visible string must be 100% correct, compact, OCR-friendly Arabic. If broken, rewrite or return empty string.
-- Remove ANY English words (except true global brand tokens, prices, currency codes).` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
+- ABSOLUTELY ZERO English words allowed in ANY value (except true global brand tokens, prices, currency codes like MAD/USD/EUR, and numbers).
+- Scan EVERY single value for accidental English words like "free", "shipping", "offer", "best", "new", "sale", "top", "rated" — replace with proper ${language} equivalent.` : `- Ensure it reads naturally as written by a native speaker from ${targetCountry}.`}
 - The hero headline MUST be a short (3-5 words), catchy marketing headline — NOT the literal product name.
 - Keep text compact and image-friendly. Do not expand short phrases.
 - Remove cheesy, awkward, or low-quality phrasing.
@@ -638,8 +640,9 @@ The product is: "${productName}" — ${productDescription}.
 - Do NOT change prices, numbers, currency codes, or person names.
 
 JOB 3 — FINAL CLEANUP:
-- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION).
-- Remove hex color codes, font names, technical terms (px, rem, opacity).
+- Remove any remaining English layout words (ZONE, STEP, CTA, HERO, BLOCK, SECTION, OFFER, TRUST, PROOF, SHOWCASE, REVEAL, CLIMAX, STRIP, GRID, GUIDE, STACK).
+- Remove hex color codes (#XXXXXX), font names, technical terms (px, rem, opacity, gradient, blur, bokeh, glassmorphism).
+- Remove design instructions (floating badges, macro detail, info strip, badge cluster, progress bar).
 - Delete awkward, bloated, or unnecessary wording.
 - Keep the EXACT same JSON structure and keys.
 
@@ -647,12 +650,17 @@ Return ONLY corrected JSON (no markdown fences, no explanations):
 
 ${JSON.stringify(tc, null, 2)}`;
 
+    // Use stronger model for Arabic/RTL to ensure text quality
+    const qaModel = isRTL ? 'google/gemini-2.5-pro' : 'google/gemini-2.5-flash';
+    const qaModelCostIn = isRTL ? 1.25 : 0.15; // per 1M tokens
+    const qaModelCostOut = isRTL ? 10.0 : 0.60;
+
     try {
       const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
         headers: aiHeaders,
         body: JSON.stringify({
-          model: 'google/gemini-2.5-flash',
+          model: qaModel,
           messages: [{ role: 'user', content: combinedQaPrompt }],
         }),
       });
@@ -663,17 +671,17 @@ ${JSON.stringify(tc, null, 2)}`;
         const qaCleaned = qaRaw.replace(/```json\n?/gi, '').replace(/```\n?/gi, '').trim();
         const qaCorrected = JSON.parse(qaCleaned);
         Object.assign(tc, qaCorrected);
-        console.log('Combined QA pass completed successfully');
+        console.log(`Combined QA pass completed successfully (model: ${qaModel})`);
 
         if (projectId) {
           const usage = qaData?.usage || {};
           const inputT = usage.prompt_tokens || 0;
           const outputT = usage.completion_tokens || 0;
-          const costUsd = (inputT / 1_000_000) * 0.15 + (outputT / 1_000_000) * 0.60;
+          const costUsd = (inputT / 1_000_000) * qaModelCostIn + (outputT / 1_000_000) * qaModelCostOut;
           storageClient.from('generation_costs').insert({
             project_id: projectId,
             call_type: 'combined_qa',
-            model: 'google/gemini-2.5-flash',
+            model: qaModel,
             block_index: null,
             input_tokens: inputT,
             output_tokens: outputT,
@@ -688,7 +696,52 @@ ${JSON.stringify(tc, null, 2)}`;
       console.warn('Combined QA error, using original copy:', qaErr);
     }
 
-    // Convert product image URL to base64 data URL to avoid Gemini "Unsupported image format" errors
+    // ── Programmatic Arabic Sanitization ──
+    // After QA, strip any remaining English words from Arabic text fields
+    if (isRTL) {
+      console.log('Running programmatic Arabic sanitization...');
+      const hasEnglishWords = (s: string): boolean => {
+        // Remove allowed patterns: numbers, currency codes (2-3 uppercase), brand tokens
+        const cleaned = s
+          .replace(/\d+[%.,]?\d*/g, '') // numbers
+          .replace(/\b[A-Z]{2,3}\b/g, '') // currency codes like MAD, USD, EUR
+          .replace(/\b(HD|TV|USB|LED|LCD|WiFi|GPS|UV|SPF|pH)\b/gi, ''); // tech abbreviations
+        // Check if 3+ consecutive Latin letters remain
+        return /[a-zA-Z]{3,}/.test(cleaned);
+      };
+
+      const sanitizeValue = (val: any): any => {
+        if (typeof val === 'string') {
+          if (hasEnglishWords(val)) {
+            console.log(`Stripped English-contaminated field: "${val.slice(0, 50)}..."`);
+            return '';
+          }
+          return val;
+        }
+        if (val && typeof val === 'object' && !Array.isArray(val)) {
+          const result: any = {};
+          for (const [k, v] of Object.entries(val)) {
+            result[k] = sanitizeValue(v);
+          }
+          return result;
+        }
+        return val;
+      };
+
+      // Sanitize all tc string values except product name, price, currency
+      const protectedKeys = new Set(['price', 'originalPrice', 'finalPrice', 'currency', 'productName']);
+      for (const [key, value] of Object.entries(tc)) {
+        if (protectedKeys.has(key)) continue;
+        if (typeof value === 'string' && hasEnglishWords(value)) {
+          console.log(`Arabic sanitizer: cleared field "${key}" containing English: "${(value as string).slice(0, 40)}"`);
+          (tc as any)[key] = '';
+        } else if (value && typeof value === 'object') {
+          (tc as any)[key] = sanitizeValue(value);
+        }
+      }
+      console.log('Arabic sanitization complete');
+    }
+
     // (Supabase storage URLs sometimes cause issues with Gemini's URL fetcher)
     let referenceImageUrl: string | undefined = productImageBase64;
     if (!referenceImageUrl && productImageUrl) {
@@ -815,13 +868,15 @@ OUTPUT REQUIREMENTS:
 ANTI-LABEL LEAKAGE (ABSOLUTE ZERO TOLERANCE — THIS IS THE #1 RULE):
 - The ONLY visible text allowed in the final image = the exact quoted strings from the Typography section below. NOTHING ELSE. EVER.
 - BANNED from appearing as visible text (if ANY of these appear, the image is REJECTED):
-  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP
-  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING
-  * ANY hidden scaffold phrase from this prompt: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE
+  * ANY English layout/structural word: HERO, OFFER, CTA, TOP, MIDDLE, BOTTOM, SECTION, BLOCK, ZONE, STEP, STRIP, GRID, STACK, REVEAL, CLIMAX, GUIDE, SHOWCASE, PROOF, TRUST, STORY, PROP
+  * ANY English phrase: LIMITED TIME, LIMITED STOCK, YOU SAVE, BEFORE, AFTER, SOCIAL PROOF, FREE SHIPPING, BEST SELLER, TOP RATED, EDITOR'S PICK, TRENDING, MEGA CTA, FINAL CTA, HERO REVEAL, PRICE SHOWDOWN, THE HEADLINE, THE HERO PRODUCT, STATS STRIP, PRICE & VALUE, TAGLINE & TRUST, QUICK USAGE GUIDE
+  * ANY hidden scaffold phrase: PRICE SHOWDOWN, OFFER+PRICE CLIMAX, SHIPPING & TRUST, CUSTOMER REVIEWS, FEATURES GRID, MULTI-ANGLE PRODUCT SHOWCASE, PRODUCT DEEP DIVE, CINEMATIC HERO, BADGE CLUSTERS, FLOATING BADGES, MACRO DETAIL INSETS, 3D EMOJI-STYLE ICONS, MINI INFO STRIP, LIFESTYLE MICRO-SHOTS, PROGRESS BARS, COMPARISON MICRO-GRAPHICS, VISUAL METERS, INFO STRIPS, ICON STRIP, BENEFIT GRID, VALUE PROP, BRAND STORY, URGENCY, SCARCITY, GUARANTEE & TRUST
+  * ANY design vocabulary: GLASSMORPHISM, BOKEH, GOD-RAYS, MACRO DETAIL, VOLUMETRIC, CINEMATIC, SPECULAR, RIM LIGHT, PARALLAX
   * ANY color code or hex value: #EF4444, #FFFFFF, #7C3AED, #0a0a0c, or ANY string starting with "#"
-  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial
-  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism
-  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions
+  * ANY font name: Cairo, Tajawal, Montserrat, DM Sans, Noto Sans, SF Pro, Plus Jakarta, Arial, Noto Sans Arabic, Zen Maru Gothic, Hiragino Sans
+  * ANY technical term: aspect ratio, percentage, px, rem, opacity, gradient, blur, bokeh, glassmorphism, base64, URL, JSON
+  * ANY brand comparison: Apple, Nike, Wieden+Kennedy, AKQA, Kickstarter, RED camera
+  * ANY prompt instruction leaked as text: zone labels, block numbers, composition directions, "Think:", layout references
 - When the prompt says things like "upper area", "middle section", "lower section" — these describe WHERE to place content, NOT text to render.
 
 CINEMATIC BACKGROUND SYSTEM (CRITICAL — ALL BLOCKS IDENTICAL):
@@ -1477,16 +1532,50 @@ ${productRef}`,
       : selectedType === 'detailed' ? detailedPrompts
       : simplePrompts;
 
-    const stripLeakySceneLabels = (prompt: string): string => prompt
-      .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
-      .replace(/^\s*SCENE COMPOSITION \(top to bottom\):\s*$/gm, '')
-      .replace(/^\s*▸ .+$/gm, '▸')
-      .replace(/^(\s*[*-])\s+[A-Z][A-Z0-9 '&+\/-]{2,}:\s*/gm, '$1 ')
-      .replace(/^(\s*\d+\.)\s+[A-Z][A-Z0-9 '&+\/-]{2,}[^:]*:\s*/gm, '$1 ')
-      .replace(/PRICE SHOWDOWN|OFFER\s*\+\s*PRICE(?:\s+CLIMAX)?|SHIPPING\s*&\s*TRUST|CUSTOMER REVIEWS|FEATURES GRID|MULTI-ANGLE PRODUCT SHOWCASE|PRODUCT DEEP DIVE|SOCIAL PROOF\s*&\s*CREDIBILITY|TRANSFORMATION\s*\+\s*SOCIAL PROOF(?:\s*\+\s*USAGE)?|USAGE GUIDE\s*\+\s*SHIPPING\s*\+\s*TRUST|FINAL OFFER\s*&\s*CTA CLIMAX|CINEMATIC HERO\s*\+\s*FEATURES|CINEMATIC HERO\s*\+\s*BENEFITS|TRUST\s*\+\s*OFFER\s*\+\s*CTA CLIMAX/gi, '')
-      .replace(/\n{3,}/g, '\n\n');
+    const stripLeakySceneLabels = (prompt: string, rtl = false): string => {
+      let p = prompt
+        // Remove block headers & scene composition labels
+        .replace(/^\s*BLOCK \d+ of \d+ —.*$/gm, '')
+        .replace(/^\s*SCENE COMPOSITION[^:]*:\s*$/gm, '')
+        // Remove ALL ▸ lines (these are structural headers)
+        .replace(/^\s*▸ .+$/gm, '')
+        // Remove bullet/numbered lines starting with ALL-CAPS English labels
+        .replace(/^(\s*[*-])\s+[A-Z][A-Z0-9 '&+\/:×-]{2,}:\s*/gm, '$1 ')
+        .replace(/^(\s*\d+\.)\s+[A-Z][A-Z0-9 '&+\/:×-]{2,}[^:]*:\s*/gm, '$1 ')
+        // Remove ALL known leaked structural phrases (case-insensitive)
+        .replace(/PRICE SHOWDOWN|OFFER\s*\+?\s*PRICE(?:\s+CLIMAX)?|SHIPPING\s*[&+]\s*TRUST|CUSTOMER REVIEWS|FEATURES?\s*GRID|MULTI-ANGLE PRODUCT SHOWCASE|PRODUCT DEEP DIVE|SOCIAL PROOF\s*[&+]\s*CREDIBILITY|TRANSFORMATION\s*\+\s*SOCIAL PROOF(?:\s*\+\s*USAGE)?|USAGE GUIDE\s*\+\s*SHIPPING\s*\+\s*TRUST|FINAL OFFER\s*[&+]\s*CTA CLIMAX|CINEMATIC HERO\s*\+\s*(?:FEATURES|BENEFITS)|TRUST\s*\+\s*OFFER\s*\+\s*CTA CLIMAX|THE HEADLINE|THE HERO PRODUCT|STATS STRIP|PRICE\s*[&+]\s*VALUE|TAGLINE\s*[&+]\s*TRUST|QUICK USAGE GUIDE|THE PRICE SHOWDOWN|THE MEGA CTA|MEGA CTA|BEFORE\s*\/?\s*AFTER|FLOATING BADGES|MACRO DETAIL INSETS?|3D EMOJI[- ]STYLE ICONS?|MINI INFO STRIP|LIFESTYLE MICRO[- ]SHOTS?|BADGE CLUSTERS?|PROGRESS BARS?|COMPARISON MICRO[- ]GRAPHICS?|CINEMATIC HERO REVEAL|HERO REVEAL|PRODUCT SHOWCASE|OFFER STACK|GUARANTEE\s*[&+]\s*TRUST|SHIPPING INFO|HOW TO USE|FEATURE ZOOM|FINAL CTA|SOCIAL PROOF|GLASSMORPHISM|GOD[- ]RAYS?|BOKEH|MACRO DETAIL|ICON STRIP|TRUST BADGES|VISUAL METERS?|INFO STRIPS?|LIFESTYLE SHOTS?|BRAND STORY|VALUE PROP|BENEFIT GRID|URGENCY|SCARCITY/gi, '')
+        // Remove "Think: ..." inspirational lines
+        .replace(/^\s*Think:.*$/gm, '')
+        .replace(/Apple product launch|Nike campaign|luxury perfume ad|Wieden\+Kennedy|Apple keynote/gi, '')
+        // Remove standalone ALL-CAPS English phrases (2+ words, likely structural)
+        .replace(/\b[A-Z]{2,}(?:\s+[A-Z]{2,}){1,}\b/g, (match) => {
+          // Preserve currency codes and common short abbreviations
+          if (/^[A-Z]{2,4}$/.test(match.trim())) return match;
+          return '';
+        })
+        // Clean up resulting empty lines
+        .replace(/\n{3,}/g, '\n\n');
 
-    imagePrompts = imagePrompts.map(stripLeakySceneLabels);
+      // For RTL/Arabic: aggressively strip any line containing 3+ consecutive English words
+      // (but preserve Typography section lines that contain the actual text in quotes)
+      if (rtl) {
+        p = p.split('\n').filter(line => {
+          const trimmed = line.trim();
+          // Always keep Typography data lines (contain quoted text to render)
+          if (trimmed.startsWith('- ') && trimmed.includes('"')) return true;
+          // Always keep empty lines
+          if (!trimmed) return true;
+          // Check for 3+ consecutive English words (not counting short words like "of", "the", "a")
+          const engWordRuns = trimmed.match(/[a-zA-Z]{4,}(?:\s+[a-zA-Z]{3,}){2,}/g);
+          if (engWordRuns && engWordRuns.length > 0) return false;
+          return true;
+        }).join('\n');
+      }
+
+      return p;
+    };
+
+    imagePrompts = imagePrompts.map(p => stripLeakySceneLabels(p, isRTL));
 
     // ── RTL Typography Stripping ──
     // For Arabic/RTL, keep only high-confidence, short, prominent text elements and remove tiny supporting copy.
