@@ -1,6 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -8,16 +7,38 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Voice mapping by gender — multilingual voices that support Arabic, French, etc.
-const VOICE_MAP: Record<string, { male: string; female: string }> = {
-  default: { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" }, // Daniel / Sarah
+// Multilingual v2 voices — support Arabic, French, Spanish, etc.
+// Picked for natural tone matching gender + age range
+const VOICES = {
+  male: {
+    young:   "TX3LPaxmHKxFdv7VOQHJ", // Liam — young energetic male
+    mid:     "onwK4e9ZLuTAKqWW03F9", // Daniel — mid-age professional male
+    mature:  "JBFqnCBsd6RMkjVDRZzb", // George — mature authoritative male
+  },
+  female: {
+    young:   "pFZP5JQG7iQjIQuC4Bku", // Lily — young fresh female
+    mid:     "EXAVITQu4vr4xnSDxMaL", // Sarah — mid-age warm female
+    mature:  "FGY2WhTYpPnrIDTdsKH5", // Laura — mature confident female
+  },
 };
 
-function pickVoice(gender: string): string {
+function pickVoice(gender: string, ageRange: string): string {
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
-  return VOICE_MAP.default[g];
+  const bucket = ageRange?.startsWith("18") ? "young"
+    : ageRange?.startsWith("25") ? "mid"
+    : ageRange?.startsWith("35") ? "mid"
+    : "mature";
+  return VOICES[g][bucket];
 }
 
+function pickSpeed(ageRange: string): number {
+  // Younger = slightly faster speech, older = slightly slower
+  if (ageRange?.startsWith("18")) return 1.1;
+  if (ageRange?.startsWith("45")) return 0.9;
+  return 1.0;
+}
+
+// ── Bible Generation ──
 async function generateBible(
   LOVABLE_API_KEY: string,
   params: {
@@ -38,7 +59,7 @@ BRAND COLOR: ${params.primaryColor}
 PRESENTER: ${params.presenterGender}, age ${params.ageRange}
 VIDEO STYLE: ${params.videoType === "ugc" ? "casual phone-filmed UGC" : params.videoType === "review" ? "product review" : params.videoType === "unboxing" ? "unboxing reveal" : "polished promotional"}
 
-Create a DETAILED and SPECIFIC visual bible that ensures every frame looks like it belongs to the same video:`;
+Create a DETAILED and SPECIFIC visual bible:`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -64,15 +85,15 @@ Create a DETAILED and SPECIFIC visual bible that ensures every frame looks like 
       messages: [
         {
           role: "system",
-          content: `You are a production designer. Return a visual bible with these EXACT sections:
-CHARACTER: Detailed physical description (skin tone, hair color/style, eye color, facial features, body type, height). Be EXTREMELY specific so the same person appears in every frame.
-WARDROBE: Exact clothing description (colors, fabrics, fit, accessories).
-SETTING: Primary filming location description (room type, wall colors, furniture, lighting setup, floor type).
-COLOR PALETTE: Exact colors used throughout (backgrounds, accents, text colors).
-LIGHTING: Lighting setup (direction, warmth, intensity, shadows).
-CAMERA STYLE: Camera angle, distance, movement style, lens feel.
-PRODUCT PLACEMENT: How the product appears, its positioning, any props around it.
-MOOD BOARD: Overall visual tone, texture, grain, filter style.`,
+          content: `You are a production designer. Return a visual bible with these sections:
+CHARACTER: Detailed physical description.
+WARDROBE: Exact clothing.
+SETTING: Filming location.
+COLOR PALETTE: Colors used.
+LIGHTING: Lighting setup.
+CAMERA STYLE: Camera angle/movement.
+PRODUCT PLACEMENT: How product appears.
+MOOD BOARD: Overall visual tone.`,
         },
         ...messages,
       ],
@@ -84,14 +105,10 @@ MOOD BOARD: Overall visual tone, texture, grain, filter style.`,
           parameters: {
             type: "object",
             properties: {
-              character: { type: "string" },
-              wardrobe: { type: "string" },
-              setting: { type: "string" },
-              colorPalette: { type: "string" },
-              lighting: { type: "string" },
-              cameraStyle: { type: "string" },
-              productPlacement: { type: "string" },
-              moodBoard: { type: "string" },
+              character: { type: "string" }, wardrobe: { type: "string" },
+              setting: { type: "string" }, colorPalette: { type: "string" },
+              lighting: { type: "string" }, cameraStyle: { type: "string" },
+              productPlacement: { type: "string" }, moodBoard: { type: "string" },
             },
             required: ["character", "wardrobe", "setting", "colorPalette", "lighting", "cameraStyle", "productPlacement", "moodBoard"],
             additionalProperties: false,
@@ -103,25 +120,25 @@ MOOD BOARD: Overall visual tone, texture, grain, filter style.`,
   });
 
   if (!bibleResp.ok) return "";
-
   const bibleData = await bibleResp.json();
   const toolCall = bibleData.choices?.[0]?.message?.tool_calls?.[0];
   if (!toolCall) return "";
 
-  const bible = JSON.parse(toolCall.function.arguments);
+  const b = JSON.parse(toolCall.function.arguments);
   return `
-=== VISUAL CONTINUITY BIBLE (FOLLOW EXACTLY FOR EVERY FRAME) ===
-CHARACTER: ${bible.character}
-WARDROBE: ${bible.wardrobe}
-SETTING: ${bible.setting}
-COLOR PALETTE: ${bible.colorPalette}
-LIGHTING: ${bible.lighting}
-CAMERA: ${bible.cameraStyle}
-PRODUCT: ${bible.productPlacement}
-MOOD: ${bible.moodBoard}
+=== VISUAL CONTINUITY BIBLE ===
+CHARACTER: ${b.character}
+WARDROBE: ${b.wardrobe}
+SETTING: ${b.setting}
+COLOR PALETTE: ${b.colorPalette}
+LIGHTING: ${b.lighting}
+CAMERA: ${b.cameraStyle}
+PRODUCT: ${b.productPlacement}
+MOOD: ${b.moodBoard}
 === END BIBLE ===`;
 }
 
+// ── Scene Image Generation ──
 async function generateSceneImage(
   LOVABLE_API_KEY: string,
   scene: any, i: number, totalScenes: number,
@@ -134,16 +151,14 @@ async function generateSceneImage(
 
 ${characterBible}
 
-SCENE DETAILS:
 TIMESTAMP: ${scene.timestamp}
-VISUAL DIRECTION: ${scene.visual}
-${scene.textOverlay ? `TEXT ON SCREEN: "${scene.textOverlay}" (render clearly in ${language}${dialectNote})` : ""}
+VISUAL: ${scene.visual}
+${scene.textOverlay ? `TEXT ON SCREEN: "${scene.textOverlay}" (in ${language}${dialectNote})` : ""}
 ${scene.narration ? `CONTEXT (do NOT render as text): "${scene.narration}"` : ""}
 
-PRODUCT: "${productName}" — ${productDescription}
-PRICE: ${price} ${currency}
+PRODUCT: "${productName}" — ${productDescription}, ${price} ${currency}
 
-CRITICAL: Same presenter, same setting, same lighting in every frame. Photorealistic quality.
+CRITICAL: Same presenter, setting, lighting in every frame. Photorealistic.
 ${videoType === "ugc" ? "Phone-filmed selfie style" : videoType === "review" ? "Desk review setup" : videoType === "unboxing" ? "Hands visible, box/package" : "Studio-quality, professional"}`;
 
   const messages: any[] = [];
@@ -159,7 +174,7 @@ ${videoType === "ugc" ? "Phone-filmed selfie style" : videoType === "review" ? "
     messages.push({ role: "user", content: scenePrompt });
   }
 
-  const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
     method: "POST",
     headers: {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
@@ -172,21 +187,22 @@ ${videoType === "ugc" ? "Phone-filmed selfie style" : videoType === "review" ? "
     }),
   });
 
-  if (!aiResponse.ok) return null;
-
-  const aiData = await aiResponse.json();
-  const imgBase64 = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!imgBase64) return null;
-
-  return imgBase64.replace(/^data:image\/\w+;base64,/, "");
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!img) return null;
+  return img.replace(/^data:image\/\w+;base64,/, "");
 }
 
-async function generateVoiceover(
+// ── Full Voiceover Generation (one continuous audio from full script) ──
+async function generateFullVoiceover(
   elevenlabsApiKey: string,
-  text: string,
+  fullNarration: string,
   voiceId: string,
+  speed: number,
 ): Promise<ArrayBuffer | null> {
   try {
+    console.log(`Generating voiceover: ${fullNarration.length} chars, voice=${voiceId}, speed=${speed}`);
     const response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
       {
@@ -196,20 +212,22 @@ async function generateVoiceover(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          text,
+          text: fullNarration,
           model_id: "eleven_multilingual_v2",
           voice_settings: {
             stability: 0.5,
             similarity_boost: 0.75,
             style: 0.3,
             use_speaker_boost: true,
+            speed,
           },
         }),
       }
     );
 
     if (!response.ok) {
-      console.error(`ElevenLabs TTS failed: ${response.status}`);
+      const errText = await response.text();
+      console.error(`ElevenLabs TTS failed [${response.status}]: ${errText}`);
       return null;
     }
 
@@ -259,10 +277,34 @@ serve(async (req) => {
       console.warn("Bible generation failed:", err);
     }
 
-    // ── STEP 2: Determine voice ──
-    const voiceId = pickVoice(presenterGender);
+    // ── STEP 2: Pick voice based on gender + age ──
+    const voiceId = pickVoice(presenterGender, ageRange);
+    const speed = pickSpeed(ageRange);
 
-    // ── STEP 3: Generate scene images + voiceover in parallel per scene ──
+    // ── STEP 3: Build the full narration script from the chosen script ──
+    // The `script` object has the full narration text
+    const fullNarration = script?.narration || "";
+
+    // ── STEP 4: Generate voiceover from full script (one continuous track) ──
+    let voiceoverUrl: string | null = null;
+    if (ELEVENLABS_API_KEY && fullNarration) {
+      console.log("Generating full voiceover...");
+      const audioBuffer = await generateFullVoiceover(
+        ELEVENLABS_API_KEY, fullNarration, voiceId, speed
+      );
+      if (audioBuffer) {
+        const audioBytes = new Uint8Array(audioBuffer);
+        const audioPath = `video-ads/${projectId}/voiceover.mp3`;
+        await sb.storage.from("landing-images").upload(audioPath, audioBytes, {
+          contentType: "audio/mpeg", upsert: true,
+        });
+        const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
+        voiceoverUrl = audioUrlData.publicUrl;
+        console.log(`Full voiceover generated (${audioBytes.length} bytes)`);
+      }
+    }
+
+    // ── STEP 5: Generate scene images ──
     const sceneCount = Math.min(timeline?.length || 5, 8);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
       if (!timeline || timeline.length <= sceneCount) return true;
@@ -277,7 +319,6 @@ serve(async (req) => {
 
     interface SceneResult {
       url: string;
-      audioUrl: string | null;
       timestamp: string;
       visual: string;
       textOverlay?: string;
@@ -295,26 +336,19 @@ serve(async (req) => {
       const endSec = nextScene ? parseTsToSeconds(nextScene.timestamp) : videoLength;
       const durationMs = Math.max((endSec - startSec) * 1000, 2000);
 
-      console.log(`Processing scene ${i + 1}/${keyScenes.length}...`);
+      console.log(`Generating scene ${i + 1}/${keyScenes.length}...`);
 
-      // Generate image and voiceover in parallel
-      const [imgBase64, audioBuffer] = await Promise.all([
-        generateSceneImage(
-          LOVABLE_API_KEY, scene, i, keyScenes.length,
-          characterBible, videoType, productName, productDescription,
-          price, currency, language, dialectNote, productImgRef,
-        ),
-        (ELEVENLABS_API_KEY && scene.narration)
-          ? generateVoiceover(ELEVENLABS_API_KEY, scene.narration, voiceId)
-          : Promise.resolve(null),
-      ]);
+      const imgBase64 = await generateSceneImage(
+        LOVABLE_API_KEY, scene, i, keyScenes.length,
+        characterBible, videoType, productName, productDescription,
+        price, currency, language, dialectNote, productImgRef,
+      );
 
       if (!imgBase64) {
-        console.error(`Scene ${i} image generation failed, skipping`);
+        console.error(`Scene ${i} failed, skipping`);
         continue;
       }
 
-      // Upload image
       const imageBytes = Uint8Array.from(atob(imgBase64), (c) => c.charCodeAt(0));
       const imgPath = `video-ads/${projectId}/scene-${i}.png`;
       await sb.storage.from("landing-images").upload(imgPath, imageBytes, {
@@ -322,22 +356,8 @@ serve(async (req) => {
       });
       const { data: imgUrlData } = sb.storage.from("landing-images").getPublicUrl(imgPath);
 
-      // Upload audio if generated
-      let audioUrl: string | null = null;
-      if (audioBuffer) {
-        const audioBytes = new Uint8Array(audioBuffer);
-        const audioPath = `video-ads/${projectId}/narration-${i}.mp3`;
-        await sb.storage.from("landing-images").upload(audioPath, audioBytes, {
-          contentType: "audio/mpeg", upsert: true,
-        });
-        const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
-        audioUrl = audioUrlData.publicUrl;
-        console.log(`Scene ${i} voiceover generated (${audioBytes.length} bytes)`);
-      }
-
       sceneImages.push({
         url: imgUrlData.publicUrl,
-        audioUrl,
         timestamp: scene.timestamp,
         visual: scene.visual,
         textOverlay: scene.textOverlay,
@@ -346,7 +366,6 @@ serve(async (req) => {
         durationMs,
       });
 
-      // Rate limit between scenes
       if (i < keyScenes.length - 1) {
         await new Promise((r) => setTimeout(r, 1500));
       }
@@ -371,12 +390,11 @@ serve(async (req) => {
       });
     }
 
-    // ── STEP 4: Store enriched scene data ──
+    // ── STEP 6: Store scene data + voiceover URL ──
     await sb.from("projects").update({
       status: "ready",
       generated_images: sceneImages.map((scene, idx) => ({
         url: scene.url,
-        audioUrl: scene.audioUrl || "",
         type: "video_scene",
         sceneIndex: idx,
         timestamp: scene.timestamp,
@@ -385,11 +403,13 @@ serve(async (req) => {
         narration: scene.narration || "",
         transition: scene.transition || "crossfade",
         durationMs: scene.durationMs,
+        // Store voiceover URL on the first scene so the player can find it
+        ...(idx === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Log generation costs
+    // Log costs
     const costInserts = sceneImages.map((_, i) => ({
       project_id: projectId,
       model: "google/gemini-3.1-flash-image-preview",
@@ -402,7 +422,7 @@ serve(async (req) => {
       call_type: "video_bible",
       block_index: 0,
     });
-    if (ELEVENLABS_API_KEY) {
+    if (voiceoverUrl) {
       costInserts.push({
         project_id: projectId,
         model: "elevenlabs/multilingual_v2",
@@ -414,7 +434,7 @@ serve(async (req) => {
       await sb.from("generation_costs").insert(c);
     }
 
-    console.log(`Video ad generated: ${sceneImages.length} scenes, ${sceneImages.filter(s => s.audioUrl).length} with voiceover`);
+    console.log(`Video ad done: ${sceneImages.length} scenes, voiceover: ${voiceoverUrl ? "yes" : "no"}`);
 
     return new Response(JSON.stringify({ success: true, scenes: sceneImages.map(s => s.url) }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
