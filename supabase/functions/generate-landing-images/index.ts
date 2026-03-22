@@ -885,15 +885,15 @@ ${colorPalettePrompt}
 
     // Visual Style Directives per block type
     const visualStyles = {
-      hero: `\nVISUAL STYLE: Cinematic dark gradient background. ${lightingStyle} lighting at its most dramatic. Particles, fog, and accent light spills flow continuously. One unified cinematic poster.`,
-      features: `\nVISUAL STYLE: Apple product-page aesthetic. Clean dark gradient background. Glass-morphism cards on a unified backdrop. Precise, editorial layout.`,
-      socialProof: `\nVISUAL STYLE: Warm, trustworthy atmosphere. Warm dark gradient with accent lighting. Soft bokeh, inviting feel. One cohesive warm scene.`,
-      shipping: `\nVISUAL STYLE: Clean, professional dark gradient. Sharp iconography, clear visual hierarchy. Professional and reassuring.`,
-      cta: `\nVISUAL STYLE: Explosive finale energy. Intense accent-colored light rays, particles, lens flares. Maximum visual intensity. One continuous climactic scene.`,
+      hero: `\nVISUAL STYLE: Hero campaign shot. Cinematic lighting, disciplined luxury layout, sharp product separation, editorial polish.`,
+      features: `\nVISUAL STYLE: Premium product-detail editorial. Refined close-ups, restrained glass panels, Apple-level cleanliness without looking generic.`,
+      socialProof: `\nVISUAL STYLE: Human, warm, documentary-luxury atmosphere. Authentic portraits, believable product use, premium trust cues.`,
+      shipping: `\nVISUAL STYLE: Clear, reassuring, professional. Minimal clutter, crisp icons, polished delivery and trust communication.`,
+      cta: `\nVISUAL STYLE: High-intensity premium conversion moment. Powerful but elegant — more luxury campaign than cheap promo flyer.`,
     };
 
 
-    const typoHeader = `Typography (render ALL text in ${language}):`;
+    const typoHeader = `Typography (render ONLY these exact quoted strings in ${language}; English labels are instructions only):`;
 
     // Advanced (5 blocks) — the best of the best
     const advancedPrompts = [
