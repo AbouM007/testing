@@ -175,7 +175,7 @@ export default function NewProject() {
     const hasPending = sessionStorage.getItem('pendingGenerationData');
     if (hasPending) return;
 
-    const minCreditCost = 5; // Minimum credits needed for simplest LP
+    const minCreditCost = creationType === 'ad' ? AD_IMAGE_CREDIT_COST : 5;
     const userCredits = profile.credits ?? 0;
     const userPlan = profile.plan || 'free';
 
