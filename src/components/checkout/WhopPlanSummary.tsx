@@ -1,4 +1,5 @@
 import { CheckCircle, Clock, Shield, Zap } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface WhopPlanSummaryProps {
   credits: number;
@@ -8,23 +9,24 @@ interface WhopPlanSummaryProps {
 }
 
 export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPlanSummaryProps) {
+  const { t } = useLanguage();
   const yearlyTotal = price * 10;
   const discountedMonthly = yearlyTotal / 12;
 
   const priceLabel = billingPeriod === 'yearly'
-    ? `$${discountedMonthly.toFixed(2)}/month`
+    ? `$${discountedMonthly.toFixed(2)}/${t('checkout.month')}`
     : billingPeriod === 'one_time'
-      ? `$${price.toFixed(2)} one-time`
-      : `$${price.toFixed(2)}/month`;
+      ? `$${price.toFixed(2)} ${t('checkout.oneTime')}`
+      : `$${price.toFixed(2)}/${t('checkout.month')}`;
 
   const secondaryLabel = billingPeriod === 'yearly'
-    ? `Billed yearly at $${yearlyTotal.toFixed(2)}/year`
+    ? `${t('checkout.billedYearly')} $${yearlyTotal.toFixed(2)}/${t('checkout.year')}`
     : billingPeriod === 'one_time'
-      ? 'No subscription · instant credit top-up'
-      : 'Billed monthly';
+      ? t('checkout.noSubscription')
+      : t('checkout.billedMonthly');
 
-  const title = billingPeriod === 'one_time' ? `${name}` : `${name} Plan`;
-  const lastBenefit = billingPeriod === 'one_time' ? 'No commitment' : 'Cancel anytime';
+  const title = billingPeriod === 'one_time' ? name : `${name} ${t('checkout.plan')}`;
+  const lastBenefit = billingPeriod === 'one_time' ? t('checkout.noCommitment') : t('checkout.cancelAnytime');
 
   return (
     <div className="rounded-2xl border border-border bg-card p-5 mb-5">
@@ -41,18 +43,18 @@ export function WhopPlanSummary({ credits, name, price, billingPeriod }: WhopPla
         </div>
         <div className="text-right shrink-0">
           <span className="text-2xl font-extrabold text-foreground">{credits}</span>
-          <p className="text-[11px] text-muted-foreground -mt-0.5">credits</p>
+          <p className="text-[11px] text-muted-foreground -mt-0.5">{t('checkout.credits')}</p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-border">
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <CheckCircle className="w-3.5 h-3.5 text-primary" />
-          Instant activation
+          {t('checkout.instantActivation')}
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Shield className="w-3.5 h-3.5 text-primary" />
-          Secure payment
+          {t('checkout.securePayment')}
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
           <Clock className="w-3.5 h-3.5 text-primary" />

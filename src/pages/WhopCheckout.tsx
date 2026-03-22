@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { WhopPlanSummary } from '@/components/checkout/WhopPlanSummary';
 import { WhopCheckoutSkeleton } from '@/components/checkout/WhopCheckoutSkeleton';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 type CheckoutData = {
   name: string;
@@ -28,6 +29,7 @@ export default function WhopCheckout() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, profile, refreshProfile } = useAuth();
+  const { t, isRTL } = useLanguage();
   const [checkoutData, setCheckoutData] = useState<CheckoutData | null>(null);
   const [loading, setLoading] = useState(true);
   const [embedState, setEmbedState] = useState<EmbedState>('booting');
@@ -47,7 +49,7 @@ export default function WhopCheckout() {
         const credits = Number(searchParams.get('credits') || '0');
 
         if (!amount || !credits) {
-          toast.error('Missing credit checkout details');
+          toast.error(t('checkout.missingDetails'));
           navigate('/pricing');
           return;
         }
@@ -59,13 +61,13 @@ export default function WhopCheckout() {
         if (!isMounted) return;
 
         if (error || !data?.planId) {
-          toast.error(data?.error || 'Failed to initialize credit checkout');
+          toast.error(data?.error || t('checkout.missingDetails'));
           navigate('/pricing');
           return;
         }
 
         setCheckoutData({
-          name: 'Credit Top-up',
+          name: t('checkout.creditTopup'),
           selected_whop_plan_id: data.planId,
           credits,
           price_mad: amount,
@@ -93,7 +95,7 @@ export default function WhopCheckout() {
         : data?.whop_plan_id || null;
 
       if (error || !data || !selectedWhopPlanId) {
-        toast.error('Plan not found');
+        toast.error(t('checkout.planNotFound'));
         navigate('/pricing');
         return;
       }
@@ -179,7 +181,7 @@ export default function WhopCheckout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
       <Navbar />
       <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
         <motion.button
@@ -188,8 +190,8 @@ export default function WhopCheckout() {
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6 group"
         >
-          <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
-          Back to plans
+          <ArrowLeft className={`w-4 h-4 transition-transform ${isRTL ? 'rotate-180 group-hover:translate-x-0.5' : 'group-hover:-translate-x-0.5'}`} />
+          {t('checkout.backToPlans')}
         </motion.button>
 
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
@@ -223,7 +225,7 @@ export default function WhopCheckout() {
 
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                    <span>Loading payment form…</span>
+                    <span>{t('checkout.loadingPayment')}</span>
                   </div>
 
                   <AnimatePresence>
@@ -235,7 +237,7 @@ export default function WhopCheckout() {
                         className="mt-1 space-y-2 text-center"
                       >
                         <p className="text-xs text-muted-foreground">
-                          Taking longer than expected.
+                          {t('checkout.takingLong')}
                         </p>
                         <Button
                           type="button"
@@ -245,7 +247,7 @@ export default function WhopCheckout() {
                           onClick={() => setReloadNonce((c) => c + 1)}
                         >
                           <RefreshCw className="w-3.5 h-3.5" />
-                          Reload form
+                          {t('checkout.reloadForm')}
                         </Button>
                       </motion.div>
                     )}
@@ -287,7 +289,7 @@ export default function WhopCheckout() {
                 onComplete={async () => {
                   window.fbq?.('track', 'Purchase', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
                   (window as any).ttq?.track('CompletePayment', { content_name: checkoutData.name, value: checkoutData.price_mad, currency: 'USD' });
-                  toast.success('Payment successful! Updating your credits...');
+                  toast.success(t('checkout.paymentSuccess'));
                   await refreshProfile();
                   navigate('/dashboard?checkout=success&provider=whop');
                 }}
