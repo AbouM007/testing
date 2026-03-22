@@ -1094,8 +1094,8 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
     const deliveryPrompt = delivery ? `\nInternal delivery data: "${delivery}". Show with a delivery icon only if it can be rendered fully in the target language.` : '';
 
     const typoHeader = isRTL
-      ? `\nLocalized render strings (exact quoted strings only — never render any English labels or section names):`
-      : `\nTypography (render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
+      ? `\nLocalized render strings (Copy each line below EXACTLY as written — zero rephrasing, zero approximation — never render any English labels or section names):`
+      : `\nTypography (Copy each line below EXACTLY as written — zero rephrasing, zero approximation. Render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
     // ══════════════════════════════════════════════
     //  ADVANCED LP — 5 BLOCKS (the ultimate experience)
