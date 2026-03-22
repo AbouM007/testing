@@ -1036,52 +1036,64 @@ PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
 - Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection underneath.
 - HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
 
-TEXT RENDERING:
-- Render ONLY exact strings from Typography. Labels before colons (like "Headline:") are INVISIBLE instructions.
-- Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
+TEXT RENDERING (MINIMAL TEXT APPROACH):
+- Render ONLY the ESSENTIAL text from Typography: headline, price, and button text. Skip descriptions, details, and small labels.
+- Maximum 2-3 LARGE text elements per section zone. Make them HUGE, BOLD, and CINEMATIC.
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
 - TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
+- PREFER VISUAL ELEMENTS OVER TEXT: Use icons, product shots, macro zooms, and 3D elements instead of text wherever possible.
+
+ZERO TEXT LEAKING (ABSOLUTE REQUIREMENT):
+- NEVER render ANY text that is not explicitly listed in the Typography section below.
+- NEVER render English words like "PREMIUM", "BEST SELLER", "FREE SHIPPING", "GUARANTEE", "STEP 1", "BEFORE", "AFTER", etc. as visible text — these are layout instructions ONLY.
+- NEVER render prompt instructions, section labels, design terms, font names, hex codes, or technical words as visible text.
+- If you see ANY English text in your output that is not from Typography, you have FAILED. Remove it.
+- The ONLY visible text allowed is: quoted strings from the Typography section below + numbers/prices + star ratings (★).
+- When in doubt, OMIT the text. A beautiful image with no text is better than an image with wrong/leaked text.
 
 EXACT TEXT MATCH (CRITICAL — EVERY TEXT ELEMENT):
 - Every text string from Typography below must be copied EXACTLY — character by character, letter by letter.
-- This includes SMALL texts: review quotes, subtitles, feature descriptions, step details, badge labels.
-- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text. If the Typography says "منتج رائع بزاف", render EXACTLY "منتج رائع بزاف" — not a similar phrase.
-- Small text is NOT filler — it is precise copy that must match exactly.
-- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled or approximate text.
+- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text.
+- If you cannot render a text perfectly, OMIT IT ENTIRELY — never show garbled or approximate text.
 ${isRTL ? `
 ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
 - Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
 - RIGHT-TO-LEFT mandatory.
-- Render ALL text elements from Typography below at LARGE, BOLD sizes with generous spacing.
-- Use generous spacing between text elements — well-separated text renders more accurately.
-- For reviews/testimonials: show ★★★★★ gold stars + customer first name + avatar + the EXACT review quote from Typography rendered cleanly. If the quote cannot render perfectly, show only stars + name + avatar — never garbled text.
-- Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
-- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
+- Render ONLY the key text elements (headline, price) at LARGE, BOLD sizes.
+- For reviews/testimonials: show ONLY ★★★★★ gold stars + customer avatar + name. NO quote text. Stars and visuals only.
+- If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, product shot) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (CRITICAL — FILL EVERY PIXEL — THIS IS THE #2 RULE):
-- This is an ultra-tall image. There should be ABSOLUTE ZERO empty/wasted space. If you can see background without content, you have FAILED.
-- Think INFOGRAPHIC-DENSE. Every vertical centimeter must contain meaningful visual content. Imagine scrolling through an Apple product page or a Kickstarter campaign — that level of density.
-- MANDATORY DENSITY ELEMENTS (use generously throughout every block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★", "30-DAY". Show user counts, satisfaction rates, rating scores. Place in small glassmorphism badges/pills scattered strategically.
-  * EMOJI-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) throughout — checkmarks ✓, fire 🔥, lightning ⚡, stars ★, shields 🛡️, hearts ❤️, thumbs up 👍. Rendered as small polished 3D objects with shadows and glow, matching the ${hex} brand color.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of the product — material texture, stitching, mechanism, label, surface finish. These zoomed macro shots prove quality. Use 2-3 per block minimum.
-  * 3D PRODUCT ANGLES: Show the product from MULTIPLE angles within the same block — front, side, top, bottom, in-use. Arrange them in dynamic compositions (tilted, overlapping, at different scales).
-  * MINI INFO STRIPS: Thin horizontal strips with icon + stat + SHORT LOCALIZED text from Typography only. Place between content zones as connectors.
-  * BADGE CLUSTERS: Groups of 2-4 small circular or pill-shaped badges clustered together using ONLY short localized badge text from Typography. These fill corners and edges.
-  * PROGRESS BARS / VISUAL METERS: Small animated-feeling progress bars using numbers and localized micro-labels only. Adds urgency AND fills space.
-  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use scenarios — hands holding it, someone using it, the product in its environment.
-  * COMPARISON MICRO-GRAPHICS: Small "ours vs others" visual snippets, checkmark vs X lists, rating comparisons.
-  * DECORATIVE FILLS: Subtle pattern overlays, geometric shapes, radial lines, concentric circles around focal points, dot grids in low opacity behind content — these prevent any area from feeling barren.
-- Think of the LP like a MAGAZINE ADVERTISEMENT: every square centimeter has been art-directed. Background is never just background — it's layered with smoke, particles, light, and subtle content elements.
+CINEMATIC PRODUCT PHOTOGRAPHY (THE #1 PRIORITY — THIS IS THE STAR OF EVERY BLOCK):
+- This landing page is a PRODUCT PHOTOGRAPHY SHOWCASE. The product must dominate every block.
+- ${lightingStyle} lighting. ${cameraAngle} angle.
+- MANDATORY PRODUCT SHOTS IN EVERY BLOCK:
+  * HERO SHOT: Full product, dramatic lighting, floating/levitating presentation. Movie-poster level.
+  * MACRO ZOOM: Extreme close-up of the product's most interesting detail — texture, material, mechanism, stitching, surface finish. Fill 20-30% of the block with these detail shots.
+  * ANGLE SHOTS: Show the product from multiple angles within the same block — front, 3/4, side, top-down. Dynamic compositions (tilted, overlapping, different scales).
+  * IN-USE SHOT: Small lifestyle vignette showing the product being used naturally. Cinematic shallow depth of field.
+- THREE-POINT CINEMATIC LIGHTING on every product shot: (1) Strong key light creating crisp specular highlights. (2) Soft fill light. (3) Dramatic ${hex}-colored rim/edge light creating a glowing contour.
+- Product sits on or floats above a glossy obsidian-like reflective surface showing a mirror reflection.
+- HERO PRODUCT SHOTS should feel like they belong in an Apple keynote or Nike campaign — that level of polish.
+
+CONTENT DENSITY (FILL EVERY PIXEL — BUT WITH VISUALS, NOT TEXT):
+- This is an ultra-tall image. ZERO empty/wasted space.
+- FILL SPACE WITH PRODUCT PHOTOGRAPHY AND VISUAL ELEMENTS, NOT with text badges or labels:
+  * PRODUCT MACRO INSETS: Small floating rounded frames showing EXTREME CLOSE-UPS of different product details. Use 3-4 per block minimum. These prove quality without any text.
+  * 3D PRODUCT ANGLES: Multiple angles of the product arranged in dynamic compositions (tilted, overlapping, different scales).
+  * LIFESTYLE MICRO-SHOTS: Small circular or rounded inset photos showing the product in real-life use. Hands holding it, someone using it, product in its environment.
+  * 3D ICONS: Rendered polished 3D objects (⚡, ★, 🛡️, ✓, 🔥) with shadows and ${hex} glow — NOT text emoji. Use as visual punctuation.
+  * DECORATIVE FILLS: Volumetric smoke, particles, light beams, bokeh circles, geometric shapes, radial lines — these prevent barren areas.
+  * GOLD STAR RATINGS: ★★★★★ rendered as beautiful 3D gold stars — these communicate trust without text.
+- DO NOT use text badges, stat counters with labels, progress bars with text, or mini info strips with text. Use VISUAL elements only.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
-- Frosted translucent cards for feature cards, trust badges, review cards, and step cards.
-- Rounded luminous badges for prices, discounts, and labels.
-- Small accent icon circles for features and trust signals.
+- Frosted translucent cards for grouping visual content.
+- Rounded luminous badges for prices ONLY (the one text element that matters).
+- Small accent icon circles for visual trust signals (no text labels).
 - Subtle horizontal separators or soft glow bars between content zones.
-- Some UI elements (badges, small product shots) should appear to float with soft drop shadows, creating layered depth.
+- Floating elements with soft drop shadows creating layered depth.
 
 MOOD: ${mood}. Target market: ${targetCountry}.${advancedPromptBlock}
 
