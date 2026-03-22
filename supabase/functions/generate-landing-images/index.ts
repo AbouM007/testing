@@ -662,11 +662,13 @@ ${JSON.stringify(tc, null, 2)}`;
 
     // Arabic text is rendered naturally — no special truncation or mutation
 
-    const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT:
+    const productIdentityBase = `\nCRITICAL PRODUCT IDENTITY RULE — ABSOLUTE REQUIREMENT (ZERO TOLERANCE):
 The product is EXACTLY: "${productName}" — ${productDescription || 'no further description'}.
+PRODUCT CATEGORY LOCK: This product belongs to the "${productName}" category. Do NOT confuse it with any other product category. A tape is NOT a cream. A headphone is NOT a speaker. A shoe is NOT a bag. You MUST identify the correct product type from the name and description and show ONLY that type.
 You MUST show THIS EXACT product and ONLY this product. Do NOT substitute, reimagine, or replace it with a similar, generic, or related product.
 If the product is "${productName}", every image MUST feature "${productName}" — not a different variant, not a competing product, not a generic version.
-The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.`;
+The product name, shape, category, and all details must match EXACTLY what the user described. NEVER invent a different product.
+ANTI-HALLUCINATION CHECK: Before rendering, verify: "Does the product I'm about to draw match '${productName}' — '${productDescription}'?" If NOT, start over.`;
     const productRef = referenceImageUrl
       ? `${productIdentityBase}
 VISUAL REFERENCE: The attached product photo is the ONLY source of truth for appearance. Reproduce the EXACT same product — same shape, same color, same design details, same materials, same proportions. Copy it pixel-perfectly into the scene. The product in your output must be immediately recognizable as the SAME item from the reference photo. Never substitute with a generic or similar-looking product.`
