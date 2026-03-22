@@ -412,7 +412,7 @@ ${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${curre
 ` : ''}
 NON-NEGOTIABLE RULES:
 1. Every line must fit THIS exact product only. No category drift, no generic filler, no unrelated scenarios.
-2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk.
+2. Use only ${language}. No English leakage, no bilingual mixing, no transliterated junk. Translate ALL product feature names, technical terms, and brand descriptors into ${language} — never leave English words like model names, feature labels, or marketing terms untranslated.
 3. The copy must sound professionally written for a premium landing page — not cheesy, spammy, or awkward.
 4. Keep the writing clean and minimal. Remove unnecessary information. If a line does not help conversion, clarity, trust, or product understanding, do not include it.
 5. Respect the exact inputs. Do not change the product type, core benefit, target use case, price, currency, offer, delivery info, or variants.
