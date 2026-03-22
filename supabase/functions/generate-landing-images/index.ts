@@ -1055,7 +1055,7 @@ ARABIC TEXT RENDERING (CRITICAL):
 - RIGHT-TO-LEFT mandatory.
 - Render ALL text elements from Typography below at LARGE, BOLD sizes with generous spacing.
 - Use generous spacing between text elements — well-separated text renders more accurately.
-- For reviews/testimonials: show ★★★★★ gold stars + customer first name + small circular avatar photo + ONE ultra-short review chip (2-3 words from Typography). If the chip cannot render cleanly, show only stars + name + avatar.
+- For reviews/testimonials: show ★★★★★ gold stars + customer first name + avatar + the EXACT review quote from Typography rendered cleanly. If the quote cannot render perfectly, show only stars + name + avatar — never garbled text.
 - Visible text must be Arabic script only, except numbers, currency, and true global brand tokens. No English scaffold words, no mixed-script fragments, no broken Arabic.
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
