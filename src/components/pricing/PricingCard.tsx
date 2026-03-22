@@ -299,11 +299,6 @@ export function PricingCard({
           </span>
         </div>
 
-        {/* Description */}
-        <p className="text-xs text-muted-foreground text-center mb-4 sm:mb-5 whitespace-pre-line leading-relaxed">
-          {getDesc()}
-        </p>
-
         {/* Divider */}
         <div className="h-px bg-border mb-4 sm:mb-5" />
 
