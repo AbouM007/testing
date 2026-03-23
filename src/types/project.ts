@@ -92,6 +92,7 @@ export interface VideoScript {
   tone: string;
   narration: string;
   sellingPoints: string[];
+  productInteraction?: string;
 }
 
 export interface VideoTimelineEntry {

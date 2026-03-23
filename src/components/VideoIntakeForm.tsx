@@ -155,7 +155,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
           script: form.selectedScript, videoType: form.videoType,
           videoSize: form.videoSize, videoLength: form.videoLength,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
-          productName: form.productName, language: form.language, dialect: form.dialect,
+          productName: form.productName, productDescription: form.productDescription,
+          language: form.language, dialect: form.dialect,
         },
       });
       if (error) throw error;

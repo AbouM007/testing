@@ -16,7 +16,7 @@ serve(async (req) => {
   try {
     const {
       script, videoType, videoSize, videoLength, presenterGender, ageRange,
-      productName, language, dialect,
+      productName, language, dialect, productDescription,
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -45,29 +45,40 @@ serve(async (req) => {
 - Keep text overlays short and readable in Arabic.`
       : "\n\nCRITICAL: Keep narration and overlays clean, short, and natural. Write entirely in " + language + ". Do not mix languages.";
 
+    const productInteraction = script.productInteraction || "";
+
     const prompt = `Create a detailed second-by-second timeline for a ${videoLength}-second ${videoType} video ad.
 
 SCRIPT: "${script.narration}"
 PRODUCT: "${productName}"
+PRODUCT DESCRIPTION: "${productDescription || ""}"
+PRODUCT INTERACTION: ${productInteraction || "Determine the most natural way to interact with this product based on its type"}
 LANGUAGE: ${language}${dialectNote}
 VIDEO SIZE: ${videoSize}
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO STYLE: ${videoType}
 VIDEO LENGTH LIMIT: ${videoLength} seconds maximum
 
+CRITICAL PRODUCT HANDLING:
+- Analyze the product type and description to determine the MOST NATURAL physical interaction
+- ${productInteraction ? `The presenter should: ${productInteraction}` : "Determine automatically: skincare → apply on face, drink → pour/taste, phone → hold and show screen, clothing → wear it, large item → gesture toward it on table"}
+- The product must NEVER look awkwardly held or floating — it must be interacted with exactly as a real person would in real life
+- If the product is something you don't hold (like furniture), show it in its natural position and have the presenter gesture toward it
+
 Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Exact timestamp (e.g. "0:00", "0:03", "0:07")
-- Visual description (what the viewer sees — camera angle, scene, product placement)
+- Visual description (what the viewer sees — camera angle, scene, product placement, HOW the presenter handles the product)
 - Text overlay if any (in ${dialect || language} ONLY)
 - Narration for that segment (in ${dialect || language} ONLY — spoken dialect, not formal)
 - Transition type between scenes
 
-Rules:
-- The whole narration across all segments must fit within ${videoLength} seconds total
-- The final timestamp must stay within ${videoLength} seconds
-- Keep narration segments concise and speakable
+CRITICAL TIMING RULES:
+- The ENTIRE narration from the script must be distributed across all timeline segments
+- The narration must form a COMPLETE message — the LAST segment MUST contain the call-to-action / conclusion
+- Do NOT let the narration get cut off mid-sentence — plan the pacing so everything fits
+- The final timestamp must be at most ${videoLength - 3} seconds to leave room for the CTA to finish
 - The first 3 seconds must have a strong visual hook
-- End with a clear CTA scene
+- End with a clear CTA scene where the presenter finishes their message naturally
 - ALL text must be in ${dialect || language} — absolutely NO English or other language leaking
 - Make the timeline cinematic, engaging, and optimized for ${videoType} style${scriptEnforcement}`;
 

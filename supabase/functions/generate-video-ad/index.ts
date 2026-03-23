@@ -255,7 +255,7 @@ async function generateReferenceImage(
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
     dialectNote: string; productImgRef: string | null; aspectRatio: string;
-    targetCountry?: string;
+    targetCountry?: string; productInteraction?: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
@@ -274,12 +274,17 @@ async function generateReferenceImage(
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
     : "HORIZONTAL/LANDSCAPE orientation (wider than tall, 16:9 aspect ratio)";
 
+  // Use AI-analyzed product interaction instead of generic "holding"
+  const productAction = params.productInteraction
+    ? `The presenter ${params.productInteraction}`
+    : `The presenter naturally interacts with "${params.productName}" (${params.productDescription})`;
+
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
-${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
+${presenterDesc} is talking directly to the camera. ${productAction}.
 Setting: ${appearance.setting || style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
+CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The product interaction must look completely natural and realistic — exactly how a real person would handle this type of product. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -330,12 +335,13 @@ function buildVeoPrompt(params: {
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
   aspectRatio: string; targetCountry?: string;
   sceneNarration?: string;
+  productInteraction?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
-    targetCountry, sceneNarration,
+    targetCountry, sceneNarration, productInteraction,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
@@ -356,10 +362,16 @@ function buildVeoPrompt(params: {
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
   const langInstruction = getVeoLanguageInstruction(language, dialectNote);
 
+  // Use product interaction from AI analysis instead of generic "holding"
+  const interactionDesc = productInteraction
+    ? `PRODUCT INTERACTION: The presenter ${productInteraction}. This must look completely natural — exactly how a real person would handle this type of product.`
+    : `The presenter naturally interacts with "${productName}" in a realistic way appropriate for the product type.`;
+
   return [
     `${orientationInstr}`,
     `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
-    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting a REAL physical product "${productName}".`,
+    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
+    `${interactionDesc}`,
     `The presenter's mouth is moving naturally with realistic speech. Their lips, jaw, and facial micro-expressions move exactly like a real person talking.`,
     `What the presenter is doing: ${cleanVisual}.`,
     `Setting: ${appearance.setting}. Style: ${style}.`,
@@ -367,15 +379,16 @@ function buildVeoPrompt(params: {
     `1. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
     `2. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
     `3. The product MUST look like a REAL physical object with accurate materials, textures, shadows, and reflections — NOT a 3D render or CGI object.`,
-    `4. Natural lighting with slight imperfections: soft shadows, ambient light bounce, slight color temperature variation. NO perfect uniform studio lighting.`,
-    `5. Camera should have subtle natural micro-movements, slight depth of field — like real phone footage.`,
-    `6. Keep the EXACT same person, wardrobe, and setting from the reference frame throughout all scenes.`,
-    `7. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
-    `8. ABSOLUTELY NO text, titles, subtitles, captions, watermarks, UI elements, or any written words overlaid on the video.`,
-    `9. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
-    `10. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
-    langInstruction ? `11. LANGUAGE: ${langInstruction}` : "",
-    sceneNarration ? `12. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live.` : `12. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
+    `4. PRODUCT HANDLING: The product must be interacted with in a physically realistic way. Do NOT show the presenter awkwardly holding something that should be on a table, or gripping something too tightly, or holding it in an unnatural position. The interaction must match how a real person would use this exact product type.`,
+    `5. Natural lighting with slight imperfections: soft shadows, ambient light bounce, slight color temperature variation. NO perfect uniform studio lighting.`,
+    `6. Camera should have subtle natural micro-movements, slight depth of field — like real phone footage.`,
+    `7. Keep the EXACT same person, wardrobe, and setting from the reference frame throughout all scenes.`,
+    `8. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
+    `9. ABSOLUTELY NO text, titles, subtitles, captions, watermarks, UI elements, or any written words overlaid on the video.`,
+    `10. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
+    `11. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
+    langInstruction ? `12. LANGUAGE: ${langInstruction}` : "",
+    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
@@ -412,6 +425,7 @@ serve(async (req) => {
     let speed = pickSpeed(ageRange);
 
     let fullNarration = cleanNarrationText(script?.narration || "");
+    const productInteraction = script?.productInteraction || "";
     const wordBudget = estimateWordBudget(videoLength, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
@@ -435,7 +449,7 @@ serve(async (req) => {
       const refBase64 = await generateReferenceImage(LOVABLE_API_KEY, {
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, primaryColor, language, dialectNote, productImgRef,
-        aspectRatio: videoSize || "9:16", targetCountry,
+        aspectRatio: videoSize || "9:16", targetCountry, productInteraction,
       });
       if (refBase64) {
         const refBytes = Uint8Array.from(atob(refBase64), (c) => c.charCodeAt(0));
@@ -562,6 +576,7 @@ serve(async (req) => {
         presenterGender, ageRange, language, dialectNote, primaryColor,
         aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
+        productInteraction,
       });
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
