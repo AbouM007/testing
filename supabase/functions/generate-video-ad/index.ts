@@ -174,7 +174,7 @@ async function generateSceneImage(
   price: string, currency: string, language: string,
   dialectNote: string, productImgRef: string | null,
 ): Promise<string | null> {
-  const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
+   const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
 
 ${characterBible}
 
@@ -185,8 +185,13 @@ ${scene.narration ? `CONTEXT (do NOT render as text): "${scene.narration}"` : ""
 
 PRODUCT: "${productName}" — ${productDescription}, ${price} ${currency}
 
-CRITICAL: Same presenter, setting, lighting in every frame. Photorealistic.
-${videoType === "ugc" ? "Phone-filmed selfie style" : videoType === "review" ? "Desk review setup" : videoType === "unboxing" ? "Hands visible, box/package" : "Studio-quality, professional"}`;
+CRITICAL RULES:
+- Same presenter, setting, lighting in every frame. Photorealistic.
+- DO NOT include phone mockups, device screens, or browser frames in the image.
+- DO NOT show any UI elements, app interfaces, or digital screen overlays.
+- Show REAL physical scenes with REAL people and REAL products only.
+- ${videoType === "ugc" ? "Casual, authentic setting — filmed from phone perspective but NO phone visible in frame" : videoType === "review" ? "Desk review setup — product on table, presenter visible" : videoType === "unboxing" ? "Hands visible, box/package, real physical unboxing moment" : "Studio-quality, professional product photography with presenter"}`;
+
 
   const messages: any[] = [];
   if (productImgRef && i === 0) {
