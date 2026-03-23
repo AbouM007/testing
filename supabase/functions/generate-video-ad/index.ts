@@ -134,7 +134,14 @@ function estimateWordBudget(videoLength: number, arabic: boolean): number {
 function trimNarrationToBudget(text: string, budget: number): string {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length <= budget) return text;
-  return words.slice(0, budget).join(" ").trim().replace(/[،,:؛\-\s]+$/g, "").concat("...");
+  // Trim to budget then back up to last sentence-ending punctuation
+  const trimmed = words.slice(0, budget).join(" ");
+  const lastSentenceEnd = trimmed.search(/[.!?،؟][^.!?،؟]*$/);
+  if (lastSentenceEnd > trimmed.length * 0.5) {
+    // Found a sentence boundary in the second half — use it
+    return trimmed.substring(0, lastSentenceEnd + 1).trim();
+  }
+  return trimmed.trim().replace(/[،,:؛\-\s]+$/g, "").concat(".");
 }
 
 function isArabicLanguage(language?: string, dialect?: string): boolean {
