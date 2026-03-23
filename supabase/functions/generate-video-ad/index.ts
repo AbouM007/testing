@@ -255,6 +255,7 @@ async function generateReferenceImage(
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
     dialectNote: string; productImgRef: string | null; aspectRatio: string;
+    targetCountry?: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
@@ -265,9 +266,9 @@ async function generateReferenceImage(
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const ethnicity = getPresenterEthnicity(params.language, params.dialectNote);
-  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
-  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range`;
+  const appearance = getPresenterAppearance(params.language, params.dialectNote, params.targetCountry);
+  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
 
   const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
@@ -275,10 +276,10 @@ async function generateReferenceImage(
 
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
 ${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
-Setting: ${style}.
+Setting: ${appearance.setting || style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
+CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
