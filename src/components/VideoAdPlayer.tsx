@@ -46,8 +46,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const videoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
   const voiceoverUrl = activeScene?.voiceoverUrl || null;
 
-  // Video is always muted; voiceover audio is overlaid separately
-  const needsVoiceoverFallback = !!voiceoverUrl;
+  // Lip-synced videos have audio baked in; raw videos need separate voiceover overlay
+  const isLipSynced = activeScene?.lipSyncStatus === 'completed';
+  const needsVoiceoverFallback = !!voiceoverUrl && !isLipSynced;
 
   useEffect(() => {
     const video = videoRef.current;
