@@ -326,11 +326,16 @@ serve(async (req) => {
     // Also store a combined voiceover URL (scene 0's for single-scene, or first one for player fallback)
     voiceoverUrl = sceneVoiceovers[0]?.url || null;
 
+    // For UGC/review videos, do NOT use product image as start frame
+    // — we want Kling to generate a person from scratch via text-to-video
+    const isUgcStyle = (videoType || "").toLowerCase().includes("ugc") || (videoType || "").toLowerCase().includes("review");
+    const pipelineReferenceImage = isUgcStyle ? null : (referenceImageUrl || null);
+
     const pipelineConfig = {
       totalScenes: sceneConfigs.length,
       sceneConfigs,
       aspectRatio: veoAspectRatio,
-      referenceImageUrl: referenceImageUrl || null,
+      referenceImageUrl: pipelineReferenceImage,
       voiceoverUrl: voiceoverUrl || null,
       sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
       voiceoverDurationSeconds,
@@ -372,7 +377,7 @@ serve(async (req) => {
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
       durationSeconds: 15,
-      imageUrl: referenceImageUrl || undefined,
+      imageUrl: pipelineReferenceImage || undefined,
       pipeline: true,
       totalScenes: sceneConfigs.length,
     };
