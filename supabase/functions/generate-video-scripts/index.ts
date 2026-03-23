@@ -106,7 +106,7 @@ Requirements:
 - Script 1: Emotional/storytelling approach
 - Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
-- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at 1.2x playback speed. This means the actual speaking time is only ${Math.round(videoLength / 1.2)} seconds.
+- CRITICAL TIMING: Each script MUST produce a voiceover that lasts approximately ${getVoiceoverTarget(videoLength).speakingSec} seconds when spoken at normal speed. This is 80-85% of the ${videoLength}-second video.
 - ${durationGuidance}
 - COUNT YOUR WORDS before finalizing each script. If it exceeds the word limit, REMOVE content from the MIDDLE, NEVER from the ending CTA.
 - The narration must form a COMPLETE thought — it MUST END with a proper conclusion or CTA. A script that gets cut off mid-sentence is USELESS.
