@@ -506,36 +506,9 @@ serve(async (req) => {
       console.warn("Reference image generation failed, continuing without:", err);
     }
 
-    /* ── Step 2: Generate voiceover ─────────────────────────────── */
-
-    let voiceoverUrl: string | null = null;
-    let voiceoverDurationSeconds = 0;
-    if (ELEVENLABS_API_KEY && fullNarration) {
-      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}, langCode=${languageCode}`);
-      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
-
-      if (ttsResult && ttsResult.durationSeconds > videoLength) {
-        speed = Math.min(1.18, Math.max(speed, Number((1 / Math.max(0.88, videoLength / ttsResult.durationSeconds)).toFixed(2))));
-        console.log(`Voiceover too long. Retrying speed=${speed}`);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
-      }
-
-      if (ttsResult && ttsResult.durationSeconds > videoLength) {
-        const tighterBudget = Math.max(8, Math.floor(wordBudget * 0.85));
-        fullNarration = trimNarrationToBudget(fullNarration, tighterBudget);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
-      }
-
-      if (ttsResult) {
-        voiceoverDurationSeconds = ttsResult.durationSeconds;
-        const audioBytes = new Uint8Array(ttsResult.audioBuffer);
-        const audioPath = `video-ads/${projectId}/voiceover.mp3`;
-        await sb.storage.from("landing-images").upload(audioPath, audioBytes, { contentType: "audio/mpeg", upsert: true });
-        const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
-        voiceoverUrl = audioUrlData.publicUrl;
-        console.log(`Voiceover: ${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s`);
-      }
-    }
+    /* ── Step 2: Skipped — Kling 3.0 Pro generates native audio ── */
+    const voiceoverUrl: string | null = null;
+    const voiceoverDurationSeconds = 0;
 
     /* ── Step 3: Prepare scenes — fewer, longer clips (10s each) ── */
 
