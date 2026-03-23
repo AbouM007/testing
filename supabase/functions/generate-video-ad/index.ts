@@ -650,7 +650,7 @@ serve(async (req) => {
         ? `CRITICAL CONTINUITY: This is a DIRECT CONTINUATION of the previous scene. The presenter is the EXACT SAME person with the EXACT SAME appearance, clothing, hair, and setting. The camera angle and lighting remain consistent. This should feel like ONE CONTINUOUS TAKE, not a separate clip. The transition should be invisible — maintain the same energy, posture flow, and environment. Do NOT change anything about the person or setting.`
         : `This is the OPENING of the video. Establish the presenter and setting clearly.`;
 
-      const prompt = buildVeoPrompt({
+      const prompt = buildVideoPrompt({
         scene, sceneIndex: i, totalScenes: keyScenes.length,
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
