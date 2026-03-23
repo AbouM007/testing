@@ -136,11 +136,15 @@ export default function ProjectPreview() {
     setAnimating(true);
     setAnimatedCount(0);
 
+    const videoLength = (dbProject?.text_content as any)?.intake_inputs?.videoLength || 30;
+    const sceneDuration = Math.round(videoLength / videoScenes.length);
+    const clipSeconds = Math.min(Math.max(sceneDuration, 5), 8); // 5-8s per clip
+
     for (let i = 0; i < videoScenes.length; i++) {
       const scene = videoScenes[i];
       if (scene.videoUrl) {
         setAnimatedCount(prev => prev + 1);
-        continue; // Already animated
+        continue;
       }
 
       setAnimatingScene(i);
@@ -148,13 +152,18 @@ export default function ProjectPreview() {
         const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
         const prompt = `${scene.visual}. ${videoType} video ad style. ${scene.narration || ''}`.trim();
 
+        // Pass current scene image as start frame + next scene image as end frame
+        const nextScene = videoScenes[i + 1];
+
         const { data, error } = await supabase.functions.invoke('generate-veo-video', {
           body: {
             projectId: id,
             sceneIndex: i,
             prompt,
             aspectRatio: videoSize,
-            imageUrl: scene.url,
+            imageUrl: scene.url,           // Start frame
+            nextImageUrl: nextScene?.url,   // End frame for continuity
+            durationSeconds: clipSeconds,
           },
         });
 
@@ -165,7 +174,6 @@ export default function ProjectPreview() {
         }
 
         if (data?.videoUrl) {
-          // Update local state
           videoScenes[i].videoUrl = data.videoUrl;
           setAnimatedCount(prev => prev + 1);
           toast.success(`Scene ${i + 1} animated!`);
@@ -176,7 +184,6 @@ export default function ProjectPreview() {
       }
     }
 
-    // Reload project to get updated data
     const { data: refreshed } = await supabase.from('projects').select('*').eq('id', id).single();
     if (refreshed) setDbProject(refreshed);
 
