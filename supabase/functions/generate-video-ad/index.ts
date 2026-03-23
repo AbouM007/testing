@@ -363,11 +363,9 @@ serve(async (req) => {
       durationMs: number;
     }
 
-    const sceneResults: SceneResult[] = [];
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
 
-    for (let i = 0; i < keyScenes.length; i++) {
-      const scene = keyScenes[i];
+    const sceneTasks = keyScenes.map(async (scene: any, i: number) => {
       const nextScene = keyScenes[i + 1];
       const startSec = parseTsToSeconds(scene.timestamp);
       const endSec = nextScene ? parseTsToSeconds(nextScene.timestamp) : videoLength;
@@ -391,7 +389,6 @@ serve(async (req) => {
           durationSeconds: clipSeconds,
         };
 
-        // Pass reference image as start frame for visual continuity
         if (referenceImageUrl) {
           veoBody.imageUrl = referenceImageUrl;
         }
@@ -409,12 +406,13 @@ serve(async (req) => {
 
         if (!veoResp.ok || !veoData?.videoUrl) {
           console.error(`Veo scene ${i} failed:`, veoData?.error || veoResp.status);
-          continue;
+          return null;
         }
 
         console.log(`Scene ${i + 1} video: ${veoData.videoUrl}`);
 
-        sceneResults.push({
+        return {
+          sceneIndex: i,
           videoUrl: veoData.videoUrl,
           referenceImageUrl: referenceImageUrl || undefined,
           timestamp: scene.timestamp,
@@ -423,12 +421,16 @@ serve(async (req) => {
           narration: cleanNarrationText(scene.narration || ""),
           transition: scene.transition || "crossfade",
           durationMs,
-        });
+        };
       } catch (err) {
         console.error(`Veo scene ${i} exception:`, err);
-        continue;
+        return null;
       }
-    }
+    });
+
+    const sceneResults = (await Promise.all(sceneTasks))
+      .filter((scene): scene is SceneResult & { sceneIndex: number } => Boolean(scene))
+      .sort((a, b) => a.sceneIndex - b.sceneIndex);
 
     /* ── Handle failure ─────────────────────────────────────────── */
 
@@ -467,18 +469,18 @@ serve(async (req) => {
         },
         voiceoverDurationSeconds,
       },
-      generated_images: sceneResults.map((scene, idx) => ({
-        url: referenceImageUrl || scene.videoUrl, // Reference image as thumbnail, video as clip
+      generated_images: sceneResults.map((scene) => ({
+        url: referenceImageUrl || scene.videoUrl,
         videoUrl: scene.videoUrl,
         type: "video_scene",
-        sceneIndex: idx,
+        sceneIndex: scene.sceneIndex,
         timestamp: scene.timestamp,
         visual: scene.visual,
         textOverlay: scene.textOverlay || "",
         narration: scene.narration || "",
         transition: scene.transition || "crossfade",
         durationMs: scene.durationMs,
-        ...(idx === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
+        ...(scene.sceneIndex === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
@@ -487,15 +489,15 @@ serve(async (req) => {
 
     const costInserts: any[] = [
       { project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 },
-      ...sceneResults.map((_, i) => ({
+      ...sceneResults.map((scene) => ({
         project_id: projectId, model: "google/veo-3.1-generate-preview",
-        call_type: "veo_video_scene", block_index: i,
+        call_type: "veo_video_scene", block_index: scene.sceneIndex,
       })),
     ];
     if (voiceoverUrl) {
       costInserts.push({ project_id: projectId, model: "elevenlabs/multilingual_v2", call_type: "video_voiceover", block_index: 0 });
     }
-    for (const c of costInserts) await sb.from("generation_costs").insert(c);
+    await sb.from("generation_costs").insert(costInserts);
 
     console.log(`Video ad done: ${sceneResults.length} scenes, ref image: ${!!referenceImageUrl}, voiceover: ${!!voiceoverUrl}`);
 
