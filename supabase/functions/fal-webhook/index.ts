@@ -26,6 +26,36 @@ async function downloadAndStoreVideo(
   return urlData.publicUrl;
 }
 
+async function queueLipSync(
+  videoUrl: string,
+  audioUrl: string,
+  webhookUrl: string,
+  falKey: string,
+): Promise<{ requestId: string }> {
+  const lipsyncResp = await fetch(
+    `https://queue.fal.run/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${falKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        video_url: videoUrl,
+        audio_url: audioUrl,
+        sync_mode: "cut_off",
+      }),
+    },
+  );
+
+  if (!lipsyncResp.ok) {
+    throw new Error(`Lip-sync submit failed [${lipsyncResp.status}]: ${await lipsyncResp.text()}`);
+  }
+
+  const lipsyncData = await lipsyncResp.json();
+  return { requestId: lipsyncData.request_id };
+}
+
 async function finalizeProject(sb: any, projectId: string): Promise<void> {
   const { data: proj } = await sb.from("projects")
     .select("generated_images, user_id")
