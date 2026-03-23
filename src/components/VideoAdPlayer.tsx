@@ -393,10 +393,13 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           s.videoUrl ? (
             <video
               key={`clip-${idx}`}
-              ref={(el) => { videoRefs.current[idx] = el; }}
+              ref={(el) => {
+                videoRefs.current[idx] = el;
+                if (el) { el.playbackRate = PLAYBACK_RATE; }
+              }}
               src={s.videoUrl}
-              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-              style={{ opacity: idx === activeClipIdx ? 1 : 0, zIndex: idx === activeClipIdx ? 2 : 1 }}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ opacity: idx === activeClipIdx || idx === activeClipIdx + 1 ? 1 : 0, zIndex: idx === activeClipIdx ? 3 : idx === activeClipIdx + 1 ? 2 : 1 }}
               muted={muted}
               playsInline
               preload="auto"
