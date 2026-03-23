@@ -327,10 +327,24 @@ serve(async (req) => {
     // Also store a combined voiceover URL (scene 0's for single-scene, or first one for player fallback)
     voiceoverUrl = sceneVoiceovers[0]?.url || null;
 
-    // For UGC/review videos, do NOT use product image as start frame
-    // — we want Kling to generate a person from scratch via text-to-video
+    // For UGC/review videos, generate an AI presenter start frame instead of using product image
+    // This enables Kling image-to-video (supports 15s) instead of text-to-video (max 10s)
     const isUgcStyle = (videoType || "").toLowerCase().includes("ugc") || (videoType || "").toLowerCase().includes("review");
-    const pipelineReferenceImage = isUgcStyle ? null : (referenceImageUrl || null);
+    let pipelineReferenceImage: string | null = isUgcStyle ? null : (referenceImageUrl || null);
+
+    if (isUgcStyle) {
+      console.log("UGC style: generating AI presenter start frame for image-to-video (15s)");
+      const presenterImage = await generatePresenterStartFrame(
+        sb, projectId, presenterGender || "female", ageRange || "25-35",
+        language, dialect, targetCountry, productName, description, veoAspectRatio
+      );
+      if (presenterImage) {
+        pipelineReferenceImage = presenterImage;
+        console.log(`Presenter start frame generated: ${presenterImage}`);
+      } else {
+        console.warn("Failed to generate presenter image, falling back to text-to-video (10s max)");
+      }
+    }
 
     const pipelineConfig = {
       totalScenes: sceneConfigs.length,
