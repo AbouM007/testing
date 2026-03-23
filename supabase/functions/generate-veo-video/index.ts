@@ -56,7 +56,7 @@ async function startVideoGeneration(
     },
   };
 
-  console.log(`Calling ${MODEL} (${normalizedDuration}s, startFrame=${!!startFrame})`);
+  console.log(`Calling ${MODEL} (${normalizedDuration}s, startFrame=${!!startFrame}, aspectRatio=${aspectRatio})`);
 
   const resp = await fetch(`${API_BASE}/models/${MODEL}:predictLongRunning`, {
     method: "POST",

@@ -364,6 +364,7 @@ serve(async (req) => {
       "9:16": "9:16", "3:4": "9:16", "16:9": "16:9", "1:1": "9:16", "4:5": "9:16",
     };
     const veoAspectRatio = aspectRatioMap[videoSize] || "9:16";
+    console.log(`Video aspect ratio: input=${videoSize}, veo=${veoAspectRatio}`);
 
     /* ── Step 4: Generate video clips via Veo with reference frame ─ */
 
