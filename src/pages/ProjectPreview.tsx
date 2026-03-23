@@ -131,6 +131,60 @@ export default function ProjectPreview() {
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
 
+  const handleAnimateScenes = useCallback(async () => {
+    if (!id || !videoScenes.length || animating) return;
+    setAnimating(true);
+    setAnimatedCount(0);
+
+    for (let i = 0; i < videoScenes.length; i++) {
+      const scene = videoScenes[i];
+      if (scene.videoUrl) {
+        setAnimatedCount(prev => prev + 1);
+        continue; // Already animated
+      }
+
+      setAnimatingScene(i);
+      try {
+        const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
+        const prompt = `${scene.visual}. ${videoType} video ad style. ${scene.narration || ''}`.trim();
+
+        const { data, error } = await supabase.functions.invoke('generate-veo-video', {
+          body: {
+            projectId: id,
+            sceneIndex: i,
+            prompt,
+            aspectRatio: videoSize,
+            imageUrl: scene.url,
+          },
+        });
+
+        if (error) {
+          console.error(`Scene ${i} animation failed:`, error);
+          toast.error(`Scene ${i + 1} animation failed`);
+          continue;
+        }
+
+        if (data?.videoUrl) {
+          // Update local state
+          videoScenes[i].videoUrl = data.videoUrl;
+          setAnimatedCount(prev => prev + 1);
+          toast.success(`Scene ${i + 1} animated!`);
+        }
+      } catch (err: any) {
+        console.error(`Scene ${i} error:`, err);
+        toast.error(`Scene ${i + 1}: ${err.message || 'Failed'}`);
+      }
+    }
+
+    // Reload project to get updated data
+    const { data: refreshed } = await supabase.from('projects').select('*').eq('id', id).single();
+    if (refreshed) setDbProject(refreshed);
+
+    setAnimating(false);
+    setAnimatingScene(-1);
+    toast.success('Video animation complete!');
+  }, [id, videoScenes, animating, videoSize, dbProject]);
+
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
     setEditDialog({ open: true, blockIndex, imageUrl });
