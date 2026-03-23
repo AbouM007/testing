@@ -12,6 +12,7 @@ const VEO_MODELS = [
   "veo-3.0-fast-generate-preview",
   "veo-3.0-generate-preview",
 ] as const;
+const PERSON_GENERATION_MODES = ["allow_adult", undefined] as const;
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
@@ -51,54 +52,68 @@ async function startVideoGeneration(
   endFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
 ): Promise<{ operationName: string; model: string; durationSeconds: 4 | 6 | 8 }> {
   const normalizedDuration = normalizeVeoDuration(durationSeconds);
-  const instance: Record<string, any> = { prompt };
+  const baseInstance: Record<string, any> = { prompt };
 
   if (startFrame) {
-    instance.image = startFrame;
+    baseInstance.image = startFrame;
   }
 
   if (endFrame) {
-    instance.lastFrame = endFrame;
+    baseInstance.lastFrame = endFrame;
   }
-
-  const body = {
-    instances: [instance],
-    parameters: {
-      aspectRatio,
-      sampleCount: 1,
-      durationSeconds: normalizedDuration,
-      personGeneration: "allow_all",
-    },
-  };
 
   let lastError = "Unknown Veo error";
 
   for (const model of VEO_MODELS) {
-    const resp = await fetch(`${API_BASE}/models/${model}:predictLongRunning`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify(body),
-    });
+    for (const personGeneration of PERSON_GENERATION_MODES) {
+      const body = {
+        instances: [baseInstance],
+        parameters: {
+          aspectRatio,
+          sampleCount: 1,
+          durationSeconds: normalizedDuration,
+          ...(personGeneration ? { personGeneration } : {}),
+        },
+      };
 
-    if (resp.ok) {
-      const data = await resp.json();
-      const operationName = data.name;
-      if (!operationName) {
-        throw new Error(`No operation name returned from ${model}`);
+      const resp = await fetch(`${API_BASE}/models/${model}:predictLongRunning`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (resp.ok) {
+        const data = await resp.json();
+        const operationName = data.name;
+        if (!operationName) {
+          throw new Error(`No operation name returned from ${model}`);
+        }
+        console.log(
+          `Veo operation started with model ${model}: ${operationName} (${normalizedDuration}s, personGeneration=${personGeneration ?? "default"})`,
+        );
+        return { operationName, model, durationSeconds: normalizedDuration };
       }
-      console.log(`Veo operation started with model ${model}: ${operationName} (${normalizedDuration}s)`);
-      return { operationName, model, durationSeconds: normalizedDuration };
-    }
 
-    const errText = await resp.text();
-    lastError = `${resp.status} - ${errText}`;
-    console.error(`Veo start failed for ${model} [${resp.status}]:`, errText);
+      const errText = await resp.text();
+      lastError = `${resp.status} - ${errText}`;
+      console.error(
+        `Veo start failed for ${model} [${resp.status}] with personGeneration=${personGeneration ?? "default"}:`,
+        errText,
+      );
 
-    if (resp.status !== 404) {
-      throw new Error(`Veo API error (${model}): ${lastError}`);
+      const unsupportedPersonMode =
+        resp.status === 400 && errText.includes("personGeneration") && personGeneration;
+
+      if (unsupportedPersonMode) {
+        continue;
+      }
+
+      if (resp.status !== 404) {
+        throw new Error(`Veo API error (${model}): ${lastError}`);
+      }
     }
   }
 
