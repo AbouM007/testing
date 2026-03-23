@@ -28,6 +28,21 @@ const extractFunctionErrorMessage = async (error: any) => {
   return { message: error?.message || 'Animation failed', code: undefined };
 };
 
+const getAnimationFailureMessage = (code?: string, fallbackMessage?: string) => {
+  switch (code) {
+    case 'quota_exceeded':
+      return 'AI video quota is currently exhausted. Please try again later.';
+    case 'unsupported_use_case':
+      return 'This scene is too complex for the AI video model. The final video can still be exported using animated image motion.';
+    case 'model_unavailable':
+      return 'AI video models are temporarily unavailable. The final video can still be exported with motion from the generated frames.';
+    case 'empty_result':
+      return 'The AI video provider finished the request but returned no usable clip. This scene will use motion animation instead.';
+    default:
+      return fallbackMessage || 'Animation failed';
+  }
+};
+
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
@@ -185,13 +200,7 @@ export default function ProjectPreview() {
           console.error(`Scene ${i} animation failed:`, error || data);
           failureCount += 1;
           const parsedError = error ? await extractFunctionErrorMessage(error) : null;
-          const backendMessage = parsedError?.code === 'quota_exceeded'
-            ? 'AI video quota is currently exhausted. Please try again later.'
-            : parsedError?.code === 'unsupported_use_case'
-              ? 'This scene setup is not supported by Veo. Try again now — the backend will retry with simpler animation input automatically.'
-              : parsedError?.code === 'model_unavailable'
-                ? 'AI video models are temporarily unavailable. Please try again later.'
-                : parsedError?.message || data?.error || 'Animation failed';
+          const backendMessage = getAnimationFailureMessage(parsedError?.code, parsedError?.message || data?.error || 'Animation failed');
           toast.error(`Scene ${i + 1}: ${backendMessage}`);
           continue;
         }
@@ -203,7 +212,7 @@ export default function ProjectPreview() {
       } catch (err: any) {
         console.error(`Scene ${i} error:`, err);
         failureCount += 1;
-        toast.error(`Scene ${i + 1}: ${err.message || 'Failed'}`);
+        toast.error(`Scene ${i + 1}: ${getAnimationFailureMessage(undefined, err.message || 'Failed')}`);
       }
     }
 
@@ -219,11 +228,11 @@ export default function ProjectPreview() {
     }
 
     if (successCount > 0) {
-      toast.warning(`Animated ${successCount} scene(s), ${failureCount} failed.`);
+      toast.warning(`Animated ${successCount} scene(s). ${failureCount} scene(s) will use motion fallback in the final export.`);
       return;
     }
 
-    toast.error('Video animation failed. Please try again.');
+    toast.error('AI scene animation failed, but you can still export the final video with motion fallback.');
   }, [id, videoScenes, animating, videoSize, dbProject]);
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
