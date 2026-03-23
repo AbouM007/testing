@@ -353,12 +353,17 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script } = body;
+    const { projectId, productName, description, price, brandColor, language: rawLanguage, targetCountry, dialect: rawDialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, conversionOverlay } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Auto-resolve dialect from country if not explicitly provided
+    const resolved = resolveDialectFromCountry(targetCountry, rawDialect, rawLanguage);
+    const language = resolved.language;
+    const dialect = resolved.dialect;
 
     const arabic = isArabicLanguage(language, dialect);
     let fullNarration = cleanNarrationText(script?.narration || "");
