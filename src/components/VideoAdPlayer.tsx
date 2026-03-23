@@ -189,7 +189,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     progressRef.current = newProg;
     setProgress(newProg);
     setCurrentScene(idx);
-    triggerTransition();
+    triggerTransition(currentScene);
     syncVoiceoverToProgress(newProg);
     if (playing && voiceoverRef.current) {
       voiceoverRef.current.play().catch(() => {});
