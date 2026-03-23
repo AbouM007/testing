@@ -24,13 +24,25 @@ serve(async (req) => {
 
     const dialectNote = dialect ? ` (${dialect} dialect)` : "";
     const arabic = isArabicLanguage(language, dialect);
+
+    const dialectInstructions: Record<string, string> = {
+      "Moroccan Darija": "Write ALL narration in authentic Moroccan Darija with تشكيل. Use words like: دابا، بزاف، مزيان، واش، كنعاني. NOT فصحى.",
+      "Egyptian Arabic": "Write ALL narration in Egyptian Arabic. Use words like: دلوقتي، كتير، حلو، عايز. NOT فصحى.",
+      "Saudi Arabic": "Write ALL narration in Saudi Arabic. Use words like: الحين، وايد، حلو. NOT فصحى.",
+      "Gulf Arabic": "Write ALL narration in Gulf Arabic. Use words like: الحين، وايد، زين. NOT فصحى.",
+      "Levantine Arabic": "Write ALL narration in Levantine Arabic. Use words like: هلق، كتير، منيح. NOT فصحى.",
+    };
+    const dialectInstr = dialect && dialectInstructions[dialect] ? dialectInstructions[dialect] : "";
+
     const scriptEnforcement = arabic
       ? `\n\nCRITICAL:
-- ALL narration and text overlays MUST be in Arabic script (الحروف العربية). NEVER use Latin transliteration.
-- Use natural punctuation for voice-over delivery.
-- Keep text overlays short and readable.
-- Only brand name "${productName}" may stay in original script.`
-      : "\n\nCRITICAL: Keep narration and overlays clean, short, and natural for voice-over.";
+- ALL narration MUST be in Arabic script (الحروف العربية). ZERO Latin characters except brand name "${productName}".
+- ${dialectInstr}
+- Write in the EXACT spoken dialect, like a real person talking. NOT formal Arabic.
+- Do NOT mix languages. Every word must be in ${dialect || language}. No English words.
+- ONLY brand name "${productName}" may stay in original script.
+- Keep text overlays short and readable in Arabic.`
+      : "\n\nCRITICAL: Keep narration and overlays clean, short, and natural. Write entirely in " + language + ". Do not mix languages.";
 
     const prompt = `Create a detailed second-by-second timeline for a ${videoLength}-second ${videoType} video ad.
 
@@ -45,8 +57,8 @@ VIDEO LENGTH LIMIT: ${videoLength} seconds maximum
 Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Exact timestamp (e.g. "0:00", "0:03", "0:07")
 - Visual description (what the viewer sees — camera angle, scene, product placement)
-- Text overlay if any
-- Narration for that segment
+- Text overlay if any (in ${dialect || language} ONLY)
+- Narration for that segment (in ${dialect || language} ONLY — spoken dialect, not formal)
 - Transition type between scenes
 
 Rules:
@@ -55,6 +67,7 @@ Rules:
 - Keep narration segments concise and speakable
 - The first 3 seconds must have a strong visual hook
 - End with a clear CTA scene
+- ALL text must be in ${dialect || language} — absolutely NO English or other language leaking
 - Make the timeline cinematic, engaging, and optimized for ${videoType} style${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
