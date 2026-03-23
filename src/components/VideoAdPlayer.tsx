@@ -22,18 +22,11 @@ interface VideoAdPlayerProps {
 }
 
 const PLAYBACK_RATE = 1.2;
-const EXPORT_FPS = 30;
 
-interface ClipTiming {
-  startMs: number;
-  endMs: number;
-  durationMs: number;
-}
-
-type PreparedAsset =
-  | { kind: 'video'; vid: HTMLVideoElement; audioBuffer: AudioBuffer | null; durationSeconds: number }
-  | { kind: 'image'; img: HTMLImageElement; durationSeconds: number };
-
+/**
+ * Unified video player: plays scenes sequentially through a SINGLE <video> element
+ * so there's no "separate scenes" feel. Download captures exactly what you see+hear.
+ */
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -42,327 +35,323 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const [muted, setMuted] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [activeClipIdx, setActiveClipIdx] = useState(0);
+  const [ready, setReady] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const rafRef = useRef<number | null>(null);
-  const clipTimings = useRef<ClipTiming[]>([]);
 
+  // Preload all scene blob URLs for instant switching
+  const blobUrls = useRef<string[]>([]);
+  const sceneDurations = useRef<number[]>([]);
+  const sceneOffsets = useRef<number[]>([]);
+
+  // Preload scenes
   useEffect(() => {
-    let acc = 0;
-    clipTimings.current = scenes.map((scene) => {
-      const effectiveDurationMs = scene.durationMs / PLAYBACK_RATE;
-      const startMs = acc;
-      acc += effectiveDurationMs;
-      return {
-        startMs,
-        endMs: acc,
-        durationMs: effectiveDurationMs,
-      };
-    });
-    setDuration(acc / 1000);
+    let cancelled = false;
+    const urls: string[] = [];
+
+    const preload = async () => {
+      const durations: number[] = [];
+      const offsets: number[] = [];
+      let totalOffset = 0;
+
+      for (const scene of scenes) {
+        const src = scene.videoUrl || scene.url;
+        if (!src) { durations.push(2); offsets.push(totalOffset); totalOffset += 2; urls.push(''); continue; }
+
+        try {
+          const resp = await fetch(src);
+          const blob = await resp.blob();
+          const objectUrl = URL.createObjectURL(blob);
+          urls.push(objectUrl);
+
+          // Probe duration
+          const probeDur = await new Promise<number>((resolve) => {
+            const probe = document.createElement('video');
+            probe.preload = 'metadata';
+            probe.src = objectUrl;
+            probe.onloadedmetadata = () => {
+              const d = Number.isFinite(probe.duration) ? probe.duration : scene.durationMs / 1000;
+              probe.src = '';
+              resolve(d);
+            };
+            probe.onerror = () => resolve(scene.durationMs / 1000);
+          });
+
+          const effectiveDur = probeDur / PLAYBACK_RATE;
+          durations.push(effectiveDur);
+          offsets.push(totalOffset);
+          totalOffset += effectiveDur;
+        } catch {
+          urls.push('');
+          const fallback = scene.durationMs / 1000 / PLAYBACK_RATE;
+          durations.push(fallback);
+          offsets.push(totalOffset);
+          totalOffset += fallback;
+        }
+      }
+
+      if (cancelled) { urls.forEach(u => u && URL.revokeObjectURL(u)); return; }
+
+      blobUrls.current = urls;
+      sceneDurations.current = durations;
+      sceneOffsets.current = offsets;
+      setDuration(totalOffset);
+      setReady(true);
+
+      // Load first scene
+      if (videoRef.current && urls[0]) {
+        videoRef.current.src = urls[0];
+        videoRef.current.playbackRate = PLAYBACK_RATE;
+        videoRef.current.load();
+      }
+    };
+
+    preload();
+    return () => {
+      cancelled = true;
+      blobUrls.current.forEach(u => u && URL.revokeObjectURL(u));
+      blobUrls.current = [];
+    };
   }, [scenes]);
 
-  const totalDurationMs = clipTimings.current[clipTimings.current.length - 1]?.endMs ?? 0;
-
+  // Fullscreen listener
   useEffect(() => {
-    videoRefs.current.forEach((video) => {
-      if (!video) return;
-      video.muted = muted;
-      video.playbackRate = PLAYBACK_RATE;
-      video.preload = 'auto';
-    });
-  }, [muted]);
-
-  useEffect(() => {
-    const onFullscreenChange = () => setFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  const pauseAllClips = useCallback((exceptIdx?: number) => {
-    videoRefs.current.forEach((video, idx) => {
-      if (!video || idx === exceptIdx) return;
-      video.pause();
-    });
-  }, []);
-
-  const startClip = useCallback(async (clipIdx: number, mediaTimeSec = 0) => {
-    const video = videoRefs.current[clipIdx];
-    if (!video) return;
-
-    pauseAllClips(clipIdx);
-
-    try {
-      video.currentTime = Math.max(0, mediaTimeSec);
-    } catch {
-      // no-op
-    }
-
-    video.muted = muted;
-    video.playbackRate = PLAYBACK_RATE;
-    await video.play().catch(() => undefined);
-  }, [muted, pauseAllClips]);
-
-  const getClipAtTime = useCallback((timeMs: number) => {
-    for (let i = 0; i < clipTimings.current.length; i += 1) {
-      if (timeMs < clipTimings.current[i].endMs) return i;
-    }
-    return Math.max(clipTimings.current.length - 1, 0);
-  }, []);
-
+  // Progress ticker
   const tick = useCallback(() => {
     if (!playing) return;
+    const video = videoRef.current;
+    if (!video) return;
 
-    const timing = clipTimings.current[activeClipIdx];
-    const activeVideo = videoRefs.current[activeClipIdx];
+    const offset = sceneOffsets.current[activeClipIdx] || 0;
+    const mediaTime = Number.isFinite(video.currentTime) ? video.currentTime : 0;
+    const wallTime = mediaTime / PLAYBACK_RATE;
+    const globalTime = offset + wallTime;
 
-    if (!timing || !activeVideo) {
-      setPlaying(false);
-      return;
-    }
-
-    const mediaElapsedMs = Number.isFinite(activeVideo.currentTime) ? activeVideo.currentTime * 1000 : 0;
-    const wallClockElapsedMs = mediaElapsedMs / PLAYBACK_RATE;
-    const globalMs = Math.min(timing.startMs + wallClockElapsedMs, totalDurationMs);
-
-    setCurrentTime(globalMs / 1000);
-
-    if (globalMs >= totalDurationMs - 25) {
-      setCurrentTime(duration);
-      setPlaying(false);
-      pauseAllClips();
-      return;
-    }
-
+    setCurrentTime(Math.min(globalTime, duration));
     rafRef.current = requestAnimationFrame(tick);
-  }, [activeClipIdx, duration, pauseAllClips, playing, totalDurationMs]);
+  }, [activeClipIdx, duration, playing]);
 
   useEffect(() => {
-    if (!playing) return undefined;
+    if (!playing) return;
     rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
+    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
   }, [playing, tick]);
 
-  const togglePlay = async () => {
-    if (!scenes.length) return;
-
-    if (currentTime >= duration - 0.05) {
-      setCurrentTime(0);
-      setActiveClipIdx(0);
-      videoRefs.current.forEach((video) => {
-        if (!video) return;
-        try {
-          video.currentTime = 0;
-        } catch {
-          // no-op
-        }
-      });
-    }
-
-    if (playing) {
-      pauseAllClips();
-      setPlaying(false);
-      return;
-    }
-
-    setPlaying(true);
-    await startClip(activeClipIdx, videoRefs.current[activeClipIdx]?.currentTime || 0);
-  };
-
-  const handleProgressClick = async (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const targetMs = ratio * totalDurationMs;
-    const targetSec = targetMs / 1000;
-    const clipIdx = getClipAtTime(targetMs);
-    const timing = clipTimings.current[clipIdx];
-    const video = videoRefs.current[clipIdx];
-
-    setCurrentTime(targetSec);
-    setActiveClipIdx(clipIdx);
-
-    pauseAllClips();
-
-    if (video && timing) {
-      const wallClockIntoClipSec = Math.max(0, (targetMs - timing.startMs) / 1000);
-      const mediaTimeSec = wallClockIntoClipSec * PLAYBACK_RATE;
-      try {
-        video.currentTime = mediaTimeSec;
-      } catch {
-        // no-op
-      }
-
-      if (playing) {
-        await startClip(clipIdx, mediaTimeSec);
-      }
-    }
-  };
-
-  const handleClipEnded = async (clipIdx: number) => {
-    if (clipIdx !== activeClipIdx) return;
-
-    const nextIdx = clipIdx + 1;
+  // Switch to next clip when current ends
+  const handleEnded = useCallback(async () => {
+    const nextIdx = activeClipIdx + 1;
     if (nextIdx >= scenes.length) {
       setCurrentTime(duration);
       setPlaying(false);
-      pauseAllClips();
       return;
     }
 
     setActiveClipIdx(nextIdx);
+    const video = videoRef.current;
+    if (!video || !blobUrls.current[nextIdx]) return;
+
+    video.src = blobUrls.current[nextIdx];
+    video.playbackRate = PLAYBACK_RATE;
+    video.muted = muted;
+    video.load();
     if (playing) {
-      await startClip(nextIdx, 0);
+      await video.play().catch(() => undefined);
+    }
+  }, [activeClipIdx, scenes.length, duration, muted, playing]);
+
+  const togglePlay = async () => {
+    if (!ready || !scenes.length) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    // Reset if at end
+    if (currentTime >= duration - 0.1) {
+      setActiveClipIdx(0);
+      setCurrentTime(0);
+      if (blobUrls.current[0]) {
+        video.src = blobUrls.current[0];
+        video.playbackRate = PLAYBACK_RATE;
+        video.load();
+      }
+    }
+
+    if (playing) {
+      video.pause();
+      setPlaying(false);
+      return;
+    }
+
+    video.muted = muted;
+    video.playbackRate = PLAYBACK_RATE;
+    setPlaying(true);
+    await video.play().catch(() => undefined);
+  };
+
+  // Update mute on the single video element
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = muted;
+  }, [muted]);
+
+  const handleProgressClick = async (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const targetSec = ratio * duration;
+
+    // Find which clip this falls in
+    let clipIdx = 0;
+    for (let i = 0; i < sceneOffsets.current.length; i++) {
+      const clipEnd = (sceneOffsets.current[i] || 0) + (sceneDurations.current[i] || 0);
+      if (targetSec < clipEnd) { clipIdx = i; break; }
+      if (i === sceneOffsets.current.length - 1) clipIdx = i;
+    }
+
+    const offset = sceneOffsets.current[clipIdx] || 0;
+    const wallIntoClip = targetSec - offset;
+    const mediaTime = wallIntoClip * PLAYBACK_RATE;
+
+    setCurrentTime(targetSec);
+    setActiveClipIdx(clipIdx);
+
+    const video = videoRef.current;
+    if (!video) return;
+
+    if (blobUrls.current[clipIdx] && video.src !== blobUrls.current[clipIdx]) {
+      video.src = blobUrls.current[clipIdx];
+      video.playbackRate = PLAYBACK_RATE;
+      video.load();
+      await new Promise<void>(resolve => { video.onloadeddata = () => resolve(); });
+    }
+
+    try { video.currentTime = mediaTime; } catch { /* no-op */ }
+    video.muted = muted;
+
+    if (playing) {
+      await video.play().catch(() => undefined);
     }
   };
 
   const toggleFullscreen = async () => {
     if (!containerRef.current) return;
-
     if (!document.fullscreenElement) {
       await containerRef.current.requestFullscreen().catch(() => undefined);
-      return;
+    } else {
+      await document.exitFullscreen().catch(() => undefined);
     }
-
-    await document.exitFullscreen().catch(() => undefined);
   };
 
+  /* ── Download: capture exactly what the user sees ──────────────── */
   const handleDownload = async () => {
-    if (!scenes.length) return;
+    if (!scenes.length || !ready) return;
     setExporting(true);
 
-    const canvas = document.createElement('canvas');
-    const aspectMap: Record<string, [number, number]> = {
-      '9:16': [1080, 1920],
-      '3:4': [1080, 1440],
-      '16:9': [1920, 1080],
-      '1:1': [1080, 1080],
-      '4:5': [1080, 1350],
-    };
-    const [w, h] = aspectMap[videoSize] || [1080, 1920];
-    canvas.width = w;
-    canvas.height = h;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      setExporting(false);
-      toast.error('Canvas not available.');
-      return;
-    }
-
-    const objectUrls: string[] = [];
-    const preparedVideos: HTMLVideoElement[] = [];
-    const sanitizeFilename = (value: string) =>
-      value.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-
-    const waitForAnimationFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-    const drawCover = (source: CanvasImageSource, sw: number, sh: number) => {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, w, h);
-      const scale = Math.max(w / sw, h / sh) * 1.01;
-      const dw = sw * scale;
-      const dh = sh * scale;
-      ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    };
-
-    const decodeContext = new AudioContext();
-
-    const loadVideoAsset = async (url: string, fallbackDurationSeconds: number): Promise<PreparedAsset> => {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`Failed to fetch video: ${resp.status}`);
-
-      const blob = await resp.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      objectUrls.push(objectUrl);
-
-      const audioBuffer = await blob.arrayBuffer()
-        .then((buffer) => decodeContext.decodeAudioData(buffer.slice(0)).catch(() => null))
-        .catch(() => null);
-
-      const vid = document.createElement('video');
-      vid.crossOrigin = 'anonymous';
-      vid.preload = 'auto';
-      vid.playsInline = true;
-      vid.muted = true;
-      vid.src = objectUrl;
-
-      await new Promise<void>((resolve, reject) => {
-        vid.onloadeddata = () => resolve();
-        vid.onerror = () => reject(new Error('Video load failed'));
-      });
-
-      preparedVideos.push(vid);
-
-      return {
-        kind: 'video',
-        vid,
-        audioBuffer,
-        durationSeconds: vid.duration || fallbackDurationSeconds,
-      };
-    };
-
-    const loadImageAsset = async (url: string, durationSeconds: number): Promise<PreparedAsset> => {
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error(`Failed to fetch image: ${resp.status}`);
-      const blob = await resp.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      objectUrls.push(objectUrl);
-
-      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-        const image = new Image();
-        image.crossOrigin = 'anonymous';
-        image.onload = () => resolve(image);
-        image.onerror = () => reject(new Error('Image load failed'));
-        image.src = objectUrl;
-      });
-
-      return {
-        kind: 'image',
-        img,
-        durationSeconds,
-      };
-    };
-
-    const getMimeType = () => {
-      if (typeof MediaRecorder === 'undefined') return '';
-      const candidates = [
-        'video/mp4;codecs=avc1,mp4a.40.2',
-        'video/mp4',
-        'video/webm;codecs=vp9,opus',
-        'video/webm;codecs=vp8,opus',
-        'video/webm',
-      ];
-      return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-    };
+    const sanitize = (v: string) => v.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
 
     try {
-      const assets = await Promise.all(scenes.map((scene) => {
-        const sceneDurationSeconds = Math.max(scene.durationMs / 1000, 0.1);
-        if (scene.videoUrl) {
-          return loadVideoAsset(scene.videoUrl, sceneDurationSeconds);
-        }
-        return loadImageAsset(scene.url, sceneDurationSeconds);
-      }));
+      // Create an offscreen video element for export (so preview isn't affected)
+      const exportVideo = document.createElement('video');
+      exportVideo.playsInline = true;
+      exportVideo.crossOrigin = 'anonymous';
 
-      const stream = canvas.captureStream(EXPORT_FPS);
-      const audioContext = new AudioContext();
-      const destination = audioContext.createMediaStreamDestination();
-      destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+      const canvas = document.createElement('canvas');
+      const aspectMap: Record<string, [number, number]> = {
+        '9:16': [1080, 1920], '3:4': [1080, 1440], '16:9': [1920, 1080],
+        '1:1': [1080, 1080], '4:5': [1080, 1350],
+      };
+      const [w, h] = aspectMap[videoSize] || [1080, 1920];
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d')!;
 
+      // Set up recording stream: canvas video + video audio
+      const canvasStream = canvas.captureStream(30);
+
+      const getMimeType = () => {
+        const candidates = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        return candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+      };
       const mimeType = getMimeType();
       const isMp4 = mimeType.startsWith('video/mp4');
-      const recorder = mimeType
-        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 8_000_000 })
-        : new MediaRecorder(stream, { videoBitsPerSecond: 8_000_000 });
 
+      // We'll add audio tracks dynamically per scene
       const chunks: Blob[] = [];
+
+      const drawCover = (source: CanvasImageSource, sw: number, sh: number) => {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, w, h);
+        const scale = Math.max(w / sw, h / sh) * 1.01;
+        const dw = sw * scale;
+        const dh = sh * scale;
+        ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      };
+
+      const waitFrame = () => new Promise<void>(r => requestAnimationFrame(() => r()));
+
+      // Process each scene sequentially
+      const renderSceneForExport = async (sceneIdx: number): Promise<void> => {
+        const url = blobUrls.current[sceneIdx];
+        if (!url) return;
+
+        exportVideo.src = url;
+        exportVideo.playbackRate = PLAYBACK_RATE;
+        exportVideo.muted = false; // We capture the audio from captureStream
+        exportVideo.volume = 1;
+        exportVideo.load();
+
+        await new Promise<void>((resolve, reject) => {
+          exportVideo.onloadeddata = () => resolve();
+          exportVideo.onerror = () => reject(new Error('Load failed'));
+        });
+
+        const videoDuration = Number.isFinite(exportVideo.duration) ? exportVideo.duration : sceneDurations.current[sceneIdx] * PLAYBACK_RATE;
+        exportVideo.currentTime = 0;
+
+        // Capture video element's stream (has audio) and add audio track to our recording stream
+        let videoStream: MediaStream | null = null;
+        try {
+          videoStream = (exportVideo as any).captureStream ? (exportVideo as any).captureStream() : null;
+        } catch { videoStream = null; }
+
+        // Add audio tracks from this scene's video
+        if (videoStream) {
+          videoStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+        }
+
+        await exportVideo.play().catch(() => undefined);
+
+        const startTime = performance.now();
+        const effectiveDuration = videoDuration / PLAYBACK_RATE;
+
+        while (performance.now() - startTime < effectiveDuration * 1000) {
+          if (exportVideo.videoWidth && exportVideo.videoHeight) {
+            drawCover(exportVideo, exportVideo.videoWidth, exportVideo.videoHeight);
+          }
+          await waitFrame();
+        }
+
+        exportVideo.pause();
+
+        // Remove audio tracks from this scene before loading next
+        if (videoStream) {
+          videoStream.getAudioTracks().forEach(track => {
+            canvasStream.removeTrack(track);
+            track.stop();
+          });
+        }
+      };
+
+      const recorder = mimeType
+        ? new MediaRecorder(canvasStream, { mimeType, videoBitsPerSecond: 8_000_000 })
+        : new MediaRecorder(canvasStream, { videoBitsPerSecond: 8_000_000 });
+
       const blobPromise = new Promise<Blob>((resolve, reject) => {
-        recorder.ondataavailable = (event) => {
-          if (event.data.size > 0) chunks.push(event.data);
-        };
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
         recorder.onerror = () => reject(new Error('Recording failed'));
         recorder.onstop = () => {
           if (!chunks.length) return reject(new Error('No data'));
@@ -370,155 +359,77 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         };
       });
 
-      const drawImageFrame = (img: HTMLImageElement, ratio: number) => {
-        const scale = 1.04 + ratio * 0.06;
-        const baseScale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-        const dw = img.naturalWidth * baseScale * scale;
-        const dh = img.naturalHeight * baseScale * scale;
-        drawCover(img, dw / scale, dh / scale);
-      };
+      recorder.start(200);
 
-      const renderScene = async (asset: PreparedAsset) => {
-        const effectiveDurationSeconds = asset.durationSeconds / PLAYBACK_RATE;
-        const sceneStart = performance.now();
-
-        let sourceNode: AudioBufferSourceNode | null = null;
-        if (asset.kind === 'video' && asset.audioBuffer) {
-          sourceNode = audioContext.createBufferSource();
-          sourceNode.buffer = asset.audioBuffer;
-          sourceNode.playbackRate.value = PLAYBACK_RATE;
-          sourceNode.connect(destination);
-          sourceNode.start();
-        }
-
-        if (asset.kind === 'video') {
-          asset.vid.currentTime = 0;
-          asset.vid.playbackRate = PLAYBACK_RATE;
-          asset.vid.muted = true;
-          await asset.vid.play().catch(() => undefined);
-        }
-
-        while (performance.now() - sceneStart < effectiveDurationSeconds * 1000) {
-          const elapsedMs = performance.now() - sceneStart;
-          const ratio = Math.min(elapsedMs / (effectiveDurationSeconds * 1000), 1);
-
-          if (asset.kind === 'video') {
-            drawCover(asset.vid, asset.vid.videoWidth || w, asset.vid.videoHeight || h);
-          } else {
-            drawImageFrame(asset.img, ratio);
-          }
-
-          await waitForAnimationFrame();
-        }
-
-        if (asset.kind === 'video') {
-          asset.vid.pause();
-          try {
-            asset.vid.currentTime = 0;
-          } catch {
-            // no-op
-          }
-        }
-
-        sourceNode?.stop();
-      };
-
-      await audioContext.resume();
-      recorder.start(250);
-
-      for (const asset of assets) {
-        await renderScene(asset);
+      for (let i = 0; i < scenes.length; i++) {
+        await renderSceneForExport(i);
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise(r => setTimeout(r, 300));
       if (recorder.state !== 'inactive') recorder.stop();
 
       const blob = await blobPromise;
       const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = `${sanitizeFilename(projectName)}.${isMp4 ? 'mp4' : 'webm'}`;
+      link.download = `${sanitize(projectName)}.${isMp4 ? 'mp4' : 'webm'}`;
       link.click();
-      setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-      toast.success(`Full video exported as .${isMp4 ? 'mp4' : 'webm'}`);
+      canvasStream.getTracks().forEach(t => t.stop());
+      exportVideo.pause();
+      exportVideo.removeAttribute('src');
+      exportVideo.load();
 
-      await audioContext.close().catch(() => undefined);
-      stream.getTracks().forEach((track) => track.stop());
+      toast.success(`Video exported as .${isMp4 ? 'mp4' : 'webm'}`);
     } catch (error) {
       console.error('Export failed:', error);
-      toast.error('Full video export failed. Please try again.');
+      toast.error('Export failed. Please try again.');
     } finally {
-      await decodeContext.close().catch(() => undefined);
-      preparedVideos.forEach((video) => {
-        video.pause();
-        video.removeAttribute('src');
-        video.load();
-      });
-      objectUrls.forEach((url) => URL.revokeObjectURL(url));
       setExporting(false);
     }
   };
 
-  const aspectClass = videoSize === '16:9'
-    ? 'aspect-video'
-    : videoSize === '3:4'
-      ? 'aspect-[3/4]'
-      : videoSize === '1:1'
-        ? 'aspect-square'
-        : 'aspect-[9/16]';
-  const maxWidthClass = videoSize === '16:9'
-    ? 'max-w-4xl'
-    : videoSize === '3:4'
-      ? 'max-w-md'
-      : videoSize === '1:1'
-        ? 'max-w-lg'
-        : 'max-w-sm';
+  const aspectClass = videoSize === '16:9' ? 'aspect-video'
+    : videoSize === '3:4' ? 'aspect-[3/4]'
+    : videoSize === '1:1' ? 'aspect-square'
+    : 'aspect-[9/16]';
+  const maxWidthClass = videoSize === '16:9' ? 'max-w-4xl'
+    : videoSize === '3:4' ? 'max-w-md'
+    : videoSize === '1:1' ? 'max-w-lg'
+    : 'max-w-sm';
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
-  const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
+  const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 
   return (
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
+      {/* Single video element — no right-click save */}
       <div
         className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border cursor-pointer`}
-        onClick={togglePlay}
+        onClick={() => void togglePlay()}
+        onContextMenu={(e) => e.preventDefault()}
       >
-        {scenes.map((scene, idx) => (
-          scene.videoUrl ? (
-            <video
-              key={`clip-${idx}`}
-              ref={(el) => {
-                videoRefs.current[idx] = el;
-                if (el) {
-                  el.playbackRate = PLAYBACK_RATE;
-                  el.muted = muted;
-                  el.preload = 'auto';
-                }
-              }}
-              src={scene.videoUrl}
-              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-75"
-              style={{ opacity: idx === activeClipIdx ? 1 : 0, zIndex: idx === activeClipIdx ? 2 : 1 }}
-              muted={muted}
-              playsInline
-              preload="auto"
-              onEnded={() => void handleClipEnded(idx)}
-            />
-          ) : (
-            <img
-              key={`img-${idx}`}
-              src={scene.url}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-75"
-              style={{ opacity: idx === activeClipIdx ? 1 : 0, zIndex: idx === activeClipIdx ? 2 : 1 }}
-            />
-          )
-        ))}
+        <video
+          ref={videoRef}
+          className="absolute inset-0 w-full h-full object-cover"
+          playsInline
+          preload="auto"
+          onEnded={() => void handleEnded()}
+          controlsList="nodownload noremoteplayback"
+          disablePictureInPicture
+        />
 
         {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
             <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
               <Play className="w-7 h-7 text-foreground ml-1" fill="currentColor" />
             </div>
+          </div>
+        )}
+
+        {!ready && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black z-30">
+            <Loader2 className="w-8 h-8 animate-spin text-white" />
           </div>
         )}
       </div>
@@ -560,7 +471,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {exporting ? 'Exporting...' : 'Download full video'}
+              {exporting ? 'Exporting...' : 'Download'}
             </button>
           </div>
         </div>
