@@ -363,8 +363,8 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // Wan 2.5 supports 10s clips: 15s=2 clips, 30s=3, 60s=6
-    const maxScenes = videoLength <= 10 ? 1 : videoLength <= 15 ? 2 : videoLength <= 30 ? 3 : 6;
+    // Wan 2.5 supports max 10s per clip. 15s = 1 scene (single 10s clip), 30s=3, 60s=6
+    const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 3 : 6;
     const isSingleSceneVideo = maxScenes === 1;
     const sceneSource = Array.isArray(timeline) ? timeline.slice(0, maxScenes) : [];
     const narrationSegments = isSingleSceneVideo
