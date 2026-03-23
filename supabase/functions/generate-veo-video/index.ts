@@ -7,7 +7,11 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const VEO_MODEL = "veo-3.0-generate-preview";
+const VEO_MODELS = [
+  "veo-3.1-generate-preview",
+  "veo-3.0-fast-generate-preview",
+  "veo-3.0-generate-preview",
+] as const;
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
@@ -33,20 +37,18 @@ async function startVideoGeneration(
   durationSeconds: number,
   startFrameBase64?: string,
   endFrameBase64?: string,
-): Promise<string> {
-  const instance: any = { prompt };
+): Promise<{ operationName: string; model: string }> {
+  const instance: Record<string, any> = { prompt };
 
-  // Start frame (current scene image) for visual continuity
   if (startFrameBase64) {
     instance.image = { bytesBase64Encoded: startFrameBase64 };
   }
 
-  // End frame (next scene image) — must be at instance level, NOT nested in image
   if (endFrameBase64) {
     instance.lastFrame = { bytesBase64Encoded: endFrameBase64 };
   }
 
-  const body: any = {
+  const body = {
     instances: [instance],
     parameters: {
       aspectRatio,
@@ -56,31 +58,38 @@ async function startVideoGeneration(
     },
   };
 
-  // Use x-goog-api-key header instead of query parameter
-  const resp = await fetch(
-    `${API_BASE}/models/${VEO_MODEL}:predictLongRunning`,
-    {
+  let lastError = "Unknown Veo error";
+
+  for (const model of VEO_MODELS) {
+    const resp = await fetch(`${API_BASE}/models/${model}:predictLongRunning`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify(body),
-    },
-  );
+    });
 
-  if (!resp.ok) {
+    if (resp.ok) {
+      const data = await resp.json();
+      const operationName = data.name;
+      if (!operationName) {
+        throw new Error(`No operation name returned from ${model}`);
+      }
+      console.log(`Veo operation started with model ${model}: ${operationName}`);
+      return { operationName, model };
+    }
+
     const errText = await resp.text();
-    console.error(`Veo 3 start failed [${resp.status}]:`, errText);
-    throw new Error(`Veo 3 API error: ${resp.status} - ${errText}`);
+    lastError = `${resp.status} - ${errText}`;
+    console.error(`Veo start failed for ${model} [${resp.status}]:`, errText);
+
+    if (resp.status !== 404) {
+      throw new Error(`Veo API error (${model}): ${lastError}`);
+    }
   }
 
-  const data = await resp.json();
-  const operationName = data.name;
-  if (!operationName) throw new Error("No operation name returned from Veo 3");
-
-  console.log(`Veo 3 operation started: ${operationName}`);
-  return operationName;
+  throw new Error(`No compatible Veo model available: ${lastError}`);
 }
 
 async function pollOperation(
@@ -101,7 +110,7 @@ async function pollOperation(
       const errText = await resp.text();
       console.error(`Poll failed [${resp.status}]:`, errText);
       if (resp.status === 404 || resp.status === 400) {
-        throw new Error(`Veo 3 operation failed: ${errText}`);
+        throw new Error(`Veo operation failed: ${errText}`);
       }
       continue;
     }
@@ -109,10 +118,13 @@ async function pollOperation(
     const data = await resp.json();
 
     if (data.done) {
-      if (data.error) throw new Error(`Veo 3 error: ${JSON.stringify(data.error)}`);
+      if (data.error) throw new Error(`Veo error: ${JSON.stringify(data.error)}`);
       const samples = data.response?.generateVideoResponse?.generatedSamples;
       if (!samples?.length) throw new Error("No video samples generated");
-      return { videoUri: samples[0].video.uri, mimeType: samples[0].video.mimeType || "video/mp4" };
+      return {
+        videoUri: samples[0].video.uri,
+        mimeType: samples[0].video.mimeType || "video/mp4",
+      };
     }
 
     console.log(`Polling... ${Math.round((Date.now() - startTime) / 1000)}s elapsed`);
@@ -122,21 +134,21 @@ async function pollOperation(
 }
 
 async function downloadAndStoreVideo(
-  apiKey: string, videoUri: string, storagePath: string, sb: any,
+  apiKey: string,
+  videoUri: string,
+  storagePath: string,
+  sb: any,
 ): Promise<string> {
-  // Try with header auth first
   let resp = await fetch(videoUri, {
     headers: { "x-goog-api-key": apiKey },
   });
 
   if (!resp.ok) {
-    // Try with query param
     const downloadUrl = `${videoUri}${videoUri.includes("?") ? "&" : "?"}key=${apiKey}`;
     resp = await fetch(downloadUrl);
   }
 
   if (!resp.ok) {
-    // Try without auth (some URIs are publicly accessible)
     resp = await fetch(videoUri);
   }
 
@@ -144,7 +156,8 @@ async function downloadAndStoreVideo(
 
   const buffer = await resp.arrayBuffer();
   await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(buffer), {
-    contentType: "video/mp4", upsert: true,
+    contentType: "video/mp4",
+    upsert: true,
   });
 
   const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
@@ -174,11 +187,15 @@ serve(async (req) => {
     if (endFrameBase64) console.log(`Loaded end frame for scene ${sceneIndex}`);
 
     const clipDuration = durationSeconds || 8;
-    console.log(`Starting Veo 3 for scene ${sceneIndex}: ${clipDuration}s, "${prompt.substring(0, 80)}..."`);
+    console.log(`Starting Veo for scene ${sceneIndex}: ${clipDuration}s, "${prompt.substring(0, 80)}..."`);
 
-    const operationName = await startVideoGeneration(
-      VERTEX_AI_API_KEY, prompt, aspectRatio || "9:16",
-      clipDuration, startFrameBase64 || undefined, endFrameBase64 || undefined,
+    const { operationName, model } = await startVideoGeneration(
+      VERTEX_AI_API_KEY,
+      prompt,
+      aspectRatio || "9:16",
+      clipDuration,
+      startFrameBase64 || undefined,
+      endFrameBase64 || undefined,
     );
 
     const result = await pollOperation(VERTEX_AI_API_KEY, operationName);
@@ -193,21 +210,23 @@ serve(async (req) => {
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
     const publicVideoUrl = await downloadAndStoreVideo(VERTEX_AI_API_KEY, result.videoUri, storagePath, sb);
 
-    // Update project
     const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
         await sb.from("projects").update({
-          generated_images: images, updated_at: new Date().toISOString(),
+          generated_images: images,
+          updated_at: new Date().toISOString(),
         }).eq("id", projectId);
       }
     }
 
     await sb.from("generation_costs").insert({
-      project_id: projectId, model: `google/${VEO_MODEL}`,
-      call_type: "veo_video_scene", block_index: sceneIndex,
+      project_id: projectId,
+      model: `google/${model}`,
+      call_type: "veo_video_scene",
+      block_index: sceneIndex,
     });
 
     console.log(`Scene ${sceneIndex} video generated successfully`);
