@@ -213,15 +213,21 @@ function buildVeoPrompt(params: {
   scene: any; sceneIndex: number; totalScenes: number; videoType: string;
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
+  aspectRatio: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
-    presenterGender, ageRange, language, dialectNote, primaryColor,
+    presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
   } = params;
 
+  const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
+  const orientationInstr = isVertical
+    ? "VERTICAL 9:16 portrait video (phone held upright, taller than wide). Frame the presenter in a vertical close-up composition."
+    : "HORIZONTAL 16:9 landscape video (widescreen).";
+
   const styleMap: Record<string, string> = {
-    ugc: "filmed vertically from a phone camera, selfie-style angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
+    ugc: "filmed vertically from a phone camera, selfie-style close-up angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
     review: "product review style, presenter at desk talking to camera, showing the product close up, clean background",
     unboxing: "unboxing style, hands visible opening a package, excited reactions, talking to camera",
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
@@ -231,6 +237,7 @@ function buildVeoPrompt(params: {
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
   return [
+    `${orientationInstr}`,
     `A ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
     `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
     `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
@@ -243,6 +250,7 @@ function buildVeoPrompt(params: {
     `3. Photorealistic, natural lighting, no CGI look.`,
     `4. No phone screens, device mockups, browser frames, or UI elements.`,
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
+    `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
   ].filter(Boolean).join(" ");
 }
 
