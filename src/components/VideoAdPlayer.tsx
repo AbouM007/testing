@@ -498,6 +498,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           />
         )}
 
+        {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
             <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
               <Play className="w-7 h-7 text-foreground ml-1" fill="currentColor" />
