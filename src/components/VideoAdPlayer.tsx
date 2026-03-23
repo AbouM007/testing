@@ -1,4 +1,4 @@
-import { forwardRef, useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, Download, SkipBack, SkipForward, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -25,7 +25,7 @@ type PreparedAsset =
   | { kind: 'image'; image: HTMLImageElement }
   | { kind: 'video'; video: HTMLVideoElement; duration: number };
 
-export const VideoAdPlayer = forwardRef<HTMLDivElement, VideoAdPlayerProps>(function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps, ref) {
+export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [currentScene, setCurrentScene] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -657,17 +657,7 @@ export const VideoAdPlayer = forwardRef<HTMLDivElement, VideoAdPlayerProps>(func
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
   return (
-    <div
-      ref={(node) => {
-        containerRef.current = node;
-        if (typeof ref === 'function') {
-          ref(node);
-        } else if (ref) {
-          ref.current = node;
-        }
-      }}
-      className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}
-    >
+    <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
       <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border group cursor-pointer`} onClick={togglePlay}>
         {transitioning && prevScene && !prevScene.videoUrl && (
           <img src={prevScene.url} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ animation: 'fadeOut 0.6s ease-out forwards' }} />
@@ -819,4 +809,4 @@ export const VideoAdPlayer = forwardRef<HTMLDivElement, VideoAdPlayerProps>(func
       `}</style>
     </div>
   );
-});
+}
