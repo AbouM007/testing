@@ -501,13 +501,15 @@ serve(async (req) => {
     await sb.from("generation_costs").insert([{ project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 }]);
 
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+    const scene0VoiceoverUrl = sceneVoiceovers[0]?.url || voiceoverUrl || undefined;
     const scene0Body = {
       projectId,
       sceneIndex: 0,
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
-      durationSeconds: 15,
+      durationSeconds: 10, // Wan 2.5 supports 5 or 10s
       imageUrl: pipelineReferenceImage || undefined,
+      audioUrl: scene0VoiceoverUrl, // Feed voiceover for native lip-sync
       pipeline: true,
       totalScenes: sceneConfigs.length,
     };
