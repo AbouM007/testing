@@ -402,7 +402,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       }
 
       const data = await ffmpeg.readFile(outputName) as Uint8Array;
-      const videoBlob = new Blob([data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)], { type: 'video/mp4' });
+      const videoBytes = Uint8Array.from(data);
+      const videoBlob = new Blob([videoBytes], { type: 'video/mp4' });
       const downloadUrl = URL.createObjectURL(videoBlob);
       const link = document.createElement('a');
       link.href = downloadUrl;
