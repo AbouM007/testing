@@ -26,6 +26,36 @@ async function downloadAndStoreVideo(
   return urlData.publicUrl;
 }
 
+async function queueLipSync(
+  videoUrl: string,
+  audioUrl: string,
+  webhookUrl: string,
+  falKey: string,
+): Promise<{ requestId: string }> {
+  const lipsyncResp = await fetch(
+    `https://queue.fal.run/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`,
+    {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${falKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        video_url: videoUrl,
+        audio_url: audioUrl,
+        sync_mode: "cut_off",
+      }),
+    },
+  );
+
+  if (!lipsyncResp.ok) {
+    throw new Error(`Lip-sync submit failed [${lipsyncResp.status}]: ${await lipsyncResp.text()}`);
+  }
+
+  const lipsyncData = await lipsyncResp.json();
+  return { requestId: lipsyncData.request_id };
+}
+
 async function finalizeProject(sb: any, projectId: string): Promise<void> {
   const { data: proj } = await sb.from("projects")
     .select("generated_images, user_id")
@@ -183,55 +213,30 @@ serve(async (req) => {
     const voiceoverUrl = sceneVoiceover?.url || pipelineConfig?.voiceoverUrl;
 
     if (voiceoverUrl) {
-      // Trigger lip-sync via fal.ai webhook
       const FAL_KEY = Deno.env.get("FAL_KEY");
       if (FAL_KEY) {
         const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}&stage=lipsync`;
 
-        console.log(`Triggering lip-sync for scene ${sceneIndex} with sync_mode=silence`);
-
         try {
-          const lipsyncResp = await fetch(
-            `https://queue.fal.run/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(lipsyncWebhookUrl)}`,
-            {
-              method: "POST",
-              headers: {
-                "Authorization": `Key ${FAL_KEY}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                video_url: videoUrl, // Use original fal URL (faster than re-downloading from storage)
-                audio_url: voiceoverUrl,
-                sync_mode: "silence", // Pad audio with silence instead of trimming video
-              }),
-            },
-          );
+          console.log(`Triggering lip-sync for scene ${sceneIndex} using stored raw video`);
+          const { requestId } = await queueLipSync(publicRawUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
+          console.log(`Lip-sync queued for scene ${sceneIndex}: ${requestId}`);
+        } catch (primaryErr) {
+          console.error(`Primary lip-sync submit failed, retrying with original provider URL:`, primaryErr);
 
-          if (!lipsyncResp.ok) {
-            const errText = await lipsyncResp.text();
-            console.error(`Lip-sync submit failed [${lipsyncResp.status}]:`, errText);
-            // Fall back: chain next scene without lip-sync (raw video already stored)
+          try {
+            const { requestId } = await queueLipSync(videoUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
+            console.log(`Lip-sync queued for scene ${sceneIndex} on retry: ${requestId}`);
+          } catch (retryErr) {
+            console.error(`Lip-sync request error:`, retryErr);
             if (sceneIndex + 1 < totalScenes) {
               await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
             } else {
               await finalizeProject(sb, projectId);
             }
-          } else {
-            const lipsyncData = await lipsyncResp.json();
-            console.log(`Lip-sync queued for scene ${sceneIndex}: ${lipsyncData.request_id}`);
-            // Don't chain next scene yet — wait for lipsync callback
-          }
-        } catch (err) {
-          console.error(`Lip-sync request error:`, err);
-          // Fall back without lip-sync
-          if (sceneIndex + 1 < totalScenes) {
-            await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-          } else {
-            await finalizeProject(sb, projectId);
           }
         }
       } else {
-        // No FAL_KEY — skip lip-sync
         if (sceneIndex + 1 < totalScenes) {
           await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
         } else {
