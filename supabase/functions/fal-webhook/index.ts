@@ -87,8 +87,12 @@ async function fireNextScene(
   const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[nextSceneIndex];
   const sceneDuration = nextSceneConfig?.durationSeconds || 10;
 
+  // Use per-scene start frame image if available, otherwise fall back to global reference
+  const sceneImageUrls = pipelineConfig?.sceneImageUrls as (string | null)[] | undefined;
+  const sceneImageUrl = sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.referenceImageUrl || undefined;
+
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneDuration}s)`);
+  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneDuration}s, image=${!!sceneImageUrl})`);
 
   try {
     const resp = await fetch(functionUrl, {
@@ -100,7 +104,7 @@ async function fireNextScene(
         prompt: nextSceneConfig.prompt,
         aspectRatio: pipelineConfig.aspectRatio || "9:16",
         durationSeconds: sceneDuration,
-        imageUrl: pipelineConfig.referenceImageUrl || undefined,
+        imageUrl: sceneImageUrl,
         audioUrl: sceneVoiceover?.url || undefined,
         pipeline: true,
         totalScenes,

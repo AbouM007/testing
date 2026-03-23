@@ -286,9 +286,19 @@ function buildVideoPrompt(args: any): string {
   return parts.filter(Boolean).join(" ");
 }
 
-async function generatePresenterStartFrame(
+const SCENE_ANGLE_INSTRUCTIONS = [
+  "Front-facing medium close-up, looking directly into the camera, the product placed on a table/surface to the presenter's side.",
+  "Slightly angled view (3/4 profile from the left), same person, same outfit, same room, same lighting. The product is now in the presenter's hands held at chest level below the chin, showing it briefly to camera.",
+  "Over-the-shoulder perspective, same person, same outfit, same room. The product sits on the table in front of the presenter, clearly visible.",
+  "Medium shot from a slightly lower angle, same person, same outfit, same room. The presenter gestures toward the product on the surface.",
+  "Close-up of the presenter's face with the product visible in the background on a shelf or table.",
+  "Wide medium shot, same person, same outfit, same room. The presenter stands/sits with the product displayed prominently on a surface nearby.",
+];
+
+async function generateSceneStartFrames(
   sb: any,
   projectId: string,
+  sceneCount: number,
   gender: string,
   ageRange: string,
   language: string,
@@ -298,80 +308,99 @@ async function generatePresenterStartFrame(
   productDescription?: string,
   aspectRatio?: string,
   productImageUrl?: string | null,
-): Promise<string | null> {
-  try {
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) {
-      console.warn("No LOVABLE_API_KEY for presenter image");
-      return null;
-    }
-
-    const appearance = getPresenterAppearance(language, dialect, targetCountry);
-    const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
-    const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
-    const productDetails = productDescription ? `It must match this exact approved product description: ${productDescription}.` : "";
-    const prompt = `Generate a photorealistic smartphone-video first frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks directly at the camera and is about to speak.
-
-CRITICAL PRODUCT FIDELITY REQUIREMENT:
-- The attached reference image shows the EXACT product "${productName || "product"}" that MUST appear in the frame.
-- You MUST copy this product EXACTLY as shown in the reference image — same shape, same colors, same packaging, same labels, same proportions. Do NOT redesign, reimagine, or substitute it with a similar product.
-- ${productDetails}
-- Place the product in the presenter's hand(s), held below chin level or to the side, so the presenter's mouth stays fully visible.
-
-FACE VISIBILITY: The entire face must be unobstructed: no hand, hair, product, phone, crop, or prop may cover the lips, mouth, cheeks, or jawline.
-
-Framing: Medium close-up, natural ambient lighting, authentic UGC TikTok/Reels feel. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos. Photorealistic, high quality, shot on smartphone.`;
-
-    const messageContent = productImageUrl
-      ? [
-          { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: productImageUrl } },
-        ]
-      : prompt;
-
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3.1-flash-image-preview",
-        messages: [{ role: "user", content: messageContent }],
-        modalities: ["image", "text"],
-      }),
-    });
-
-    if (!response.ok) {
-      console.error(`Presenter image generation failed [${response.status}]:`, await response.text());
-      return null;
-    }
-
-    const data = await response.json();
-    const imageDataUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    if (!imageDataUrl || !imageDataUrl.startsWith("data:image")) {
-      console.error("No image in AI response");
-      return null;
-    }
-
-    const base64Data = imageDataUrl.split(",")[1];
-    const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
-    const storagePath = `video-ads/${projectId}/presenter-start-frame.png`;
-    await sb.storage.from("landing-images").upload(storagePath, imageBytes, {
-      contentType: "image/png",
-      upsert: true,
-    });
-    const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
-
-    await sb.from("generation_costs").insert({
-      project_id: projectId,
-      model: "google/gemini-3.1-flash-image-preview",
-      call_type: "presenter_start_frame",
-      block_index: 0,
-    });
-
-    return urlData.publicUrl;
-  } catch (err) {
-    console.error("Presenter image generation error:", err);
-    return null;
+): Promise<(string | null)[]> {
+  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  if (!LOVABLE_API_KEY) {
+    console.warn("No LOVABLE_API_KEY for presenter images");
+    return new Array(sceneCount).fill(null);
   }
+
+  const appearance = getPresenterAppearance(language, dialect, targetCountry);
+  const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
+  const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
+  const productDetails = productDescription ? `It must match this exact approved product description: ${productDescription}.` : "";
+
+  const results: (string | null)[] = [];
+
+  for (let i = 0; i < sceneCount; i++) {
+    try {
+      const angleInstruction = SCENE_ANGLE_INSTRUCTIONS[i] || SCENE_ANGLE_INSTRUCTIONS[0];
+
+      const prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak.
+
+ANGLE/COMPOSITION FOR THIS FRAME: ${angleInstruction}
+
+CRITICAL — SAME PERSON ACROSS ALL FRAMES:
+- This is frame ${i + 1} of ${sceneCount} for the SAME video.
+- The presenter must be the EXACT SAME PERSON in every frame — same face, same hairstyle, same skin tone, same outfit, same body type. Only the viewing angle and product position change.
+
+CRITICAL PRODUCT FIDELITY:
+- The attached reference image shows the EXACT product "${productName || "product"}" that MUST appear.
+- Copy this product EXACTLY — same shape, colors, packaging, labels, proportions.
+- ${productDetails}
+
+FACE VISIBILITY: The entire face must be unobstructed — no hand, hair, product, phone, or prop may cover the lips, mouth, cheeks, or jawline. Hands must stay below chin level.
+
+Framing: ${arDimensions} aspect ratio. Natural ambient lighting, authentic UGC TikTok/Reels feel. NO text, NO watermarks, NO logos. Photorealistic, high quality, shot on smartphone.`;
+
+      const messageContent = productImageUrl
+        ? [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: productImageUrl } },
+          ]
+        : prompt;
+
+      console.log(`Generating start frame ${i + 1}/${sceneCount} for project ${projectId}`);
+
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "google/gemini-3.1-flash-image-preview",
+          messages: [{ role: "user", content: messageContent }],
+          modalities: ["image", "text"],
+        }),
+      });
+
+      if (!response.ok) {
+        console.error(`Frame ${i} generation failed [${response.status}]:`, await response.text());
+        results.push(null);
+        continue;
+      }
+
+      const data = await response.json();
+      const imageDataUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      if (!imageDataUrl || !imageDataUrl.startsWith("data:image")) {
+        console.error(`No image in AI response for frame ${i}`);
+        results.push(null);
+        continue;
+      }
+
+      const base64Data = imageDataUrl.split(",")[1];
+      const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+      const storagePath = `video-ads/${projectId}/scene-${i}-start-frame.png`;
+      await sb.storage.from("landing-images").upload(storagePath, imageBytes, {
+        contentType: "image/png",
+        upsert: true,
+      });
+      const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+
+      await sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "google/gemini-3.1-flash-image-preview",
+        call_type: "scene_start_frame",
+        block_index: i,
+      });
+
+      console.log(`Scene ${i} start frame: ${urlData.publicUrl}`);
+      results.push(urlData.publicUrl);
+    } catch (err) {
+      console.error(`Scene ${i} frame generation error:`, err);
+      results.push(null);
+    }
+  }
+
+  return results;
 }
 
 serve(async (req) => {
@@ -533,13 +562,16 @@ serve(async (req) => {
     voiceoverUrl = sceneVoiceovers[0]?.url || null;
 
     const isUgcStyle = (videoType || "").toLowerCase().includes("ugc") || (videoType || "").toLowerCase().includes("review");
-    let pipelineReferenceImage: string | null = isUgcStyle ? null : (referenceImageUrl || null);
+
+    // Generate per-scene start frames (each scene gets its own image with different angle)
+    let sceneImageUrls: (string | null)[] = new Array(sceneConfigs.length).fill(null);
 
     if (isUgcStyle) {
-      console.log("UGC style: generating AI presenter+product start frame for image-to-video (15s)");
-      const presenterImage = await generatePresenterStartFrame(
+      console.log(`UGC style: generating ${sceneConfigs.length} per-scene start frames`);
+      sceneImageUrls = await generateSceneStartFrames(
         sb,
         projectId,
+        sceneConfigs.length,
         presenterGender || "female",
         ageRange || "25-35",
         language,
@@ -550,22 +582,20 @@ serve(async (req) => {
         veoAspectRatio,
         referenceImageUrl,
       );
-      if (presenterImage) {
-        pipelineReferenceImage = presenterImage;
-        console.log(`Presenter start frame generated: ${presenterImage}`);
-      } else if (referenceImageUrl) {
-        pipelineReferenceImage = referenceImageUrl;
-        console.warn("Presenter start frame failed, falling back to the approved product image as reference");
-      } else {
-        console.warn("Failed to generate presenter image, falling back to text-to-video (10s max)");
-      }
+      console.log(`Generated ${sceneImageUrls.filter(Boolean).length}/${sceneConfigs.length} scene start frames`);
+
+      // Fall back to product image for any scenes that failed
+      sceneImageUrls = sceneImageUrls.map(url => url || referenceImageUrl || null);
+    } else {
+      // Non-UGC: use the product image for all scenes
+      sceneImageUrls = sceneImageUrls.map(() => referenceImageUrl || null);
     }
 
     const pipelineConfig = {
       totalScenes: sceneConfigs.length,
       sceneConfigs,
       aspectRatio: veoAspectRatio,
-      referenceImageUrl: pipelineReferenceImage,
+      sceneImageUrls, // per-scene start frame URLs
       voiceoverUrl: voiceoverUrl || null,
       sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
       voiceoverDurationSeconds,
@@ -583,7 +613,7 @@ serve(async (req) => {
         voiceoverDurationSeconds,
       },
       generated_images: sceneConfigs.map((sc, i) => ({
-        url: referenceImageUrl || "",
+        url: sceneImageUrls[i] || referenceImageUrl || "",
         videoUrl: null,
         type: "video_scene",
         sceneIndex: i,
@@ -598,7 +628,7 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    await sb.from("generation_costs").insert([{ project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 }]);
+    await sb.from("generation_costs").insert([{ project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_scene_frames", block_index: 0 }]);
 
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
     const scene0VoiceoverUrl = sceneVoiceovers[0]?.url || voiceoverUrl || undefined;
@@ -608,8 +638,8 @@ serve(async (req) => {
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
       durationSeconds: sceneConfigs[0].durationSeconds || 10,
-      imageUrl: pipelineReferenceImage || undefined,
-      audioUrl: scene0VoiceoverUrl, // Feed voiceover for native lip-sync
+      imageUrl: sceneImageUrls[0] || undefined,
+      audioUrl: scene0VoiceoverUrl,
       pipeline: true,
       totalScenes: sceneConfigs.length,
     };
@@ -637,7 +667,7 @@ serve(async (req) => {
         }),
     );
 
-    console.log(`Video ad orchestrator done in <150s. ${sceneConfigs.length} scenes queued.`);
+    console.log(`Video ad orchestrator done. ${sceneConfigs.length} scenes queued.`);
 
     return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: sceneConfigs.length }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
