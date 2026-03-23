@@ -20,6 +20,17 @@ serve(async (req) => {
 
     const dialectNote = dialect ? ` (speak in ${dialect} dialect)` : "";
 
+    // For Arabic dialects (Darija, Egyptian, etc.), enforce Arabic script
+    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
+    const scriptEnforcement = isArabicDialect
+      ? `\n\nCRITICAL LANGUAGE RULES:
+- ALL narration text MUST be written in Arabic script (الحروف العربية). NEVER use Latin/English transliteration.
+- Moroccan Darija, Egyptian Arabic, etc. must ALL be written in Arabic letters, not English letters.
+- Example: Write "واش كتعرف هاد المنتج؟" NOT "wach kat3ref had lmontoj?"
+- ONLY exception: Brand names and product names ("${productName}") can stay in their original language/script.
+- The script will be read by a TTS engine — Arabic script produces far better pronunciation than transliteration.`
+      : "";
+
     const prompt = `You are a professional video ad scriptwriter. Generate exactly 3 different script options for a ${videoLength}-second ${videoType} video ad.
 
 PRODUCT: "${productName}"
@@ -39,7 +50,7 @@ Requirements:
 - Each script must fit within ${videoLength} seconds when spoken naturally
 - Include a strong hook in the first 3 seconds
 - End with a clear call-to-action
-- Match the ${videoType} style (${videoType === 'ugc' ? 'casual, authentic, phone-recorded feel' : videoType === 'review' ? 'honest review format with pros highlighted' : videoType === 'unboxing' ? 'excitement, reveal moments, first impressions' : 'polished, brand-forward, professional'})`;
+- Match the ${videoType} style (${videoType === 'ugc' ? 'casual, authentic, phone-recorded feel' : videoType === 'review' ? 'honest review format with pros highlighted' : videoType === 'unboxing' ? 'excitement, reveal moments, first impressions' : 'polished, brand-forward, professional'})${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
