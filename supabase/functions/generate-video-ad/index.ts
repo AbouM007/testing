@@ -7,21 +7,19 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Multilingual v2 voices — mapped by language + gender + age
-// Arabic-optimized voices for natural dialect pronunciation
-const ARABIC_VOICES = {
-  male: {
-    young:   "onwK4e9ZLuTAKqWW03F9", // Daniel — strong multilingual support
-    mid:     "JBFqnCBsd6RMkjVDRZzb", // George — deep, authoritative
-    mature:  "nPczCjzI2devNBz1zQrb", // Brian — mature, clear
-  },
-  female: {
-    young:   "EXAVITQu4vr4xnSDxMaL", // Sarah — warm, multilingual
-    mid:     "FGY2WhTYpPnrIDTdsKH5", // Laura — confident, clear
-    mature:  "XrExE9yKIg1WjnnlVkGX", // Matilda — mature, natural
-  },
+// ── Dialect-specific ElevenLabs voices ──
+// Each dialect maps to native-speaker voices from ElevenLabs Voice Library
+const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
+  "Moroccan Darija":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" }, // Ghizlane (Darija female)
+  "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Saudi Arabic":      { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
+  "Levantine Arabic":  { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Gulf Arabic":       { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
+  "Tunisian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "XrExE9yKIg1WjnnlVkGX" },
+  "Algerian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" }, // Close to Darija
 };
 
+// Fallback voices by language
 const DEFAULT_VOICES = {
   male: {
     young:   "TX3LPaxmHKxFdv7VOQHJ", // Liam
@@ -36,14 +34,28 @@ const DEFAULT_VOICES = {
 };
 
 function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
-  const isArabic = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
-  const voices = isArabic ? ARABIC_VOICES : DEFAULT_VOICES;
+  // Priority 1: Exact dialect match → use native dialect voice
+  if (dialect && DIALECT_VOICES[dialect]) {
+    const g = gender?.toLowerCase() === "female" ? "female" : "male";
+    const voiceId = DIALECT_VOICES[dialect][g];
+    console.log(`Dialect voice selected: ${dialect} → ${g} → ${voiceId}`);
+    return voiceId;
+  }
+
+  // Priority 2: Arabic language without specific dialect
+  if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
+    const g = gender?.toLowerCase() === "female" ? "female" : "male";
+    // Default to Egyptian Arabic voices (most universal Arabic)
+    return DIALECT_VOICES["Egyptian Arabic"][g];
+  }
+
+  // Priority 3: Default voices by gender + age
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
   const bucket = ageRange?.startsWith("18") ? "young"
     : ageRange?.startsWith("25") ? "mid"
     : ageRange?.startsWith("35") ? "mid"
     : "mature";
-  return voices[g][bucket];
+  return DEFAULT_VOICES[g][bucket];
 }
 
 function pickSpeed(ageRange: string): number {
@@ -162,7 +174,7 @@ async function generateSceneImage(
   price: string, currency: string, language: string,
   dialectNote: string, productImgRef: string | null,
 ): Promise<string | null> {
-  const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
+   const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
 
 ${characterBible}
 
@@ -173,8 +185,13 @@ ${scene.narration ? `CONTEXT (do NOT render as text): "${scene.narration}"` : ""
 
 PRODUCT: "${productName}" — ${productDescription}, ${price} ${currency}
 
-CRITICAL: Same presenter, setting, lighting in every frame. Photorealistic.
-${videoType === "ugc" ? "Phone-filmed selfie style" : videoType === "review" ? "Desk review setup" : videoType === "unboxing" ? "Hands visible, box/package" : "Studio-quality, professional"}`;
+CRITICAL RULES:
+- Same presenter, setting, lighting in every frame. Photorealistic.
+- DO NOT include phone mockups, device screens, or browser frames in the image.
+- DO NOT show any UI elements, app interfaces, or digital screen overlays.
+- Show REAL physical scenes with REAL people and REAL products only.
+- ${videoType === "ugc" ? "Casual, authentic setting — filmed from phone perspective but NO phone visible in frame" : videoType === "review" ? "Desk review setup — product on table, presenter visible" : videoType === "unboxing" ? "Hands visible, box/package, real physical unboxing moment" : "Studio-quality, professional product photography with presenter"}`;
+
 
   const messages: any[] = [];
   if (productImgRef && i === 0) {
