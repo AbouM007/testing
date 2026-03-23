@@ -432,7 +432,7 @@ serve(async (req) => {
       const refBase64 = await generateReferenceImage(LOVABLE_API_KEY, {
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, primaryColor, language, dialectNote, productImgRef,
-        aspectRatio: videoSize || "9:16",
+        aspectRatio: videoSize || "9:16", targetCountry,
       });
       if (refBase64) {
         const refBytes = Uint8Array.from(atob(refBase64), (c) => c.charCodeAt(0));
