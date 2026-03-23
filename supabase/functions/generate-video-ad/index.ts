@@ -255,11 +255,15 @@ serve(async (req) => {
     const productImgRef = productImageUrl || productImageBase64;
 
     const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
+    const languageCode = getLanguageCode(language, dialect);
     let speed = pickSpeed(ageRange);
 
-    let fullNarration = cleanNarrationText(script?.narration || "", arabic, productName);
+    let fullNarration = cleanNarrationText(script?.narration || "");
     const wordBudget = estimateWordBudget(videoLength, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
+
+    console.log(`Voice setup: voiceId=${voiceId}, languageCode=${languageCode}, dialect=${dialect || "none"}`);
+    console.log(`Narration to TTS (first 300 chars): ${fullNarration.substring(0, 300)}`);
 
     if (arabic && fullNarration) {
       const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
@@ -294,19 +298,19 @@ serve(async (req) => {
     let voiceoverUrl: string | null = null;
     let voiceoverDurationSeconds = 0;
     if (ELEVENLABS_API_KEY && fullNarration) {
-      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}`);
-      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}, langCode=${languageCode}`);
+      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
         speed = Math.min(1.18, Math.max(speed, Number((1 / Math.max(0.88, videoLength / ttsResult.durationSeconds)).toFixed(2))));
         console.log(`Voiceover too long. Retrying speed=${speed}`);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
       }
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
         const tighterBudget = Math.max(8, Math.floor(wordBudget * 0.85));
         fullNarration = trimNarrationToBudget(fullNarration, tighterBudget);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
       }
 
       if (ttsResult) {
