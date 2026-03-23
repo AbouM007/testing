@@ -8,8 +8,8 @@ const corsHeaders = {
 };
 
 const FAL_BASE = "https://queue.fal.run";
-const IMAGE_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/standard/image-to-video";
-const TEXT_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/standard/text-to-video";
+const IMAGE_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/image-to-video";
+const TEXT_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/text-to-video";
 
 const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
 
