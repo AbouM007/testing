@@ -342,7 +342,7 @@ serve(async (req) => {
         narration: sc.narration || "",
         transition: "crossfade",
         durationMs: sc.durationMs,
-        ...(i === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
+        voiceoverUrl: voiceoverUrl || null,
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
