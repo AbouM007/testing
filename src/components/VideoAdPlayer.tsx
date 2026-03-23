@@ -238,6 +238,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     if (!ready || !scenes.length) return;
     const video = getActiveVideo();
     if (!video) return;
+    const vo = voiceoverRef.current;
 
     // Reset if at end
     if (currentTime >= duration - 0.1) {
@@ -251,18 +252,27 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         vidA.load();
       }
       switchingRef.current = false;
+      if (vo) vo.currentTime = 0;
     }
 
     if (playing) {
       video.pause();
+      if (vo) vo.pause();
       setPlaying(false);
       return;
     }
 
-    video.muted = muted;
+    video.muted = true; // Always mute video (Kling audio is garbage)
     video.playbackRate = PLAYBACK_RATE;
     setPlaying(true);
     await video.play().catch(() => undefined);
+    // Play voiceover synced
+    if (vo && voiceoverUrl) {
+      vo.muted = muted;
+      vo.playbackRate = PLAYBACK_RATE;
+      vo.currentTime = currentTime * PLAYBACK_RATE; // sync position
+      await vo.play().catch(() => undefined);
+    }
   };
 
   useEffect(() => {
