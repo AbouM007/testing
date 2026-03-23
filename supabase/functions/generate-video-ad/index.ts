@@ -434,10 +434,40 @@ serve(async (req) => {
     const narrationWords = fullNarration.split(/\s+/).filter(Boolean);
 
     if (is15s) {
-      // 15s = 10s scene + 5s scene. Split narration ~67%/33%
-      const splitPoint = Math.ceil(narrationWords.length * 0.67);
-      const narration0 = narrationWords.slice(0, splitPoint).join(" ");
-      const narration1 = narrationWords.slice(splitPoint).join(" ");
+      // 15s = 10s scene + 5s scene.
+      // Split narration at a SENTENCE BOUNDARY near 67% so we don't cut mid-sentence.
+      const splitAtSentence = (text: string, ratio: number): [string, string] => {
+        const endRe = /[.!?،؟]\s*/g;
+        const bounds: number[] = [];
+        let m;
+        while ((m = endRe.exec(text)) !== null) bounds.push(m.index + m[0].length);
+
+        if (bounds.length === 0) {
+          const w = text.split(/\s+/);
+          const si = Math.ceil(w.length * ratio);
+          return [w.slice(0, si).join(" "), w.slice(si).join(" ")];
+        }
+
+        const target = Math.floor(text.length * ratio);
+        let best = bounds[0];
+        for (const b of bounds) { if (Math.abs(b - target) < Math.abs(best - target)) best = b; }
+
+        const lo = Math.floor(text.length * 0.30);
+        const hi = Math.floor(text.length * 0.85);
+        if (best < lo) best = bounds.find(b => b >= lo) || best;
+        if (best > hi) best = [...bounds].reverse().find(b => b <= hi) || best;
+
+        const p1 = text.substring(0, best).trim();
+        const p2 = text.substring(best).trim();
+        if (!p1 || !p2) {
+          const w = text.split(/\s+/);
+          const si = Math.ceil(w.length * ratio);
+          return [w.slice(0, si).join(" "), w.slice(si).join(" ")];
+        }
+        return [p1, p2];
+      };
+
+      const [narration0, narration1] = splitAtSentence(fullNarration, 0.67);
 
       sceneConfigs.push({
         prompt: basePrompt,
@@ -449,7 +479,7 @@ serve(async (req) => {
         durationSeconds: 10,
       });
       sceneConfigs.push({
-        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, finishing the thought. Seamless visual match with the previous clip.",
+        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, starting a new thought. Seamless visual match with the previous clip.",
         timestamp: "0:10",
         visual: description || "",
         textOverlay: "",
