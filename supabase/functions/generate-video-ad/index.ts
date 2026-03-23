@@ -400,6 +400,7 @@ serve(async (req) => {
         scene, sceneIndex: i, totalScenes: keyScenes.length,
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
+        aspectRatio: veoAspectRatio,
       });
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
