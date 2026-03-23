@@ -53,6 +53,8 @@ async function finalizeProject(sb: any, projectId: string): Promise<void> {
   }
 }
 
+const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
+
 async function submitToFal(
   falKey: string,
   prompt: string,
@@ -67,6 +69,7 @@ async function submitToFal(
     prompt,
     duration,
     aspect_ratio: aspectRatio,
+    negative_prompt: NEGATIVE_PROMPT,
   };
   if (imageUrl) {
     body.image_url = imageUrl;
