@@ -51,8 +51,9 @@ serve(async (req) => {
       duration,
       aspect_ratio: aspectRatio || "9:16",
       negative_prompt: NEGATIVE_PROMPT,
-      // Do NOT use generate_audio — Kling's native audio produces random speech.
-      // ElevenLabs voiceover is generated separately and overlaid client-side.
+      // Explicitly disable Kling's native audio — it produces random English speech.
+      // ElevenLabs voiceover is lip-synced separately via fal-ai/sync-lipsync.
+      with_audio: false,
     };
     if (hasImage) body.start_image_url = imageUrl;
 
