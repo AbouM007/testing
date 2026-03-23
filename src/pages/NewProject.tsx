@@ -881,7 +881,9 @@ export default function NewProject() {
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
-          toast.error(t('gen.tooLong'));
+          // Navigate to project page — generation may still finish in the background
+          navigate(`/project/${projectId}`);
+          toast.info('Video is still generating. It will appear when ready — please refresh the page in a few minutes.');
         }
       } catch {}
     }, 3000);
