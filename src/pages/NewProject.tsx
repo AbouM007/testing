@@ -861,8 +861,8 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
-    // Poll for completion
-    const maxPolls = 60;
+    // Poll for completion — video ads take 4-8 minutes (multiple Veo scenes)
+    const maxPolls = 200;
     let polls = 0;
     const pollInterval = setInterval(async () => {
       polls++;
@@ -881,7 +881,9 @@ export default function NewProject() {
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
-          toast.error(t('gen.tooLong'));
+          // Navigate to project page — generation may still finish in the background
+          navigate(`/project/${projectId}`);
+          toast.info('Video is still generating. It will appear when ready — please refresh the page in a few minutes.');
         }
       } catch {}
     }, 3000);
