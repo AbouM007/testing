@@ -86,14 +86,11 @@ function normalizeArabicForTTS(text: string, arabic: boolean): string {
   return text.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "").replace(/ـ/g, "").replace(/\s+/g, " ").trim();
 }
 
-function stripForeignText(text: string, arabic: boolean, brandName?: string): string {
+function stripForeignText(text: string, arabic: boolean, _brandName?: string): string {
   if (!arabic || !text) return text;
-  const brandPattern = brandName ? brandName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
-  const parts = text.split(new RegExp(`(${brandPattern || '\\x00'})`, 'gi'));
-  return parts.map(part => {
-    if (brandName && part.toLowerCase() === brandName.toLowerCase()) return part;
-    return part.replace(/[A-Za-z]+/g, '').replace(/\s+/g, ' ');
-  }).join('').replace(/\s+/g, ' ').trim();
+  // Strip ALL Latin text from Arabic narrations to prevent ElevenLabs from switching to English.
+  // The TTS voice should only receive Arabic script.
+  return text.replace(/[A-Za-z]+/g, '').replace(/\s+/g, ' ').trim();
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
