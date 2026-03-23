@@ -65,6 +65,12 @@ async function submitToFal(
   imageUrl?: string | null,
 ): Promise<{ requestId: string; statusUrl: string; responseUrl: string; duration: string }> {
   const duration = normalizeKlingDuration(durationSeconds);
+
+  // Kling v3 has a 2500 character prompt limit — truncate gracefully
+  if (prompt.length > 2500) {
+    console.log(`Prompt too long (${prompt.length} chars), truncating to 2500`);
+    prompt = prompt.substring(0, 2497) + "...";
+  }
   const hasImage = !!imageUrl;
   const model = hasImage ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
 
