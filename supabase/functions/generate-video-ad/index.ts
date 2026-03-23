@@ -596,6 +596,9 @@ serve(async (req) => {
 
     const narrationSegments = distributeNarration(fullNarration, keyScenes, videoLength);
 
+    // Build a fixed voice identity string used in EVERY scene prompt
+    const voiceIdentity = buildVoiceIdentity(presenterGender, ageRange, language, dialect);
+
     // Generate scenes SEQUENTIALLY for extend-style continuity
     // Each scene uses the reference image as start frame to maintain the same setup
     const sceneResults: SceneResult[] = [];
