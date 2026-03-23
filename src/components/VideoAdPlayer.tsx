@@ -44,10 +44,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const videoSrc = activeScene?.videoUrl || activeScene?.url || '';
   const voiceoverUrl = activeScene?.voiceoverUrl || null;
 
-  // Detect if video URL contains "raw" — meaning lip-sync hasn't been applied
-  // In that case, we mute the video and play the voiceover audio separately
-  const isRawVideo = videoSrc.includes('-raw.mp4') || videoSrc.includes('-raw.');
-  const needsVoiceoverFallback = isRawVideo && !!voiceoverUrl;
+  // Always use voiceover fallback: mute the video and play voiceover audio separately.
+  // Lip-sync may not complete reliably, so we always overlay the ElevenLabs voiceover.
+  const needsVoiceoverFallback = !!voiceoverUrl;
 
   useEffect(() => {
     const video = videoRef.current;
