@@ -146,28 +146,6 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
     } finally { setLoadingScripts(false); }
   };
 
-  const generateTimeline = async () => {
-    if (!form.selectedScript) return;
-    setLoadingTimeline(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-video-timeline', {
-        body: {
-          script: form.selectedScript, videoType: form.videoType,
-          videoSize: form.videoSize, videoLength: form.videoLength,
-          presenterGender: form.presenterGender, ageRange: form.ageRange,
-          productName: form.productName, productDescription: form.productDescription,
-          language: form.language, dialect: form.dialect,
-        },
-      });
-      if (error) throw error;
-      if (data?.timeline) {
-        setForm(prev => ({ ...prev, timeline: data.timeline }));
-        setStep(4);
-      } else throw new Error('No timeline returned');
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to generate timeline');
-    } finally { setLoadingTimeline(false); }
-  };
 
   const hasProductSource = form.productName.trim().length > 0;
   const canProceedStep1 = form.price.trim().length > 0;
