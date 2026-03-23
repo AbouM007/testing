@@ -253,7 +253,9 @@ function buildVeoPrompt(params: {
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"} in her/his ${ageRange || "25-34"} age range`;
+  const ethnicity = getPresenterEthnicity(language, dialectNote);
+  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
   return [
