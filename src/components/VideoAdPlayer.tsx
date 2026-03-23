@@ -152,7 +152,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
     if (!playing) {
       const clipVideo = videoRefs.current[activeClipIdx];
-      if (clipVideo) { clipVideo.muted = muted; clipVideo.play().catch(() => {}); }
+      if (clipVideo) { clipVideo.muted = muted; clipVideo.playbackRate = PLAYBACK_RATE; clipVideo.play().catch(() => {}); }
       setPlaying(true);
     } else {
       videoRefs.current.forEach((v) => v?.pause());
