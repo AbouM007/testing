@@ -64,77 +64,117 @@ async function startVideoGeneration(
   endFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
 ): Promise<{ operationName: string; model: string; durationSeconds: 4 | 6 | 8 }> {
   const normalizedDuration = normalizeVeoDuration(durationSeconds);
-  const baseInstance: Record<string, any> = { prompt };
+  const attemptVariants = [
+    { label: "start+end", startFrame: startFrame ?? null, endFrame: endFrame ?? null },
+    ...(startFrame && endFrame ? [{ label: "start-only", startFrame, endFrame: null }] : []),
+    ...(startFrame || endFrame ? [{ label: "text-only", startFrame: null, endFrame: null }] : []),
+  ];
 
-  if (startFrame) {
-    baseInstance.image = startFrame;
-  }
-
-  if (endFrame) {
-    baseInstance.lastFrame = endFrame;
-  }
-
+  const seenAttemptKeys = new Set<string>();
   let lastError = "Unknown Veo error";
   let sawQuotaError = false;
+  let unsupportedUseCaseError: VeoStartError | null = null;
+  let lastNotFoundError: VeoStartError | null = null;
 
-  for (const model of VEO_MODELS) {
-    for (const personGeneration of PERSON_GENERATION_MODES) {
-      const body = {
-        instances: [baseInstance],
-        parameters: {
-          aspectRatio,
-          sampleCount: 1,
-          durationSeconds: normalizedDuration,
-          ...(personGeneration ? { personGeneration } : {}),
-        },
-      };
+  for (const attempt of attemptVariants) {
+    const attemptKey = `${attempt.label}:${Boolean(attempt.startFrame)}:${Boolean(attempt.endFrame)}`;
+    if (seenAttemptKeys.has(attemptKey)) continue;
+    seenAttemptKeys.add(attemptKey);
 
-      const resp = await fetch(`${API_BASE}/models/${model}:predictLongRunning`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify(body),
-      });
+    const baseInstance: Record<string, any> = { prompt };
+    if (attempt.startFrame) {
+      baseInstance.image = attempt.startFrame;
+    }
+    if (attempt.endFrame) {
+      baseInstance.lastFrame = attempt.endFrame;
+    }
 
-      if (resp.ok) {
-        const data = await resp.json();
-        const operationName = data.name;
-        if (!operationName) {
-          throw new Error(`No operation name returned from ${model}`);
+    console.log(
+      `Trying Veo generation with ${attempt.label} for ${normalizedDuration}s`,
+    );
+
+    for (const model of VEO_MODELS) {
+      for (const personGeneration of PERSON_GENERATION_MODES) {
+        const body = {
+          instances: [baseInstance],
+          parameters: {
+            aspectRatio,
+            sampleCount: 1,
+            durationSeconds: normalizedDuration,
+            ...(personGeneration ? { personGeneration } : {}),
+          },
+        };
+
+        const resp = await fetch(`${API_BASE}/models/${model}:predictLongRunning`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
+          },
+          body: JSON.stringify(body),
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          const operationName = data.name;
+          if (!operationName) {
+            throw new Error(`No operation name returned from ${model}`);
+          }
+          console.log(
+            `Veo operation started with model ${model}: ${operationName} (${normalizedDuration}s, personGeneration=${personGeneration ?? "default"}, attempt=${attempt.label})`,
+          );
+          return { operationName, model, durationSeconds: normalizedDuration };
         }
-        console.log(
-          `Veo operation started with model ${model}: ${operationName} (${normalizedDuration}s, personGeneration=${personGeneration ?? "default"})`,
+
+        const errText = await resp.text();
+        lastError = `${resp.status} - ${errText}`;
+        console.error(
+          `Veo start failed for ${model} [${resp.status}] with personGeneration=${personGeneration ?? "default"}, attempt=${attempt.label}:`,
+          errText,
         );
-        return { operationName, model, durationSeconds: normalizedDuration };
+
+        const unsupportedPersonMode =
+          resp.status === 400 && errText.includes("personGeneration") && personGeneration;
+        if (unsupportedPersonMode) {
+          continue;
+        }
+
+        if (resp.status === 429) {
+          sawQuotaError = true;
+          continue;
+        }
+
+        const unsupportedUseCase =
+          resp.status === 400 && errText.includes("Your use case is currently not supported");
+        if (unsupportedUseCase) {
+          unsupportedUseCaseError = new VeoStartError(
+            `Veo rejected this scene setup. Try a simpler scene or animate without transition frames. (${model})`,
+            400,
+            lastError,
+          );
+          continue;
+        }
+
+        if (resp.status === 404) {
+          lastNotFoundError = new VeoStartError(
+            `Veo model unavailable (${model}): ${lastError}`,
+            404,
+            lastError,
+          );
+          continue;
+        }
+
+        if (resp.status === 400) {
+          unsupportedUseCaseError ??= new VeoStartError(
+            `Veo API error (${model}): ${lastError}`,
+            400,
+            lastError,
+          );
+          continue;
+        }
+
+        throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
       }
-
-      const errText = await resp.text();
-      lastError = `${resp.status} - ${errText}`;
-      console.error(
-        `Veo start failed for ${model} [${resp.status}] with personGeneration=${personGeneration ?? "default"}:`,
-        errText,
-      );
-
-      const unsupportedPersonMode =
-        resp.status === 400 && errText.includes("personGeneration") && personGeneration;
-
-      if (unsupportedPersonMode) {
-        continue;
-      }
-
-      if (resp.status === 429) {
-        sawQuotaError = true;
-        continue;
-      }
-
-      // For 400 (unsupported use case) or 404 (model not found), try next model/config
-      if (resp.status === 400 || resp.status === 404) {
-        continue;
-      }
-
-      throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
     }
   }
 
@@ -143,6 +183,18 @@ async function startVideoGeneration(
       `Veo API quota exceeded across available models: ${lastError}`,
       429,
       lastError,
+    );
+  }
+
+  if (unsupportedUseCaseError) {
+    throw unsupportedUseCaseError;
+  }
+
+  if (lastNotFoundError) {
+    throw new VeoStartError(
+      `No working Veo model is currently available: ${lastNotFoundError.details}`,
+      503,
+      lastNotFoundError.details,
     );
   }
 
@@ -296,7 +348,13 @@ serve(async (req) => {
   } catch (err) {
     console.error("generate-veo-video error:", err);
     const status = err instanceof VeoStartError ? err.status : 500;
-    const code = err instanceof VeoStartError && err.status === 429 ? "quota_exceeded" : "veo_error";
+    const code = err instanceof VeoStartError && err.status === 429
+      ? "quota_exceeded"
+      : err instanceof VeoStartError && err.status === 400
+        ? "unsupported_use_case"
+        : err instanceof VeoStartError && err.status === 503
+          ? "model_unavailable"
+          : "veo_error";
     return new Response(
       JSON.stringify({ error: err.message, code }),
       { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
