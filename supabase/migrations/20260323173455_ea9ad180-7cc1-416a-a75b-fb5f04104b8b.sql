@@ -1,0 +1,1 @@
+UPDATE projects SET status = 'ready', updated_at = now() WHERE id = '6f1f4545-38ec-4687-9b04-9b4f37357629';
