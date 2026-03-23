@@ -41,18 +41,47 @@ serve(async (req) => {
     const dialectNote = dialect ? ` (speak in ${dialect} dialect)` : "";
     const arabic = isArabicLanguage(language, dialect);
     const durationGuidance = getDurationGuidance(videoLength, arabic);
+
+    const dialectExamples: Record<string, string> = {
+      "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
+- "جْرّبْ دَابا وْ مَغاتْنْدْمْشْ" (try now, you won't regret it)
+- "هَادْ لْمُنْتَجْ بْزّافْ مْزْيانْ" (this product is very good)
+- "واشْ بْغِيتِي تْشُوفِي الفَرْقْ؟" (do you want to see the difference?)
+- "كْنْتْ كَنْعانِي مْنْ..." (I was suffering from...)
+- Use diacritics (تشكيل) for correct pronunciation.`,
+      "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
+- "جربها دلوقتي ومش هتندم" 
+- "المنتج ده فعلاً رهيب"
+- "عايز تشوف الفرق؟"`,
+      "Saudi Arabic": `Use REAL Saudi Arabic. Examples:
+- "جربه الحين وما راح تندم"
+- "هالمنتج وايد حلو"`,
+      "Gulf Arabic": `Use REAL Gulf/Khaliji Arabic. Examples:
+- "يربه الحين ما بتندم"
+- "هالشي وايد زين"`,
+      "Levantine Arabic": `Use REAL Levantine Arabic. Examples:
+- "جربو هلق وما رح تندم"
+- "هالمنتج كتير منيح"`,
+    };
+
+    const dialectExample = dialect && dialectExamples[dialect] ? dialectExamples[dialect] : "";
+
     const scriptEnforcement = arabic
       ? `\n\nCRITICAL LANGUAGE RULES:
-- ALL narration text MUST be written in Arabic script (الحروف العربية). NEVER use Latin/English transliteration.
-- Moroccan Darija, Egyptian Arabic, Saudi Arabic and all Arabic dialects must be written in Arabic letters only.
-- ONLY brand names and product names (such as "${productName}") may stay in their original language/script.
-- Use clean spoken punctuation for voice over: short sentences, commas, pauses, and natural phrasing.
-- Return plain voice-over text only: no emojis, no bullet points, no hashtags, no stage directions.`
+- ALL narration MUST be written 100% in Arabic script (الحروف العربية). ZERO Latin characters except brand name "${productName}".
+- Write in the EXACT spoken dialect, NOT in Modern Standard Arabic (فصحى). The text must sound like a REAL person talking in ${dialect || language}, not a news anchor.
+- ${dialectExample}
+- Use diacritics/تشكيل to guide pronunciation in dialect words.
+- Do NOT mix languages. Every single word must be in ${dialect || language}. No English words like "amazing", "perfect", "order now" — translate EVERYTHING.
+- ONLY the brand/product name "${productName}" may stay in its original script.
+- Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
+- The script must sound like a real person casually talking to their friend, NOT like formal advertising copy.`
       : `\n\nFORMATTING RULES:
 - Return plain spoken narration only.
-- No emojis, no bullet points, no hashtags, no brackets with directions.`;
+- No emojis, no bullet points, no hashtags, no brackets with directions.
+- Write the ENTIRE script in ${language} only. Do not mix languages.`;
 
-    const prompt = `You are a professional video ad scriptwriter. Generate exactly 3 different script options for a ${videoLength}-second ${videoType} video ad.
+    const prompt = `You are a professional video ad scriptwriter who is a NATIVE ${dialect || language} speaker. Generate exactly 3 different script options for a ${videoLength}-second ${videoType} video ad.
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
@@ -64,15 +93,16 @@ PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO LENGTH: ${videoLength} seconds
 
 Requirements:
-- Each script must be written entirely in ${language}${dialectNote}
+- Each script must be written entirely in ${dialect || language} — the SPOKEN dialect, not formal/written Arabic
 - Script 1: Emotional/storytelling approach
 - Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
 - Each script must safely fit within ${videoLength} seconds when spoken naturally
 - ${durationGuidance}
 - Include a strong hook in the first 3 seconds
-- End with a clear call-to-action
-- Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, phone-recorded feel" : videoType === "review" ? "honest review format with pros highlighted" : videoType === "unboxing" ? "excitement, reveal moments, first impressions" : "polished, brand-forward, professional"})
+- End with a clear call-to-action in the dialect
+- Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, like talking to a friend on camera" : videoType === "review" ? "honest review, conversational tone" : videoType === "unboxing" ? "excitement, genuine reactions" : "polished but still natural"})
+- The narration must sound like a REAL ${dialect || language} speaker talking naturally, NOT like a robot or a formal news broadcast
 - The narration field must be a single clean voice-over paragraph, ready for TTS${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

@@ -326,6 +326,9 @@ serve(async (req) => {
     const wordBudget = estimateWordBudget(videoLength, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
+    // Strip any leaked foreign language text
+    fullNarration = stripForeignText(fullNarration, arabic, productName);
+
     console.log(`Voice setup: voiceId=${voiceId}, languageCode=${languageCode}, dialect=${dialect || "none"}`);
     console.log(`Narration to TTS (first 300 chars): ${fullNarration.substring(0, 300)}`);
 
