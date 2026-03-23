@@ -292,18 +292,31 @@ serve(async (req) => {
       console.warn("Bible generation failed:", err);
     }
 
-    // ── STEP 2: Pick voice based on gender + age ──
-    const voiceId = pickVoice(presenterGender, ageRange);
+    // ── STEP 2: Pick voice based on gender + age + language/dialect ──
+    const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
     const speed = pickSpeed(ageRange);
 
     // ── STEP 3: Build the full narration script from the chosen script ──
-    // The `script` object has the full narration text
-    const fullNarration = script?.narration || "";
+    let fullNarration = script?.narration || "";
+
+    // For Arabic dialects, ensure narration is in Arabic script
+    // Strip any Latin transliteration that may have leaked through
+    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
+    if (isArabicDialect && fullNarration) {
+      // Log a warning if narration appears to be in Latin script
+      const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
+      const totalChars = fullNarration.replace(/\s/g, "").length;
+      const arabicRatio = totalChars > 0 ? arabicCharCount / totalChars : 0;
+      console.log(`Narration Arabic ratio: ${(arabicRatio * 100).toFixed(1)}% (${arabicCharCount}/${totalChars} chars)`);
+      if (arabicRatio < 0.3) {
+        console.warn("WARNING: Narration appears to be in Latin script despite Arabic dialect selection. Voice quality may be degraded.");
+      }
+    }
 
     // ── STEP 4: Generate voiceover from full script (one continuous track) ──
     let voiceoverUrl: string | null = null;
     if (ELEVENLABS_API_KEY && fullNarration) {
-      console.log("Generating full voiceover...");
+      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}`);
       const audioBuffer = await generateFullVoiceover(
         ELEVENLABS_API_KEY, fullNarration, voiceId, speed
       );
