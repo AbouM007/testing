@@ -4,8 +4,9 @@ import { toast } from 'sonner';
 
 interface VideoScene {
   url: string;
-  videoUrl?: string; // Real video clip URL (from Veo 3)
-  voiceoverUrl?: string; // Only on first scene — single continuous track
+  videoUrl?: string;
+  videoDurationSeconds?: number;
+  voiceoverUrl?: string;
   timestamp: string;
   visual: string;
   textOverlay?: string;
@@ -20,6 +21,10 @@ interface VideoAdPlayerProps {
   videoSize?: string;
 }
 
+type PreparedAsset =
+  | { kind: 'image'; image: HTMLImageElement }
+  | { kind: 'video'; video: HTMLVideoElement; duration: number };
+
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [currentScene, setCurrentScene] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -32,18 +37,20 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const progressRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const voiceoverRef = useRef<HTMLAudioElement | null>(null);
+  const sceneVideoRef = useRef<HTMLVideoElement | null>(null);
+  const transitionTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Extract voiceover URL from first scene
   const voiceoverUrl = scenes[0]?.voiceoverUrl || null;
   const totalDuration = scenes.reduce((sum, s) => sum + s.durationMs, 0);
 
-  // Preload voiceover audio
   useEffect(() => {
     if (voiceoverUrl) {
       const audio = new Audio(voiceoverUrl);
       audio.preload = 'auto';
+      audio.muted = muted;
       voiceoverRef.current = audio;
     }
+
     return () => {
       if (voiceoverRef.current) {
         voiceoverRef.current.pause();
@@ -52,12 +59,17 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     };
   }, [voiceoverUrl]);
 
-  // Sync mute state
   useEffect(() => {
     if (voiceoverRef.current) {
       voiceoverRef.current.muted = muted;
     }
   }, [muted]);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
+    };
+  }, []);
 
   const getSceneAtProgress = useCallback((prog: number) => {
     const elapsed = (prog / 100) * totalDuration;
@@ -69,13 +81,24 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return scenes.length - 1;
   }, [scenes, totalDuration]);
 
-  const getSceneProgress = useCallback((sceneIdx: number, globalProg: number) => {
-    const elapsed = (globalProg / 100) * totalDuration;
+  const getSceneStartMs = useCallback((sceneIdx: number) => {
     let acc = 0;
     for (let i = 0; i < sceneIdx; i++) acc += scenes[i].durationMs;
-    const sceneElapsed = elapsed - acc;
+    return acc;
+  }, [scenes]);
+
+  const getSceneProgress = useCallback((sceneIdx: number, globalProg: number) => {
+    const elapsed = (globalProg / 100) * totalDuration;
+    const sceneStart = getSceneStartMs(sceneIdx);
+    const sceneElapsed = elapsed - sceneStart;
     return Math.min(100, Math.max(0, (sceneElapsed / scenes[sceneIdx].durationMs) * 100));
-  }, [scenes, totalDuration]);
+  }, [scenes, totalDuration, getSceneStartMs]);
+
+  const triggerTransition = useCallback(() => {
+    setTransitioning(true);
+    if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
+    transitionTimeoutRef.current = setTimeout(() => setTransitioning(false), 600);
+  }, []);
 
   useEffect(() => {
     if (playing) {
@@ -90,11 +113,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         }
         setProgress(progressRef.current);
         const newScene = getSceneAtProgress(progressRef.current);
-        setCurrentScene(prev => {
-          if (prev !== newScene) {
-            setTransitioning(true);
-            setTimeout(() => setTransitioning(false), 600);
-          }
+        setCurrentScene((prev) => {
+          if (prev !== newScene) triggerTransition();
           return newScene;
         });
       }, interval);
@@ -104,8 +124,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         voiceoverRef.current.pause();
       }
     }
-    return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [playing, totalDuration, getSceneAtProgress]);
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [playing, totalDuration, getSceneAtProgress, triggerTransition]);
 
   const syncVoiceoverToProgress = useCallback((prog: number) => {
     if (!voiceoverRef.current || !voiceoverUrl) return;
@@ -114,6 +137,31 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     voiceoverRef.current.currentTime = targetTime;
   }, [totalDuration, voiceoverUrl]);
 
+  useEffect(() => {
+    const video = sceneVideoRef.current;
+    const scene = scenes[currentScene];
+    if (!video || !scene?.videoUrl) return;
+
+    const sceneProgressRatio = getSceneProgress(currentScene, progress) / 100;
+    const clipDuration = scene.videoDurationSeconds || scene.durationMs / 1000;
+    const safeDuration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : clipDuration;
+    const targetTime = Math.max(0, Math.min(safeDuration - 0.05, safeDuration * sceneProgressRatio));
+
+    if (Number.isFinite(targetTime) && Math.abs(video.currentTime - targetTime) > 0.35) {
+      try {
+        video.currentTime = targetTime;
+      } catch {
+        // Ignore seek races during source swaps.
+      }
+    }
+
+    if (playing) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [currentScene, progress, playing, scenes, getSceneProgress]);
+
   const togglePlay = () => {
     if (progress >= 100) {
       progressRef.current = 0;
@@ -121,24 +169,22 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       setCurrentScene(0);
       if (voiceoverRef.current) voiceoverRef.current.currentTime = 0;
     }
-    if (!playing) {
-      if (voiceoverRef.current) {
-        syncVoiceoverToProgress(progressRef.current);
-        voiceoverRef.current.play().catch(() => {});
-      }
+
+    if (!playing && voiceoverRef.current) {
+      syncVoiceoverToProgress(progressRef.current);
+      voiceoverRef.current.play().catch(() => {});
     }
+
     setPlaying(!playing);
   };
 
   const jumpToScene = (idx: number) => {
-    let elapsed = 0;
-    for (let i = 0; i < idx; i++) elapsed += scenes[i].durationMs;
+    const elapsed = getSceneStartMs(idx);
     const newProg = (elapsed / totalDuration) * 100;
     progressRef.current = newProg;
     setProgress(newProg);
     setCurrentScene(idx);
-    setTransitioning(true);
-    setTimeout(() => setTransitioning(false), 600);
+    triggerTransition();
     syncVoiceoverToProgress(newProg);
     if (playing && voiceoverRef.current) {
       voiceoverRef.current.play().catch(() => {});
@@ -180,15 +226,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       return;
     }
 
-    const loadImg = (url: string): Promise<HTMLImageElement> =>
-      new Promise((res, rej) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => res(img);
-        img.onerror = () => rej(new Error(`Failed to load image: ${url}`));
-        img.src = url;
-      });
-
     const drawRoundedRect = (
       context: CanvasRenderingContext2D,
       x: number,
@@ -219,7 +256,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       context.closePath();
     };
 
-    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
     const getSupportedMimeType = () => {
       if (typeof MediaRecorder === 'undefined') return '';
@@ -230,7 +267,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         'video/webm;codecs=vp8',
         'video/webm',
       ];
-      return candidates.find(type => MediaRecorder.isTypeSupported(type)) || '';
+      return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
     };
 
     const sanitizeFilename = (value: string) =>
@@ -249,85 +286,240 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
 
+    const objectUrls: string[] = [];
+    const preparedVideos: HTMLVideoElement[] = [];
+
+    const loadObjectUrl = async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Failed to load media: ${response.status}`);
+      }
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrls.push(objectUrl);
+      return objectUrl;
+    };
+
+    const loadImageAsset = async (url: string): Promise<HTMLImageElement> => {
+      const objectUrl = await loadObjectUrl(url);
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.crossOrigin = 'anonymous';
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error(`Failed to load image: ${url}`));
+        image.src = objectUrl;
+      });
+    };
+
+    const loadVideoAsset = async (url: string): Promise<{ video: HTMLVideoElement; duration: number }> => {
+      const objectUrl = await loadObjectUrl(url);
+      return new Promise((resolve, reject) => {
+        const video = document.createElement('video');
+        video.crossOrigin = 'anonymous';
+        video.preload = 'auto';
+        video.playsInline = true;
+        video.muted = true;
+        video.src = objectUrl;
+
+        const cleanup = () => {
+          video.onloadeddata = null;
+          video.onerror = null;
+        };
+
+        video.onloadeddata = () => {
+          cleanup();
+          preparedVideos.push(video);
+          resolve({ video, duration: Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0 });
+        };
+        video.onerror = () => {
+          cleanup();
+          reject(new Error(`Failed to load video: ${url}`));
+        };
+      });
+    };
+
+    const seekVideo = async (video: HTMLVideoElement, time: number) => {
+      const duration = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      const safeTime = duration > 0 ? Math.max(0, Math.min(duration - 0.05, time)) : Math.max(0, time);
+
+      if (Math.abs(video.currentTime - safeTime) < 1 / 60) {
+        return;
+      }
+
+      await new Promise<void>((resolve) => {
+        const handleSeeked = () => {
+          video.removeEventListener('seeked', handleSeeked);
+          video.removeEventListener('error', handleError);
+          resolve();
+        };
+        const handleError = () => {
+          video.removeEventListener('seeked', handleSeeked);
+          video.removeEventListener('error', handleError);
+          resolve();
+        };
+
+        video.addEventListener('seeked', handleSeeked, { once: true });
+        video.addEventListener('error', handleError, { once: true });
+
+        try {
+          video.currentTime = safeTime;
+        } catch {
+          handleError();
+        }
+      });
+    };
+
+    const getImageMotion = (sceneIndex: number, progressRatio: number) => {
+      const patterns = [
+        { fromX: -0.025, toX: 0.02, fromY: -0.03, toY: 0.015, fromScale: 1.06, toScale: 1.16 },
+        { fromX: 0.03, toX: -0.015, fromY: -0.015, toY: 0.02, fromScale: 1.08, toScale: 1.18 },
+        { fromX: -0.015, toX: 0.03, fromY: 0.02, toY: -0.02, fromScale: 1.07, toScale: 1.14 },
+        { fromX: 0.02, toX: -0.025, fromY: 0.025, toY: -0.01, fromScale: 1.05, toScale: 1.17 },
+      ];
+      const pattern = patterns[sceneIndex % patterns.length];
+      return {
+        x: pattern.fromX + (pattern.toX - pattern.fromX) * progressRatio,
+        y: pattern.fromY + (pattern.toY - pattern.fromY) * progressRatio,
+        scale: pattern.fromScale + (pattern.toScale - pattern.fromScale) * progressRatio,
+      };
+    };
+
+    const drawCover = (
+      source: CanvasImageSource,
+      sourceWidth: number,
+      sourceHeight: number,
+      scale = 1,
+      offsetXRatio = 0,
+      offsetYRatio = 0,
+    ) => {
+      const coverScale = Math.max(w / sourceWidth, h / sourceHeight) * scale;
+      const drawWidth = sourceWidth * coverScale;
+      const drawHeight = sourceHeight * coverScale;
+      const drawX = (w - drawWidth) / 2 + offsetXRatio * w;
+      const drawY = (h - drawHeight) / 2 + offsetYRatio * h;
+      ctx.drawImage(source, drawX, drawY, drawWidth, drawHeight);
+    };
+
+    const drawAssetFrame = async (asset: PreparedAsset, sceneIndex: number, progressRatio: number, sceneDurationMs: number) => {
+      if (asset.kind === 'video') {
+        const targetTime = (sceneDurationMs / 1000) > 0
+          ? progressRatio * (asset.duration || sceneDurationMs / 1000)
+          : 0;
+        await seekVideo(asset.video, targetTime);
+        drawCover(asset.video, asset.video.videoWidth || w, asset.video.videoHeight || h, 1.01);
+        return;
+      }
+
+      const motion = getImageMotion(sceneIndex, progressRatio);
+      drawCover(asset.image, asset.image.naturalWidth || w, asset.image.naturalHeight || h, motion.scale, motion.x, motion.y);
+    };
+
+    const drawOverlay = (scene: VideoScene) => {
+      const vignette = ctx.createLinearGradient(0, 0, 0, h);
+      vignette.addColorStop(0, 'rgba(0,0,0,0.04)');
+      vignette.addColorStop(0.6, 'rgba(0,0,0,0.1)');
+      vignette.addColorStop(1, 'rgba(0,0,0,0.42)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, w, h);
+
+      if (scene.textOverlay) {
+        const fontSize = Math.round(w * 0.04);
+        ctx.font = `700 ${fontSize}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const text = scene.textOverlay;
+        const textY = h * 0.84;
+        const metrics = ctx.measureText(text);
+        const padding = fontSize * 0.55;
+        ctx.fillStyle = 'rgba(0,0,0,0.62)';
+        drawRoundedRect(
+          ctx,
+          w / 2 - metrics.width / 2 - padding,
+          textY - fontSize / 2 - padding / 2,
+          metrics.width + padding * 2,
+          fontSize + padding,
+          18,
+        );
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(text, w / 2, textY);
+      }
+
+      if (scene.narration) {
+        const fontSize = Math.round(w * 0.027);
+        ctx.font = `500 italic ${fontSize}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const text = scene.narration;
+        const textY = h * 0.92;
+        const metrics = ctx.measureText(text);
+        const padding = fontSize * 0.45;
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        drawRoundedRect(
+          ctx,
+          w / 2 - metrics.width / 2 - padding,
+          textY - fontSize / 2 - padding / 2,
+          metrics.width + padding * 2,
+          fontSize + padding,
+          14,
+        );
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.fillText(text, w / 2, textY);
+      }
+    };
+
     try {
-      const images = await Promise.all(scenes.map(s => loadImg(s.url)));
+      const fallbackImages = await Promise.all(scenes.map((scene) => loadImageAsset(scene.url)));
+      const videoAssets = await Promise.all(
+        scenes.map(async (scene) => {
+          if (!scene.videoUrl) return null;
+          try {
+            return await loadVideoAsset(scene.videoUrl);
+          } catch (error) {
+            console.warn('Falling back to image export for scene video:', error);
+            return null;
+          }
+        }),
+      );
+
+      const assets: PreparedAsset[] = scenes.map((scene, index) => {
+        const preparedVideo = videoAssets[index];
+        if (scene.videoUrl && preparedVideo) {
+          return { kind: 'video', video: preparedVideo.video, duration: preparedVideo.duration || (scene.videoDurationSeconds || scene.durationMs / 1000) };
+        }
+        return { kind: 'image', image: fallbackImages[index] };
+      });
 
       const renderFrames = async () => {
         for (let i = 0; i < scenes.length; i++) {
-          const img = images[i];
-          const duration = scenes[i].durationMs;
+          const scene = scenes[i];
+          const asset = assets[i];
+          const duration = scene.durationMs;
           const fps = 30;
           const frames = Math.max(1, Math.round((duration / 1000) * fps));
-          const transitionFrames = Math.min(15, Math.floor(frames * 0.2));
+          const transitionFrames = i > 0 ? Math.min(18, Math.floor(frames * 0.22)) : 0;
 
           for (let f = 0; f < frames; f++) {
             ctx.clearRect(0, 0, w, h);
 
-            const scale = 1 + (f / frames) * 0.05;
-            const dw = w * scale;
-            const dh = h * scale;
-            const dx = -(dw - w) / 2;
-            const dy = -(dh - h) / 2;
-
-            if (f < transitionFrames && i > 0) {
-              const prevImg = images[i - 1];
+            if (transitionFrames > 0 && f < transitionFrames) {
+              const previousAsset = assets[i - 1];
+              const previousScene = scenes[i - 1];
               const alpha = f / transitionFrames;
+              const previousProgress = Math.min(1, Math.max(0, (frames - transitionFrames + f) / frames));
+
               ctx.globalAlpha = 1 - alpha;
-              const prevScale = 1.05;
-              ctx.drawImage(prevImg, -(w * prevScale - w) / 2, -(h * prevScale - h) / 2, w * prevScale, h * prevScale);
+              await drawAssetFrame(previousAsset, i - 1, previousProgress, previousScene.durationMs);
               ctx.globalAlpha = alpha;
             } else {
               ctx.globalAlpha = 1;
             }
 
-            ctx.drawImage(img, dx, dy, dw, dh);
+            const currentProgress = Math.min(1, Math.max(0, f / Math.max(frames - 1, 1)));
+            await drawAssetFrame(asset, i, currentProgress, duration);
             ctx.globalAlpha = 1;
-
-            if (scenes[i].textOverlay) {
-              const fontSize = Math.round(w * 0.04);
-              ctx.font = `bold ${fontSize}px sans-serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              const text = scenes[i].textOverlay;
-              const textY = h * 0.85;
-              const metrics = ctx.measureText(text);
-              const padding = fontSize * 0.5;
-              ctx.fillStyle = 'rgba(0,0,0,0.6)';
-              drawRoundedRect(
-                ctx,
-                w / 2 - metrics.width / 2 - padding,
-                textY - fontSize / 2 - padding / 2,
-                metrics.width + padding * 2,
-                fontSize + padding,
-                8,
-              );
-              ctx.fill();
-              ctx.fillStyle = '#ffffff';
-              ctx.fillText(text, w / 2, textY);
-            }
-
-            if (scenes[i].narration) {
-              const fontSize = Math.round(w * 0.028);
-              ctx.font = `italic ${fontSize}px sans-serif`;
-              ctx.textAlign = 'center';
-              ctx.textBaseline = 'middle';
-              const text = `🎙️ ${scenes[i].narration}`;
-              const textY = h * 0.93;
-              const metrics = ctx.measureText(text);
-              const padding = fontSize * 0.4;
-              ctx.fillStyle = 'rgba(0,0,0,0.5)';
-              drawRoundedRect(
-                ctx,
-                w / 2 - metrics.width / 2 - padding,
-                textY - fontSize / 2 - padding / 2,
-                metrics.width + padding * 2,
-                fontSize + padding,
-                6,
-              );
-              ctx.fill();
-              ctx.fillStyle = 'rgba(255,255,255,0.9)';
-              ctx.fillText(text, w / 2, textY);
-            }
+            drawOverlay(scene);
 
             await wait(1000 / fps);
           }
@@ -361,19 +553,23 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
             gain.connect(destination);
             source.start(0);
 
-            destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+            destination.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
 
             cleanup.push(() => {
-              try { source.stop(); } catch {}
-              destination.stream.getTracks().forEach(track => track.stop());
+              try {
+                source.stop();
+              } catch {
+                // no-op
+              }
+              destination.stream.getTracks().forEach((track) => track.stop());
               void audioCtx.close();
             });
           }
 
           const mimeType = getSupportedMimeType();
           const recorder = mimeType
-            ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 })
-            : new MediaRecorder(stream, { videoBitsPerSecond: 5_000_000 });
+            ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_000_000 })
+            : new MediaRecorder(stream, { videoBitsPerSecond: 6_000_000 });
 
           const chunks: Blob[] = [];
           const blobPromise = new Promise<Blob>((resolve, reject) => {
@@ -402,8 +598,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
           return await blobPromise;
         } finally {
-          cleanup.forEach(fn => fn());
-          stream.getTracks().forEach(track => track.stop());
+          cleanup.forEach((fn) => fn());
+          stream.getTracks().forEach((track) => track.stop());
         }
       };
 
@@ -428,6 +624,12 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       console.error('Video export failed:', err);
       toast.error('Final video export failed. Please try again.');
     } finally {
+      preparedVideos.forEach((video) => {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+      objectUrls.forEach((url) => URL.revokeObjectURL(url));
       setExporting(false);
     }
   };
@@ -446,7 +648,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const scene = scenes[currentScene];
   const hasVideo = !!scene.videoUrl;
   const prevScene = currentScene > 0 ? scenes[currentScene - 1] : null;
-  const hasAnyVideo = scenes.some(s => !!s.videoUrl);
   const aspectClass = videoSize === '16:9' ? 'aspect-video' : videoSize === '3:4' ? 'aspect-[3/4]' : videoSize === '1:1' ? 'aspect-square' : 'aspect-[9/16]';
   const maxWidthClass = videoSize === '16:9' ? 'max-w-4xl' : videoSize === '3:4' ? 'max-w-md' : videoSize === '1:1' ? 'max-w-lg' : 'max-w-sm';
 
@@ -457,7 +658,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   return (
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
-      {/* Video viewport */}
       <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border group cursor-pointer`} onClick={togglePlay}>
         {transitioning && prevScene && !prevScene.videoUrl && (
           <img src={prevScene.url} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ animation: 'fadeOut 0.6s ease-out forwards' }} />
@@ -466,10 +666,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         {hasVideo ? (
           <video
             key={`video-${currentScene}`}
+            ref={sceneVideoRef}
             src={scene.videoUrl}
             className="absolute inset-0 w-full h-full object-cover"
             autoPlay={playing}
-            muted={muted}
+            muted
             playsInline
             loop={false}
             style={{
@@ -483,13 +684,12 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
             className="absolute inset-0 w-full h-full object-cover"
             style={{
               animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
-              transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.05})` : undefined,
+              transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.08})` : undefined,
               transition: 'transform 0.1s linear',
             }}
           />
         )}
 
-        {/* Text overlay */}
         {scene.textOverlay && (
           <div className="absolute bottom-16 left-0 right-0 flex justify-center px-4 z-10">
             <div className="bg-black/60 backdrop-blur-sm px-4 py-2 rounded-lg max-w-[80%]">
@@ -498,7 +698,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        {/* Narration subtitle */}
         {scene.narration && playing && (
           <div className="absolute bottom-24 left-0 right-0 flex justify-center px-4 z-10">
             <div className="bg-black/50 backdrop-blur-sm px-3 py-1.5 rounded-md max-w-[90%]">
@@ -507,7 +706,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        {/* Audio indicator */}
         {voiceoverUrl && playing && !muted && (
           <div className="absolute top-3 right-12 z-10">
             <div className="flex items-center gap-1 bg-black/50 backdrop-blur-sm px-2 py-1 rounded-md">
@@ -517,7 +715,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        {/* Play/Pause overlay */}
         {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
             <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
@@ -538,7 +735,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         </div>
       </div>
 
-      {/* Controls */}
       <div className="w-full space-y-2">
         <div className="relative w-full h-1.5 bg-secondary rounded-full cursor-pointer group" onClick={handleProgressClick}>
           <div className="absolute inset-y-0 left-0 bg-primary rounded-full transition-[width] duration-100" style={{ width: `${progress}%` }} />
@@ -589,7 +785,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         </div>
       </div>
 
-      {/* Scene timeline strip */}
       <div className="w-full flex gap-1 overflow-x-auto pb-2">
         {scenes.map((s, idx) => (
           <button

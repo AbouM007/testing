@@ -133,6 +133,7 @@ export default function ProjectPreview() {
         url: img.url,
         voiceoverUrl: img.voiceoverUrl || '',
         videoUrl: img.videoUrl || '',
+        videoDurationSeconds: img.videoDurationSeconds || undefined,
         timestamp: img.timestamp || '',
         visual: img.visual || '',
         textOverlay: img.textOverlay || '',
@@ -165,7 +166,7 @@ export default function ProjectPreview() {
       setAnimatingScene(i);
       try {
         const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
-        const prompt = `${scene.visual}. ${videoType} video ad style. ${scene.narration || ''}`.trim();
+        const prompt = `${scene.visual}. ${videoType} video ad style. Presenter speaks naturally to camera with clear mouth movement and realistic lip sync to this narration: ${scene.narration || ''}. Real human performance, subtle head motion, expressive face, cinematic camera movement, no still-photo look.`.trim();
         const nextScene = videoScenes[i + 1];
 
         const { data, error } = await supabase.functions.invoke('generate-veo-video', {
