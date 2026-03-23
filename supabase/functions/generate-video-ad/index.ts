@@ -44,7 +44,10 @@ const DEFAULT_VOICES = {
 };
 
 function getLanguageCode(language?: string, dialect?: string): string | undefined {
-  if (dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) return "ar";
+  // Do NOT pass language_code for Arabic dialects — letting the dialect-specific voice
+  // speak naturally without forcing MSA (Modern Standard Arabic) via language_code: "ar".
+  if (dialect) return undefined;
+  if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) return undefined;
   if (language?.toLowerCase().includes("french")) return "fr";
   if (language?.toLowerCase().includes("spanish")) return "es";
   if (language?.toLowerCase().includes("english")) return "en";
