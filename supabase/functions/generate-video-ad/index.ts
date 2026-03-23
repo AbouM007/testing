@@ -132,7 +132,10 @@ async function generateFullVoiceover(apiKey: string, text: string, voiceId: stri
       model_id: "eleven_multilingual_v2",
       voice_settings: { stability: 0.30, similarity_boost: 0.80, style: 0.55, use_speaker_boost: true, speed },
     };
+    // Only set language_code for non-Arabic languages. For Arabic dialects,
+    // we let the dialect-specific voice speak naturally without forcing MSA.
     if (languageCode) ttsBody.language_code = languageCode;
+    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, text=${text.substring(0, 80)}...`);
     const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
