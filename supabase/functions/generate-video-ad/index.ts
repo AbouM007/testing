@@ -37,16 +37,12 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
   if (dialect && DIALECT_VOICES[dialect]) {
     const g = gender?.toLowerCase() === "female" ? "female" : "male";
-    const voiceId = DIALECT_VOICES[dialect][g];
-    console.log(`Dialect voice selected: ${dialect} → ${g} → ${voiceId}`);
-    return voiceId;
+    return DIALECT_VOICES[dialect][g];
   }
-
   if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
     const g = gender?.toLowerCase() === "female" ? "female" : "male";
     return DIALECT_VOICES["Egyptian Arabic"][g];
   }
-
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
   const bucket = ageRange?.startsWith("18") ? "young"
     : ageRange?.startsWith("25") ? "mid"
@@ -72,17 +68,13 @@ function cleanNarrationText(text: string, arabic: boolean, productName?: string)
   if (arabic) {
     const escapedProductName = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
     const placeholder = "__PRODUCT_NAME__";
-
     if (escapedProductName) {
       cleaned = cleaned.replace(new RegExp(escapedProductName, "gi"), placeholder);
     }
-
     cleaned = cleaned.replace(/[A-Za-z]+/g, " ").replace(/\s+/g, " ").trim();
-
     if (escapedProductName) {
       cleaned = cleaned.replace(new RegExp(placeholder, "g"), productName || "");
     }
-
     cleaned = cleaned
       .replace(/\s+([،.?!:؛])/g, "$1")
       .replace(/([،؛])(?=\S)/g, "$1 ");
@@ -100,167 +92,16 @@ function estimateWordBudget(videoLength: number, arabic: boolean): number {
 function trimNarrationToBudget(text: string, budget: number): string {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length <= budget) return text;
-
   const trimmed = words.slice(0, budget).join(" ").trim();
   return trimmed.replace(/[،,:؛\-\s]+$/g, "").concat("...");
 }
 
-async function generateBible(
-  LOVABLE_API_KEY: string,
-  params: {
-    videoLength: number; videoType: string; productName: string;
-    productDescription: string; price: string; currency: string;
-    targetCountry: string; language: string; dialectNote: string;
-    primaryColor: string; presenterGender: string; ageRange: string;
-    productImgRef: string | null;
-  }
-): Promise<string> {
-  const biblePrompt = `You are a professional video ad production designer. Create a detailed visual bible for a ${params.videoLength}-second ${params.videoType} video ad.
-
-PRODUCT: "${params.productName}" — ${params.productDescription}
-PRICE: ${params.price} ${params.currency}
-TARGET MARKET: ${params.targetCountry}
-LANGUAGE: ${params.language}${params.dialectNote}
-BRAND COLOR: ${params.primaryColor}
-PRESENTER: ${params.presenterGender}, age ${params.ageRange}
-VIDEO STYLE: ${params.videoType === "ugc" ? "casual phone-filmed UGC" : params.videoType === "review" ? "product review" : params.videoType === "unboxing" ? "unboxing reveal" : "polished promotional"}
-
-Create a DETAILED and SPECIFIC visual bible:`;
-
-  const messages: any[] = [];
-  if (params.productImgRef) {
-    messages.push({
-      role: "user",
-      content: [
-        { type: "text", text: biblePrompt },
-        { type: "image_url", image_url: { url: params.productImgRef } },
-      ],
-    });
-  } else {
-    messages.push({ role: "user", content: biblePrompt });
-  }
-
-  const bibleResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "google/gemini-3-flash-preview",
-      messages: [
-        {
-          role: "system",
-          content: `You are a production designer. Return a visual bible with these sections:
-CHARACTER: Detailed physical description.
-WARDROBE: Exact clothing.
-SETTING: Filming location.
-COLOR PALETTE: Colors used.
-LIGHTING: Lighting setup.
-CAMERA STYLE: Camera angle/movement.
-PRODUCT PLACEMENT: How product appears.
-MOOD BOARD: Overall visual tone.`,
-        },
-        ...messages,
-      ],
-      tools: [{
-        type: "function",
-        function: {
-          name: "return_bible",
-          description: "Return the visual bible",
-          parameters: {
-            type: "object",
-            properties: {
-              character: { type: "string" }, wardrobe: { type: "string" },
-              setting: { type: "string" }, colorPalette: { type: "string" },
-              lighting: { type: "string" }, cameraStyle: { type: "string" },
-              productPlacement: { type: "string" }, moodBoard: { type: "string" },
-            },
-            required: ["character", "wardrobe", "setting", "colorPalette", "lighting", "cameraStyle", "productPlacement", "moodBoard"],
-            additionalProperties: false,
-          },
-        },
-      }],
-      tool_choice: { type: "function", function: { name: "return_bible" } },
-    }),
-  });
-
-  if (!bibleResp.ok) return "";
-  const bibleData = await bibleResp.json();
-  const toolCall = bibleData.choices?.[0]?.message?.tool_calls?.[0];
-  if (!toolCall) return "";
-
-  const b = JSON.parse(toolCall.function.arguments);
-  return `
-=== VISUAL CONTINUITY BIBLE ===
-CHARACTER: ${b.character}
-WARDROBE: ${b.wardrobe}
-SETTING: ${b.setting}
-COLOR PALETTE: ${b.colorPalette}
-LIGHTING: ${b.lighting}
-CAMERA: ${b.cameraStyle}
-PRODUCT: ${b.productPlacement}
-MOOD: ${b.moodBoard}
-=== END BIBLE ===`;
-}
-
-async function generateSceneImage(
-  LOVABLE_API_KEY: string,
-  scene: any, i: number, totalScenes: number,
-  characterBible: string, videoType: string,
-  productName: string, productDescription: string,
-  price: string, currency: string, language: string,
-  dialectNote: string, productImgRef: string | null,
-): Promise<string | null> {
-  const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
-
-${characterBible}
-
-TIMESTAMP: ${scene.timestamp}
-VISUAL: ${scene.visual}
-${scene.textOverlay ? `TEXT ON SCREEN: "${scene.textOverlay}" (in ${language}${dialectNote})` : ""}
-${scene.narration ? `CONTEXT (do NOT render as text): "${scene.narration}"` : ""}
-
-PRODUCT: "${productName}" — ${productDescription}, ${price} ${currency}
-
-CRITICAL RULES:
-- Same presenter, setting, lighting in every frame. Photorealistic.
-- DO NOT include phone mockups, device screens, or browser frames in the image.
-- DO NOT show any UI elements, app interfaces, or digital screen overlays.
-- Show REAL physical scenes with REAL people and REAL products only.
-- ${videoType === "ugc" ? "Casual, authentic setting — filmed from phone perspective but NO phone visible in frame" : videoType === "review" ? "Desk review setup — product on table, presenter visible" : videoType === "unboxing" ? "Hands visible, box/package, real physical unboxing moment" : "Studio-quality, professional product photography with presenter"}`;
-
-  const messages: any[] = [];
-  if (productImgRef && i === 0) {
-    messages.push({
-      role: "user",
-      content: [
-        { type: "text", text: scenePrompt },
-        { type: "image_url", image_url: { url: productImgRef } },
-      ],
-    });
-  } else {
-    messages.push({ role: "user", content: scenePrompt });
-  }
-
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${LOVABLE_API_KEY}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "google/gemini-3.1-flash-image-preview",
-      messages,
-      modalities: ["image", "text"],
-    }),
-  });
-
-  if (!resp.ok) return null;
-  const data = await resp.json();
-  const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!img) return null;
-  return img.replace(/^data:image\/\w+;base64,/, "");
+/** Strip violent/unsafe words from prompts to avoid Veo safety filters */
+function sanitizePrompt(text: string): string {
+  return text
+    .replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 async function generateFullVoiceover(
@@ -305,22 +146,67 @@ async function generateFullVoiceover(
     if (!audioBase64) return null;
 
     const audioBytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
-    const starts = alignment?.character_start_times_seconds as number[] | undefined;
     const ends = alignment?.character_end_times_seconds as number[] | undefined;
+    const starts = alignment?.character_start_times_seconds as number[] | undefined;
     const durationSeconds = Array.isArray(ends) && ends.length > 0
       ? Number(ends[ends.length - 1])
       : Array.isArray(starts) && starts.length > 0
         ? Number(starts[starts.length - 1])
         : 0;
 
-    return {
-      audioBuffer: audioBytes.buffer,
-      durationSeconds,
-    };
+    return { audioBuffer: audioBytes.buffer, durationSeconds };
   } catch (err) {
     console.error("ElevenLabs TTS error:", err);
     return null;
   }
+}
+
+/** Build a rich Veo prompt for a single scene */
+function buildVeoPrompt(params: {
+  scene: any;
+  sceneIndex: number;
+  totalScenes: number;
+  videoType: string;
+  productName: string;
+  productDescription: string;
+  price: string;
+  currency: string;
+  presenterGender: string;
+  ageRange: string;
+  language: string;
+  dialectNote: string;
+  primaryColor: string;
+}): string {
+  const {
+    scene, sceneIndex, totalScenes, videoType,
+    productName, productDescription, price, currency,
+    presenterGender, ageRange, language, dialectNote, primaryColor,
+  } = params;
+
+  const styleMap: Record<string, string> = {
+    ugc: "casual user-generated content style, filmed from phone perspective, authentic and relatable",
+    review: "product review style, presenter at desk showing and discussing the product",
+    unboxing: "unboxing style, hands visible opening a package, revealing the product with excitement",
+    promotional: "professional promotional video, studio-quality lighting, polished and premium feel",
+  };
+  const style = styleMap[videoType] || styleMap.promotional;
+
+  const presenterDesc = `${presenterGender === "female" ? "A woman" : "A man"} in her/his ${ageRange || "25-34"} age range`;
+
+  const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
+
+  const prompt = [
+    `Scene ${sceneIndex + 1} of ${totalScenes} for a ${videoType} video ad.`,
+    `${presenterDesc} presents "${productName}" (${productDescription}, ${price} ${currency}).`,
+    `Visual: ${cleanVisual}.`,
+    scene.textOverlay ? `The scene should convey: "${sanitizePrompt(scene.textOverlay)}".` : "",
+    `Style: ${style}.`,
+    `Brand color accent: ${primaryColor}. Language context: ${language}${dialectNote}.`,
+    `Cinematic smooth camera motion. Photorealistic. The presenter should be expressive and natural, showing genuine enthusiasm.`,
+    `Do NOT show any phone screens, device mockups, browser frames, or UI elements. Only real physical scenes with real people and real products.`,
+  ].filter(Boolean).join(" ");
+
+  return prompt;
 }
 
 serve(async (req) => {
@@ -335,9 +221,6 @@ serve(async (req) => {
       price, currency,
     } = await req.json();
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
-
     const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -346,21 +229,7 @@ serve(async (req) => {
 
     const primaryColor = Array.isArray(brandColor) ? brandColor[0] : (brandColor || "#7C3AED");
     const dialectNote = dialect ? ` (${dialect})` : "";
-    const productImgRef = productImageUrl || productImageBase64;
     const arabic = isArabicLanguage(language, dialect);
-
-    console.log("Generating visual bible...");
-    let characterBible = "";
-    try {
-      characterBible = await generateBible(LOVABLE_API_KEY, {
-        videoLength, videoType, productName, productDescription,
-        price, currency, targetCountry, language, dialectNote,
-        primaryColor, presenterGender, ageRange, productImgRef,
-      });
-      if (characterBible) console.log("Bible generated successfully");
-    } catch (err) {
-      console.warn("Bible generation failed:", err);
-    }
 
     const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
     let speed = pickSpeed(ageRange);
@@ -373,12 +242,10 @@ serve(async (req) => {
       const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
       const totalChars = fullNarration.replace(/\s/g, "").length;
       const arabicRatio = totalChars > 0 ? arabicCharCount / totalChars : 0;
-      console.log(`Narration Arabic ratio: ${(arabicRatio * 100).toFixed(1)}% (${arabicCharCount}/${totalChars} chars)`);
-      if (arabicRatio < 0.75) {
-        console.warn("WARNING: Narration still contains too much non-Arabic text for Arabic dialect voiceover.");
-      }
+      console.log(`Narration Arabic ratio: ${(arabicRatio * 100).toFixed(1)}%`);
     }
 
+    // === VOICEOVER GENERATION ===
     let voiceoverUrl: string | null = null;
     let voiceoverDurationSeconds = 0;
     if (ELEVENLABS_API_KEY && fullNarration) {
@@ -408,10 +275,11 @@ serve(async (req) => {
         });
         const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
         voiceoverUrl = audioUrlData.publicUrl;
-        console.log(`Full voiceover generated (${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s)`);
+        console.log(`Voiceover generated (${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s)`);
       }
     }
 
+    // === PREPARE SCENES ===
     const maxScenes = videoLength <= 15 ? 3 : videoLength <= 30 ? 5 : 8;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
@@ -425,9 +293,19 @@ serve(async (req) => {
       return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
     };
 
+    // Map aspect ratio for Veo
+    const aspectRatioMap: Record<string, string> = {
+      "9:16": "9:16",
+      "3:4": "9:16", // Veo supports 9:16, use closest
+      "16:9": "16:9",
+      "1:1": "9:16",
+      "4:5": "9:16",
+    };
+    const veoAspectRatio = aspectRatioMap[videoSize] || "9:16";
+
+    // === GENERATE VIDEOS WITH VEO (DIRECT TEXT-TO-VIDEO) ===
     interface SceneResult {
-      url: string;
-      videoUrl?: string;
+      videoUrl: string;
       timestamp: string;
       visual: string;
       textOverlay?: string;
@@ -436,7 +314,8 @@ serve(async (req) => {
       durationMs: number;
     }
 
-    const sceneImages: SceneResult[] = [];
+    const sceneResults: SceneResult[] = [];
+    const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
 
     for (let i = 0; i < keyScenes.length; i++) {
       const scene = keyScenes[i];
@@ -444,43 +323,61 @@ serve(async (req) => {
       const startSec = parseTsToSeconds(scene.timestamp);
       const endSec = nextScene ? parseTsToSeconds(nextScene.timestamp) : videoLength;
       const durationMs = Math.max((endSec - startSec) * 1000, 2000);
+      const clipSeconds = Math.min(Math.max(Math.round(durationMs / 1000), 4), 8);
 
-      console.log(`Generating scene ${i + 1}/${keyScenes.length}...`);
+      const prompt = buildVeoPrompt({
+        scene, sceneIndex: i, totalScenes: keyScenes.length,
+        videoType, productName, productDescription, price, currency,
+        presenterGender, ageRange, language, dialectNote, primaryColor,
+      });
 
-      const imgBase64 = await generateSceneImage(
-        LOVABLE_API_KEY, scene, i, keyScenes.length,
-        characterBible, videoType, productName, productDescription,
-        price, currency, language, dialectNote, productImgRef,
-      );
+      console.log(`Generating video scene ${i + 1}/${keyScenes.length} via Veo...`);
 
-      if (!imgBase64) {
-        console.error(`Scene ${i} failed, skipping`);
+      try {
+        const veoResp = await fetch(veoFunctionUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${supabaseServiceKey}`,
+          },
+          body: JSON.stringify({
+            projectId,
+            sceneIndex: i,
+            prompt,
+            aspectRatio: veoAspectRatio,
+            durationSeconds: clipSeconds,
+            // No imageUrl — pure text-to-video
+          }),
+        });
+
+        const veoData = await veoResp.json();
+
+        if (!veoResp.ok || !veoData?.videoUrl) {
+          console.error(`Veo scene ${i} failed:`, veoData?.error || veoResp.status);
+          // Scene failed — skip but continue with remaining scenes
+          continue;
+        }
+
+        console.log(`Scene ${i + 1} video generated: ${veoData.videoUrl}`);
+
+        sceneResults.push({
+          videoUrl: veoData.videoUrl,
+          timestamp: scene.timestamp,
+          visual: scene.visual,
+          textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
+          narration: cleanNarrationText(scene.narration || "", arabic, productName),
+          transition: scene.transition || "crossfade",
+          durationMs,
+        });
+
+      } catch (err) {
+        console.error(`Veo scene ${i} exception:`, err);
         continue;
-      }
-
-      const imageBytes = Uint8Array.from(atob(imgBase64), (c) => c.charCodeAt(0));
-      const imgPath = `video-ads/${projectId}/scene-${i}.png`;
-      await sb.storage.from("landing-images").upload(imgPath, imageBytes, {
-        contentType: "image/png", upsert: true,
-      });
-      const { data: imgUrlData } = sb.storage.from("landing-images").getPublicUrl(imgPath);
-
-      sceneImages.push({
-        url: imgUrlData.publicUrl,
-        timestamp: scene.timestamp,
-        visual: scene.visual,
-        textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
-        narration: cleanNarrationText(scene.narration || "", arabic, productName),
-        transition: scene.transition || "crossfade",
-        durationMs,
-      });
-
-      if (i < keyScenes.length - 1) {
-        await new Promise((r) => setTimeout(r, 1500));
       }
     }
 
-    if (sceneImages.length === 0) {
+    // === HANDLE RESULTS ===
+    if (sceneResults.length === 0) {
       const proj = await sb.from("projects").select("user_id").eq("id", projectId).single();
       if (proj.data) {
         await sb.rpc("add_credits", {
@@ -492,13 +389,14 @@ serve(async (req) => {
       await sb.from("generation_failures").insert({
         project_id: projectId,
         user_id: proj.data?.user_id || "",
-        error_summary: "No scene images generated",
+        error_summary: "No video scenes generated by Veo",
       });
       return new Response(JSON.stringify({ error: "Failed to generate video scenes" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
+    // === UPDATE PROJECT ===
     await sb.from("projects").update({
       status: "ready",
       text_content: {
@@ -513,7 +411,7 @@ serve(async (req) => {
             ...script,
             narration: fullNarration,
           },
-          timeline: sceneImages.map((scene) => ({
+          timeline: sceneResults.map((scene) => ({
             timestamp: scene.timestamp,
             visual: scene.visual,
             textOverlay: scene.textOverlay || "",
@@ -523,8 +421,9 @@ serve(async (req) => {
         },
         voiceoverDurationSeconds,
       },
-      generated_images: sceneImages.map((scene, idx) => ({
-        url: scene.url,
+      generated_images: sceneResults.map((scene, idx) => ({
+        url: scene.videoUrl, // Use video URL as primary URL too
+        videoUrl: scene.videoUrl,
         type: "video_scene",
         sceneIndex: idx,
         timestamp: scene.timestamp,
@@ -533,24 +432,18 @@ serve(async (req) => {
         narration: scene.narration || "",
         transition: scene.transition || "crossfade",
         durationMs: scene.durationMs,
-        ...(scene.videoUrl ? { videoUrl: scene.videoUrl } : {}),
         ...(idx === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    const costInserts = sceneImages.map((_, i) => ({
+    // === COST TRACKING ===
+    const costInserts = sceneResults.map((_, i) => ({
       project_id: projectId,
-      model: "google/gemini-3.1-flash-image-preview",
-      call_type: "video_scene",
+      model: "google/veo-3.1-generate-preview",
+      call_type: "veo_video_scene",
       block_index: i,
     }));
-    costInserts.push({
-      project_id: projectId,
-      model: "google/gemini-3-flash-preview",
-      call_type: "video_bible",
-      block_index: 0,
-    });
     if (voiceoverUrl) {
       costInserts.push({
         project_id: projectId,
@@ -563,9 +456,13 @@ serve(async (req) => {
       await sb.from("generation_costs").insert(c);
     }
 
-    console.log(`Video ad done: ${sceneImages.length} scenes, voiceover: ${voiceoverUrl ? "yes" : "no"}`);
+    console.log(`Video ad done: ${sceneResults.length} video scenes, voiceover: ${voiceoverUrl ? "yes" : "no"}`);
 
-    return new Response(JSON.stringify({ success: true, scenes: sceneImages.map(s => s.url), voiceoverDurationSeconds }), {
+    return new Response(JSON.stringify({
+      success: true,
+      scenes: sceneResults.map(s => s.videoUrl),
+      voiceoverDurationSeconds,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
