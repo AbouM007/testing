@@ -252,6 +252,28 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
   return "";
 }
 
+/** Build a fixed voice identity description that stays identical across all scenes */
+function buildVoiceIdentity(presenterGender: string, ageRange: string, language?: string, dialect?: string): string {
+  const gender = presenterGender?.toLowerCase() === "female" ? "female" : "male";
+  const pitchDesc = gender === "female"
+    ? (ageRange?.startsWith("18") ? "medium-high pitched, youthful" : "warm medium-pitched")
+    : (ageRange?.startsWith("18") ? "medium pitched, youthful" : "deep warm");
+  const d = (dialect || "").toLowerCase();
+  let accentDesc = "";
+  if (d.includes("moroccan") || d.includes("darija")) accentDesc = "Moroccan Arabic accent";
+  else if (d.includes("egyptian")) accentDesc = "Egyptian Arabic accent";
+  else if (d.includes("algerian")) accentDesc = "Algerian Arabic accent";
+  else if (d.includes("saudi")) accentDesc = "Saudi Arabic accent";
+  else if (d.includes("gulf")) accentDesc = "Gulf Arabic accent";
+  else if (d.includes("levant")) accentDesc = "Levantine Arabic accent";
+  else if (d.includes("tunisian")) accentDesc = "Tunisian Arabic accent";
+  else if (language?.toLowerCase().includes("french")) accentDesc = "French accent";
+  else if (language?.toLowerCase().includes("english")) accentDesc = "natural English accent";
+  else accentDesc = `native ${language || "local"} accent`;
+
+  return `VOICE IDENTITY (MUST be IDENTICAL in every scene): A ${gender} voice, ${pitchDesc}, with a natural ${accentDesc}. Speaking pace is energetic but clear, like a real person casually talking to their phone camera. The voice has a warm, friendly, authentic tone — NOT robotic, NOT overly dramatic, NOT a different person. This is the SAME single person's voice throughout the ENTIRE video. The vocal timbre, pitch, speed, and accent MUST remain perfectly consistent across all scenes.`;
+}
+
 /* ── Reference image (Gemini) ─────────────────────────────────────── */
 
 async function generateReferenceImage(
