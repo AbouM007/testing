@@ -64,6 +64,9 @@ CRITICAL PRODUCT HANDLING:
 - ${productInteraction ? `The presenter should: ${productInteraction}` : "Determine automatically: skincare → apply on face, drink → pour/taste, phone → hold and show screen, clothing → wear it, large item → gesture toward it on table"}
 - The product must NEVER look awkwardly held or floating — it must be interacted with exactly as a real person would in real life
 - If the product is something you don't hold (like furniture), show it in its natural position and have the presenter gesture toward it
+- The approved product from the user's image must stay visually consistent in every timeline entry; never switch to a generic or different-looking product
+- Whenever the presenter is speaking, the mouth must stay fully visible; hands, product, hair, or framing must never cover the lips
+- For UGC shots, avoid extreme close-ups that hide either the mouth or the product
 
 Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Exact timestamp (e.g. "0:00", "0:03", "0:07")
@@ -71,6 +74,7 @@ Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Text overlay if any (in ${dialect || language} ONLY)
 - Narration for that segment (in ${dialect || language} ONLY — spoken dialect, not formal)
 - Transition type between scenes
+- Explicit note of where the product is visible and how the face stays unobstructed while talking
 
 CRITICAL TIMING RULES:
 - The ENTIRE narration from the script must be distributed across all timeline segments

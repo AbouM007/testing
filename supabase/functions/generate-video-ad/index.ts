@@ -199,54 +199,100 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
 }
 
 function buildVideoPrompt(args: any): string {
-  const { productName, price, brandColor, sceneVisual, presenterGender, ageRange, videoType, aspectRatio, language, dialect, targetCountry, productInteraction, isSingleScene } = args;
+  const {
+    productName,
+    description,
+    price,
+    brandColor,
+    sceneVisual,
+    narration,
+    presenterGender,
+    ageRange,
+    videoType,
+    aspectRatio,
+    language,
+    dialect,
+    targetCountry,
+    productInteraction,
+    isSingleScene,
+  } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
 
-  // Compact orientation
   const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
   const continuity = isSingleScene ? "ONE CONTINUOUS SHOT, no cuts." : "Same presenter, outfit, environment, lighting across scenes.";
-
-  // UGC-specific style instructions
   const ugcStyle = videoType?.toLowerCase().includes("ugc")
-    ? "Shot on a real smartphone camera by the presenter herself, selfie-style close-up POV with slightly shaky handheld feel. Raw unpolished look like a real TikTok or Instagram Reel filmed at home. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
+    ? "Shot on a real smartphone camera by the presenter, authentic UGC reel style, natural handheld energy, but framed as a medium close-up or wider so both the face and product remain visible. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
     : "Cinematic smartphone-quality video, natural lighting, authentic home setting.";
+
+  const productTruth = description
+    ? `Approved product fidelity is mandatory. The product must match the user's approved reference image and description exactly: ${description}. Preserve the exact category, silhouette, proportions, structure, material, color family, and signature details. Never swap in a generic or different product.`
+    : `Approved product fidelity is mandatory. Keep the exact user-approved product with no redesign or substitution.`;
+
+  const faceVisibility = "Speaking-face rule: the entire face must stay visible while talking. The mouth, lips, cheeks, and jawline must NEVER be hidden by hands, the product, hair, camera crop, phone, clothing, or props.";
+  const productPlacement = `Product visibility rule: \"${productName}\" must stay clearly visible for most of the shot. If the presenter holds it, keep it below chin level or to the side of the face. Never let the product block the mouth.`;
+  const lipsyncRule = narration
+    ? `Lip-sync rule: one presenter speaks directly on camera with clear visible lips matching this exact narration: \"${narration}\".`
+    : "Lip-sync rule: one presenter speaks directly on camera with clear visible lips the entire time.";
 
   const parts = [
     `${orient} video. ${continuity}`,
     `Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}.`,
-    `She is casually talking to camera and presenting "${productName}" (${price}).`,
+    `She is casually talking to camera and presenting \"${productName}\" (${price}).`,
     `Action: ${productInteraction}.`,
     `Scene: ${sceneVisual}.`,
     `Setting: ${appearance.setting}.`,
     ugcStyle,
+    productTruth,
+    faceVisibility,
+    productPlacement,
+    lipsyncRule,
     `Brand accent: ${brandColor || "#7C3AED"}.`,
-    `NO text overlays. NO subtitles. NO extra people. NO scene transitions.`,
+    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. NO hiding the lips.",
   ];
 
   return parts.filter(Boolean).join(" ");
 }
+
 async function generatePresenterStartFrame(
-  sb: any, projectId: string, gender: string, ageRange: string,
-  language: string, dialect?: string, targetCountry?: string,
-  productName?: string, productDescription?: string, aspectRatio?: string,
+  sb: any,
+  projectId: string,
+  gender: string,
+  ageRange: string,
+  language: string,
+  dialect?: string,
+  targetCountry?: string,
+  productName?: string,
+  productDescription?: string,
+  aspectRatio?: string,
+  productImageUrl?: string | null,
 ): Promise<string | null> {
   try {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) { console.warn("No LOVABLE_API_KEY for presenter image"); return null; }
+    if (!LOVABLE_API_KEY) {
+      console.warn("No LOVABLE_API_KEY for presenter image");
+      return null;
+    }
 
     const appearance = getPresenterAppearance(language, dialect, targetCountry);
     const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
     const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
+    const productDetails = productDescription ? `It must match this exact approved product description: ${productDescription}.` : "";
+    const prompt = `Generate a photorealistic smartphone-video first frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks directly at the camera and is about to speak. The exact approved product \"${productName || "product"}\" is clearly visible in frame and must match the provided reference image exactly. ${productDetails} Keep the product below chin level or beside the presenter so the mouth stays fully visible. The entire face must be unobstructed: no hand, hair, product, phone, crop, or prop may cover the lips. Medium close-up framing, natural ambient lighting, authentic UGC TikTok/Reels feel. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos. Photorealistic, high quality, shot on smartphone.`;
 
-    const prompt = `Generate a photorealistic image of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}. She is looking directly at the camera with a warm, friendly smile, about to start talking. She is in ${appearance.setting}. The framing is a selfie-style close-up like a TikTok/Instagram video thumbnail. Natural ambient lighting, warm tones. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos, NO product in frame — JUST the presenter looking at the camera ready to speak. Photorealistic, high quality, shot on smartphone.`;
+    const messageContent = productImageUrl
+      ? [
+          { type: "text", text: prompt },
+          { type: "image_url", image_url: { url: productImageUrl } },
+        ]
+      : prompt;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "google/gemini-3.1-flash-image-preview",
-        messages: [{ role: "user", content: prompt }],
+        messages: [{ role: "user", content: messageContent }],
         modalities: ["image", "text"],
       }),
     });
@@ -263,7 +309,6 @@ async function generatePresenterStartFrame(
       return null;
     }
 
-    // Extract base64 and upload to storage
     const base64Data = imageDataUrl.split(",")[1];
     const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
     const storagePath = `video-ads/${projectId}/presenter-start-frame.png`;
@@ -316,7 +361,6 @@ serve(async (req) => {
 
     let voiceoverUrl: string | null = null;
     let voiceoverDurationSeconds = 0;
-    // We'll generate per-scene voiceovers below after building sceneConfigs
 
     const veoAspectRatio = videoSize || "9:16";
     const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 2 : 4;
@@ -361,7 +405,6 @@ serve(async (req) => {
       });
     }
 
-    // Generate per-scene voiceovers for lip-sync
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
       for (let i = 0; i < sceneConfigs.length; i++) {
@@ -387,23 +430,32 @@ serve(async (req) => {
       }
     }
 
-    // Also store a combined voiceover URL (scene 0's for single-scene, or first one for player fallback)
     voiceoverUrl = sceneVoiceovers[0]?.url || null;
 
-    // For UGC/review videos, generate an AI presenter start frame instead of using product image
-    // This enables Kling image-to-video (supports 15s) instead of text-to-video (max 10s)
     const isUgcStyle = (videoType || "").toLowerCase().includes("ugc") || (videoType || "").toLowerCase().includes("review");
     let pipelineReferenceImage: string | null = isUgcStyle ? null : (referenceImageUrl || null);
 
     if (isUgcStyle) {
-      console.log("UGC style: generating AI presenter start frame for image-to-video (15s)");
+      console.log("UGC style: generating AI presenter+product start frame for image-to-video (15s)");
       const presenterImage = await generatePresenterStartFrame(
-        sb, projectId, presenterGender || "female", ageRange || "25-35",
-        language, dialect, targetCountry, productName, description, veoAspectRatio
+        sb,
+        projectId,
+        presenterGender || "female",
+        ageRange || "25-35",
+        language,
+        dialect,
+        targetCountry,
+        productName,
+        description,
+        veoAspectRatio,
+        referenceImageUrl,
       );
       if (presenterImage) {
         pipelineReferenceImage = presenterImage;
         console.log(`Presenter start frame generated: ${presenterImage}`);
+      } else if (referenceImageUrl) {
+        pipelineReferenceImage = referenceImageUrl;
+        console.warn("Presenter start frame failed, falling back to the approved product image as reference");
       } else {
         console.warn("Failed to generate presenter image, falling back to text-to-video (10s max)");
       }
