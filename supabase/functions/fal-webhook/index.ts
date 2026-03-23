@@ -203,7 +203,7 @@ serve(async (req) => {
 
     await sb.from("generation_costs").insert({
       project_id: projectId,
-      model: "kling/v3-pro",
+      model: "kling/v3-standard",
       call_type: "kling_video_scene",
       block_index: sceneIndex,
     });
