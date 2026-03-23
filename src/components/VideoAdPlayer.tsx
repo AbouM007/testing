@@ -81,11 +81,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return clipTimings.current.length - 1;
   }, []);
 
-  // Playback loop
+  // Playback loop — drives clock from the active clip's real playback position
   const tick = useCallback(() => {
     if (!playing) return;
 
-    // Drive global clock from the active clip's playback position
     const timing = clipTimings.current[activeClipIdx];
     const clipVideo = videoRefs.current[activeClipIdx];
     const clipSec = clipVideo && Number.isFinite(clipVideo.currentTime) ? clipVideo.currentTime : 0;
@@ -93,28 +92,34 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const clampedMs = Math.min(globalMs, totalDurationMs);
     setCurrentTime(clampedMs / 1000);
 
-    // Advance to next clip when current one ends
-    if (timing && clampedMs >= timing.endMs - 50 && activeClipIdx < scenes.length - 1) {
+    // Pre-start next clip slightly before current one ends (crossfade overlap) to avoid black frames
+    const OVERLAP_MS = 150;
+    if (timing && clampedMs >= timing.endMs - OVERLAP_MS && activeClipIdx < scenes.length - 1) {
       const nextIdx = activeClipIdx + 1;
-      setActiveClipIdx(nextIdx);
       const nextVideo = videoRefs.current[nextIdx];
-      if (nextVideo) {
+      if (nextVideo && nextVideo.paused) {
         nextVideo.currentTime = 0;
         nextVideo.muted = muted;
+        nextVideo.playbackRate = PLAYBACK_RATE;
         nextVideo.play().catch(() => {});
       }
-      if (clipVideo) clipVideo.pause();
+      // Switch active index once we've actually passed the boundary
+      if (clampedMs >= timing.endMs - 20) {
+        setActiveClipIdx(nextIdx);
+        if (clipVideo) clipVideo.pause();
+      }
     }
 
-    // Ensure active clip is playing
+    // Ensure active clip is playing at correct rate
     if (clipVideo && clipVideo.paused && playing) {
       clipVideo.muted = muted;
+      clipVideo.playbackRate = PLAYBACK_RATE;
       clipVideo.play().catch(() => {});
     }
 
-    // Pause non-active clips
+    // Pause clips that are neither active nor the pre-buffered next
     videoRefs.current.forEach((v, i) => {
-      if (v && i !== activeClipIdx && !v.paused) v.pause();
+      if (v && i !== activeClipIdx && i !== activeClipIdx + 1 && !v.paused) v.pause();
     });
 
     if (clampedMs >= totalDurationMs - 50) {
