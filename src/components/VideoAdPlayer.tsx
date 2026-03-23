@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Play, Pause, Download, SkipBack, SkipForward, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface VideoScene {
   url: string;
@@ -121,7 +122,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       if (voiceoverRef.current) voiceoverRef.current.currentTime = 0;
     }
     if (!playing) {
-      // Start/resume voiceover
       if (voiceoverRef.current) {
         syncVoiceoverToProgress(progressRef.current);
         voiceoverRef.current.play().catch(() => {});
@@ -160,151 +160,275 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const handleDownload = async () => {
     setExporting(true);
+
     const canvas = document.createElement('canvas');
     const aspectMap: Record<string, [number, number]> = {
-      '9:16': [1080, 1920], '3:4': [1080, 1440], '16:9': [1920, 1080],
-      '1:1': [1080, 1080], '4:5': [1080, 1350],
+      '9:16': [1080, 1920],
+      '3:4': [1080, 1440],
+      '16:9': [1920, 1080],
+      '1:1': [1080, 1080],
+      '4:5': [1080, 1350],
     };
     const [w, h] = aspectMap[videoSize] || [1080, 1920];
     canvas.width = w;
     canvas.height = h;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) {
+      setExporting(false);
+      toast.error('Video export failed: canvas is not available in this browser.');
+      return;
+    }
 
     const loadImg = (url: string): Promise<HTMLImageElement> =>
       new Promise((res, rej) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => res(img);
-        img.onerror = rej;
+        img.onerror = () => rej(new Error(`Failed to load image: ${url}`));
         img.src = url;
       });
+
+    const drawRoundedRect = (
+      context: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      radius: number,
+    ) => {
+      const roundRect = (context as CanvasRenderingContext2D & {
+        roundRect?: (x: number, y: number, w: number, h: number, radii?: number | number[]) => void;
+      }).roundRect;
+
+      context.beginPath();
+      if (roundRect) {
+        roundRect.call(context, x, y, width, height, radius);
+      } else {
+        const r = Math.min(radius, width / 2, height / 2);
+        context.moveTo(x + r, y);
+        context.lineTo(x + width - r, y);
+        context.quadraticCurveTo(x + width, y, x + width, y + r);
+        context.lineTo(x + width, y + height - r);
+        context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+        context.lineTo(x + r, y + height);
+        context.quadraticCurveTo(x, y + height, x, y + height - r);
+        context.lineTo(x, y + r);
+        context.quadraticCurveTo(x, y, x + r, y);
+      }
+      context.closePath();
+    };
+
+    const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+    const getSupportedMimeType = () => {
+      if (typeof MediaRecorder === 'undefined') return '';
+      const candidates = [
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+      ];
+      return candidates.find(type => MediaRecorder.isTypeSupported(type)) || '';
+    };
+
+    const sanitizeFilename = (value: string) =>
+      value
+        .trim()
+        .replace(/[\\/:*?"<>|]/g, '-')
+        .replace(/\s+/g, ' ')
+        .slice(0, 80) || 'video-ad';
+
+    const downloadBlob = (blob: Blob, filename: string) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
 
     try {
       const images = await Promise.all(scenes.map(s => loadImg(s.url)));
 
-      // Set up audio for export
-      const stream = canvas.captureStream(30);
+      const renderFrames = async () => {
+        for (let i = 0; i < scenes.length; i++) {
+          const img = images[i];
+          const duration = scenes[i].durationMs;
+          const fps = 30;
+          const frames = Math.max(1, Math.round((duration / 1000) * fps));
+          const transitionFrames = Math.min(15, Math.floor(frames * 0.2));
 
-      // If voiceover exists, load and mix it into the export
-      if (voiceoverUrl) {
-        try {
-          const audioResp = await fetch(voiceoverUrl);
-          const audioBuf = await audioResp.arrayBuffer();
-          const audioCtx = new AudioContext();
-          const decoded = await audioCtx.decodeAudioData(audioBuf);
+          for (let f = 0; f < frames; f++) {
+            ctx.clearRect(0, 0, w, h);
 
-          const playbackCtx = new AudioContext();
-          const source = playbackCtx.createBufferSource();
-          source.buffer = decoded;
-          const dest = playbackCtx.createMediaStreamDestination();
-          source.connect(dest);
-          source.start();
-          dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-        } catch (audioErr) {
-          console.warn("Could not include audio in export:", audioErr);
+            const scale = 1 + (f / frames) * 0.05;
+            const dw = w * scale;
+            const dh = h * scale;
+            const dx = -(dw - w) / 2;
+            const dy = -(dh - h) / 2;
+
+            if (f < transitionFrames && i > 0) {
+              const prevImg = images[i - 1];
+              const alpha = f / transitionFrames;
+              ctx.globalAlpha = 1 - alpha;
+              const prevScale = 1.05;
+              ctx.drawImage(prevImg, -(w * prevScale - w) / 2, -(h * prevScale - h) / 2, w * prevScale, h * prevScale);
+              ctx.globalAlpha = alpha;
+            } else {
+              ctx.globalAlpha = 1;
+            }
+
+            ctx.drawImage(img, dx, dy, dw, dh);
+            ctx.globalAlpha = 1;
+
+            if (scenes[i].textOverlay) {
+              const fontSize = Math.round(w * 0.04);
+              ctx.font = `bold ${fontSize}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              const text = scenes[i].textOverlay;
+              const textY = h * 0.85;
+              const metrics = ctx.measureText(text);
+              const padding = fontSize * 0.5;
+              ctx.fillStyle = 'rgba(0,0,0,0.6)';
+              drawRoundedRect(
+                ctx,
+                w / 2 - metrics.width / 2 - padding,
+                textY - fontSize / 2 - padding / 2,
+                metrics.width + padding * 2,
+                fontSize + padding,
+                8,
+              );
+              ctx.fill();
+              ctx.fillStyle = '#ffffff';
+              ctx.fillText(text, w / 2, textY);
+            }
+
+            if (scenes[i].narration) {
+              const fontSize = Math.round(w * 0.028);
+              ctx.font = `italic ${fontSize}px sans-serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              const text = `🎙️ ${scenes[i].narration}`;
+              const textY = h * 0.93;
+              const metrics = ctx.measureText(text);
+              const padding = fontSize * 0.4;
+              ctx.fillStyle = 'rgba(0,0,0,0.5)';
+              drawRoundedRect(
+                ctx,
+                w / 2 - metrics.width / 2 - padding,
+                textY - fontSize / 2 - padding / 2,
+                metrics.width + padding * 2,
+                fontSize + padding,
+                6,
+              );
+              ctx.fill();
+              ctx.fillStyle = 'rgba(255,255,255,0.9)';
+              ctx.fillText(text, w / 2, textY);
+            }
+
+            await wait(1000 / fps);
+          }
         }
-      }
-
-      const recorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-          ? 'video/webm;codecs=vp9,opus'
-          : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-            ? 'video/webm;codecs=vp9'
-            : 'video/webm',
-        videoBitsPerSecond: 5000000,
-      });
-
-      const chunks: Blob[] = [];
-      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
-
-      recorder.onstop = () => {
-        setExporting(false);
-        const blob = new Blob(chunks, { type: 'video/webm' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${projectName || 'video-ad'}.webm`;
-        a.click();
-        URL.revokeObjectURL(url);
       };
 
-      recorder.start();
-
-      for (let i = 0; i < scenes.length; i++) {
-        const img = images[i];
-        const duration = scenes[i].durationMs;
-        const fps = 30;
-        const frames = Math.round((duration / 1000) * fps);
-        const transitionFrames = Math.min(15, Math.floor(frames * 0.2));
-
-        for (let f = 0; f < frames; f++) {
-          ctx.clearRect(0, 0, w, h);
-
-          const scale = 1 + (f / frames) * 0.05;
-          const dw = w * scale;
-          const dh = h * scale;
-          const dx = -(dw - w) / 2;
-          const dy = -(dh - h) / 2;
-
-          if (f < transitionFrames && i > 0) {
-            const prevImg = images[i - 1];
-            const alpha = f / transitionFrames;
-            ctx.globalAlpha = 1 - alpha;
-            const ps = 1.05;
-            ctx.drawImage(prevImg, -(w * ps - w) / 2, -(h * ps - h) / 2, w * ps, h * ps);
-            ctx.globalAlpha = alpha;
-          } else {
-            ctx.globalAlpha = 1;
-          }
-
-          ctx.drawImage(img, dx, dy, dw, dh);
-          ctx.globalAlpha = 1;
-
-          if (scenes[i].textOverlay) {
-            const fontSize = Math.round(w * 0.04);
-            ctx.font = `bold ${fontSize}px sans-serif`;
-            ctx.textAlign = 'center';
-            const text = scenes[i].textOverlay!;
-            const textY = h * 0.85;
-            const metrics = ctx.measureText(text);
-            const padding = fontSize * 0.5;
-            ctx.fillStyle = 'rgba(0,0,0,0.6)';
-            ctx.roundRect(w / 2 - metrics.width / 2 - padding, textY - fontSize - padding / 2, metrics.width + padding * 2, fontSize + padding, 8);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(text, w / 2, textY);
-          }
-
-          if (scenes[i].narration) {
-            const fontSize = Math.round(w * 0.028);
-            ctx.font = `italic ${fontSize}px sans-serif`;
-            ctx.textAlign = 'center';
-            const text = scenes[i].narration!;
-            const textY = h * 0.93;
-            const metrics = ctx.measureText(text);
-            const padding = fontSize * 0.4;
-            ctx.fillStyle = 'rgba(0,0,0,0.5)';
-            ctx.roundRect(w / 2 - metrics.width / 2 - padding, textY - fontSize - padding / 2, metrics.width + padding * 2, fontSize + padding, 6);
-            ctx.fill();
-            ctx.fillStyle = 'rgba(255,255,255,0.9)';
-            ctx.fillText(text, w / 2, textY);
-          }
-
-          await new Promise(r => setTimeout(r, 1000 / fps));
+      const exportVideo = async (includeAudio: boolean) => {
+        if (typeof MediaRecorder === 'undefined') {
+          throw new Error('MediaRecorder is not supported in this browser.');
         }
+
+        const stream = canvas.captureStream(30);
+        const cleanup: Array<() => void> = [];
+
+        try {
+          if (includeAudio && voiceoverUrl) {
+            const audioResp = await fetch(voiceoverUrl);
+            if (!audioResp.ok) {
+              throw new Error(`Failed to load audio track: ${audioResp.status}`);
+            }
+
+            const audioBuffer = await audioResp.arrayBuffer();
+            const audioCtx = new AudioContext();
+            const decoded = await audioCtx.decodeAudioData(audioBuffer.slice(0));
+            const source = audioCtx.createBufferSource();
+            source.buffer = decoded;
+            const gain = audioCtx.createGain();
+            gain.gain.value = muted ? 0 : 1;
+            const destination = audioCtx.createMediaStreamDestination();
+            source.connect(gain);
+            gain.connect(destination);
+            source.start(0);
+
+            destination.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+
+            cleanup.push(() => {
+              try { source.stop(); } catch {}
+              destination.stream.getTracks().forEach(track => track.stop());
+              void audioCtx.close();
+            });
+          }
+
+          const mimeType = getSupportedMimeType();
+          const recorder = mimeType
+            ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 })
+            : new MediaRecorder(stream, { videoBitsPerSecond: 5_000_000 });
+
+          const chunks: Blob[] = [];
+          const blobPromise = new Promise<Blob>((resolve, reject) => {
+            recorder.ondataavailable = (event) => {
+              if (event.data.size > 0) chunks.push(event.data);
+            };
+            recorder.onerror = (event) => {
+              const recorderError = (event as Event & { error?: DOMException }).error;
+              reject(recorderError ?? new Error('Video recording failed.'));
+            };
+            recorder.onstop = () => {
+              if (!chunks.length) {
+                reject(new Error('The browser did not produce a video file.'));
+                return;
+              }
+              resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
+            };
+          });
+
+          recorder.start(250);
+          await renderFrames();
+          await wait(300);
+          if (recorder.state !== 'inactive') {
+            recorder.stop();
+          }
+
+          return await blobPromise;
+        } finally {
+          cleanup.forEach(fn => fn());
+          stream.getTracks().forEach(track => track.stop());
+        }
+      };
+
+      let blob: Blob;
+      let exportedWithoutAudio = false;
+
+      try {
+        blob = await exportVideo(Boolean(voiceoverUrl));
+      } catch (primaryError) {
+        console.warn('Primary export failed, retrying without audio:', primaryError);
+        blob = await exportVideo(false);
+        exportedWithoutAudio = true;
       }
 
-      recorder.stop();
+      downloadBlob(blob, `${sanitizeFilename(projectName)}.webm`);
+      if (exportedWithoutAudio) {
+        toast.warning('Video exported without audio because the browser blocked audio mixing.');
+      } else {
+        toast.success('Video exported successfully.');
+      }
     } catch (err) {
       console.error('Video export failed:', err);
+      toast.error('Final video export failed. Please try again.');
+    } finally {
       setExporting(false);
-      for (let i = 0; i < scenes.length; i++) {
-        const a = document.createElement('a');
-        a.href = scenes[i].url;
-        a.download = `${projectName}-scene-${i + 1}.png`;
-        a.target = '_blank';
-        a.click();
-      }
     }
   };
 
