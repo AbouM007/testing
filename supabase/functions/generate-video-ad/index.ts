@@ -413,8 +413,8 @@ serve(async (req) => {
           referenceImageUrl: referenceImageUrl || undefined,
           timestamp: scene.timestamp,
           visual: scene.visual,
-          textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
-          narration: cleanNarrationText(scene.narration || "", arabic, productName),
+          textOverlay: cleanNarrationText(scene.textOverlay || ""),
+          narration: cleanNarrationText(scene.narration || ""),
           transition: scene.transition || "crossfade",
           durationMs,
         });
