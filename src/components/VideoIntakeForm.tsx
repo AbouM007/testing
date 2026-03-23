@@ -416,8 +416,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                 <button onClick={() => setStep(2)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <button onClick={generateTimeline} disabled={!form.selectedScript || loadingTimeline} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
-                  {loadingTimeline ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Timeline...</> : <><ArrowRight className="w-4 h-4" /> Generate Timeline</>}
+                <button onClick={() => onSubmit(form)} disabled={!form.selectedScript || isGenerating} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
                 </button>
               </div>
             </div>
