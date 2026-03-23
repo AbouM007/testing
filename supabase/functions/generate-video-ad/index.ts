@@ -142,7 +142,7 @@ async function generateReferenceImage(
     videoType: string; productName: string; productDescription: string;
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
-    dialectNote: string; productImgRef: string | null;
+    dialectNote: string; productImgRef: string | null; aspectRatio: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
@@ -155,12 +155,16 @@ async function generateReferenceImage(
 
   const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
 
-  const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad.
+  const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
+    ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
+    : "HORIZONTAL/LANDSCAPE orientation (wider than tall, 16:9 aspect ratio)";
+
+  const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
 ${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
 Setting: ${style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
+CRITICAL: The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -209,15 +213,21 @@ function buildVeoPrompt(params: {
   scene: any; sceneIndex: number; totalScenes: number; videoType: string;
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
+  aspectRatio: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
-    presenterGender, ageRange, language, dialectNote, primaryColor,
+    presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
   } = params;
 
+  const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
+  const orientationInstr = isVertical
+    ? "VERTICAL 9:16 portrait video (phone held upright, taller than wide). Frame the presenter in a vertical close-up composition."
+    : "HORIZONTAL 16:9 landscape video (widescreen).";
+
   const styleMap: Record<string, string> = {
-    ugc: "filmed vertically from a phone camera, selfie-style angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
+    ugc: "filmed vertically from a phone camera, selfie-style close-up angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
     review: "product review style, presenter at desk talking to camera, showing the product close up, clean background",
     unboxing: "unboxing style, hands visible opening a package, excited reactions, talking to camera",
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
@@ -227,6 +237,7 @@ function buildVeoPrompt(params: {
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
   return [
+    `${orientationInstr}`,
     `A ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
     `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
     `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
@@ -239,6 +250,7 @@ function buildVeoPrompt(params: {
     `3. Photorealistic, natural lighting, no CGI look.`,
     `4. No phone screens, device mockups, browser frames, or UI elements.`,
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
+    `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
   ].filter(Boolean).join(" ");
 }
 
@@ -294,6 +306,7 @@ serve(async (req) => {
       const refBase64 = await generateReferenceImage(LOVABLE_API_KEY, {
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, primaryColor, language, dialectNote, productImgRef,
+        aspectRatio: videoSize || "9:16",
       });
       if (refBase64) {
         const refBytes = Uint8Array.from(atob(refBase64), (c) => c.charCodeAt(0));
@@ -359,6 +372,7 @@ serve(async (req) => {
       "9:16": "9:16", "3:4": "9:16", "16:9": "16:9", "1:1": "9:16", "4:5": "9:16",
     };
     const veoAspectRatio = aspectRatioMap[videoSize] || "9:16";
+    console.log(`Video aspect ratio: input=${videoSize}, veo=${veoAspectRatio}`);
 
     /* ── Step 4: Generate video clips via Veo with reference frame ─ */
 
@@ -386,6 +400,7 @@ serve(async (req) => {
         scene, sceneIndex: i, totalScenes: keyScenes.length,
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
+        aspectRatio: veoAspectRatio,
       });
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
