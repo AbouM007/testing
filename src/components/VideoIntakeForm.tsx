@@ -1,18 +1,62 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  VideoIntakeFormData, VideoAdType, VideoAdSize, VideoAdLength, PresenterGender, AgeRange,
-  VIDEO_SIZES, VIDEO_LENGTHS, VIDEO_TYPES, AGE_RANGES, ARABIC_DIALECTS, VIDEO_AD_CREDIT_COST,
-  VideoScript, VideoTimelineEntry,
+  VideoIntakeFormData, PresenterGender, AgeRange,
+  AGE_RANGES, VIDEO_AD_CREDIT_COST, VideoScript,
 } from '@/types/project';
-import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry } from '@/lib/country-data';
+import { COUNTRY_DATA, getCurrenciesForCountry } from '@/lib/country-data';
 import {
   ArrowRight, ArrowLeft, Sparkles, Globe, Link2, Loader2, CheckCircle2, X,
-  ImagePlus, ChevronDown, Settings2, Video, User, Clock, Pencil, Play,
+  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Switch } from '@/components/ui/switch';
+
+// Auto-detect dialect from country for Arabic-speaking countries
+const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
+  'Morocco': { language: 'Arabic (Darija)', dialect: 'Moroccan Darija' },
+  'Algeria': { language: 'Arabic', dialect: 'Algerian Arabic' },
+  'Tunisia': { language: 'Arabic', dialect: 'Tunisian Arabic' },
+  'Egypt': { language: 'Arabic', dialect: 'Egyptian Arabic' },
+  'Saudi Arabia': { language: 'Arabic', dialect: 'Saudi Arabic' },
+  'UAE': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'United Arab Emirates': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Qatar': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Kuwait': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Bahrain': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Oman': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Jordan': { language: 'Arabic', dialect: 'Levantine Arabic' },
+  'Lebanon': { language: 'Arabic', dialect: 'Levantine Arabic' },
+  'Syria': { language: 'Arabic', dialect: 'Levantine Arabic' },
+  'Palestine': { language: 'Arabic', dialect: 'Levantine Arabic' },
+  'Iraq': { language: 'Arabic', dialect: 'Gulf Arabic' },
+  'Libya': { language: 'Arabic', dialect: 'Egyptian Arabic' },
+  'Sudan': { language: 'Arabic', dialect: 'Egyptian Arabic' },
+};
+
+function getAutoLanguageForCountry(country: string): { language: string; dialect?: string } {
+  const mapped = COUNTRY_DIALECT_MAP[country];
+  if (mapped) return mapped;
+
+  // Check COUNTRY_DATA for primary language
+  const cd = COUNTRY_DATA.find(c => c.name === country);
+  if (cd?.languages?.length) {
+    const primary = cd.languages[0];
+    if (primary.toLowerCase().includes('arabic') || primary.toLowerCase().includes('darija')) {
+      return { language: primary, dialect: undefined };
+    }
+    return { language: primary };
+  }
+  return { language: 'English' };
+}
+
+const VIDEO_LENGTHS = [
+  { value: 15, label: '15s', description: 'Quick hook ad' },
+  { value: 30, label: '30s', description: 'Standard ad' },
+  { value: 60, label: '60s', description: 'Detailed ad' },
+] as const;
 
 interface VideoIntakeFormProps {
   onSubmit: (data: VideoIntakeFormData) => void;
@@ -31,36 +75,29 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
   const [loadingScripts, setLoadingScripts] = useState(false);
-  
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
+  const [conversionOverlay, setConversionOverlay] = useState(true);
 
   const [form, setForm] = useState<VideoIntakeFormData>({
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: 'Arabic (Darija)', dialect: 'Moroccan Darija',
-    videoType: 'ugc', videoSize: '9:16', videoLength: 30,
+    videoType: 'ugc', videoSize: '9:16', videoLength: 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
   });
 
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
-  const availableLanguages = useMemo(() => getLanguagesForCountry(form.targetCountry), [form.targetCountry]);
-  const isArabic = form.language.toLowerCase().includes('arabic') || form.language.toLowerCase().includes('darija');
 
   const update = (key: keyof VideoIntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      const newLanguages = getLanguagesForCountry(value);
       updated.currency = newCurrencies[0] || 'USD';
-      if (!newLanguages.includes(updated.language)) {
-        updated.language = newLanguages[0] || 'English';
-      }
-    }
-    if (key === 'language') {
-      const isNowArabic = value.toLowerCase().includes('arabic') || value.toLowerCase().includes('darija');
-      if (!isNowArabic) updated.dialect = undefined;
-      else if (!updated.dialect) updated.dialect = ARABIC_DIALECTS[0];
+      // Auto-detect language & dialect from country
+      const autoLang = getAutoLanguageForCountry(value);
+      updated.language = autoLang.language;
+      updated.dialect = autoLang.dialect;
     }
     setForm(updated);
     onChange?.(updated);
@@ -131,7 +168,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
         body: {
           productName: form.productName, productDescription: form.productDescription,
           targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
-          videoType: form.videoType, videoLength: form.videoLength,
+          videoType: 'ugc', videoLength: form.videoLength,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
           price: form.price, currency: form.currency,
         },
@@ -139,26 +176,27 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
       if (error) throw error;
       if (data?.scripts) {
         setForm(prev => ({ ...prev, scripts: data.scripts }));
-        setStep(3);
+        setStep(2);
       } else throw new Error('No scripts returned');
     } catch (err: any) {
       toast.error(err?.message || 'Failed to generate scripts');
     } finally { setLoadingScripts(false); }
   };
 
-
   const hasProductSource = form.productName.trim().length > 0;
-  const canProceedStep1 = form.price.trim().length > 0;
 
-  const stepLabels = ['Product', 'Market', 'Video Settings', 'Script'];
+  const stepLabels = ['Product', 'Market', 'Script & Generate'];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
+
+  const detectedLang = getAutoLanguageForCountry(form.targetCountry);
+  const langLabel = detectedLang.dialect || detectedLang.language;
 
   return (
     <div className="w-full max-w-lg mx-auto">
       {isGenerating && (
         <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">{generationStep || 'Generating video ad...'}</p>
+          <p className="text-xs text-muted-foreground">{generationStep || 'Generating UGC video...'}</p>
         </div>
       )}
 
@@ -175,7 +213,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
       <AnimatePresence mode="wait">
         <motion.div key={step} variants={slideVariants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.25 }} className="space-y-5">
 
-          {/* STEP 0: Product URL */}
+          {/* STEP 0: Product */}
           {step === 0 && (
             <div className="space-y-5">
               <div className="space-y-2">
@@ -239,7 +277,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
             </div>
           )}
 
-          {/* STEP 1: Market settings */}
+          {/* STEP 1: Market Settings */}
           {step === 1 && (
             <div className="space-y-4">
               {form.productName && (
@@ -250,12 +288,19 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                   </div>
                 </div>
               )}
+
+              {/* Target Country */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Globe className="w-4 h-4" /> {t('intake.targetCountry')}</label>
                 <select value={form.targetCountry} onChange={e => update('targetCountry', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
                   {COUNTRY_DATA.map(c => <option key={c.name} value={c.name}>{lang === 'ar' ? c.nameAr : c.name}</option>)}
                 </select>
+                <p className="text-xs text-muted-foreground">
+                  Script language: <span className="font-medium text-foreground">{langLabel}</span>
+                </p>
               </div>
+
+              {/* Price & Currency */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground">Price</label>
@@ -268,72 +313,21 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                   </select>
                 </div>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Language</label>
-                <select value={form.language} onChange={e => update('language', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-                  {availableLanguages.map(l => <option key={l}>{l}</option>)}
-                </select>
-              </div>
-              {isArabic && (
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Dialect</label>
-                  <select value={form.dialect || ''} onChange={e => update('dialect', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-                    {ARABIC_DIALECTS.map(d => <option key={d}>{d}</option>)}
-                  </select>
-                </div>
-              )}
-              <div className="flex gap-2">
-                <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
-                </button>
-                <button onClick={() => setStep(2)} disabled={!canProceedStep1} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-40">
-                  Next <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
 
-          {/* STEP 2: Video configuration */}
-          {step === 2 && (
-            <div className="space-y-5">
+              {/* Video Length */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Video className="w-4 h-4" /> Video Type</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {VIDEO_TYPES.map(vt => (
-                    <button key={vt.value} onClick={() => update('videoType', vt.value)} className={`p-3 rounded-lg border text-left transition-all ${form.videoType === vt.value ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
-                      <span className="text-lg">{vt.icon}</span>
-                      <p className="text-sm font-medium text-foreground mt-1">{vt.label}</p>
-                      <p className="text-xs text-muted-foreground">{vt.description}</p>
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Video Length</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {VIDEO_LENGTHS.map(vl => (
+                    <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`p-3 rounded-lg border text-center transition-all ${form.videoLength === vl.value ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
+                      <p className="text-sm font-semibold text-foreground">{vl.label}</p>
+                      <p className="text-[10px] text-muted-foreground">{vl.description}</p>
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Video Size</label>
-                  <div className="space-y-1.5">
-                    {VIDEO_SIZES.map(vs => (
-                      <button key={vs.value} onClick={() => update('videoSize', vs.value)} className={`w-full p-2.5 rounded-lg border text-left text-sm transition-all ${form.videoSize === vs.value ? 'border-primary/50 bg-primary/10' : 'border-border hover:bg-muted/50'}`}>
-                        <span className="font-medium text-foreground">{vs.label}</span>
-                        <span className="text-xs text-muted-foreground ml-1">({vs.value})</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Length</label>
-                  <div className="space-y-1.5">
-                    {VIDEO_LENGTHS.map(vl => (
-                      <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`w-full p-2.5 rounded-lg border text-left text-sm transition-all ${form.videoLength === vl.value ? 'border-primary/50 bg-primary/10' : 'border-border hover:bg-muted/50'}`}>
-                        <span className="font-medium text-foreground">{vl.label}</span>
-                        <span className="text-xs text-muted-foreground ml-1">{vl.description}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
+              {/* Presenter */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
@@ -354,20 +348,20 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
               </div>
 
               <div className="flex gap-2">
-                <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
+                <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <button onClick={generateScripts} disabled={loadingScripts} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                <button onClick={generateScripts} disabled={loadingScripts || !form.price.trim()} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                   {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Scripts...</> : <><Sparkles className="w-4 h-4" /> Generate Scripts</>}
                 </button>
               </div>
             </div>
           )}
 
-          {/* STEP 3: Script selection */}
-          {step === 3 && (
+          {/* STEP 2: Script Selection + Conversion Overlay + Generate */}
+          {step === 2 && (
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Choose a Script</h3>
+              <h3 className="text-sm font-semibold text-foreground">Choose a Marketing Strategy</h3>
               <p className="text-xs text-muted-foreground">Select one of the AI-generated scripts or edit to customize.</p>
               <div className="space-y-3">
                 {(form.scripts || []).map((script, idx) => {
@@ -380,11 +374,9 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                           <p className="text-sm font-semibold text-foreground">{script.title}</p>
                           <p className="text-xs text-muted-foreground">{script.tone}</p>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => setEditingScriptIdx(isEditing ? null : idx)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
-                            <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
-                        </div>
+                        <button onClick={() => setEditingScriptIdx(isEditing ? null : idx)} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
+                          <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
+                        </button>
                       </div>
                       {isEditing ? (
                         <textarea
@@ -412,17 +404,37 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                   );
                 })}
               </div>
+
+              {/* Conversion Overlay Toggle */}
+              <div className="p-4 rounded-xl border border-border bg-secondary/30">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Zap className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">Conversion Overlay</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Automatically adds high-converting hooks, captions, and CTA text to increase CTR and conversions.
+                      </p>
+                    </div>
+                  </div>
+                  <Switch checked={conversionOverlay} onCheckedChange={setConversionOverlay} />
+                </div>
+              </div>
+
               <div className="flex gap-2">
-                <button onClick={() => setStep(2)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
+                <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <button onClick={() => onSubmit(form)} disabled={!form.selectedScript || isGenerating} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
+                <button
+                  onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16', conversionOverlay } as any)}
+                  disabled={!form.selectedScript || isGenerating}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate UGC Video ({VIDEO_AD_CREDIT_COST} credits)</>}
                 </button>
               </div>
             </div>
           )}
-
 
         </motion.div>
       </AnimatePresence>
