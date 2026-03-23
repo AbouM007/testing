@@ -259,7 +259,18 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
     if (elevenKey && fullNarration) {
       const voiceover = await generateFullVoiceover(elevenKey, fullNarration, voiceId, speed, languageCode);
-      if (voiceover) voiceoverDurationSeconds = voiceover.durationSeconds;
+      if (voiceover) {
+        voiceoverDurationSeconds = voiceover.durationSeconds;
+        // Upload voiceover to storage
+        const voiceoverPath = `video-ads/${projectId}/voiceover.mp3`;
+        await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+        voiceoverUrl = voUrl.publicUrl;
+        console.log(`Voiceover uploaded: ${voiceoverUrl} (${voiceoverDurationSeconds.toFixed(1)}s)`);
+      }
     }
 
     const veoAspectRatio = videoSize || "9:16";
