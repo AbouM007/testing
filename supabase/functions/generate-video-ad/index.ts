@@ -724,7 +724,7 @@ serve(async (req) => {
       sceneIndex: 0,
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
-      durationSeconds: 8,
+      durationSeconds: 10,
       imageUrl: referenceImageUrl || undefined,
       // Pipeline params for chaining
       pipeline: true,
