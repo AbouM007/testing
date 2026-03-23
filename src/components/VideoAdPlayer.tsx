@@ -24,9 +24,10 @@ interface VideoAdPlayerProps {
 const PLAYBACK_RATE = 1.2;
 
 /**
- * Gapless video player: uses two stacked <video> elements for seamless crossfade
- * transitions. Pre-buffers the next clip and switches via opacity to eliminate
- * black frames. Download captures exactly what is played.
+ * Video ad player — plays lip-synced video clips sequentially.
+ * Lip-synced clips already contain ElevenLabs voiceover audio,
+ * so we play native video audio (no separate audio overlay).
+ * For multi-scene videos, uses dual-slot crossfade for gapless transitions.
  */
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [playing, setPlaying] = useState(false);
@@ -41,7 +42,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const containerRef = useRef<HTMLDivElement>(null);
   const videoARef = useRef<HTMLVideoElement>(null);
   const videoBRef = useRef<HTMLVideoElement>(null);
-  const voiceoverRef = useRef<HTMLAudioElement>(null);
   const activeSlot = useRef<'A' | 'B'>('A');
   const rafRef = useRef<number | null>(null);
 
@@ -50,8 +50,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const sceneOffsets = useRef<number[]>([]);
   const switchingRef = useRef(false);
 
-  // Get voiceover URL from scenes (stored on every scene entry)
-  const voiceoverUrl = scenes[0]?.voiceoverUrl || null;
+  const isSingleScene = scenes.length <= 1;
 
   const getActiveVideo = () => activeSlot.current === 'A' ? videoARef.current : videoBRef.current;
   const getStandbyVideo = () => activeSlot.current === 'A' ? videoBRef.current : videoARef.current;
@@ -117,12 +116,14 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         vidA.load();
       }
 
-      // Pre-buffer second clip into slot B
-      const vidB = videoBRef.current;
-      if (vidB && urls[1]) {
-        vidB.src = urls[1];
-        vidB.playbackRate = PLAYBACK_RATE;
-        vidB.load();
+      // Pre-buffer second clip into slot B (only for multi-scene)
+      if (!isSingleScene) {
+        const vidB = videoBRef.current;
+        if (vidB && urls[1]) {
+          vidB.src = urls[1];
+          vidB.playbackRate = PLAYBACK_RATE;
+          vidB.load();
+        }
       }
     };
 
@@ -132,7 +133,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       blobUrls.current.forEach(u => u && URL.revokeObjectURL(u));
       blobUrls.current = [];
     };
-  }, [scenes]);
+  }, [scenes, isSingleScene]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -141,8 +142,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  // Pre-buffer next clip when activeClipIdx changes
+  // Pre-buffer next clip when activeClipIdx changes (multi-scene only)
   useEffect(() => {
+    if (isSingleScene) return;
     const nextIdx = activeClipIdx + 1;
     if (nextIdx >= scenes.length) return;
     const standby = getStandbyVideo();
@@ -152,7 +154,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     standby.playbackRate = PLAYBACK_RATE;
     standby.muted = muted;
     standby.load();
-  }, [activeClipIdx, scenes.length, muted]);
+  }, [activeClipIdx, scenes.length, muted, isSingleScene]);
 
   // Progress ticker + near-end detection for gapless switch
   const tick = useCallback(() => {
@@ -166,15 +168,17 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const globalTime = offset + wallTime;
     setCurrentTime(Math.min(globalTime, duration));
 
-    // Detect near-end: switch 100ms before clip ends for gapless transition
-    const clipDurMedia = Number.isFinite(video.duration) ? video.duration : Infinity;
-    const remaining = clipDurMedia - video.currentTime;
-    if (remaining < 0.15 && remaining > 0 && !switchingRef.current) {
-      switchToNextClip();
+    // Detect near-end for multi-scene gapless transition
+    if (!isSingleScene) {
+      const clipDurMedia = Number.isFinite(video.duration) ? video.duration : Infinity;
+      const remaining = clipDurMedia - video.currentTime;
+      if (remaining < 0.15 && remaining > 0 && !switchingRef.current) {
+        switchToNextClip();
+      }
     }
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [activeClipIdx, duration, playing]);
+  }, [activeClipIdx, duration, playing, isSingleScene]);
 
   useEffect(() => {
     if (!playing) return;
@@ -199,7 +203,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const active = getActiveVideo();
 
     if (standby && blobUrls.current[nextIdx]) {
-      // Ensure standby is ready
       if (standby.readyState < 3) {
         standby.src = blobUrls.current[nextIdx];
         standby.playbackRate = PLAYBACK_RATE;
@@ -212,14 +215,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       standby.playbackRate = PLAYBACK_RATE;
       standby.muted = muted;
 
-      // Start standby, crossfade via z-index/opacity
       if (playing) await standby.play().catch(() => undefined);
 
-      // Swap slots
       activeSlot.current = activeSlot.current === 'A' ? 'B' : 'A';
       setActiveClipIdx(nextIdx);
 
-      // Stop old active after a tiny overlap
       setTimeout(() => {
         if (active) active.pause();
         switchingRef.current = false;
@@ -229,16 +229,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
   }, [activeClipIdx, scenes.length, duration, muted, playing]);
 
-  // Fallback: onEnded handler in case near-end detection misses
   const handleEnded = useCallback(() => {
+    if (isSingleScene) {
+      setCurrentTime(duration);
+      setPlaying(false);
+      return;
+    }
     if (!switchingRef.current) switchToNextClip();
-  }, [switchToNextClip]);
+  }, [switchToNextClip, isSingleScene, duration]);
 
   const togglePlay = async () => {
     if (!ready || !scenes.length) return;
     const video = getActiveVideo();
     if (!video) return;
-    const vo = voiceoverRef.current;
 
     // Reset if at end
     if (currentTime >= duration - 0.1) {
@@ -252,34 +255,25 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         vidA.load();
       }
       switchingRef.current = false;
-      if (vo) vo.currentTime = 0;
     }
 
     if (playing) {
       video.pause();
-      if (vo) vo.pause();
       setPlaying(false);
       return;
     }
 
-    video.muted = true; // Always mute video (Kling audio is garbage)
+    // Lip-synced videos have ElevenLabs audio embedded — play native audio
+    video.muted = muted;
     video.playbackRate = PLAYBACK_RATE;
     setPlaying(true);
     await video.play().catch(() => undefined);
-    // Play voiceover synced
-    if (vo && voiceoverUrl) {
-      vo.muted = muted;
-      vo.playbackRate = PLAYBACK_RATE;
-      vo.currentTime = currentTime * PLAYBACK_RATE; // sync position
-      await vo.play().catch(() => undefined);
-    }
   };
 
+  // Sync muted state to active video elements
   useEffect(() => {
-    // Video clips always muted (we use ElevenLabs voiceover instead)
-    if (videoARef.current) videoARef.current.muted = true;
-    if (videoBRef.current) videoBRef.current.muted = true;
-    if (voiceoverRef.current) voiceoverRef.current.muted = muted;
+    if (videoARef.current) videoARef.current.muted = muted;
+    if (videoBRef.current) videoBRef.current.muted = muted;
   }, [muted]);
 
   const handleProgressClick = async (e: React.MouseEvent<HTMLDivElement>) => {
@@ -314,19 +308,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
 
     try { video.currentTime = mediaTime; } catch { /* no-op */ }
-    video.muted = true; // Always mute video clips
-
-    // Sync voiceover to seek position
-    const vo = voiceoverRef.current;
-    if (vo && voiceoverUrl) {
-      vo.currentTime = targetSec * PLAYBACK_RATE;
-      vo.playbackRate = PLAYBACK_RATE;
-      vo.muted = muted;
-    }
+    video.muted = muted;
 
     if (playing) {
       await video.play().catch(() => undefined);
-      if (vo && voiceoverUrl) await vo.play().catch(() => undefined);
     }
   };
 
@@ -347,6 +332,26 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const sanitize = (v: string) => v.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
 
     try {
+      // For single scene, just download the video directly
+      if (isSingleScene) {
+        const src = scenes[0].videoUrl || scenes[0].url;
+        if (!src) throw new Error('No video URL available');
+        
+        toast.info('Downloading video...');
+        const resp = await fetch(src);
+        if (!resp.ok) throw new Error('Failed to fetch video');
+        const blob = await resp.blob();
+        const downloadUrl = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.download = `${sanitize(projectName)}.mp4`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
+        toast.success('Video downloaded successfully');
+        setExporting(false);
+        return;
+      }
+
       toast.info('Preparing MP4 export...');
 
       const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
@@ -369,9 +374,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         if (!src) continue;
 
         const response = await fetch(src);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch scene ${i + 1}`);
-        }
+        if (!response.ok) throw new Error(`Failed to fetch scene ${i + 1}`);
 
         const bytes = new Uint8Array(await response.arrayBuffer());
         const inputName = `scene_${i}.mp4`;
@@ -379,9 +382,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         inputNames.push(inputName);
       }
 
-      if (!inputNames.length) {
-        throw new Error('No video scenes available for export');
-      }
+      if (!inputNames.length) throw new Error('No video scenes available for export');
 
       const buildFilterGraph = () => {
         const parts: string[] = [];
@@ -400,31 +401,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       const runExport = async (videoCodec: string) => {
         await ffmpeg.exec([
           ...inputNames.flatMap((name) => ['-i', name]),
-          '-filter_complex',
-          filterGraph,
-          '-map',
-          '[v]',
-          '-map',
-          '[a]',
-          '-c:v',
-          videoCodec,
-          '-pix_fmt',
-          'yuv420p',
-          '-c:a',
-          'aac',
-          '-movflags',
-          '+faststart',
-          '-preset',
-          'veryfast',
+          '-filter_complex', filterGraph,
+          '-map', '[v]',
+          '-map', '[a]',
+          '-c:v', videoCodec,
+          '-pix_fmt', 'yuv420p',
+          '-c:a', 'aac',
+          '-movflags', '+faststart',
+          '-preset', 'veryfast',
           outputName,
         ]);
       };
 
-      try {
-        await runExport('libx264');
-      } catch {
-        await runExport('mpeg4');
-      }
+      try { await runExport('libx264'); } catch { await runExport('mpeg4'); }
 
       const data = await ffmpeg.readFile(outputName) as Uint8Array;
       const videoBytes = Uint8Array.from(data);
@@ -456,7 +445,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 
-  // Determine which slot is visually on top
   const aOnTop = activeSlot.current === 'A';
 
   return (
@@ -466,7 +454,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         onClick={() => void togglePlay()}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {/* Two stacked video elements for gapless crossfade */}
+        {/* Primary video element */}
         <video
           ref={videoARef}
           className="absolute inset-0 w-full h-full object-cover transition-opacity duration-100"
@@ -477,24 +465,17 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           controlsList="nodownload noremoteplayback"
           disablePictureInPicture
         />
-        <video
-          ref={videoBRef}
-          className="absolute inset-0 w-full h-full object-cover transition-opacity duration-100"
-          style={{ zIndex: aOnTop ? 1 : 2, opacity: aOnTop ? 0 : 1 }}
-          playsInline
-          preload="auto"
-          onEnded={() => void handleEnded()}
-          controlsList="nodownload noremoteplayback"
-          disablePictureInPicture
-        />
-
-        {/* Hidden audio element for ElevenLabs voiceover */}
-        {voiceoverUrl && (
-          <audio
-            ref={voiceoverRef}
-            src={voiceoverUrl}
+        {/* Secondary video element for multi-scene crossfade */}
+        {!isSingleScene && (
+          <video
+            ref={videoBRef}
+            className="absolute inset-0 w-full h-full object-cover transition-opacity duration-100"
+            style={{ zIndex: aOnTop ? 1 : 2, opacity: aOnTop ? 0 : 1 }}
+            playsInline
             preload="auto"
-            crossOrigin="anonymous"
+            onEnded={() => void handleEnded()}
+            controlsList="nodownload noremoteplayback"
+            disablePictureInPicture
           />
         )}
 
