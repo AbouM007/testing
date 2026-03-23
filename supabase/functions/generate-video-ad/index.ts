@@ -59,7 +59,6 @@ function pickSpeed(ageRange: string): number {
 
 function cleanNarrationText(text: string): string {
   if (!text) return "";
-  // Only strip formatting markers, emojis, and excess whitespace — preserve ALL actual text
   return text
     .replace(/[•#*_~`]/g, " ")       // markdown formatting
     .replace(/\[.*?\]/g, "")          // stage directions like [pause]
@@ -67,6 +66,20 @@ function cleanNarrationText(text: string): string {
     .replace(/[\r\n]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Strip any leaked non-target-language text from narration */
+function stripForeignText(text: string, arabic: boolean, brandName?: string): string {
+  if (!arabic || !text) return text;
+  // For Arabic scripts: keep Arabic chars, diacritics, punctuation, digits, spaces, and brand name
+  const brandPattern = brandName ? brandName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '';
+  const parts = text.split(new RegExp(`(${brandPattern || '\\x00'})`, 'gi'));
+  return parts.map(part => {
+    // Keep brand name as-is
+    if (brandName && part.toLowerCase() === brandName.toLowerCase()) return part;
+    // Strip Latin characters (A-Za-z) but keep everything else (Arabic, digits, punctuation)
+    return part.replace(/[A-Za-z]+/g, '').replace(/\s+/g, ' ');
+  }).join('').replace(/\s+/g, ' ').trim();
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
