@@ -496,9 +496,10 @@ serve(async (req) => {
       }
     }
 
-    /* ── Step 3: Prepare scenes ─────────────────────────────────── */
+    /* ── Step 3: Prepare scenes — fewer, longer clips (all 8s) ── */
 
-    const maxScenes = videoLength <= 15 ? 3 : videoLength <= 30 ? 5 : 8;
+    // Use fewer clips, each maximized to 8 seconds for continuity
+    const maxScenes = videoLength <= 15 ? 2 : videoLength <= 30 ? 4 : 8;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
       if (!timeline || timeline.length <= sceneCount) return true;
@@ -517,9 +518,10 @@ serve(async (req) => {
     const veoAspectRatio = aspectRatioMap[videoSize] || "9:16";
     console.log(`Video aspect ratio: input=${videoSize}, veo=${veoAspectRatio}`);
 
-    /* ── Step 4: Generate video clips via Veo with reference frame ─ */
+    /* ── Step 4: Sequential Veo generation with extend-style continuity ─ */
 
     interface SceneResult {
+      sceneIndex: number;
       videoUrl: string;
       referenceImageUrl?: string;
       timestamp: string;
@@ -539,7 +541,6 @@ serve(async (req) => {
       const words = narration.split(/\s+/).filter(Boolean);
       if (words.length === 0) return new Array(scenesArr.length).fill("");
 
-      // Distribute words proportionally by scene duration
       const durations = scenesArr.map((scene: any, i: number) => {
         const nextScene = scenesArr[i + 1];
         const startSec = parseTsToSeconds(scene.timestamp);
@@ -563,12 +564,23 @@ serve(async (req) => {
 
     const narrationSegments = distributeNarration(fullNarration, keyScenes, videoLength);
 
-    const sceneTasks = keyScenes.map(async (scene: any, i: number) => {
+    // Generate scenes SEQUENTIALLY for extend-style continuity
+    // Each scene uses the reference image as start frame to maintain the same setup
+    const sceneResults: SceneResult[] = [];
+
+    for (let i = 0; i < keyScenes.length; i++) {
+      const scene = keyScenes[i];
       const nextScene = keyScenes[i + 1];
       const startSec = parseTsToSeconds(scene.timestamp);
       const endSec = nextScene ? parseTsToSeconds(nextScene.timestamp) : videoLength;
       const durationMs = Math.max((endSec - startSec) * 1000, 2000);
-      const clipSeconds = Math.min(Math.max(Math.round(durationMs / 1000), 4), 8);
+
+      // Always use maximum 8s clips for longer, more continuous scenes
+      const clipSeconds = 8;
+
+      const continuityNote = i > 0
+        ? `CRITICAL CONTINUITY: This is a DIRECT CONTINUATION of the previous scene. The presenter is the EXACT SAME person with the EXACT SAME appearance, clothing, hair, and setting. The camera angle and lighting remain consistent. This should feel like ONE CONTINUOUS TAKE, not a separate clip. The transition should be invisible — maintain the same energy, posture flow, and environment. Do NOT change anything about the person or setting.`
+        : `This is the OPENING of the video. Establish the presenter and setting clearly.`;
 
       const prompt = buildVeoPrompt({
         scene, sceneIndex: i, totalScenes: keyScenes.length,
@@ -577,9 +589,9 @@ serve(async (req) => {
         aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
         productInteraction,
-      });
+      }) + ` ${continuityNote}`;
 
-      console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
+      console.log(`Scene ${i + 1}/${keyScenes.length}: Sequential Veo generation (8s clip, extend-style)`);
 
       try {
         const veoBody: Record<string, any> = {
@@ -590,6 +602,7 @@ serve(async (req) => {
           durationSeconds: clipSeconds,
         };
 
+        // Use reference image as start frame for ALL scenes to anchor visual identity
         if (referenceImageUrl) {
           veoBody.imageUrl = referenceImageUrl;
         }
@@ -607,12 +620,12 @@ serve(async (req) => {
 
         if (!veoResp.ok || !veoData?.videoUrl) {
           console.error(`Veo scene ${i} failed:`, veoData?.error || veoResp.status);
-          return null;
+          continue; // Skip failed scene, continue with next
         }
 
         console.log(`Scene ${i + 1} video: ${veoData.videoUrl}`);
 
-        return {
+        sceneResults.push({
           sceneIndex: i,
           videoUrl: veoData.videoUrl,
           referenceImageUrl: referenceImageUrl || undefined,
@@ -620,18 +633,14 @@ serve(async (req) => {
           visual: scene.visual,
           textOverlay: cleanNarrationText(scene.textOverlay || ""),
           narration: cleanNarrationText(scene.narration || ""),
-          transition: scene.transition || "crossfade",
+          transition: "crossfade",
           durationMs,
-        };
+        });
       } catch (err) {
         console.error(`Veo scene ${i} exception:`, err);
-        return null;
+        continue;
       }
-    });
-
-    const sceneResults = (await Promise.all(sceneTasks))
-      .filter((scene): scene is SceneResult & { sceneIndex: number } => Boolean(scene))
-      .sort((a, b) => a.sceneIndex - b.sceneIndex);
+    }
 
     /* ── Handle failure ─────────────────────────────────────────── */
 
