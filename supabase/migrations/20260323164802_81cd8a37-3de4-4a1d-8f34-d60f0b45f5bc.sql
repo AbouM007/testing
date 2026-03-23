@@ -1,0 +1,2 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id IN ('4ea77024-4fdf-472e-8f56-193e34b62f9b', 'b05a19b1-f5bf-4568-a3e4-2672d49e605a', 'c851aba2-13c8-4379-8a84-dab208e0c870');
+SELECT public.add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 36, 'refund', 'Video ad failed — prompt too long for Kling — refund 3 projects');
