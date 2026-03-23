@@ -1,34 +1,66 @@
 
 
-# Fix Voice/Text Cutoffs in Video Ads
+# Switch Video Generation from Veo 3.1 to Kling 3.0 via fal.ai
 
-## Problem
-Narration gets cut off mid-word/mid-sentence at scene boundaries because:
-1. **Word budgets are too generous** — scripts often exceed what Veo can speak in the allotted time per scene
-2. **Narration splits at arbitrary word positions** — the `distributeNarration` function divides by word count proportionally, cutting mid-sentence between scenes
-3. **AI-generated scripts ignore word limits** — despite prompts saying "maximum 22 words", the AI often generates 30+
+## Overview
+
+Replace the Veo 3.1 (Vertex AI) video generation backend with Kling 3.0 Pro via fal.ai's queue API. This cuts costs by ~50%, removes the 50/day quota limit, and uses a simpler REST-based queue pattern.
+
+## Prerequisites
+
+- **FAL_KEY secret**: You will need to create a fal.ai account, get an API key, and add it as a secret. The fal.ai API is pay-per-use with no hard daily caps.
 
 ## Changes
 
-### 1. Reduce word budgets by ~25% (`generate-video-ad/index.ts`)
-- `estimateWordBudget`: Lower caps from 22/42/85 (Arabic) and 25/48/95 (other) to **18/32/65** and **20/38/75** respectively
-- This ensures scripts are short enough that Veo finishes speaking naturally within each scene
+### 1. Add FAL_KEY secret
+- Use the secrets tool to request a `FAL_KEY` from you (obtained from https://fal.ai/dashboard/keys)
 
-### 2. Split narration at sentence boundaries (`generate-video-ad/index.ts`)
-- Rewrite `distributeNarration` to split on sentence-ending punctuation (`.`, `!`, `?`, `،`, `؟`) first, then assign whole sentences to scenes proportionally
-- If a sentence is too long for one scene, split at commas/clause breaks — never mid-word
-- This prevents voice cutting mid-thought between scenes
+### 2. Rewrite `generate-veo-video/index.ts` → Kling 3.0 via fal.ai
 
-### 3. Tighten script generation word limits (`generate-video-scripts/index.ts`)
-- Lower `getDurationGuidance` limits to match the new budgets
-- Add explicit "COUNT: Your script must have FEWER than N words" instruction
-- For 15s videos: cap at 18 words (Arabic) / 20 words (other)
+Replace all Veo-specific logic with fal.ai queue-based calls:
 
-### 4. Add post-generation word count enforcement (`generate-video-ad/index.ts`)
-- After trimming narration to budget, also trim each scene's narration segment to end at the last complete sentence that fits
-- If the last segment doesn't end with punctuation, append the CTA ending from the original script
+- **Model**: `fal-ai/kling-video/v3/pro/image-to-video` (with image) or `fal-ai/kling-video/v3/pro/text-to-video` (text-only)
+- **API pattern**: Submit to `https://queue.fal.run/{model}`, poll `status_url` until completed, fetch result from `response_url`
+- **Duration**: Kling supports 5s and 10s clips (map current 4/6/8s → 5s or 10s)
+- **Aspect ratio**: Kling supports `16:9`, `9:16`, `1:1` — same as current usage
+- **Image input**: Pass `image_url` directly (Kling accepts URLs, no base64 conversion needed)
+- **Audio**: Kling 3.0 supports native audio generation like Veo 3.1
 
-## Files Modified
-- `supabase/functions/generate-video-ad/index.ts` — lower budgets, sentence-boundary splitting
-- `supabase/functions/generate-video-scripts/index.ts` — tighter word limits in prompts
+Key function replacements:
+- `startVideoGeneration()` → POST to `queue.fal.run` with prompt, image_url, duration, aspect_ratio
+- `pollOperation()` → Poll the `status_url` until status is `COMPLETED`
+- `downloadAndStoreVideo()` → Download from result `video.url`, upload to storage (same as now)
+- Remove `imageUrlToBase64()` — Kling takes URLs directly
+- Remove `VeoError` class → simpler error handling
+- Keep all pipeline chaining logic (finalizeProject, scene sequencing) unchanged
+
+### 3. Update `generate-video-ad/index.ts` orchestrator
+
+- Update `veoFunctionUrl` variable name → `klingFunctionUrl` (still points to same edge function path)
+- Update `durationSeconds: 8` → `durationSeconds: 10` (Kling's max clip length)
+- Update aspect ratio map if needed (Kling supports same ratios)
+- Update cost logging model name from `google/veo-3.1` → `kling/v3-pro`
+
+### 4. No frontend changes needed
+The frontend only interacts with `generate-video-ad` (the orchestrator). The Kling swap is entirely backend.
+
+## Technical Details
+
+**fal.ai REST queue pattern** (no SDK needed in Deno):
+```
+POST https://queue.fal.run/fal-ai/kling-video/v3/pro/image-to-video
+Headers: Authorization: Key ${FAL_KEY}, Content-Type: application/json
+Body: { prompt, image_url, duration, aspect_ratio }
+Response: { request_id, status_url, response_url }
+
+GET ${status_url}
+Response: { status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" }
+
+GET ${response_url}  (when COMPLETED)
+Response: { video: { url: "https://..." } }
+```
+
+**Duration mapping**: `4s → 5s`, `6s → 5s`, `8s → 10s`
+
+**Safety filters**: Kling has its own content moderation; retry logic with safe prompts is preserved.
 
