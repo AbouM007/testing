@@ -6,12 +6,43 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/* ── Country → Dialect auto-mapping ──────────────────────────── */
+
+const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
+  morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
+  algeria: { language: "Arabic", dialect: "Algerian Arabic" },
+  tunisia: { language: "Arabic", dialect: "Tunisian Arabic" },
+  egypt: { language: "Arabic", dialect: "Egyptian Arabic" },
+  "saudi arabia": { language: "Arabic", dialect: "Saudi Arabic" },
+  uae: { language: "Arabic", dialect: "Gulf Arabic" },
+  "united arab emirates": { language: "Arabic", dialect: "Gulf Arabic" },
+  qatar: { language: "Arabic", dialect: "Gulf Arabic" },
+  kuwait: { language: "Arabic", dialect: "Gulf Arabic" },
+  bahrain: { language: "Arabic", dialect: "Gulf Arabic" },
+  oman: { language: "Arabic", dialect: "Gulf Arabic" },
+  jordan: { language: "Arabic", dialect: "Levantine Arabic" },
+  lebanon: { language: "Arabic", dialect: "Levantine Arabic" },
+  syria: { language: "Arabic", dialect: "Levantine Arabic" },
+  palestine: { language: "Arabic", dialect: "Levantine Arabic" },
+  iraq: { language: "Arabic", dialect: "Gulf Arabic" },
+  libya: { language: "Arabic", dialect: "Egyptian Arabic" },
+  sudan: { language: "Arabic", dialect: "Egyptian Arabic" },
+};
+
+function resolveDialect(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
+  // If dialect is explicitly provided, use it
+  if (dialect) return { language: language || "Arabic", dialect };
+  // Auto-detect from country
+  const country = (targetCountry || "").trim().toLowerCase();
+  if (country && COUNTRY_DIALECT_MAP[country]) return COUNTRY_DIALECT_MAP[country];
+  return { language: language || "English", dialect: undefined };
+}
+
 function isArabicLanguage(language?: string, dialect?: string): boolean {
   return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
-  // Voiceover should fill ~80-85% of video duration, leaving breathing room at start/end
   if (videoLength <= 15) return { speakingSec: 12, wordsEn: [28, 33], wordsAr: [24, 28] };
   if (videoLength <= 30) return { speakingSec: 25, wordsEn: [58, 65], wordsAr: [48, 55] };
   return { speakingSec: 50, wordsEn: [115, 130], wordsAr: [95, 110] };
@@ -35,8 +66,12 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    const dialectNote = dialect ? ` (speak in ${dialect} dialect)` : "";
-    const arabic = isArabicLanguage(language, dialect);
+    // Resolve the correct dialect from country if not explicitly passed
+    const resolved = resolveDialect(targetCountry, dialect, language);
+    const effectiveLanguage = resolved.language;
+    const effectiveDialect = resolved.dialect;
+    const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
+    const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
     const durationGuidance = getDurationGuidance(videoLength, arabic);
 
     const dialectExamples: Record<string, string> = {
@@ -54,40 +89,51 @@ serve(async (req) => {
 - "جربه الحين وما راح تندم"
 - "هالمنتج وايد حلو"`,
       "Gulf Arabic": `Use REAL Gulf/Khaliji Arabic. Examples:
-- "يربه الحين ما بتندم"
+- "جربه الحين ما بتندم"
 - "هالشي وايد زين"`,
       "Levantine Arabic": `Use REAL Levantine Arabic. Examples:
 - "جربو هلق وما رح تندم"
 - "هالمنتج كتير منيح"`,
+      "Algerian Arabic": `Use REAL Algerian Arabic dialect. Examples:
+- "جرب دابا وما تندمش"
+- "هاذ المنتوج بزاف مليح"`,
+      "Tunisian Arabic": `Use REAL Tunisian Arabic dialect. Examples:
+- "جرب توا وما تندمش"
+- "هالمنتوج بالحق باهي"`,
     };
 
-    const dialectExample = dialect && dialectExamples[dialect] ? dialectExamples[dialect] : "";
+    const dialectExample = effectiveDialect && dialectExamples[effectiveDialect] ? dialectExamples[effectiveDialect] : "";
 
     const scriptEnforcement = arabic
       ? `\n\nCRITICAL LANGUAGE RULES:
 - ALL narration MUST be written 100% in Arabic script (الحروف العربية). ZERO Latin characters except brand name "${productName}".
-- Write in the EXACT spoken dialect, NOT in Modern Standard Arabic (فصحى). The text must sound like a REAL person talking in ${dialect || language}, not a news anchor.
+- Write in the EXACT spoken dialect, NOT in Modern Standard Arabic (فصحى). The text must sound like a REAL person talking in ${effectiveDialect || effectiveLanguage}, not a news anchor.
 - ${dialectExample}
 - Write in clean plain Arabic script only. No diacritics/تشكيل, no stretched letters, no decorative spelling.
-- Do NOT mix languages. Every single word must be in ${dialect || language}. No English words like "amazing", "perfect", "order now" — translate EVERYTHING.
+- Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}. No English words like "amazing", "perfect", "order now" — translate EVERYTHING.
 - ONLY the brand/product name "${productName}" may stay in its original script.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend, NOT like formal advertising copy.`
       : `\n\nFORMATTING RULES:
 - Return plain spoken narration only.
 - No emojis, no bullet points, no hashtags, no brackets with directions.
-- Write the ENTIRE script in ${language} only. Do not mix languages.`;
+- Write the ENTIRE script in ${effectiveLanguage} only. Do not mix languages.`;
 
-    const prompt = `You are a professional video ad scriptwriter who is a NATIVE ${dialect || language} speaker. Generate exactly 3 different script options for a ${videoLength}-second ${videoType} video ad.
+    const prompt = `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}. Generate exactly 3 different marketing strategy options for a ${videoLength}-second UGC video ad.
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
 PRICE: ${price} ${currency}
 TARGET MARKET: ${targetCountry}
-LANGUAGE: ${language}${dialectNote}
-VIDEO TYPE: ${videoType}
+LANGUAGE: ${effectiveLanguage}${dialectNote}
+VIDEO TYPE: UGC (user-generated content style — casual, authentic, like talking to a friend)
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO LENGTH: ${videoLength} seconds
+
+Each strategy should be a different marketing approach:
+- Strategy 1: Emotional/storytelling — connect with the viewer's feelings and daily struggles
+- Strategy 2: Direct/benefit-focused — straight to the point about what the product does
+- Strategy 3: Problem/solution — start with a relatable problem, present the product as THE solution
 
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product description to determine HOW the presenter should physically interact with it:
@@ -100,14 +146,10 @@ Before writing any script, analyze the product description to determine HOW the 
 - If it's a supplement/pills → presenter shows the bottle, pours into hand, takes with water
 - NEVER show the presenter awkwardly holding a product that would not be held in real life
 - The product interaction must look 100% natural and realistic
-- The product must match the approved user image exactly; do NOT invent a different shape, material, color, or details
 - If the presenter is speaking while holding the product, it must stay below chin level or beside the face so the mouth remains fully visible
 
 Requirements:
-- Each script must be written entirely in ${dialect || language} — the SPOKEN dialect, not formal/written Arabic
-- Script 1: Emotional/storytelling approach
-- Script 2: Direct/benefit-focused approach
-- Script 3: Problem/solution approach
+- Each script MUST be written entirely in ${effectiveDialect || effectiveLanguage} — the SPOKEN dialect of ${targetCountry}, not formal/written language
 - CRITICAL TIMING: Each script MUST produce a voiceover that lasts approximately ${getVoiceoverTarget(videoLength).speakingSec} seconds when spoken at normal speed. This is 80-85% of the ${videoLength}-second video.
 - ${durationGuidance}
 - COUNT YOUR WORDS before finalizing each script. If it exceeds the word limit, REMOVE content from the MIDDLE, NEVER from the ending CTA.
@@ -115,8 +157,8 @@ Requirements:
 - Structure: Hook (first 2-3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
 - The LAST sentence must be a clear call-to-action that wraps up the message COMPLETELY
 - PRIORITY ORDER: 1) Complete ending with CTA, 2) Strong hook, 3) Body content. If you must sacrifice something, sacrifice body details — NEVER the ending.
-- Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, like talking to a friend on camera" : videoType === "review" ? "honest review, conversational tone" : videoType === "unboxing" ? "excitement, genuine reactions" : "polished but still natural"})
-- The narration must sound like a REAL ${dialect || language} speaker talking naturally, NOT like a robot or a formal news broadcast
+- UGC style: casual, authentic, like talking to a friend on camera. NOT corporate advertising.
+- The narration must sound like a REAL ${effectiveDialect || effectiveLanguage} speaker talking naturally
 - The narration field must be a single clean voice-over paragraph, ready for TTS
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product physically${scriptEnforcement}`;
 
@@ -129,14 +171,14 @@ Requirements:
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: "You are a professional video ad scriptwriter. Always respond using the requested tool." },
+          { role: "system", content: "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
           { role: "user", content: prompt },
         ],
         tools: [{
           type: "function",
           function: {
             name: "return_scripts",
-            description: "Return 3 video ad script options",
+            description: "Return 3 UGC video marketing strategy options",
             parameters: {
               type: "object",
               properties: {
@@ -145,11 +187,11 @@ Requirements:
                   items: {
                     type: "object",
                     properties: {
-                      title: { type: "string", description: "Short script title" },
-                      tone: { type: "string", description: "Brief tone description (e.g. 'Emotional & relatable')" },
+                      title: { type: "string", description: "Marketing strategy title (e.g. 'Emotional Storytelling', 'Direct Benefits', 'Problem → Solution')" },
+                      tone: { type: "string", description: "Brief tone description (e.g. 'Warm & relatable')" },
                       narration: { type: "string", description: "Single-paragraph narration text, ready for TTS. MUST be a complete thought ending with a CTA. MUST fit within the video length." },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points highlighted" },
-                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product (e.g. 'applies cream on face', 'holds phone and shows screen', 'product sits on table while presenter gestures')" },
+                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
                     },
                     required: ["title", "tone", "narration", "sellingPoints", "productInteraction"],
                     additionalProperties: false,
@@ -186,7 +228,7 @@ Requirements:
     if (!toolCall) throw new Error("No tool call in response");
 
     const parsed = JSON.parse(toolCall.function.arguments);
-    console.log(`Generated ${parsed.scripts.length} scripts for ${productName}`);
+    console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
 
     return new Response(JSON.stringify({ scripts: parsed.scripts }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
