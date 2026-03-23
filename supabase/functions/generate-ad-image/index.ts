@@ -48,7 +48,7 @@ serve(async (req) => {
     const productImgRef = productImageUrl || productImageBase64;
     const messages: any[] = [];
 
-    const prompt = `Create a professional product advertisement image for social media.
+    const prompt = `You are an elite creative director at a top-tier advertising agency. Generate a stunning, scroll-stopping product advertisement image that looks like it was crafted by a professional design team.
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
@@ -58,16 +58,40 @@ LANGUAGE: ${language} (ALL visible text MUST be in ${language})
 BRAND COLOR: ${primaryColor}
 DIMENSIONS: ${dim.width}x${dim.height} pixels (${imageSize} aspect ratio)${extraContext}
 
-DESIGN REQUIREMENTS:
-- Clean, modern, high-converting ad creative
-- Product prominently displayed in center (60% of image)
-- Bold price badge using brand color
-- Short catchy headline in ${language} (max 5 words)
-- Subtle gradient background using brand color tones
-- Professional lighting and shadows
-- NO English text if language is not English — translate EVERYTHING
-- No cluttered text — maximum 3 text elements total
-- High contrast for readability on mobile feeds`;
+━━━ VISUAL DIRECTION ━━━
+PHOTOGRAPHY & LIGHTING:
+- Hero product shot with three-point cinematic lighting (key light at 45°, soft fill, rim light for edge separation)
+- Shallow depth-of-field with creamy bokeh on background — product razor-sharp
+- Studio-grade color grading: rich shadows, lifted blacks, warm midtones
+- Subtle specular highlights to convey premium material quality
+- If product image is provided, treat it as the hero — enhance with dramatic lighting and professional compositing
+
+COMPOSITION & LAYOUT:
+- Product occupies 55-65% of frame, positioned with intentional asymmetry (rule-of-thirds or golden ratio)
+- Generous breathing room — NO visual clutter
+- Clear visual hierarchy: Product → Price → Headline (eye travels naturally)
+- Background: sophisticated gradient or abstract atmospheric texture using brand color palette (dark-to-light sweep, NOT flat)
+- Optional: subtle geometric accent shapes or light flares to add depth and premium feel
+
+━━━ TYPOGRAPHY DIRECTION ━━━
+TEXT ELEMENTS (maximum 3 total):
+1. HEADLINE: Bold, punchy tagline (3-5 words max) — use a heavy/black weight sans-serif style. Large, confident sizing. Placed where it doesn't compete with product.
+2. PRICE BADGE: Eye-catching price display using brand color as background with high-contrast white/light text. Can use a pill shape, circle, or angled ribbon. Make the number BIG and unmissable.
+3. OPTIONAL CTA or subtext: Small supporting text if needed (e.g., "Order Now" or offer details)
+
+TYPOGRAPHY RULES:
+- Text must be PERFECTLY LEGIBLE — generous letter-spacing, clean edges, no distortion
+- Strong contrast ratios (white on dark, or dark on light) — test against background
+- Text should look TYPESET, not hand-drawn — clean, geometric, professional letterforms
+- ${language === "ar" || language === "Arabic" ? "Use proper Arabic script with correct right-to-left flow and connected letterforms" : ""}
+- NO English text if language is not English — translate EVERYTHING including CTAs
+
+━━━ QUALITY STANDARDS ━━━
+- This should look like a $5,000 agency-produced ad, not a template
+- Think Apple, Nike, or luxury brand advertising quality
+- High-resolution, crisp edges, no artifacts or muddy areas
+- Color palette should feel cohesive and intentional — derive accent tints from brand color
+- Mobile-first: must be instantly readable at phone screen size on social feeds`;
 
     if (productImgRef) {
       messages.push({
