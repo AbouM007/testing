@@ -347,7 +347,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, timeline } = body;
+    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
