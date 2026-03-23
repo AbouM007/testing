@@ -19,6 +19,24 @@ const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
   "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "OfGMGmhShO8iL9jCkXy8" }, // Ilyass (Algerian)
 };
 
+const COUNTRY_VOICE_PREFERENCES: Record<string, keyof typeof DIALECT_VOICES> = {
+  morocco: "Moroccan Darija",
+  algeria: "Algerian Arabic",
+  tunisia: "Tunisian Arabic",
+  egypt: "Egyptian Arabic",
+  "saudi arabia": "Saudi Arabic",
+  uae: "Gulf Arabic",
+  "united arab emirates": "Gulf Arabic",
+  qatar: "Gulf Arabic",
+  kuwait: "Gulf Arabic",
+  bahrain: "Gulf Arabic",
+  oman: "Gulf Arabic",
+  jordan: "Levantine Arabic",
+  lebanon: "Levantine Arabic",
+  syria: "Levantine Arabic",
+  palestine: "Levantine Arabic",
+};
+
 const DEFAULT_VOICES = {
   male:   { young: "TX3LPaxmHKxFdv7VOQHJ", mid: "onwK4e9ZLuTAKqWW03F9", mature: "JBFqnCBsd6RMkjVDRZzb" },
   female: { young: "pFZP5JQG7iQjIQuC4Bku", mid: "EXAVITQu4vr4xnSDxMaL", mature: "FGY2WhTYpPnrIDTdsKH5" },
@@ -35,14 +53,26 @@ function getLanguageCode(language?: string, dialect?: string): string | undefine
   return undefined;
 }
 
-function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
-  if (dialect && DIALECT_VOICES[dialect]) {
-    const g = gender?.toLowerCase() === "female" ? "female" : "male";
-    return DIALECT_VOICES[dialect][g];
+function resolvePreferredDialect(targetCountry?: string, dialect?: string, language?: string): keyof typeof DIALECT_VOICES | null {
+  if (dialect && DIALECT_VOICES[dialect]) return dialect as keyof typeof DIALECT_VOICES;
+
+  const normalizedCountry = (targetCountry || "").trim().toLowerCase();
+  if (normalizedCountry && COUNTRY_VOICE_PREFERENCES[normalizedCountry]) {
+    return COUNTRY_VOICE_PREFERENCES[normalizedCountry];
   }
+
   if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
+    return "Egyptian Arabic";
+  }
+
+  return null;
+}
+
+function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string, targetCountry?: string): string {
+  const preferredDialect = resolvePreferredDialect(targetCountry, dialect, language);
+  if (preferredDialect) {
     const g = gender?.toLowerCase() === "female" ? "female" : "male";
-    return DIALECT_VOICES["Egyptian Arabic"][g];
+    return DIALECT_VOICES[preferredDialect][g];
   }
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
   const bucket = ageRange?.startsWith("18") ? "young" : ageRange?.startsWith("25") || ageRange?.startsWith("35") ? "mid" : "mature";
@@ -64,6 +94,15 @@ function cleanNarrationText(text: string): string {
     .replace(/\[.*?\]/g, "")          // stage directions like [pause]
     .replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "") // emojis
     .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function normalizeArabicForTTS(text: string, arabic: boolean): string {
+  if (!arabic || !text) return text;
+  return text
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+    .replace(/ـ/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -318,7 +357,7 @@ serve(async (req) => {
     const arabic = isArabicLanguage(language, dialect);
     const productImgRef = productImageUrl || productImageBase64;
 
-    const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
+    const voiceId = pickVoice(presenterGender, ageRange, language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
     let speed = pickSpeed(ageRange);
 
@@ -328,8 +367,9 @@ serve(async (req) => {
 
     // Strip any leaked foreign language text
     fullNarration = stripForeignText(fullNarration, arabic, productName);
+    fullNarration = normalizeArabicForTTS(fullNarration, arabic);
 
-    console.log(`Voice setup: voiceId=${voiceId}, languageCode=${languageCode}, dialect=${dialect || "none"}`);
+    console.log(`Voice setup: voiceId=${voiceId}, languageCode=${languageCode}, dialect=${dialect || "none"}, country=${targetCountry || "none"}`);
     console.log(`Narration to TTS (first 300 chars): ${fullNarration.substring(0, 300)}`);
 
     if (arabic && fullNarration) {

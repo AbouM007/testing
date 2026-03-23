@@ -44,11 +44,11 @@ serve(async (req) => {
 
     const dialectExamples: Record<string, string> = {
       "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
-- "جْرّبْ دَابا وْ مَغاتْنْدْمْشْ" (try now, you won't regret it)
-- "هَادْ لْمُنْتَجْ بْزّافْ مْزْيانْ" (this product is very good)
-- "واشْ بْغِيتِي تْشُوفِي الفَرْقْ؟" (do you want to see the difference?)
-- "كْنْتْ كَنْعانِي مْنْ..." (I was suffering from...)
-- Use diacritics (تشكيل) for correct pronunciation.`,
+- "جرب دابا وماغاتندمش"
+- "هاد المنتج بزاف مزيان"
+- "واش بغيتي تشوفي الفرق؟"
+- "كنت كنعاني من..."
+- Write in clean plain Arabic script with no diacritics and no decorative formatting.`,
       "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
 - "جربها دلوقتي ومش هتندم" 
 - "المنتج ده فعلاً رهيب"
@@ -71,7 +71,7 @@ serve(async (req) => {
 - ALL narration MUST be written 100% in Arabic script (الحروف العربية). ZERO Latin characters except brand name "${productName}".
 - Write in the EXACT spoken dialect, NOT in Modern Standard Arabic (فصحى). The text must sound like a REAL person talking in ${dialect || language}, not a news anchor.
 - ${dialectExample}
-- Use diacritics/تشكيل to guide pronunciation in dialect words.
+- Write in clean plain Arabic script only. No diacritics/تشكيل, no stretched letters, no decorative spelling.
 - Do NOT mix languages. Every single word must be in ${dialect || language}. No English words like "amazing", "perfect", "order now" — translate EVERYTHING.
 - ONLY the brand/product name "${productName}" may stay in its original script.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
