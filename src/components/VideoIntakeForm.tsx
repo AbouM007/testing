@@ -31,7 +31,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
   const [loadingScripts, setLoadingScripts] = useState(false);
-  const [loadingTimeline, setLoadingTimeline] = useState(false);
+  
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
 
   const [form, setForm] = useState<VideoIntakeFormData>({
