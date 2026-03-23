@@ -92,18 +92,34 @@ VIDEO TYPE: ${videoType}
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO LENGTH: ${videoLength} seconds
 
+PRODUCT INTERACTION ANALYSIS:
+Before writing any script, analyze the product description to determine HOW the presenter should physically interact with it:
+- If it's a skincare/beauty product → the presenter applies it on their face/hands, shows texture
+- If it's a drink/food → the presenter tastes it, shows the packaging, pours it
+- If it's a phone/tech gadget → the presenter holds it naturally, shows the screen, taps on it
+- If it's clothing/shoes → the presenter wears it, shows it on their body, walks/poses
+- If it's a book/small object → the presenter holds it naturally in one hand, flips pages
+- If it's furniture/large item → the product is on a table or in the background, presenter gestures toward it
+- If it's a supplement/pills → presenter shows the bottle, pours into hand, takes with water
+- NEVER show the presenter awkwardly holding a product that would not be held in real life
+- The product interaction must look 100% natural and realistic
+
 Requirements:
 - Each script must be written entirely in ${dialect || language} — the SPOKEN dialect, not formal/written Arabic
 - Script 1: Emotional/storytelling approach
 - Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
-- Each script must safely fit within ${videoLength} seconds when spoken naturally
+- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at normal speed
 - ${durationGuidance}
-- Include a strong hook in the first 3 seconds
+- The narration must form a COMPLETE thought — it must END with a proper conclusion or CTA, NEVER cut mid-sentence
+- Structure: Hook (first 3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
+- The LAST sentence must be a clear call-to-action that wraps up the message
+- Do NOT write more words than the budget allows — if the script is too long, CUT content from the middle, NEVER from the ending
 - End with a clear call-to-action in the dialect
 - Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, like talking to a friend on camera" : videoType === "review" ? "honest review, conversational tone" : videoType === "unboxing" ? "excitement, genuine reactions" : "polished but still natural"})
 - The narration must sound like a REAL ${dialect || language} speaker talking naturally, NOT like a robot or a formal news broadcast
-- The narration field must be a single clean voice-over paragraph, ready for TTS${scriptEnforcement}`;
+- The narration field must be a single clean voice-over paragraph, ready for TTS
+- Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product physically${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
