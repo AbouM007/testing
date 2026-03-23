@@ -24,8 +24,15 @@ const DEFAULT_VOICES = {
   female: { young: "pFZP5JQG7iQjIQuC4Bku", mid: "EXAVITQu4vr4xnSDxMaL", mature: "FGY2WhTYpPnrIDTdsKH5" },
 };
 
-function isArabicLanguage(language?: string, dialect?: string): boolean {
-  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+/* Map dialect to ElevenLabs language_code to force correct pronunciation */
+function getLanguageCode(language?: string, dialect?: string): string | undefined {
+  if (dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
+    return "ar";
+  }
+  if (language?.toLowerCase().includes("french")) return "fr";
+  if (language?.toLowerCase().includes("spanish")) return "es";
+  if (language?.toLowerCase().includes("english")) return "en";
+  return undefined;
 }
 
 function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
@@ -50,18 +57,16 @@ function pickSpeed(ageRange: string): number {
 
 /* ── Text helpers ─────────────────────────────────────────────────── */
 
-function cleanNarrationText(text: string, arabic: boolean, productName?: string): string {
+function cleanNarrationText(text: string): string {
   if (!text) return "";
-  let cleaned = text.replace(/[•#*_~`]/g, " ").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-  if (arabic) {
-    const esc = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-    const ph = "__PRODUCT_NAME__";
-    if (esc) cleaned = cleaned.replace(new RegExp(esc, "gi"), ph);
-    cleaned = cleaned.replace(/[A-Za-z]+/g, " ").replace(/\s+/g, " ").trim();
-    if (esc) cleaned = cleaned.replace(new RegExp(ph, "g"), productName || "");
-    cleaned = cleaned.replace(/\s+([،.?!:؛])/g, "$1").replace(/([،؛])(?=\S)/g, "$1 ");
-  }
-  return cleaned.trim();
+  // Only strip formatting markers, emojis, and excess whitespace — preserve ALL actual text
+  return text
+    .replace(/[•#*_~`]/g, " ")       // markdown formatting
+    .replace(/\[.*?\]/g, "")          // stage directions like [pause]
+    .replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "") // emojis
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
@@ -85,19 +90,28 @@ function sanitizePrompt(text: string): string {
 /* ── Voiceover (ElevenLabs) ───────────────────────────────────────── */
 
 async function generateFullVoiceover(
-  apiKey: string, text: string, voiceId: string, speed: number,
+  apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string,
 ): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
+    const ttsBody: Record<string, any> = {
+      text,
+      model_id: "eleven_multilingual_v2",
+      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed },
+    };
+    // Force correct language/dialect pronunciation
+    if (languageCode) {
+      ttsBody.language_code = languageCode;
+    }
+
+    console.log(`ElevenLabs TTS: voice=${voiceId}, lang=${languageCode || "auto"}, speed=${speed}, textLen=${text.length}`);
+    console.log(`TTS text (first 200 chars): ${text.substring(0, 200)}`);
+
     const resp = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text,
-          model_id: "eleven_multilingual_v2",
-          voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed },
-        }),
+        body: JSON.stringify(ttsBody),
       },
     );
     if (!resp.ok) { console.error(`ElevenLabs TTS [${resp.status}]: ${await resp.text()}`); return null; }
@@ -241,11 +255,15 @@ serve(async (req) => {
     const productImgRef = productImageUrl || productImageBase64;
 
     const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
+    const languageCode = getLanguageCode(language, dialect);
     let speed = pickSpeed(ageRange);
 
-    let fullNarration = cleanNarrationText(script?.narration || "", arabic, productName);
+    let fullNarration = cleanNarrationText(script?.narration || "");
     const wordBudget = estimateWordBudget(videoLength, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
+
+    console.log(`Voice setup: voiceId=${voiceId}, languageCode=${languageCode}, dialect=${dialect || "none"}`);
+    console.log(`Narration to TTS (first 300 chars): ${fullNarration.substring(0, 300)}`);
 
     if (arabic && fullNarration) {
       const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
@@ -280,19 +298,19 @@ serve(async (req) => {
     let voiceoverUrl: string | null = null;
     let voiceoverDurationSeconds = 0;
     if (ELEVENLABS_API_KEY && fullNarration) {
-      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}`);
-      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+      console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}, langCode=${languageCode}`);
+      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
         speed = Math.min(1.18, Math.max(speed, Number((1 / Math.max(0.88, videoLength / ttsResult.durationSeconds)).toFixed(2))));
         console.log(`Voiceover too long. Retrying speed=${speed}`);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
       }
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
         const tighterBudget = Math.max(8, Math.floor(wordBudget * 0.85));
         fullNarration = trimNarrationToBudget(fullNarration, tighterBudget);
-        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed, languageCode);
       }
 
       if (ttsResult) {
@@ -395,8 +413,8 @@ serve(async (req) => {
           referenceImageUrl: referenceImageUrl || undefined,
           timestamp: scene.timestamp,
           visual: scene.visual,
-          textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
-          narration: cleanNarrationText(scene.narration || "", arabic, productName),
+          textOverlay: cleanNarrationText(scene.textOverlay || ""),
+          narration: cleanNarrationText(scene.narration || ""),
           transition: scene.transition || "crossfade",
           durationMs,
         });
