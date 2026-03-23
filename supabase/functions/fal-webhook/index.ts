@@ -10,6 +10,13 @@ const corsHeaders = {
 const VIDEO_AD_REFUND_CREDITS = 12;
 const LIPSYNC_MODEL = "fal-ai/sync-lipsync/v2";
 
+// Lip-sync is now fully decoupled from scene chaining.
+// When a kling video completes, we:
+//   1. Store the raw video
+//   2. Immediately fire the next scene (or finalize)
+//   3. Queue lip-sync in the background (fire-and-forget)
+// When lip-sync completes, it just updates the videoUrl — no chaining.
+
 async function downloadAndStoreVideo(
   videoUrl: string,
   storagePath: string,
@@ -148,7 +155,8 @@ serve(async (req) => {
 
     if (stage === "lipsync") {
       // ─── LIPSYNC CALLBACK ───
-      // Download the lip-synced video and store it as the final video
+      // Download the lip-synced video and store it as the final video.
+      // No scene chaining here — that already happened when the raw video was stored.
       const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
       const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
 
@@ -166,12 +174,7 @@ serve(async (req) => {
 
       console.log(`Scene ${sceneIndex} lip-synced video stored: ${publicVideoUrl}`);
 
-      // Chain next scene or finalize
-      if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-      } else {
-        await finalizeProject(sb, projectId);
-      }
+      // No chaining here — scene progression already happened in the kling callback
 
       return new Response(
         JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, stage: "lipsync" }),
@@ -207,7 +210,14 @@ serve(async (req) => {
 
     console.log(`Scene ${sceneIndex} raw video stored: ${publicRawUrl}`);
 
-    // Get voiceover URL for this scene to trigger lip-sync
+    // ─── CHAIN NEXT SCENE IMMEDIATELY (before lip-sync) ───
+    if (sceneIndex + 1 < totalScenes) {
+      await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+    } else {
+      await finalizeProject(sb, projectId);
+    }
+
+    // ─── QUEUE LIP-SYNC IN BACKGROUND (fire-and-forget) ───
     const pipelineConfig = (project?.text_content as any)?.pipeline;
     const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[sceneIndex];
     const voiceoverUrl = sceneVoiceover?.url || pipelineConfig?.voiceoverUrl;
@@ -229,28 +239,12 @@ serve(async (req) => {
             console.log(`Lip-sync queued for scene ${sceneIndex} on retry: ${requestId}`);
           } catch (retryErr) {
             console.error(`Lip-sync request error:`, retryErr);
-            if (sceneIndex + 1 < totalScenes) {
-              await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-            } else {
-              await finalizeProject(sb, projectId);
-            }
+            // Scene chaining already happened above — nothing to do here
           }
-        }
-      } else {
-        if (sceneIndex + 1 < totalScenes) {
-          await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-        } else {
-          await finalizeProject(sb, projectId);
         }
       }
     } else {
-      // No voiceover — skip lip-sync
       console.log(`No voiceover for scene ${sceneIndex}, skipping lip-sync`);
-      if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-      } else {
-        await finalizeProject(sb, projectId);
-      }
     }
 
     return new Response(
