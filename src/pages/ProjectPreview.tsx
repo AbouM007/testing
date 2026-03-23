@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video, Film } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -16,32 +16,6 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
-const extractFunctionErrorMessage = async (error: any) => {
-  const response = error?.context;
-  if (response && typeof response.json === 'function') {
-    const payload = await response.json().catch(() => null);
-    if (payload?.error) {
-      return { message: payload.error as string, code: payload.code as string | undefined };
-    }
-  }
-
-  return { message: error?.message || 'Animation failed', code: undefined };
-};
-
-const getAnimationFailureMessage = (code?: string, fallbackMessage?: string) => {
-  switch (code) {
-    case 'quota_exceeded':
-      return 'AI video quota is currently exhausted. Please try again later.';
-    case 'unsupported_use_case':
-      return 'This scene is too complex for the AI video model. The final video can still be exported using animated image motion.';
-    case 'model_unavailable':
-      return 'AI video models are temporarily unavailable. The final video can still be exported with motion from the generated frames.';
-    case 'empty_result':
-      return 'The AI video provider finished the request but returned no usable clip. This scene will use motion animation instead.';
-    default:
-      return fallbackMessage || 'Animation failed';
-  }
-};
 
 export default function ProjectPreview() {
   const { id } = useParams();
@@ -71,9 +45,6 @@ export default function ProjectPreview() {
   const [localImages, setLocalImages] = useState<string[]>([]);
   const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
   const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
-  const [animating, setAnimating] = useState(false);
-  const [animatingScene, setAnimatingScene] = useState(-1);
-  const [animatedCount, setAnimatedCount] = useState(0);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
@@ -159,83 +130,7 @@ export default function ProjectPreview() {
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
 
-  const handleAnimateScenes = useCallback(async () => {
-    if (!id || !videoScenes.length || animating) return;
-    setAnimating(true);
-    setAnimatedCount(0);
-
-    const videoLength = (dbProject?.text_content as any)?.intake_inputs?.videoLength || 30;
-    const sceneDuration = Math.round(videoLength / videoScenes.length);
-    const clipSeconds = Math.min(Math.max(sceneDuration, 4), 8);
-    let successCount = 0;
-    let failureCount = 0;
-
-    for (let i = 0; i < videoScenes.length; i++) {
-      const scene = videoScenes[i];
-      if (scene.videoUrl) {
-        setAnimatedCount(prev => prev + 1);
-        successCount += 1;
-        continue;
-      }
-
-      setAnimatingScene(i);
-      try {
-        const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
-        // Build a clean, safety-friendly animation prompt — no narration text, no violent language
-        const cleanVisual = (scene.visual || '')
-          .replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight)\b/gi, '')
-          .trim();
-        const prompt = `Animate this product scene: ${cleanVisual || 'product showcase'}. Smooth cinematic camera motion, ${videoType} style, professional video ad.`.trim();
-
-        const { data, error } = await supabase.functions.invoke('generate-veo-video', {
-          body: {
-            projectId: id,
-            sceneIndex: i,
-            prompt,
-            aspectRatio: videoSize,
-            imageUrl: scene.url,
-            durationSeconds: clipSeconds,
-          },
-        });
-
-        if (error || !data?.videoUrl) {
-          console.error(`Scene ${i} animation failed:`, error || data);
-          failureCount += 1;
-          const parsedError = error ? await extractFunctionErrorMessage(error) : null;
-          const backendMessage = getAnimationFailureMessage(parsedError?.code, parsedError?.message || data?.error || 'Animation failed');
-          toast.error(`Scene ${i + 1}: ${backendMessage}`);
-          continue;
-        }
-
-        successCount += 1;
-        videoScenes[i].videoUrl = data.videoUrl;
-        setAnimatedCount(prev => prev + 1);
-        toast.success(`Scene ${i + 1} animated!`);
-      } catch (err: any) {
-        console.error(`Scene ${i} error:`, err);
-        failureCount += 1;
-        toast.error(`Scene ${i + 1}: ${getAnimationFailureMessage(undefined, err.message || 'Failed')}`);
-      }
-    }
-
-    const { data: refreshed } = await supabase.from('projects').select('*').eq('id', id).single();
-    if (refreshed) setDbProject(refreshed);
-
-    setAnimating(false);
-    setAnimatingScene(-1);
-
-    if (failureCount === 0 && successCount > 0) {
-      toast.success('Video animation complete!');
-      return;
-    }
-
-    if (successCount > 0) {
-      toast.warning(`Animated ${successCount} scene(s). ${failureCount} scene(s) will use motion fallback in the final export.`);
-      return;
-    }
-
-    toast.error('AI scene animation failed, but you can still export the final video with motion fallback.');
-  }, [id, videoScenes, animating, videoSize, dbProject]);
+  // Video scenes arrive pre-animated from Veo — no manual animation step needed
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
@@ -561,36 +456,7 @@ export default function ProjectPreview() {
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
             {videoScenes.length > 0 ? (
-              <>
-                <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
-                {/* Animate with Veo 3 button */}
-                {!videoScenes.every((s: any) => !!s.videoUrl) && (
-                  <button
-                    onClick={handleAnimateScenes}
-                    disabled={animating}
-                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-lg"
-                  >
-                    {animating ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Animating scene {animatingScene + 1}/{videoScenes.length}...
-                        ({animatedCount} done)
-                      </>
-                    ) : (
-                      <>
-                        <Film className="w-4 h-4" />
-                        🎬 Animate with AI Video (Veo 3)
-                      </>
-                    )}
-                  </button>
-                )}
-                {videoScenes.every((s: any) => !!s.videoUrl) && (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
-                    <Check className="w-4 h-4" />
-                    All scenes animated with real video!
-                  </div>
-                )}
-              </>
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />
