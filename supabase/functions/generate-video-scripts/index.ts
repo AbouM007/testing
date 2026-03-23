@@ -100,6 +100,8 @@ Before writing any script, analyze the product description to determine HOW the 
 - If it's a supplement/pills → presenter shows the bottle, pours into hand, takes with water
 - NEVER show the presenter awkwardly holding a product that would not be held in real life
 - The product interaction must look 100% natural and realistic
+- The product must match the approved user image exactly; do NOT invent a different shape, material, color, or details
+- If the presenter is speaking while holding the product, it must stay below chin level or beside the face so the mouth remains fully visible
 
 Requirements:
 - Each script must be written entirely in ${dialect || language} — the SPOKEN dialect, not formal/written Arabic
