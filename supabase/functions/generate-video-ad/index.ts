@@ -344,35 +344,38 @@ function buildVeoPrompt(params: {
     : "HORIZONTAL 16:9 landscape video (widescreen).";
 
   const styleMap: Record<string, string> = {
-    ugc: "filmed vertically from a phone camera, selfie-style close-up angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
-    review: "product review style, presenter at desk talking to camera, showing the product close up, clean background",
-    unboxing: "unboxing style, hands visible opening a package, excited reactions, talking to camera",
-    promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
+    ugc: "filmed on a real smartphone, selfie-style close-up angle, authentic casual home setting, natural ambient daylight from a window, slight camera shake and imperfections like a real TikTok or Instagram Reel — NOT studio-produced",
+    review: "authentic product review filmed at a real desk, natural room lighting with slight warm tones, the presenter is casually showing the real physical product to the camera, genuine and unscripted feel",
+    unboxing: "real unboxing moment, hands visible opening an actual package, genuine excited reactions, filmed on a phone, natural room background with slight clutter for authenticity",
+    promotional: "professional but natural promotional video, soft studio-like lighting that still feels real, the presenter speaks confidently but naturally — no overly polished or CGI feel",
   };
-  const style = styleMap[videoType] || styleMap.promotional;
+  const style = styleMap[videoType] || styleMap.ugc;
   const appearance = getPresenterAppearance(language, dialectNote, targetCountry);
-  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
-  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
+  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, natural skin tone, and real facial features` : "";
+  const presenterDesc = `${presenterGender === "female" ? "A real young woman" : "A real young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
   const langInstruction = getVeoLanguageInstruction(language, dialectNote);
 
   return [
     `${orientationInstr}`,
-    `A ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
-    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
-    `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
+    `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
+    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting a REAL physical product "${productName}".`,
+    `The presenter's mouth is moving naturally with realistic speech. Their lips, jaw, and facial micro-expressions move exactly like a real person talking.`,
     `What the presenter is doing: ${cleanVisual}.`,
     `Setting: ${appearance.setting}. Style: ${style}.`,
-    `CRITICAL REQUIREMENTS:`,
-    `1. The presenter MUST be actively TALKING with visible mouth movement and natural facial expressions throughout the entire clip.`,
-    `2. This is a talking-head video — the presenter speaks directly to the viewer like a real social media creator.`,
-    `3. Photorealistic, natural lighting, no CGI look. The person MUST look authentically ${appearance.ethnicity || "local"}.`,
-    `4. No phone screens, device mockups, browser frames, or UI elements.`,
-    `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
-    `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
-    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video.`,
-    langInstruction ? `8. LANGUAGE: ${langInstruction}` : "",
-    sceneNarration ? `9. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `9. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
+    `CRITICAL REALISM REQUIREMENTS:`,
+    `1. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
+    `2. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
+    `3. The product MUST look like a REAL physical object with accurate materials, textures, shadows, and reflections — NOT a 3D render or CGI object.`,
+    `4. Natural lighting with slight imperfections: soft shadows, ambient light bounce, slight color temperature variation. NO perfect uniform studio lighting.`,
+    `5. Camera should have subtle natural micro-movements, slight depth of field — like real phone footage.`,
+    `6. Keep the EXACT same person, wardrobe, and setting from the reference frame throughout all scenes.`,
+    `7. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
+    `8. ABSOLUTELY NO text, titles, subtitles, captions, watermarks, UI elements, or any written words overlaid on the video.`,
+    `9. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
+    `10. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
+    langInstruction ? `11. LANGUAGE: ${langInstruction}` : "",
+    sceneNarration ? `12. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live.` : `12. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 

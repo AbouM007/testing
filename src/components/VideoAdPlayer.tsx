@@ -21,6 +21,8 @@ interface VideoAdPlayerProps {
   videoSize?: string;
 }
 
+const PLAYBACK_RATE = 1.2;
+
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -52,10 +54,24 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const totalDurationMs = clipTimings.current.reduce((a, c) => Math.max(a, c.endMs), 0) || scenes.reduce((a, s) => a + s.durationMs, 0);
 
-  // Sync muted state to video elements (using Veo native audio)
+  // Sync muted state and playback rate to video elements
   useEffect(() => {
-    videoRefs.current.forEach((v) => { if (v) v.muted = muted; });
+    videoRefs.current.forEach((v) => { if (v) { v.muted = muted; v.playbackRate = PLAYBACK_RATE; } });
   }, [muted]);
+
+  // Pre-buffer next clip to eliminate black frames between scenes
+  useEffect(() => {
+    const nextIdx = activeClipIdx + 1;
+    if (nextIdx < scenes.length) {
+      const nextVideo = videoRefs.current[nextIdx];
+      if (nextVideo) {
+        nextVideo.currentTime = 0;
+        nextVideo.preload = 'auto';
+        // Force the browser to buffer by loading
+        nextVideo.load();
+      }
+    }
+  }, [activeClipIdx, scenes.length]);
 
   // Find which clip should be active at a given time in ms
   const getClipAtTime = useCallback((timeMs: number) => {
@@ -65,11 +81,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return clipTimings.current.length - 1;
   }, []);
 
-  // Playback loop
+  // Playback loop — drives clock from the active clip's real playback position
   const tick = useCallback(() => {
     if (!playing) return;
 
-    // Drive global clock from the active clip's playback position
     const timing = clipTimings.current[activeClipIdx];
     const clipVideo = videoRefs.current[activeClipIdx];
     const clipSec = clipVideo && Number.isFinite(clipVideo.currentTime) ? clipVideo.currentTime : 0;
@@ -77,28 +92,34 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const clampedMs = Math.min(globalMs, totalDurationMs);
     setCurrentTime(clampedMs / 1000);
 
-    // Advance to next clip when current one ends
-    if (timing && clampedMs >= timing.endMs - 50 && activeClipIdx < scenes.length - 1) {
+    // Pre-start next clip slightly before current one ends (crossfade overlap) to avoid black frames
+    const OVERLAP_MS = 150;
+    if (timing && clampedMs >= timing.endMs - OVERLAP_MS && activeClipIdx < scenes.length - 1) {
       const nextIdx = activeClipIdx + 1;
-      setActiveClipIdx(nextIdx);
       const nextVideo = videoRefs.current[nextIdx];
-      if (nextVideo) {
+      if (nextVideo && nextVideo.paused) {
         nextVideo.currentTime = 0;
         nextVideo.muted = muted;
+        nextVideo.playbackRate = PLAYBACK_RATE;
         nextVideo.play().catch(() => {});
       }
-      if (clipVideo) clipVideo.pause();
+      // Switch active index once we've actually passed the boundary
+      if (clampedMs >= timing.endMs - 20) {
+        setActiveClipIdx(nextIdx);
+        if (clipVideo) clipVideo.pause();
+      }
     }
 
-    // Ensure active clip is playing
+    // Ensure active clip is playing at correct rate
     if (clipVideo && clipVideo.paused && playing) {
       clipVideo.muted = muted;
+      clipVideo.playbackRate = PLAYBACK_RATE;
       clipVideo.play().catch(() => {});
     }
 
-    // Pause non-active clips
+    // Pause clips that are neither active nor the pre-buffered next
     videoRefs.current.forEach((v, i) => {
-      if (v && i !== activeClipIdx && !v.paused) v.pause();
+      if (v && i !== activeClipIdx && i !== activeClipIdx + 1 && !v.paused) v.pause();
     });
 
     if (clampedMs >= totalDurationMs - 50) {
@@ -131,7 +152,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
     if (!playing) {
       const clipVideo = videoRefs.current[activeClipIdx];
-      if (clipVideo) { clipVideo.muted = muted; clipVideo.play().catch(() => {}); }
+      if (clipVideo) { clipVideo.muted = muted; clipVideo.playbackRate = PLAYBACK_RATE; clipVideo.play().catch(() => {}); }
       setPlaying(true);
     } else {
       videoRefs.current.forEach((v) => v?.pause());
@@ -372,10 +393,13 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           s.videoUrl ? (
             <video
               key={`clip-${idx}`}
-              ref={(el) => { videoRefs.current[idx] = el; }}
+              ref={(el) => {
+                videoRefs.current[idx] = el;
+                if (el) { el.playbackRate = PLAYBACK_RATE; }
+              }}
               src={s.videoUrl}
-              className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-              style={{ opacity: idx === activeClipIdx ? 1 : 0, zIndex: idx === activeClipIdx ? 2 : 1 }}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ opacity: idx === activeClipIdx || idx === activeClipIdx + 1 ? 1 : 0, zIndex: idx === activeClipIdx ? 3 : idx === activeClipIdx + 1 ? 2 : 1 }}
               muted={muted}
               playsInline
               preload="auto"
