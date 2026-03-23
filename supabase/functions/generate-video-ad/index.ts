@@ -97,12 +97,13 @@ function stripForeignText(text: string, arabic: boolean, brandName?: string): st
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
+  // Budget should fill ~85% of the video duration at 1.2x playback speed
   const effectiveSeconds = videoLength / 1.2;
-  const wordsPerSec = arabic ? 2.0 : 2.2;
-  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.80);
-  if (videoLength <= 15) return Math.min(raw, arabic ? 18 : 20);
-  if (videoLength <= 30) return Math.min(raw, arabic ? 32 : 38);
-  return Math.min(raw, arabic ? 65 : 75);
+  const wordsPerSec = arabic ? 2.2 : 2.5;
+  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.85);
+  if (videoLength <= 15) return Math.min(raw, arabic ? 28 : 32);
+  if (videoLength <= 30) return Math.min(raw, arabic ? 50 : 58);
+  return Math.min(raw, arabic ? 95 : 110);
 }
 
 function trimNarrationToBudget(text: string, budget: number): string {
