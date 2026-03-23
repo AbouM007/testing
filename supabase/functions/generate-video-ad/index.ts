@@ -634,6 +634,7 @@ serve(async (req) => {
         sceneNarration: narrationSegments[i] || "",
         productInteraction,
         voiceIdentity,
+        dialect,
       } as any) + ` ${continuityNote}`;
 
       sceneConfigs.push({
