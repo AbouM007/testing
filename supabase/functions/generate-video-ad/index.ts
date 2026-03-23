@@ -155,12 +155,16 @@ async function generateReferenceImage(
 
   const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
 
-  const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad.
+  const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
+    ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
+    : "HORIZONTAL/LANDSCAPE orientation (wider than tall, 16:9 aspect ratio)";
+
+  const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
 ${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
 Setting: ${style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
+CRITICAL: The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
