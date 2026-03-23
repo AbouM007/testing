@@ -545,8 +545,9 @@ serve(async (req) => {
     await sb.from("projects").update({
       text_content: {
         intake_inputs: {
-          dialect, videoType, videoSize, videoLength, presenterGender, ageRange,
+          dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength, presenterGender, ageRange,
           selectedScript: { ...script, narration: fullNarration },
+          conversionOverlay: conversionOverlay ?? false,
         },
         pipeline: pipelineConfig,
         voiceoverDurationSeconds,
