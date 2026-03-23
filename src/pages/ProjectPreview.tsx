@@ -509,7 +509,36 @@ export default function ProjectPreview() {
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+              <>
+                <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+                {/* Animate with Veo 3 button */}
+                {!videoScenes.every((s: any) => !!s.videoUrl) && (
+                  <button
+                    onClick={handleAnimateScenes}
+                    disabled={animating}
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-lg"
+                  >
+                    {animating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Animating scene {animatingScene + 1}/{videoScenes.length}...
+                        ({animatedCount} done)
+                      </>
+                    ) : (
+                      <>
+                        <Film className="w-4 h-4" />
+                        🎬 Animate with AI Video (Veo 3)
+                      </>
+                    )}
+                  </button>
+                )}
+                {videoScenes.every((s: any) => !!s.videoUrl) && (
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <Check className="w-4 h-4" />
+                    All scenes animated with real video!
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />
