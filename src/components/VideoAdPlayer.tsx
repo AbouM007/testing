@@ -21,6 +21,8 @@ interface VideoAdPlayerProps {
   videoSize?: string;
 }
 
+const PLAYBACK_RATE = 1.2;
+
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
