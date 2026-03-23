@@ -90,19 +90,28 @@ function sanitizePrompt(text: string): string {
 /* ── Voiceover (ElevenLabs) ───────────────────────────────────────── */
 
 async function generateFullVoiceover(
-  apiKey: string, text: string, voiceId: string, speed: number,
+  apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string,
 ): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
+    const ttsBody: Record<string, any> = {
+      text,
+      model_id: "eleven_multilingual_v2",
+      voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed },
+    };
+    // Force correct language/dialect pronunciation
+    if (languageCode) {
+      ttsBody.language_code = languageCode;
+    }
+
+    console.log(`ElevenLabs TTS: voice=${voiceId}, lang=${languageCode || "auto"}, speed=${speed}, textLen=${text.length}`);
+    console.log(`TTS text (first 200 chars): ${text.substring(0, 200)}`);
+
     const resp = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text,
-          model_id: "eleven_multilingual_v2",
-          voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed },
-        }),
+        body: JSON.stringify(ttsBody),
       },
     );
     if (!resp.ok) { console.error(`ElevenLabs TTS [${resp.status}]: ${await resp.text()}`); return null; }
