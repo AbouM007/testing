@@ -471,10 +471,15 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           <button
             key={idx}
             onClick={() => { jumpToScene(idx); setPlaying(false); }}
-            className={`shrink-0 rounded-lg overflow-hidden border-2 transition-all ${currentScene === idx ? 'border-primary ring-2 ring-primary/30' : 'border-transparent opacity-60 hover:opacity-100'}`}
+            className={`shrink-0 rounded-lg overflow-hidden border-2 transition-all relative ${currentScene === idx ? 'border-primary ring-2 ring-primary/30' : 'border-transparent opacity-60 hover:opacity-100'}`}
             style={{ width: 64, height: videoSize === '16:9' ? 36 : videoSize === '1:1' ? 64 : 80 }}
           >
             <img src={s.url} alt={`Scene ${idx + 1}`} className="w-full h-full object-cover" />
+            {s.videoUrl && (
+              <div className="absolute bottom-0.5 right-0.5 w-3 h-3 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-[6px] text-white">▶</span>
+              </div>
+            )}
           </button>
         ))}
       </div>
