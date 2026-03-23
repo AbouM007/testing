@@ -86,17 +86,32 @@ export default function Dashboard() {
     const fetchProjects = async () => {
       setLoading(true);
 
-      const [{ data: projectsData, error: projectsError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
-        supabase
-          .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
-          .order('created_at', { ascending: false }),
+      const [{ data: cleanupData, error: cleanupError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
+        supabase.functions.invoke('cleanup-stale-generations', {
+          body: { thresholdMinutes: 45 },
+        }),
         supabase
           .from('credit_transactions')
           .select('id')
           .eq('user_id', user.id)
           .eq('description', 'Free first landing page bonus')
           .limit(1),
+      ]);
+
+      if (cleanupError) {
+        console.error('Failed to clean up stale video generations', cleanupError);
+      } else if ((cleanupData?.cleanedCount ?? 0) > 0) {
+        await refreshProfile();
+        toast.warning(
+          `${cleanupData.cleanedCount} stuck video project${cleanupData.cleanedCount === 1 ? '' : 's'} ha${cleanupData.cleanedCount === 1 ? 's' : 've'} been marked failed and refunded.`
+        );
+      }
+
+      const [{ data: projectsData, error: projectsError }] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
+          .order('created_at', { ascending: false }),
       ]);
 
       if (projectsError) {
