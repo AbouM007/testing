@@ -148,10 +148,11 @@ Requirements:
                     properties: {
                       title: { type: "string", description: "Short script title" },
                       tone: { type: "string", description: "Brief tone description (e.g. 'Emotional & relatable')" },
-                      narration: { type: "string", description: "Single-paragraph narration text, ready for TTS" },
+                      narration: { type: "string", description: "Single-paragraph narration text, ready for TTS. MUST be a complete thought ending with a CTA. MUST fit within the video length." },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points highlighted" },
+                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product (e.g. 'applies cream on face', 'holds phone and shows screen', 'product sits on table while presenter gestures')" },
                     },
-                    required: ["title", "tone", "narration", "sellingPoints"],
+                    required: ["title", "tone", "narration", "sellingPoints", "productInteraction"],
                     additionalProperties: false,
                   },
                 },
