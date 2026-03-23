@@ -187,21 +187,62 @@ async function generateFullVoiceover(
   } catch (err) { console.error("ElevenLabs error:", err); return null; }
 }
 
-/* ── Ethnicity / appearance from dialect ───────────────────────────── */
+/* ── Ethnicity / appearance from dialect & country ─────────────── */
 
-function getPresenterEthnicity(language: string, dialect?: string): string {
-  const d = (dialect || "").toLowerCase();
+const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string; setting: string }> = {
+  "Moroccan Darija":   { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern Moroccan casual clothing", setting: "typical Moroccan home or riad-style interior" },
+  "Algerian Arabic":   { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern Algerian casual clothing", setting: "typical North African home interior" },
+  "Tunisian Arabic":   { ethnicity: "Tunisian North African, olive/Mediterranean skin, dark eyes", clothing: "modern Tunisian casual clothing", setting: "Mediterranean-style interior" },
+  "Egyptian Arabic":   { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern Egyptian casual clothing", setting: "typical Egyptian urban home" },
+  "Saudi Arabic":      { ethnicity: "Saudi Arabian Gulf, light brown skin, dark eyes, dark hair", clothing: "modern Saudi casual (no thobe unless specified)", setting: "modern Saudi home interior" },
+  "Gulf Arabic":       { ethnicity: "Gulf Arab Emirati/Khaliji, light brown skin, dark eyes", clothing: "modern Gulf casual clothing", setting: "modern Gulf-style home" },
+  "Levantine Arabic":  { ethnicity: "Levantine Arab (Syrian/Lebanese/Jordanian), fair to olive skin, dark eyes", clothing: "modern Levantine casual clothing", setting: "modern Middle-Eastern home" },
+};
+
+const COUNTRY_NAME_ETHNICITY: Record<string, string> = {
+  morocco: "Moroccan Darija", algeria: "Algerian Arabic", tunisia: "Tunisian Arabic",
+  egypt: "Egyptian Arabic", "saudi arabia": "Saudi Arabic", uae: "Gulf Arabic",
+  "united arab emirates": "Gulf Arabic", qatar: "Gulf Arabic", kuwait: "Gulf Arabic",
+  bahrain: "Gulf Arabic", oman: "Gulf Arabic", jordan: "Levantine Arabic",
+  lebanon: "Levantine Arabic", syria: "Levantine Arabic", palestine: "Levantine Arabic",
+};
+
+function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): {
+  ethnicity: string; clothing: string; setting: string;
+} {
+  if (dialect && COUNTRY_ETHNICITY[dialect]) return COUNTRY_ETHNICITY[dialect];
+  const country = (targetCountry || "").trim().toLowerCase();
+  if (country && COUNTRY_NAME_ETHNICITY[country]) {
+    const key = COUNTRY_NAME_ETHNICITY[country];
+    if (COUNTRY_ETHNICITY[key]) return COUNTRY_ETHNICITY[key];
+  }
   const l = (language || "").toLowerCase();
-  if (d.includes("moroccan") || d.includes("darija")) return "Moroccan North African";
-  if (d.includes("algerian")) return "Algerian North African";
-  if (d.includes("tunisian")) return "Tunisian North African";
-  if (d.includes("egyptian")) return "Egyptian";
-  if (d.includes("saudi")) return "Saudi Arabian Gulf";
-  if (d.includes("gulf") || d.includes("emirati") || d.includes("khaliji")) return "Gulf Arab";
-  if (d.includes("levant") || d.includes("syrian") || d.includes("lebanese") || d.includes("jordanian")) return "Levantine Arab";
-  if (l.includes("arabic") || l.includes("arab")) return "Arab Middle-Eastern";
-  if (l.includes("french")) return "French European";
-  if (l.includes("turkish")) return "Turkish";
+  if (l.includes("arabic") || l.includes("darija")) return COUNTRY_ETHNICITY["Egyptian Arabic"];
+  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern French casual", setting: "Parisian-style interior" };
+  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern Turkish casual", setting: "modern Turkish home" };
+  return { ethnicity: "", clothing: "modern casual clothing", setting: "modern clean interior" };
+}
+
+function getPresenterEthnicity(language: string, dialect?: string, targetCountry?: string): string {
+  return getPresenterAppearance(language, dialect, targetCountry).ethnicity;
+}
+
+function getVeoLanguageInstruction(language?: string, dialect?: string): string {
+  const d = (dialect || "").toLowerCase();
+  if (d.includes("moroccan") || d.includes("darija")) return "The presenter MUST speak in Moroccan Darija (الدارجة المغربية), the spoken Moroccan Arabic dialect. NOT Modern Standard Arabic.";
+  if (d.includes("algerian")) return "The presenter MUST speak in Algerian Arabic dialect. NOT Modern Standard Arabic.";
+  if (d.includes("tunisian")) return "The presenter MUST speak in Tunisian Arabic dialect. NOT Modern Standard Arabic.";
+  if (d.includes("egyptian")) return "The presenter MUST speak in Egyptian Arabic (مصري). NOT Modern Standard Arabic.";
+  if (d.includes("saudi")) return "The presenter MUST speak in Saudi Arabic dialect (سعودي).";
+  if (d.includes("gulf") || d.includes("khaliji")) return "The presenter MUST speak in Gulf Arabic dialect (خليجي).";
+  if (d.includes("levant")) return "The presenter MUST speak in Levantine Arabic dialect (شامي).";
+  const l = (language || "").toLowerCase();
+  if (l.includes("arabic")) return "The presenter MUST speak in Arabic.";
+  if (l.includes("french")) return "The presenter MUST speak in French (français).";
+  if (l.includes("spanish")) return "The presenter MUST speak in Spanish (español).";
+  if (l.includes("english")) return "The presenter MUST speak in English.";
+  if (l.includes("turkish")) return "The presenter MUST speak in Turkish (Türkçe).";
+  if (language) return `The presenter MUST speak in ${language}.`;
   return "";
 }
 
@@ -214,6 +255,7 @@ async function generateReferenceImage(
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
     dialectNote: string; productImgRef: string | null; aspectRatio: string;
+    targetCountry?: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
@@ -224,9 +266,9 @@ async function generateReferenceImage(
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const ethnicity = getPresenterEthnicity(params.language, params.dialectNote);
-  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
-  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range`;
+  const appearance = getPresenterAppearance(params.language, params.dialectNote, params.targetCountry);
+  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
 
   const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
@@ -234,10 +276,10 @@ async function generateReferenceImage(
 
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
 ${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
-Setting: ${style}.
+Setting: ${appearance.setting || style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
+CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -286,14 +328,14 @@ function buildVeoPrompt(params: {
   scene: any; sceneIndex: number; totalScenes: number; videoType: string;
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
-  aspectRatio: string;
+  aspectRatio: string; targetCountry?: string;
   sceneNarration?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
-    sceneNarration,
+    targetCountry, sceneNarration,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
@@ -308,10 +350,11 @@ function buildVeoPrompt(params: {
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-  const ethnicity = getPresenterEthnicity(language, dialectNote);
-  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
-  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range`;
+  const appearance = getPresenterAppearance(language, dialectNote, targetCountry);
+  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
+  const langInstruction = getVeoLanguageInstruction(language, dialectNote);
 
   return [
     `${orientationInstr}`,
@@ -319,16 +362,17 @@ function buildVeoPrompt(params: {
     `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
     `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
     `What the presenter is doing: ${cleanVisual}.`,
-    `Style: ${style}.`,
+    `Setting: ${appearance.setting}. Style: ${style}.`,
     `CRITICAL REQUIREMENTS:`,
     `1. The presenter MUST be actively TALKING with visible mouth movement and natural facial expressions throughout the entire clip.`,
     `2. This is a talking-head video — the presenter speaks directly to the viewer like a real social media creator.`,
-    `3. Photorealistic, natural lighting, no CGI look.`,
+    `3. Photorealistic, natural lighting, no CGI look. The person MUST look authentically ${appearance.ethnicity || "local"}.`,
     `4. No phone screens, device mockups, browser frames, or UI elements.`,
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
     `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
-    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video. The video must be completely clean with zero on-screen text.`,
-    sceneNarration ? `8. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `8. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
+    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video.`,
+    langInstruction ? `8. LANGUAGE: ${langInstruction}` : "",
+    sceneNarration ? `9. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `9. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
@@ -388,7 +432,7 @@ serve(async (req) => {
       const refBase64 = await generateReferenceImage(LOVABLE_API_KEY, {
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, primaryColor, language, dialectNote, productImgRef,
-        aspectRatio: videoSize || "9:16",
+        aspectRatio: videoSize || "9:16", targetCountry,
       });
       if (refBase64) {
         const refBytes = Uint8Array.from(atob(refBase64), (c) => c.charCodeAt(0));
@@ -513,7 +557,7 @@ serve(async (req) => {
         scene, sceneIndex: i, totalScenes: keyScenes.length,
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
-        aspectRatio: veoAspectRatio,
+        aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
       });
 
