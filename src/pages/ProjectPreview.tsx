@@ -16,6 +16,18 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
+const extractFunctionErrorMessage = async (error: any) => {
+  const response = error?.context;
+  if (response && typeof response.json === 'function') {
+    const payload = await response.json().catch(() => null);
+    if (payload?.error) {
+      return { message: payload.error as string, code: payload.code as string | undefined };
+    }
+  }
+
+  return { message: error?.message || 'Animation failed', code: undefined };
+};
+
 export default function ProjectPreview() {
   const { id } = useParams();
   const { user, profile, refreshProfile } = useAuth();
@@ -171,7 +183,10 @@ export default function ProjectPreview() {
         if (error || !data?.videoUrl) {
           console.error(`Scene ${i} animation failed:`, error || data);
           failureCount += 1;
-          const backendMessage = (error as any)?.message || data?.error || 'Animation failed';
+          const parsedError = error ? await extractFunctionErrorMessage(error) : null;
+          const backendMessage = parsedError?.code === 'quota_exceeded'
+            ? 'AI video quota is currently exhausted. Please try again later.'
+            : parsedError?.message || data?.error || 'Animation failed';
           toast.error(`Scene ${i + 1}: ${backendMessage}`);
           continue;
         }

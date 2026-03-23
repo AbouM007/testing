@@ -17,6 +17,18 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
 
+class VeoStartError extends Error {
+  status: number;
+  details: string;
+
+  constructor(message: string, status: number, details: string) {
+    super(message);
+    this.name = "VeoStartError";
+    this.status = status;
+    this.details = details;
+  }
+}
+
 function normalizeVeoDuration(seconds: number): 4 | 6 | 8 {
   if (seconds <= 4) return 4;
   if (seconds <= 6) return 6;
@@ -63,6 +75,7 @@ async function startVideoGeneration(
   }
 
   let lastError = "Unknown Veo error";
+  let sawQuotaError = false;
 
   for (const model of VEO_MODELS) {
     for (const personGeneration of PERSON_GENERATION_MODES) {
@@ -111,13 +124,26 @@ async function startVideoGeneration(
         continue;
       }
 
+      if (resp.status === 429) {
+        sawQuotaError = true;
+        continue;
+      }
+
       if (resp.status !== 404) {
-        throw new Error(`Veo API error (${model}): ${lastError}`);
+        throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
       }
     }
   }
 
-  throw new Error(`No compatible Veo model available: ${lastError}`);
+  if (sawQuotaError) {
+    throw new VeoStartError(
+      `Veo API quota exceeded across available models: ${lastError}`,
+      429,
+      lastError,
+    );
+  }
+
+  throw new VeoStartError(`No compatible Veo model available: ${lastError}`, 500, lastError);
 }
 
 async function pollOperation(
@@ -266,9 +292,11 @@ serve(async (req) => {
     );
   } catch (err) {
     console.error("generate-veo-video error:", err);
+    const status = err instanceof VeoStartError ? err.status : 500;
+    const code = err instanceof VeoStartError && err.status === 429 ? "quota_exceeded" : "veo_error";
     return new Response(
-      JSON.stringify({ error: err.message }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      JSON.stringify({ error: err.message, code }),
+      { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });
