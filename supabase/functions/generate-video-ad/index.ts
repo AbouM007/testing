@@ -171,7 +171,9 @@ async function generateReferenceImage(
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
+  const ethnicity = getPresenterEthnicity(params.language, params.dialectNote);
+  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range`;
 
   const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
