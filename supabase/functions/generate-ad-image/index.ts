@@ -38,60 +38,96 @@ serve(async (req) => {
     // Build extra context from advanced fields
     const extras: string[] = [];
     if (offer) extras.push(`SPECIAL OFFER: ${offer}`);
-    if (delivery) extras.push(`DELIVERY INFO: ${delivery}`);
-    if (variants) extras.push(`VARIANTS: ${variants}`);
-    if (compareToPrice) extras.push(`COMPARE TO PRICE: ${compareToPrice} ${currency} (show crossed-out)`);
+    if (delivery) extras.push(`DELIVERY: ${delivery}`);
+    if (variants) extras.push(`AVAILABLE VARIANTS: ${variants}`);
+    if (compareToPrice) extras.push(`ORIGINAL PRICE (crossed out): ${compareToPrice} ${currency}`);
     if (specialRequest) extras.push(`SPECIAL REQUEST: ${specialRequest}`);
-    const extraContext = extras.length > 0 ? `\n\nADDITIONAL DETAILS:\n${extras.join("\n")}` : "";
+    const extraContext = extras.length > 0 ? `\n${extras.join("\n")}` : "";
+
+    const hasOffer = !!offer;
+    const hasCompare = !!compareToPrice;
+    const hasDelivery = !!delivery;
+    const hasVariants = !!variants;
+
+    // Determine the RTL/Arabic context
+    const isArabic = /arab|darija/i.test(language);
 
     // Build the image generation prompt
     const productImgRef = productImageUrl || productImageBase64;
     const messages: any[] = [];
 
-    const prompt = `You are an elite creative director at a top-tier advertising agency. Generate a stunning, scroll-stopping product advertisement image that looks like it was crafted by a professional design team.
+    const prompt = `You are a world-class performance marketing designer. Create a COMPLETE, ready-to-publish social media ad image — the kind that gets thousands of clicks on Facebook/Instagram/TikTok. This must contain ALL the information a buyer needs to take action, not just a pretty picture.
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
-PRICE: ${price} ${currency}
+SELLING PRICE: ${price} ${currency}${hasCompare ? `\nORIGINAL PRICE (show crossed out): ${compareToPrice} ${currency}` : ""}
 TARGET MARKET: ${targetCountry}
-LANGUAGE: ${language} (ALL visible text MUST be in ${language})
+LANGUAGE: ${language} — ALL visible text MUST be written in ${language}. ZERO English words.
 BRAND COLOR: ${primaryColor}
-DIMENSIONS: ${dim.width}x${dim.height} pixels (${imageSize} aspect ratio)${extraContext}
+ASPECT RATIO: ${imageSize} (${dim.width}×${dim.height} pixels)${extraContext}
 
-━━━ VISUAL DIRECTION ━━━
-PHOTOGRAPHY & LIGHTING:
-- Hero product shot with three-point cinematic lighting (key light at 45°, soft fill, rim light for edge separation)
-- Shallow depth-of-field with creamy bokeh on background — product razor-sharp
-- Studio-grade color grading: rich shadows, lifted blacks, warm midtones
-- Subtle specular highlights to convey premium material quality
-- If product image is provided, treat it as the hero — enhance with dramatic lighting and professional compositing
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+LAYOUT — INFORMATION-RICH AD CREATIVE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-COMPOSITION & LAYOUT:
-- Product occupies 55-65% of frame, positioned with intentional asymmetry (rule-of-thirds or golden ratio)
-- Generous breathing room — NO visual clutter
-- Clear visual hierarchy: Product → Price → Headline (eye travels naturally)
-- Background: sophisticated gradient or abstract atmospheric texture using brand color palette (dark-to-light sweep, NOT flat)
-- Optional: subtle geometric accent shapes or light flares to add depth and premium feel
+This is NOT a minimalist brand image. This is a CONVERSION-FOCUSED ad that must include:
 
-━━━ TYPOGRAPHY DIRECTION ━━━
-TEXT ELEMENTS (maximum 3 total):
-1. HEADLINE: Bold, punchy tagline (3-5 words max) — use a heavy/black weight sans-serif style. Large, confident sizing. Placed where it doesn't compete with product.
-2. PRICE BADGE: Eye-catching price display using brand color as background with high-contrast white/light text. Can use a pill shape, circle, or angled ribbon. Make the number BIG and unmissable.
-3. OPTIONAL CTA or subtext: Small supporting text if needed (e.g., "Order Now" or offer details)
+▸ ZONE 1 — TOP SECTION (attention grabber):
+  - Bold, compelling headline (5-8 words) in ${language} — make it benefit-driven
+  - ${hasOffer ? `Prominent offer/discount banner: "${offer}"` : "An urgency element (limited stock, trending, best seller badge)"}
 
-TYPOGRAPHY RULES:
-- Text must be PERFECTLY LEGIBLE — generous letter-spacing, clean edges, no distortion
-- Strong contrast ratios (white on dark, or dark on light) — test against background
-- Text should look TYPESET, not hand-drawn — clean, geometric, professional letterforms
-- ${language === "ar" || language === "Arabic" ? "Use proper Arabic script with correct right-to-left flow and connected letterforms" : ""}
-- NO English text if language is not English — translate EVERYTHING including CTAs
+▸ ZONE 2 — CENTER (hero product):
+  - Product image takes ~45-50% of the frame
+  - Three-point cinematic lighting: key light 45°, soft fill, rim/edge light for separation
+  - Shallow depth-of-field, product razor-sharp, background softly blurred
+  - If a product image is provided, composite it professionally with dramatic studio lighting
+  - Show the product at its most appealing angle
 
-━━━ QUALITY STANDARDS ━━━
-- This should look like a $5,000 agency-produced ad, not a template
-- Think Apple, Nike, or luxury brand advertising quality
-- High-resolution, crisp edges, no artifacts or muddy areas
-- Color palette should feel cohesive and intentional — derive accent tints from brand color
-- Mobile-first: must be instantly readable at phone screen size on social feeds`;
+▸ ZONE 3 — PRICE SECTION (conversion driver):
+  - Large, unmissable price: "${price} ${currency}" in a bold badge/ribbon/circle using brand color
+  ${hasCompare ? `- Show original price "${compareToPrice} ${currency}" with a clear strikethrough line next to/above the new price` : ""}
+  ${hasCompare ? `- Add a percentage discount badge (calculate: ${Math.round((1 - parseFloat(price) / parseFloat(compareToPrice)) * 100)}% OFF)` : ""}
+  - Price must be the SECOND most prominent element after the product
+
+▸ ZONE 4 — BOTTOM SECTION (trust & action):
+  - Clear CTA button or badge in ${language} (e.g., "${isArabic ? "اطلب الآن" : "Order Now"}", "${isArabic ? "اشتري الآن" : "Buy Now"}")
+  ${hasDelivery ? `- Delivery info icon + text: "${delivery}"` : "- Add a small delivery/shipping icon with generic fast delivery text in " + language}
+  ${hasVariants ? `- Show available variants: "${variants}"` : ""}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+VISUAL STYLE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+BACKGROUND:
+- Rich gradient or textured background derived from brand color ${primaryColor}
+- Dark-to-light sweep or radial glow behind the product — NOT flat, NOT white
+- Subtle geometric shapes, light rays, or bokeh particles for depth and premium feel
+
+TYPOGRAPHY:
+- All text must look TYPESET — clean, geometric, professional sans-serif letterforms
+- Headline: Extra-bold/black weight, large size, high contrast against background
+- Price: Oversized numbers, bold weight, inside a colored shape (pill, circle, starburst, or ribbon)
+- CTA: Medium weight, inside a button-like shape with rounded corners
+- Supporting text (delivery, variants): Small but crisp and readable
+- PERFECT LEGIBILITY on mobile screens — generous spacing, no text over busy areas
+${isArabic ? "- Arabic text: proper RTL flow, connected letterforms, Naskh or modern Kufi style" : ""}
+- Total text elements: 5-7 pieces of information (headline, price, CTA, delivery, offer/badge, optional subtitle)
+
+COLOR SYSTEM:
+- Primary: ${primaryColor} for price badges, CTA buttons, accent shapes
+- Derive a lighter tint for subtle backgrounds and a darker shade for text shadows
+- Use white or very light text on dark/colored backgrounds for maximum contrast
+- Add a subtle glow or shadow behind text blocks for readability
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+QUALITY STANDARDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+- This should look like a professional Facebook/Instagram ad from a top e-commerce brand
+- Information-dense but NOT cluttered — use visual hierarchy and spacing
+- Every text element must be PERFECTLY READABLE at phone screen size
+- No artifacts, no blurry text, no garbled characters
+- The ad must be COMPLETE — a user seeing this image alone should know: what the product is, how much it costs, any active offer, and how to order
+- Think of ads you see from successful Shopify/e-commerce brands — that level of completeness`;
 
     if (productImgRef) {
       messages.push({
