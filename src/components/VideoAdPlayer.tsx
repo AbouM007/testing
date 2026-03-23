@@ -22,9 +22,9 @@ interface VideoAdPlayerProps {
 }
 
 /**
- * Simple video player — plays the final lip-synced video as-is from storage.
- * No playback rate changes, no dual-slot, no scene stitching.
- * Just the exact output from the generation pipeline.
+ * Simple video player — plays the final lip-synced video from storage.
+ * If lip-sync hasn't been applied yet, plays the raw video muted
+ * with a separate voiceover audio track as fallback.
  */
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
   const [playing, setPlaying] = useState(false);
@@ -37,9 +37,17 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const voiceoverRef = useRef<HTMLAudioElement>(null);
 
-  // Use the first scene with a videoUrl — this is the final lip-synced result
-  const videoSrc = scenes.find(s => s.videoUrl)?.videoUrl || scenes[0]?.videoUrl || scenes[0]?.url || '';
+  // Use the first scene with a videoUrl
+  const activeScene = scenes.find(s => s.videoUrl) || scenes[0];
+  const videoSrc = activeScene?.videoUrl || activeScene?.url || '';
+  const voiceoverUrl = activeScene?.voiceoverUrl || null;
+
+  // Detect if video URL contains "raw" — meaning lip-sync hasn't been applied
+  // In that case, we mute the video and play the voiceover audio separately
+  const isRawVideo = videoSrc.includes('-raw.mp4') || videoSrc.includes('-raw.');
+  const needsVoiceoverFallback = isRawVideo && !!voiceoverUrl;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -50,7 +58,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       setReady(true);
     };
     const onTimeUpdate = () => setCurrentTime(video.currentTime);
-    const onEnded = () => setPlaying(false);
+    const onEnded = () => {
+      setPlaying(false);
+      if (voiceoverRef.current) voiceoverRef.current.pause();
+    };
 
     video.addEventListener('loadedmetadata', onLoaded);
     video.addEventListener('timeupdate', onTimeUpdate);
@@ -72,23 +83,65 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const togglePlay = async () => {
     const video = videoRef.current;
     if (!video || !videoSrc) return;
+    const vo = voiceoverRef.current;
 
     if (playing) {
       video.pause();
+      if (vo) vo.pause();
       setPlaying(false);
     } else {
-      if (video.ended) video.currentTime = 0;
+      if (video.ended) {
+        video.currentTime = 0;
+        if (vo) vo.currentTime = 0;
+      }
+
+      // If raw video (no lip-sync), always mute video and use voiceover
+      if (needsVoiceoverFallback) {
+        video.muted = true;
+      } else {
+        video.muted = muted;
+      }
+
       await video.play().catch(() => undefined);
+
+      // Play voiceover audio if using fallback mode
+      if (needsVoiceoverFallback && vo) {
+        vo.muted = muted;
+        vo.currentTime = video.currentTime;
+        await vo.play().catch(() => undefined);
+      }
+
       setPlaying(true);
     }
   };
+
+  // Sync muted state
+  useEffect(() => {
+    const video = videoRef.current;
+    const vo = voiceoverRef.current;
+
+    if (needsVoiceoverFallback) {
+      // Raw video always muted, control voiceover volume instead
+      if (video) video.muted = true;
+      if (vo) vo.muted = muted;
+    } else {
+      // Lip-synced video — control video audio directly
+      if (video) video.muted = muted;
+    }
+  }, [muted, needsVoiceoverFallback]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const video = videoRef.current;
     if (!video || !duration) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    video.currentTime = ratio * duration;
+    const targetTime = ratio * duration;
+    video.currentTime = targetTime;
+
+    // Sync voiceover if in fallback mode
+    if (needsVoiceoverFallback && voiceoverRef.current) {
+      voiceoverRef.current.currentTime = targetTime;
+    }
   };
 
   const toggleFullscreen = async () => {
@@ -155,10 +208,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           className="absolute inset-0 w-full h-full object-cover"
           playsInline
           preload="auto"
-          muted={muted}
+          muted={needsVoiceoverFallback ? true : muted}
           controlsList="nodownload noremoteplayback"
           disablePictureInPicture
         />
+
+        {/* Hidden voiceover audio — used as fallback when lip-sync hasn't been applied */}
+        {needsVoiceoverFallback && voiceoverUrl && (
+          <audio
+            ref={voiceoverRef}
+            src={voiceoverUrl}
+            preload="auto"
+          />
+        )}
 
         {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">

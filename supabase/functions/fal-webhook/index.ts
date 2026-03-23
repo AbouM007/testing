@@ -222,26 +222,30 @@ serve(async (req) => {
     const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[sceneIndex];
     const voiceoverUrl = sceneVoiceover?.url || pipelineConfig?.voiceoverUrl;
 
+    console.log(`Lip-sync check: sceneIndex=${sceneIndex}, voiceoverUrl=${voiceoverUrl || 'NONE'}, hasPipeline=${!!pipelineConfig}, hasSceneVoiceovers=${!!pipelineConfig?.sceneVoiceovers}`);
+
     if (voiceoverUrl) {
       const FAL_KEY = Deno.env.get("FAL_KEY");
+      console.log(`FAL_KEY available: ${!!FAL_KEY}`);
       if (FAL_KEY) {
         const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}&stage=lipsync`;
 
         try {
-          console.log(`Triggering lip-sync for scene ${sceneIndex} using stored raw video`);
+          console.log(`Triggering lip-sync for scene ${sceneIndex}: video=${publicRawUrl.substring(0, 80)}, audio=${voiceoverUrl.substring(0, 80)}`);
           const { requestId } = await queueLipSync(publicRawUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
           console.log(`Lip-sync queued for scene ${sceneIndex}: ${requestId}`);
         } catch (primaryErr) {
-          console.error(`Primary lip-sync submit failed, retrying with original provider URL:`, primaryErr);
+          console.error(`Primary lip-sync submit failed:`, primaryErr);
 
           try {
             const { requestId } = await queueLipSync(videoUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
             console.log(`Lip-sync queued for scene ${sceneIndex} on retry: ${requestId}`);
           } catch (retryErr) {
-            console.error(`Lip-sync request error:`, retryErr);
-            // Scene chaining already happened above — nothing to do here
+            console.error(`Lip-sync retry also failed:`, retryErr);
           }
         }
+      } else {
+        console.error(`FAL_KEY not available — cannot queue lip-sync`);
       }
     } else {
       console.log(`No voiceover for scene ${sceneIndex}, skipping lip-sync`);
