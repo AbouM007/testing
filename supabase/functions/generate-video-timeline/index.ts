@@ -20,6 +20,12 @@ serve(async (req) => {
 
     const dialectNote = dialect ? ` (${dialect} dialect)` : "";
 
+    // For Arabic dialects, enforce Arabic script in timeline narration/overlays
+    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
+    const scriptEnforcement = isArabicDialect
+      ? `\n\nCRITICAL: ALL narration and text overlays MUST be in Arabic script (الحروف العربية). NEVER use Latin transliteration. Only brand name "${productName}" may stay in original script.`
+      : "";
+
     const prompt = `Create a detailed second-by-second timeline for a ${videoLength}-second ${videoType} video ad.
 
 SCRIPT: "${script.narration}"
@@ -32,13 +38,13 @@ VIDEO STYLE: ${videoType}
 Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Exact timestamp (e.g. "0:00", "0:03", "0:07")
 - Visual description (what the viewer sees — camera angle, scene, product placement)
-- Text overlay if any (in ${language})
-- Narration for that segment (in ${language})
+- Text overlay if any (in ${language}, using Arabic script if Arabic/Darija)
+- Narration for that segment (in ${language}, using Arabic script if Arabic/Darija)
 - Transition type between scenes
 
 Make the timeline cinematic, engaging, and optimized for ${videoType} style.
 The first 3 seconds must have a strong visual hook.
-End with a clear CTA scene.`;
+End with a clear CTA scene.${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
