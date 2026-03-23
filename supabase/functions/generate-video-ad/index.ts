@@ -624,7 +624,8 @@ serve(async (req) => {
         aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
         productInteraction,
-      }) + ` ${continuityNote}`;
+        voiceIdentity,
+      } as any) + ` ${continuityNote}`;
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Sequential Veo generation (8s clip, extend-style)`);
 
