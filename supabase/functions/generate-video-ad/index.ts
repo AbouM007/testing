@@ -376,7 +376,7 @@ serve(async (req) => {
     for (let i = 0; i < Math.max(1, sceneSource.length || 1); i++) {
       const scene = sceneSource[i] || { timestamp: "0:00", visual: description, textOverlay: "", narration: narrationSegments[i] || fullNarration };
       const sceneNarration = isSingleSceneVideo ? fullNarration : (narrationSegments[i] || fullNarration);
-      const durationMs = 15000;
+      const durationMs = 10000; // Wan 2.5 supports max 10s per clip
       const prompt = buildVideoPrompt({
         productName,
         description,
