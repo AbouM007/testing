@@ -591,6 +591,59 @@ serve(async (req) => {
       sceneImageUrls = sceneImageUrls.map(() => referenceImageUrl || null);
     }
 
+    const pipelineConfig = {
+      totalScenes: sceneConfigs.length,
+      sceneConfigs,
+      aspectRatio: veoAspectRatio,
+      sceneImageUrls, // per-scene start frame URLs
+      voiceoverUrl: voiceoverUrl || null,
+      sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
+      voiceoverDurationSeconds,
+      completedScenes: 0,
+    };
+
+    await sb.from("projects").update({
+      text_content: {
+        intake_inputs: {
+          dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength, presenterGender, ageRange,
+          selectedScript: { ...script, narration: fullNarration },
+          conversionOverlay: conversionOverlay ?? false,
+        },
+        pipeline: pipelineConfig,
+        voiceoverDurationSeconds,
+      },
+      generated_images: sceneConfigs.map((sc, i) => ({
+        url: sceneImageUrls[i] || referenceImageUrl || "",
+        videoUrl: null,
+        type: "video_scene",
+        sceneIndex: i,
+        timestamp: sc.timestamp,
+        visual: sc.visual,
+        textOverlay: sc.textOverlay || "",
+        narration: sc.narration || "",
+        transition: "crossfade",
+        durationMs: sc.durationMs,
+        voiceoverUrl: sceneVoiceovers[i]?.url || voiceoverUrl || null,
+      })),
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
+
+    await sb.from("generation_costs").insert([{ project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_scene_frames", block_index: 0 }]);
+
+    const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+    const scene0VoiceoverUrl = sceneVoiceovers[0]?.url || voiceoverUrl || undefined;
+    const scene0Body = {
+      projectId,
+      sceneIndex: 0,
+      prompt: sceneConfigs[0].prompt,
+      aspectRatio: veoAspectRatio,
+      durationSeconds: sceneConfigs[0].durationSeconds || 10,
+      imageUrl: sceneImageUrls[0] || undefined,
+      audioUrl: scene0VoiceoverUrl,
+      pipeline: true,
+      totalScenes: sceneConfigs.length,
+    };
+
     console.log(`Pipeline: starting scene 0/${sceneConfigs.length} in background task`);
 
     EdgeRuntime.waitUntil(
@@ -614,7 +667,7 @@ serve(async (req) => {
         }),
     );
 
-    console.log(`Video ad orchestrator done in <150s. ${sceneConfigs.length} scenes queued.`);
+    console.log(`Video ad orchestrator done. ${sceneConfigs.length} scenes queued.`);
 
     return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: sceneConfigs.length }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
