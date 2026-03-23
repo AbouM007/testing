@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 interface VideoScene {
   url: string;
   videoUrl?: string;
+  rawVideoUrl?: string;
+  lipSyncStatus?: string;
   videoDurationSeconds?: number;
   voiceoverUrl?: string;
   timestamp: string;
@@ -41,12 +43,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   // Use the first scene with a videoUrl
   const activeScene = scenes.find(s => s.videoUrl) || scenes[0];
-  const videoSrc = activeScene?.videoUrl || activeScene?.url || '';
+  const videoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
   const voiceoverUrl = activeScene?.voiceoverUrl || null;
 
-  // Always use voiceover fallback: mute the video and play voiceover audio separately.
-  // Lip-sync may not complete reliably, so we always overlay the ElevenLabs voiceover.
-  const needsVoiceoverFallback = !!voiceoverUrl;
+  const isLipSynced = activeScene?.lipSyncStatus === 'completed';
+  const needsVoiceoverFallback = !!voiceoverUrl && !isLipSynced;
 
   useEffect(() => {
     const video = videoRef.current;

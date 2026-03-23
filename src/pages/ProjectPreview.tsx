@@ -119,6 +119,8 @@ export default function ProjectPreview() {
         url: img.url,
         voiceoverUrl: img.voiceoverUrl || '',
         videoUrl: img.videoUrl || '',
+        rawVideoUrl: img.rawVideoUrl || '',
+        lipSyncStatus: img.lipSyncStatus || '',
         videoDurationSeconds: img.videoDurationSeconds || undefined,
         timestamp: img.timestamp || '',
         visual: img.visual || '',
