@@ -11,19 +11,20 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
+  // Accounts for 1.2x playback speed — effective speaking time is shorter
   if (videoLength <= 15) {
     return arabic
-      ? "Keep the narration very short: roughly 18-28 Arabic words maximum."
-      : "Keep the narration very short: roughly 20-30 words maximum.";
+      ? "STRICT LIMIT: Maximum 18-22 Arabic words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off."
+      : "STRICT LIMIT: Maximum 20-25 words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off.";
   }
   if (videoLength <= 30) {
     return arabic
-      ? "Keep the narration concise: roughly 35-55 Arabic words maximum."
-      : "Keep the narration concise: roughly 40-60 words maximum.";
+      ? "STRICT LIMIT: Maximum 35-42 Arabic words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence."
+      : "STRICT LIMIT: Maximum 40-48 words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence.";
   }
   return arabic
-    ? "Keep the narration controlled: roughly 75-110 Arabic words maximum."
-    : "Keep the narration controlled: roughly 80-120 words maximum.";
+    ? "STRICT LIMIT: Maximum 70-85 Arabic words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content."
+    : "STRICT LIMIT: Maximum 75-95 words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content.";
 }
 
 serve(async (req) => {
@@ -109,13 +110,13 @@ Requirements:
 - Script 1: Emotional/storytelling approach
 - Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
-- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at normal speed
+- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at 1.2x playback speed. This means the actual speaking time is only ${Math.round(videoLength / 1.2)} seconds.
 - ${durationGuidance}
-- The narration must form a COMPLETE thought — it must END with a proper conclusion or CTA, NEVER cut mid-sentence
-- Structure: Hook (first 3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
-- The LAST sentence must be a clear call-to-action that wraps up the message
-- Do NOT write more words than the budget allows — if the script is too long, CUT content from the middle, NEVER from the ending
-- End with a clear call-to-action in the dialect
+- COUNT YOUR WORDS before finalizing each script. If it exceeds the word limit, REMOVE content from the MIDDLE, NEVER from the ending CTA.
+- The narration must form a COMPLETE thought — it MUST END with a proper conclusion or CTA. A script that gets cut off mid-sentence is USELESS.
+- Structure: Hook (first 2-3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
+- The LAST sentence must be a clear call-to-action that wraps up the message COMPLETELY
+- PRIORITY ORDER: 1) Complete ending with CTA, 2) Strong hook, 3) Body content. If you must sacrifice something, sacrifice body details — NEVER the ending.
 - Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, like talking to a friend on camera" : videoType === "review" ? "honest review, conversational tone" : videoType === "unboxing" ? "excitement, genuine reactions" : "polished but still natural"})
 - The narration must sound like a REAL ${dialect || language} speaker talking naturally, NOT like a robot or a formal news broadcast
 - The narration field must be a single clean voice-over paragraph, ready for TTS

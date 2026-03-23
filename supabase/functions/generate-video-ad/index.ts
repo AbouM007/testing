@@ -122,9 +122,15 @@ function stripForeignText(text: string, arabic: boolean, brandName?: string): st
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
-  if (videoLength <= 15) return arabic ? 28 : 30;
-  if (videoLength <= 30) return arabic ? 55 : 60;
-  return arabic ? 110 : 120;
+  // Budget accounts for ~2.5 words/sec spoken + 1.2x playback speed
+  // Effective speaking rate ≈ 3 words/sec, leave 15% margin for natural pauses
+  const effectiveSeconds = videoLength / 1.2;      // actual speaking time at 1.2x
+  const wordsPerSec = arabic ? 2.2 : 2.5;          // Arabic is slightly slower
+  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.85);
+  // Hard caps per duration tier
+  if (videoLength <= 15) return Math.min(raw, arabic ? 22 : 25);
+  if (videoLength <= 30) return Math.min(raw, arabic ? 42 : 48);
+  return Math.min(raw, arabic ? 85 : 95);
 }
 
 function trimNarrationToBudget(text: string, budget: number): string {
@@ -244,6 +250,28 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
   if (l.includes("turkish")) return "The presenter MUST speak in Turkish (Türkçe).";
   if (language) return `The presenter MUST speak in ${language}.`;
   return "";
+}
+
+/** Build a fixed voice identity description that stays identical across all scenes */
+function buildVoiceIdentity(presenterGender: string, ageRange: string, language?: string, dialect?: string): string {
+  const gender = presenterGender?.toLowerCase() === "female" ? "female" : "male";
+  const pitchDesc = gender === "female"
+    ? (ageRange?.startsWith("18") ? "medium-high pitched, youthful" : "warm medium-pitched")
+    : (ageRange?.startsWith("18") ? "medium pitched, youthful" : "deep warm");
+  const d = (dialect || "").toLowerCase();
+  let accentDesc = "";
+  if (d.includes("moroccan") || d.includes("darija")) accentDesc = "Moroccan Arabic accent";
+  else if (d.includes("egyptian")) accentDesc = "Egyptian Arabic accent";
+  else if (d.includes("algerian")) accentDesc = "Algerian Arabic accent";
+  else if (d.includes("saudi")) accentDesc = "Saudi Arabic accent";
+  else if (d.includes("gulf")) accentDesc = "Gulf Arabic accent";
+  else if (d.includes("levant")) accentDesc = "Levantine Arabic accent";
+  else if (d.includes("tunisian")) accentDesc = "Tunisian Arabic accent";
+  else if (language?.toLowerCase().includes("french")) accentDesc = "French accent";
+  else if (language?.toLowerCase().includes("english")) accentDesc = "natural English accent";
+  else accentDesc = `native ${language || "local"} accent`;
+
+  return `VOICE IDENTITY (MUST be IDENTICAL in every scene): A ${gender} voice, ${pitchDesc}, with a natural ${accentDesc}. Speaking pace is energetic but clear, like a real person casually talking to their phone camera. The voice has a warm, friendly, authentic tone — NOT robotic, NOT overly dramatic, NOT a different person. This is the SAME single person's voice throughout the ENTIRE video. The vocal timbre, pitch, speed, and accent MUST remain perfectly consistent across all scenes.`;
 }
 
 /* ── Reference image (Gemini) ─────────────────────────────────────── */
@@ -367,6 +395,9 @@ function buildVeoPrompt(params: {
     ? `PRODUCT INTERACTION: The presenter ${productInteraction}. This must look completely natural — exactly how a real person would handle this type of product.`
     : `The presenter naturally interacts with "${productName}" in a realistic way appropriate for the product type.`;
 
+  // Get voice identity from params (passed in from main handler)
+  const voiceIdentity = (params as any).voiceIdentity || "";
+
   return [
     `${orientationInstr}`,
     `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
@@ -375,6 +406,7 @@ function buildVeoPrompt(params: {
     `The presenter's mouth is moving naturally with realistic speech. Their lips, jaw, and facial micro-expressions move exactly like a real person talking.`,
     `What the presenter is doing: ${cleanVisual}.`,
     `Setting: ${appearance.setting}. Style: ${style}.`,
+    voiceIdentity,
     `CRITICAL REALISM REQUIREMENTS:`,
     `1. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
     `2. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
@@ -388,7 +420,7 @@ function buildVeoPrompt(params: {
     `10. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
     `11. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
     langInstruction ? `12. LANGUAGE: ${langInstruction}` : "",
-    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
+    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live. The voice must match the voice identity description exactly.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
@@ -564,6 +596,9 @@ serve(async (req) => {
 
     const narrationSegments = distributeNarration(fullNarration, keyScenes, videoLength);
 
+    // Build a fixed voice identity string used in EVERY scene prompt
+    const voiceIdentity = buildVoiceIdentity(presenterGender, ageRange, language, dialect);
+
     // Generate scenes SEQUENTIALLY for extend-style continuity
     // Each scene uses the reference image as start frame to maintain the same setup
     const sceneResults: SceneResult[] = [];
@@ -589,7 +624,8 @@ serve(async (req) => {
         aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
         productInteraction,
-      }) + ` ${continuityNote}`;
+        voiceIdentity,
+      } as any) + ` ${continuityNote}`;
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Sequential Veo generation (8s clip, extend-style)`);
 
