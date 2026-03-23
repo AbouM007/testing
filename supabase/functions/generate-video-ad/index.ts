@@ -347,7 +347,7 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, timeline } = body;
+    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -363,7 +363,9 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const speed = pickSpeed(ageRange || "25-35");
+    // Speed up voiceover by 10% for more natural/energetic pacing, on top of age-based adjustment
+    const baseSpeed = pickSpeed(ageRange || "25-35");
+    const speed = Math.min(baseSpeed * 1.10, 1.2); // Cap at ElevenLabs max of 1.2
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
@@ -373,48 +375,34 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // Wan 2.5 supports max 10s per clip. 15s = 1 scene (single 10s clip), 30s=3, 60s=6
-    const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 3 : 6;
-    const isSingleSceneVideo = maxScenes === 1;
-    const sceneSource = Array.isArray(timeline) ? timeline.slice(0, maxScenes) : [];
-    const narrationSegments = isSingleSceneVideo
-      ? [fullNarration]
-      : sceneSource.length > 0
-        ? sceneSource.map((scene: any) => cleanNarrationText(scene.narration || fullNarration))
-        : [fullNarration];
+    // Simplified: 1 scene only. Wan 2.5 generates a single 10s clip with full narration + product + presenter.
     const sceneConfigs: any[] = [];
+    const prompt = buildVideoPrompt({
+      productName,
+      description,
+      price,
+      brandColor,
+      sceneVisual: sanitizePrompt(description || `A presenter talking about ${productName}`),
+      narration: fullNarration,
+      presenterGender,
+      ageRange,
+      videoType,
+      aspectRatio: veoAspectRatio,
+      language,
+      dialect,
+      targetCountry,
+      productInteraction: script?.productInteraction || `The presenter naturally holds and demonstrates ${productName} to the camera.`,
+      isSingleScene: true,
+    });
 
-    for (let i = 0; i < Math.max(1, sceneSource.length || 1); i++) {
-      const scene = sceneSource[i] || { timestamp: "0:00", visual: description, textOverlay: "", narration: narrationSegments[i] || fullNarration };
-      const sceneNarration = isSingleSceneVideo ? fullNarration : (narrationSegments[i] || fullNarration);
-      const durationMs = 10000; // Wan 2.5 supports max 10s per clip
-      const prompt = buildVideoPrompt({
-        productName,
-        description,
-        price,
-        brandColor,
-        sceneVisual: sanitizePrompt(scene.visual || description || ""),
-        narration: sceneNarration,
-        presenterGender,
-        ageRange,
-        videoType,
-        aspectRatio: veoAspectRatio,
-        language,
-        dialect,
-        targetCountry,
-        productInteraction: script?.productInteraction || `The presenter naturally demonstrates ${productName} to the camera.`,
-        isSingleScene: isSingleSceneVideo,
-      });
-
-      sceneConfigs.push({
-        prompt,
-        timestamp: scene.timestamp || `0:0${i}`,
-        visual: scene.visual || "",
-        textOverlay: cleanNarrationText(scene.textOverlay || ""),
-        narration: sceneNarration,
-        durationMs,
-      });
-    }
+    sceneConfigs.push({
+      prompt,
+      timestamp: "0:00",
+      visual: description || "",
+      textOverlay: "",
+      narration: fullNarration,
+      durationMs: 10000,
+    });
 
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
@@ -488,7 +476,6 @@ serve(async (req) => {
         intake_inputs: {
           dialect, videoType, videoSize, videoLength, presenterGender, ageRange,
           selectedScript: { ...script, narration: fullNarration },
-          timeline: sceneConfigs.map((s) => ({ timestamp: s.timestamp, visual: s.visual, textOverlay: s.textOverlay || "", narration: s.narration || "", transition: "crossfade" })),
         },
         pipeline: pipelineConfig,
         voiceoverDurationSeconds,

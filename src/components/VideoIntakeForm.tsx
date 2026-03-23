@@ -31,7 +31,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
   const [loadingScripts, setLoadingScripts] = useState(false);
-  const [loadingTimeline, setLoadingTimeline] = useState(false);
+  
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
 
   const [form, setForm] = useState<VideoIntakeFormData>({
@@ -146,33 +146,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
     } finally { setLoadingScripts(false); }
   };
 
-  const generateTimeline = async () => {
-    if (!form.selectedScript) return;
-    setLoadingTimeline(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-video-timeline', {
-        body: {
-          script: form.selectedScript, videoType: form.videoType,
-          videoSize: form.videoSize, videoLength: form.videoLength,
-          presenterGender: form.presenterGender, ageRange: form.ageRange,
-          productName: form.productName, productDescription: form.productDescription,
-          language: form.language, dialect: form.dialect,
-        },
-      });
-      if (error) throw error;
-      if (data?.timeline) {
-        setForm(prev => ({ ...prev, timeline: data.timeline }));
-        setStep(4);
-      } else throw new Error('No timeline returned');
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to generate timeline');
-    } finally { setLoadingTimeline(false); }
-  };
 
   const hasProductSource = form.productName.trim().length > 0;
   const canProceedStep1 = form.price.trim().length > 0;
 
-  const stepLabels = ['Product', 'Market', 'Video Settings', 'Script', 'Timeline'];
+  const stepLabels = ['Product', 'Market', 'Video Settings', 'Script'];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
 
   return (
@@ -438,43 +416,13 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                 <button onClick={() => setStep(2)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <button onClick={generateTimeline} disabled={!form.selectedScript || loadingTimeline} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
-                  {loadingTimeline ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Timeline...</> : <><ArrowRight className="w-4 h-4" /> Generate Timeline</>}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 4: Timeline review + Generate */}
-          {step === 4 && (
-            <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground flex items-center gap-1.5"><Play className="w-4 h-4" /> Video Timeline</h3>
-              <p className="text-xs text-muted-foreground">Review the second-by-second breakdown of your video ad.</p>
-              <div className="space-y-1 max-h-72 overflow-y-auto rounded-xl border border-border p-3 bg-secondary/30">
-                {(form.timeline || []).map((entry, idx) => (
-                  <div key={idx} className="flex gap-3 py-2 border-b border-border/50 last:border-0">
-                    <div className="w-12 shrink-0 text-right">
-                      <span className="text-xs font-mono font-semibold text-primary">{entry.timestamp}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-foreground">{entry.visual}</p>
-                      {entry.textOverlay && <p className="text-[10px] text-primary mt-0.5">📝 {entry.textOverlay}</p>}
-                      {entry.narration && <p className="text-[10px] text-muted-foreground mt-0.5">🎙️ {entry.narration}</p>}
-                      {entry.transition && <p className="text-[10px] text-muted-foreground/70 mt-0.5">↔ {entry.transition}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => setStep(3)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
-                </button>
-                <button onClick={() => onSubmit(form)} disabled={isGenerating} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                <button onClick={() => onSubmit(form)} disabled={!form.selectedScript || isGenerating} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                   {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
                 </button>
               </div>
             </div>
           )}
+
 
         </motion.div>
       </AnimatePresence>
