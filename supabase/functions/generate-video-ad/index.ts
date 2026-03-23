@@ -201,28 +201,29 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
 }
 
 function buildVideoPrompt(args: any): string {
-  const { productName, price, brandColor, sceneVisual, narration, presenterGender, ageRange, videoType, aspectRatio, language, dialect, targetCountry, productInteraction, isSingleScene } = args;
+  const { productName, price, brandColor, sceneVisual, presenterGender, ageRange, videoType, aspectRatio, language, dialect, targetCountry, productInteraction, isSingleScene } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
-  const languageInstruction = getVeoLanguageInstruction(language, dialect);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
-  const genderVoice = presenterGender?.toLowerCase() === "female" ? "woman's" : "man's";
-  const dialectLabel = dialect || language || "the specified language";
 
   // Compact orientation
   const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
-  const continuity = isSingleScene ? "ONE CONTINUOUS SHOT." : "Same presenter, outfit, environment, lighting across all scenes.";
+  const continuity = isSingleScene ? "ONE CONTINUOUS SHOT, no cuts." : "Same presenter, outfit, environment, lighting across scenes.";
 
-  // Build concise prompt — MUST stay under 2500 chars
+  // UGC-specific style instructions
+  const ugcStyle = videoType?.toLowerCase().includes("ugc")
+    ? "Shot on a real smartphone camera by the presenter herself, selfie-style close-up POV with slightly shaky handheld feel. Raw unpolished look like a real TikTok or Instagram Reel filmed at home. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
+    : "Cinematic smartphone-quality video, natural lighting, authentic home setting.";
+
   const parts = [
-    `${orient} ${videoType} video ad. ${continuity}`,
-    `Real ${genderLabel}, ${appearance.ethnicity}, ${ageRange} age, wearing ${appearance.clothing}, talking to camera presenting "${productName}" (${price}).`,
+    `${orient} video. ${continuity}`,
+    `Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}.`,
+    `She is casually talking to camera and presenting "${productName}" (${price}).`,
     `Action: ${productInteraction}.`,
     `Scene: ${sceneVisual}.`,
-    `Setting: ${appearance.setting}. Smartphone selfie-style, natural daylight, slight camera shake like TikTok/Reels. Brand accent: ${brandColor || "#7C3AED"}.`,
-    `VOICE: ${genderVoice} voice, warm ${dialectLabel} accent, energetic and authentic. Same voice identity across all scenes.`,
-    `${languageInstruction}`,
-    `Says exactly: "${narration}".`,
-    `NO cuts. NO text overlays. NO subtitles. NO extra people.`,
+    `Setting: ${appearance.setting}.`,
+    ugcStyle,
+    `Brand accent: ${brandColor || "#7C3AED"}.`,
+    `NO text overlays. NO subtitles. NO extra people. NO scene transitions.`,
   ];
 
   return parts.filter(Boolean).join(" ");
@@ -259,7 +260,18 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
     if (elevenKey && fullNarration) {
       const voiceover = await generateFullVoiceover(elevenKey, fullNarration, voiceId, speed, languageCode);
-      if (voiceover) voiceoverDurationSeconds = voiceover.durationSeconds;
+      if (voiceover) {
+        voiceoverDurationSeconds = voiceover.durationSeconds;
+        // Upload voiceover to storage
+        const voiceoverPath = `video-ads/${projectId}/voiceover.mp3`;
+        await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+        voiceoverUrl = voUrl.publicUrl;
+        console.log(`Voiceover uploaded: ${voiceoverUrl} (${voiceoverDurationSeconds.toFixed(1)}s)`);
+      }
     }
 
     const veoAspectRatio = videoSize || "9:16";
@@ -330,7 +342,7 @@ serve(async (req) => {
         narration: sc.narration || "",
         transition: "crossfade",
         durationMs: sc.durationMs,
-        ...(i === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
+        voiceoverUrl: voiceoverUrl || null,
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);

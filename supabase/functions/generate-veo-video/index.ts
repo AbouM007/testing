@@ -46,7 +46,8 @@ serve(async (req) => {
       duration,
       aspect_ratio: aspectRatio || "9:16",
       negative_prompt: NEGATIVE_PROMPT,
-      generate_audio: true,
+      // Do NOT use generate_audio — Kling's native audio produces random speech.
+      // ElevenLabs voiceover is generated separately and overlaid client-side.
     };
     if (hasImage) body.start_image_url = imageUrl;
 

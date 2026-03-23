@@ -41,6 +41,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const containerRef = useRef<HTMLDivElement>(null);
   const videoARef = useRef<HTMLVideoElement>(null);
   const videoBRef = useRef<HTMLVideoElement>(null);
+  const voiceoverRef = useRef<HTMLAudioElement>(null);
   const activeSlot = useRef<'A' | 'B'>('A');
   const rafRef = useRef<number | null>(null);
 
@@ -48,6 +49,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const sceneDurations = useRef<number[]>([]);
   const sceneOffsets = useRef<number[]>([]);
   const switchingRef = useRef(false);
+
+  // Get voiceover URL from scenes (stored on every scene entry)
+  const voiceoverUrl = scenes[0]?.voiceoverUrl || null;
 
   const getActiveVideo = () => activeSlot.current === 'A' ? videoARef.current : videoBRef.current;
   const getStandbyVideo = () => activeSlot.current === 'A' ? videoBRef.current : videoARef.current;
@@ -234,6 +238,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     if (!ready || !scenes.length) return;
     const video = getActiveVideo();
     if (!video) return;
+    const vo = voiceoverRef.current;
 
     // Reset if at end
     if (currentTime >= duration - 0.1) {
@@ -247,23 +252,34 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         vidA.load();
       }
       switchingRef.current = false;
+      if (vo) vo.currentTime = 0;
     }
 
     if (playing) {
       video.pause();
+      if (vo) vo.pause();
       setPlaying(false);
       return;
     }
 
-    video.muted = muted;
+    video.muted = true; // Always mute video (Kling audio is garbage)
     video.playbackRate = PLAYBACK_RATE;
     setPlaying(true);
     await video.play().catch(() => undefined);
+    // Play voiceover synced
+    if (vo && voiceoverUrl) {
+      vo.muted = muted;
+      vo.playbackRate = PLAYBACK_RATE;
+      vo.currentTime = currentTime * PLAYBACK_RATE; // sync position
+      await vo.play().catch(() => undefined);
+    }
   };
 
   useEffect(() => {
-    if (videoARef.current) videoARef.current.muted = muted;
-    if (videoBRef.current) videoBRef.current.muted = muted;
+    // Video clips always muted (we use ElevenLabs voiceover instead)
+    if (videoARef.current) videoARef.current.muted = true;
+    if (videoBRef.current) videoBRef.current.muted = true;
+    if (voiceoverRef.current) voiceoverRef.current.muted = muted;
   }, [muted]);
 
   const handleProgressClick = async (e: React.MouseEvent<HTMLDivElement>) => {
@@ -298,10 +314,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
 
     try { video.currentTime = mediaTime; } catch { /* no-op */ }
-    video.muted = muted;
+    video.muted = true; // Always mute video clips
+
+    // Sync voiceover to seek position
+    const vo = voiceoverRef.current;
+    if (vo && voiceoverUrl) {
+      vo.currentTime = targetSec * PLAYBACK_RATE;
+      vo.playbackRate = PLAYBACK_RATE;
+      vo.muted = muted;
+    }
 
     if (playing) {
       await video.play().catch(() => undefined);
+      if (vo && voiceoverUrl) await vo.play().catch(() => undefined);
     }
   };
 
@@ -462,6 +487,16 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           controlsList="nodownload noremoteplayback"
           disablePictureInPicture
         />
+
+        {/* Hidden audio element for ElevenLabs voiceover */}
+        {voiceoverUrl && (
+          <audio
+            ref={voiceoverRef}
+            src={voiceoverUrl}
+            preload="auto"
+            crossOrigin="anonymous"
+          />
+        )}
 
         {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
