@@ -400,9 +400,8 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    // Speed up voiceover by 10% for more natural/energetic pacing, on top of age-based adjustment
     const baseSpeed = pickSpeed(ageRange || "25-35");
-    const speed = Math.min(baseSpeed * 1.10, 1.2); // Cap at ElevenLabs max of 1.2
+    const speed = Math.min(baseSpeed * 1.10, 1.2);
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
@@ -412,8 +411,6 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // For 15s videos: 2 scenes (10s + 5s) using the same prompt/presenter for continuity.
-    // For 30s: 3 scenes (10s each). For 60s: 6 scenes.
     const is15s = (videoLength || 15) <= 15;
     const totalSceneCount = is15s ? 2 : (videoLength || 15) <= 30 ? 3 : 6;
     const sceneConfigs: any[] = [];
@@ -423,7 +420,6 @@ serve(async (req) => {
       price,
       brandColor,
       sceneVisual: sanitizePrompt(description || `A presenter talking about ${productName}`),
-      narration: fullNarration,
       presenterGender,
       ageRange,
       videoType,
@@ -431,50 +427,58 @@ serve(async (req) => {
       language,
       dialect,
       targetCountry,
-      productInteraction: script?.productInteraction || `The presenter naturally holds and demonstrates ${productName} to the camera.`,
-      isSingleScene: is15s, // Same continuous scene for 15s
+      isSingleScene: is15s,
     });
 
+    // Split narration into parts for each scene so each gets its own voiceover for lip-sync
+    const narrationWords = fullNarration.split(/\s+/).filter(Boolean);
+
     if (is15s) {
-      // Scene 0: 10s with the main narration
+      // 15s = 10s scene + 5s scene. Split narration ~67%/33%
+      const splitPoint = Math.ceil(narrationWords.length * 0.67);
+      const narration0 = narrationWords.slice(0, splitPoint).join(" ");
+      const narration1 = narrationWords.slice(splitPoint).join(" ");
+
       sceneConfigs.push({
         prompt: basePrompt,
         timestamp: "0:00",
         visual: description || "",
         textOverlay: "",
-        narration: fullNarration,
+        narration: narration0,
         durationMs: 10000,
         durationSeconds: 10,
       });
-      // Scene 1: 5s continuation — same scene, same presenter, wrapping up
       sceneConfigs.push({
-        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, finishing the narration. Seamless visual match with the previous clip.",
+        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, finishing the thought. Seamless visual match with the previous clip.",
         timestamp: "0:10",
         visual: description || "",
         textOverlay: "",
-        narration: "", // Audio already in scene 0, scene 1 extends visually
+        narration: narration1,
         durationMs: 5000,
         durationSeconds: 5,
       });
     } else {
-      // For 30s/60s: equal 10s scenes
+      // For 30s/60s: split narration evenly across scenes
+      const wordsPerScene = Math.ceil(narrationWords.length / totalSceneCount);
       for (let i = 0; i < totalSceneCount; i++) {
+        const sceneWords = narrationWords.slice(i * wordsPerScene, (i + 1) * wordsPerScene);
         sceneConfigs.push({
           prompt: basePrompt,
           timestamp: `0:${(i * 10).toString().padStart(2, "0")}`,
           visual: description || "",
           textOverlay: "",
-          narration: i === 0 ? fullNarration : "",
+          narration: sceneWords.join(" "),
           durationMs: 10000,
           durationSeconds: 10,
         });
       }
     }
 
+    // Generate voiceover for EACH scene (each scene gets its own audio for lip-sync)
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
       for (let i = 0; i < sceneConfigs.length; i++) {
-        const sceneNarration = cleanNarrationText(sceneConfigs[i].narration || fullNarration);
+        const sceneNarration = cleanNarrationText(sceneConfigs[i].narration || "");
         if (!sceneNarration) {
           sceneVoiceovers.push(null);
           continue;
