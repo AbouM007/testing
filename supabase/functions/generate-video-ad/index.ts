@@ -255,7 +255,7 @@ async function generateReferenceImage(
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
     dialectNote: string; productImgRef: string | null; aspectRatio: string;
-    targetCountry?: string;
+    targetCountry?: string; productInteraction?: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
@@ -274,12 +274,17 @@ async function generateReferenceImage(
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
     : "HORIZONTAL/LANDSCAPE orientation (wider than tall, 16:9 aspect ratio)";
 
+  // Use AI-analyzed product interaction instead of generic "holding"
+  const productAction = params.productInteraction
+    ? `The presenter ${params.productInteraction}`
+    : `The presenter naturally interacts with "${params.productName}" (${params.productDescription})`;
+
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad in ${orientationDesc}.
-${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
+${presenterDesc} is talking directly to the camera. ${productAction}.
 Setting: ${appearance.setting || style}.
 Brand color accent: ${params.primaryColor}.
 The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
-CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
+CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} — correct skin tone, facial features, and hair for their origin. The product interaction must look completely natural and realistic — exactly how a real person would handle this type of product. The image MUST be in ${orientationDesc}. Photorealistic. No phone mockups, device screens, browser frames, or UI elements.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
