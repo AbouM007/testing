@@ -20,12 +20,14 @@ const POLL_INTERVAL_MS = 10_000;
 class VeoStartError extends Error {
   status: number;
   details: string;
+  code?: string;
 
-  constructor(message: string, status: number, details: string) {
+  constructor(message: string, status: number, details: string, code?: string) {
     super(message);
     this.name = "VeoStartError";
     this.status = status;
     this.details = details;
+    this.code = code;
   }
 }
 
@@ -151,6 +153,7 @@ async function startVideoGeneration(
             `Veo rejected this scene setup. Try a simpler scene or animate without transition frames. (${model})`,
             400,
             lastError,
+            "unsupported_use_case",
           );
           continue;
         }
@@ -160,6 +163,7 @@ async function startVideoGeneration(
             `Veo model unavailable (${model}): ${lastError}`,
             404,
             lastError,
+            "model_unavailable",
           );
           continue;
         }
@@ -169,13 +173,18 @@ async function startVideoGeneration(
             `Veo API error (${model}): ${lastError}`,
             400,
             lastError,
+            "unsupported_use_case",
           );
           continue;
         }
 
-        throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
+        throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText, "veo_error");
       }
     }
+  }
+
+  if (unsupportedUseCaseError) {
+    throw unsupportedUseCaseError;
   }
 
   if (sawQuotaError) {
@@ -183,11 +192,8 @@ async function startVideoGeneration(
       `Veo API quota exceeded across available models: ${lastError}`,
       429,
       lastError,
+      "quota_exceeded",
     );
-  }
-
-  if (unsupportedUseCaseError) {
-    throw unsupportedUseCaseError;
   }
 
   if (lastNotFoundError) {
@@ -195,10 +201,11 @@ async function startVideoGeneration(
       `No working Veo model is currently available: ${lastNotFoundError.details}`,
       503,
       lastNotFoundError.details,
+      "model_unavailable",
     );
   }
 
-  throw new VeoStartError(`No compatible Veo model available: ${lastError}`, 500, lastError);
+  throw new VeoStartError(`No compatible Veo model available: ${lastError}`, 500, lastError, "veo_error");
 }
 
 async function pollOperation(
@@ -227,9 +234,23 @@ async function pollOperation(
     const data = await resp.json();
 
     if (data.done) {
-      if (data.error) throw new Error(`Veo error: ${JSON.stringify(data.error)}`);
+      if (data.error) {
+        throw new VeoStartError(
+          `Veo error: ${JSON.stringify(data.error)}`,
+          502,
+          JSON.stringify(data.error),
+          "veo_error",
+        );
+      }
       const samples = data.response?.generateVideoResponse?.generatedSamples;
-      if (!samples?.length) throw new Error("No video samples generated");
+      if (!samples?.length) {
+        throw new VeoStartError(
+          "Veo completed the job but returned no video clip.",
+          422,
+          JSON.stringify(data.response ?? data),
+          "empty_result",
+        );
+      }
       return {
         videoUri: samples[0].video.uri,
         mimeType: samples[0].video.mimeType || "video/mp4",
@@ -348,13 +369,7 @@ serve(async (req) => {
   } catch (err) {
     console.error("generate-veo-video error:", err);
     const status = err instanceof VeoStartError ? err.status : 500;
-    const code = err instanceof VeoStartError && err.status === 429
-      ? "quota_exceeded"
-      : err instanceof VeoStartError && err.status === 400
-        ? "unsupported_use_case"
-        : err instanceof VeoStartError && err.status === 503
-          ? "model_unavailable"
-          : "veo_error";
+    const code = err instanceof VeoStartError ? err.code ?? "veo_error" : "veo_error";
     return new Response(
       JSON.stringify({ error: err.message, code }),
       { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
