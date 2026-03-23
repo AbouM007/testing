@@ -30,6 +30,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [transitioning, setTransitioning] = useState(false);
+  const [prevSceneIdx, setPrevSceneIdx] = useState<number | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -94,10 +95,14 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return Math.min(100, Math.max(0, (sceneElapsed / scenes[sceneIdx].durationMs) * 100));
   }, [scenes, totalDuration, getSceneStartMs]);
 
-  const triggerTransition = useCallback(() => {
+  const triggerTransition = useCallback((fromIdx: number) => {
+    setPrevSceneIdx(fromIdx);
     setTransitioning(true);
     if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
-    transitionTimeoutRef.current = setTimeout(() => setTransitioning(false), 600);
+    transitionTimeoutRef.current = setTimeout(() => {
+      setTransitioning(false);
+      setPrevSceneIdx(null);
+    }, 500);
   }, []);
 
   useEffect(() => {
@@ -114,7 +119,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         setProgress(progressRef.current);
         const newScene = getSceneAtProgress(progressRef.current);
         setCurrentScene((prev) => {
-          if (prev !== newScene) triggerTransition();
+          if (prev !== newScene) triggerTransition(prev);
           return newScene;
         });
       }, interval);
@@ -184,7 +189,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     progressRef.current = newProg;
     setProgress(newProg);
     setCurrentScene(idx);
-    triggerTransition();
+    triggerTransition(currentScene);
     syncVoiceoverToProgress(newProg);
     if (playing && voiceoverRef.current) {
       voiceoverRef.current.play().catch(() => {});
@@ -659,8 +664,18 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   return (
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
       <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border group cursor-pointer`} onClick={togglePlay}>
-        {transitioning && prevScene && !prevScene.videoUrl && (
-          <img src={prevScene.url} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ animation: 'fadeOut 0.6s ease-out forwards' }} />
+        {transitioning && prevSceneIdx !== null && scenes[prevSceneIdx] && (
+          scenes[prevSceneIdx].videoUrl ? (
+            <video
+              src={scenes[prevSceneIdx].videoUrl}
+              className="absolute inset-0 w-full h-full object-cover z-[1]"
+              muted
+              playsInline
+              style={{ animation: 'fadeOut 0.5s ease-out forwards' }}
+            />
+          ) : (
+            <img src={scenes[prevSceneIdx].url} alt="" className="absolute inset-0 w-full h-full object-cover z-[1]" style={{ animation: 'fadeOut 0.5s ease-out forwards' }} />
+          )
         )}
 
         {hasVideo ? (
@@ -673,8 +688,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
             muted
             playsInline
             loop={false}
-            style={{
-              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+            style={{ opacity: transitioning ? 0 : 1, transition: 'opacity 0.4s ease-in' }}
+            onCanPlay={(e) => {
+              if (transitioning) {
+                (e.target as HTMLVideoElement).style.opacity = '1';
+              }
             }}
           />
         ) : (
@@ -683,9 +701,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
             alt={`Scene ${currentScene + 1}`}
             className="absolute inset-0 w-full h-full object-cover"
             style={{
-              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+              opacity: transitioning ? 0 : 1,
+              transition: 'opacity 0.4s ease-in',
               transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.08})` : undefined,
-              transition: 'transform 0.1s linear',
             }}
           />
         )}
