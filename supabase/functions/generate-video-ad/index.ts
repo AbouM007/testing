@@ -375,7 +375,7 @@ function buildVideoPrompt(params: {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
-    targetCountry, sceneNarration, productInteraction,
+    targetCountry, sceneNarration, productInteraction, dialect,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
