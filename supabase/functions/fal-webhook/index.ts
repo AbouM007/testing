@@ -8,6 +8,8 @@ const corsHeaders = {
 };
 
 const VIDEO_AD_REFUND_CREDITS = 12;
+const FAL_BASE = "https://queue.fal.run";
+const LIPSYNC_MODEL = "fal-ai/sync-lipsync/v2";
 
 // ─── Helpers ───
 
@@ -83,7 +85,7 @@ async function fireNextScene(
   }
 
   const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[nextSceneIndex];
-  const sceneDuration = pipelineConfig?.sceneConfigs?.[nextSceneIndex]?.durationSeconds || 10;
+  const sceneDuration = nextSceneConfig?.durationSeconds || 10;
 
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
   console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneDuration}s)`);
@@ -99,7 +101,7 @@ async function fireNextScene(
         aspectRatio: pipelineConfig.aspectRatio || "9:16",
         durationSeconds: sceneDuration,
         imageUrl: pipelineConfig.referenceImageUrl || undefined,
-        audioUrl: sceneVoiceover?.url || undefined, // Only pass audio if this scene has its own voiceover
+        audioUrl: sceneVoiceover?.url || undefined,
         pipeline: true,
         totalScenes,
       }),
@@ -108,6 +110,43 @@ async function fireNextScene(
     console.log(`Scene ${nextSceneIndex} fire response: ${text.substring(0, 200)}`);
   } catch (err) {
     console.error(`Failed to fire scene ${nextSceneIndex}:`, err);
+  }
+}
+
+// ─── Submit lip-sync job ───
+
+async function submitLipsyncJob(
+  videoUrl: string,
+  audioUrl: string,
+  falKey: string,
+  webhookUrl: string,
+): Promise<string | null> {
+  try {
+    console.log(`Submitting lip-sync: video=${videoUrl.substring(0, 60)}... audio=${audioUrl.substring(0, 60)}...`);
+    const resp = await fetch(`${FAL_BASE}/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Key ${falKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        video_url: videoUrl,
+        audio_url: audioUrl,
+        model: "lipsync-2",
+        sync_mode: "cut_off",
+      }),
+    });
+    if (!resp.ok) {
+      const errText = await resp.text();
+      console.error(`Lip-sync submit failed [${resp.status}]:`, errText);
+      return null;
+    }
+    const data = await resp.json();
+    console.log(`Lip-sync submitted: ${data.request_id}`);
+    return data.request_id;
+  } catch (err) {
+    console.error("Lip-sync submit error:", err);
+    return null;
   }
 }
 
@@ -122,12 +161,15 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const falKey = Deno.env.get("FAL_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
     const url = new URL(req.url);
     const projectId = url.searchParams.get("projectId");
     const sceneIndex = parseInt(url.searchParams.get("sceneIndex") || "0");
     const totalScenes = parseInt(url.searchParams.get("totalScenes") || "1");
+    const stage = url.searchParams.get("stage") || "wan";
+    const audioUrl = url.searchParams.get("audioUrl") || null;
 
     if (!projectId) {
       console.error("fal-webhook: missing projectId");
@@ -136,7 +178,21 @@ serve(async (req) => {
 
     // ─── ERROR HANDLING ───
     if (payload.status === "ERROR") {
-      console.error(`fal-webhook: scene ${sceneIndex} failed:`, payload.error || payload.detail);
+      console.error(`fal-webhook: ${stage} scene ${sceneIndex} failed:`, payload.error || payload.detail);
+
+      if (stage === "lipsync") {
+        // Lip-sync failed — use the raw video without lip-sync and continue
+        console.warn(`Lip-sync failed for scene ${sceneIndex}, keeping raw video`);
+        // The raw video is already stored, just mark lip-sync as skipped
+        const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+        if (project?.generated_images) {
+          const images = project.generated_images as any[];
+          if (images[sceneIndex]) {
+            images[sceneIndex].lipSyncStatus = "skipped";
+            await sb.from("projects").update({ generated_images: images, updated_at: new Date().toISOString() }).eq("id", projectId);
+          }
+        }
+      }
 
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
@@ -146,7 +202,54 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Wan 2.5 returns video in payload.video.url
+    // ═══════════════════════════════════════════════════
+    // STAGE: LIP-SYNC COMPLETED
+    // ═══════════════════════════════════════════════════
+    if (stage === "lipsync") {
+      const lipsyncVideoUrl = payload.payload?.video?.url || payload.video?.url;
+      if (!lipsyncVideoUrl) {
+        console.error(`Lip-sync webhook: no video URL for scene ${sceneIndex}`);
+      } else {
+        // Store the lip-synced video, replacing the raw one
+        const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
+        const publicVideoUrl = await downloadAndStoreVideo(lipsyncVideoUrl, storagePath, sb);
+
+        const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+        if (project?.generated_images) {
+          const images = project.generated_images as any[];
+          if (images[sceneIndex]) {
+            images[sceneIndex].videoUrl = publicVideoUrl;
+            images[sceneIndex].lipSyncStatus = "completed";
+            await sb.from("projects").update({ generated_images: images, updated_at: new Date().toISOString() }).eq("id", projectId);
+          }
+        }
+
+        await sb.from("generation_costs").insert({
+          project_id: projectId,
+          model: "sync-lipsync-v2",
+          call_type: "lipsync_scene",
+          block_index: sceneIndex,
+        });
+
+        console.log(`Scene ${sceneIndex} lip-sync completed: ${publicVideoUrl}`);
+      }
+
+      // Fire next scene or finalize
+      if (sceneIndex + 1 < totalScenes) {
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+      } else {
+        await finalizeProject(sb, projectId);
+      }
+
+      return new Response(
+        JSON.stringify({ ok: true, stage: "lipsync", sceneIndex }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // ═══════════════════════════════════════════════════
+    // STAGE: WAN VIDEO RECEIVED — now apply lip-sync
+    // ═══════════════════════════════════════════════════
     const videoUrl = payload.payload?.video?.url || payload.video?.url;
     if (!videoUrl) {
       console.error(`fal-webhook: No video URL for scene ${sceneIndex}`, JSON.stringify(payload).substring(0, 500));
@@ -158,19 +261,17 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // ═══════════════════════════════════════════════════
-    // Video received — Wan 2.5 already includes lip-synced audio
-    // ═══════════════════════════════════════════════════
+    // Store the raw video first (as fallback if lip-sync fails)
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
     const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
 
-    // Update project with the final video (no separate lip-sync step needed)
+    // Update project with raw video
     const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
-        images[sceneIndex].lipSyncStatus = "completed"; // Wan 2.5 handles this natively
+        images[sceneIndex].lipSyncStatus = audioUrl ? "processing" : "no_audio";
         await sb.from("projects").update({
           generated_images: images,
           updated_at: new Date().toISOString(),
@@ -185,19 +286,38 @@ serve(async (req) => {
       block_index: sceneIndex,
     });
 
-    console.log(`Scene ${sceneIndex} complete (lip-synced by Wan 2.5): ${publicVideoUrl}`);
+    console.log(`Scene ${sceneIndex} raw video stored: ${publicVideoUrl}`);
 
-    // Fire next scene or finalize
+    // If we have audio, submit lip-sync job; otherwise just continue pipeline
+    if (audioUrl) {
+      const lipsyncWebhookParams = new URLSearchParams({
+        projectId,
+        sceneIndex: String(sceneIndex),
+        totalScenes: String(totalScenes),
+        stage: "lipsync",
+      });
+      const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${lipsyncWebhookParams.toString()}`;
+
+      const lipsyncRequestId = await submitLipsyncJob(publicVideoUrl, audioUrl, falKey, lipsyncWebhookUrl);
+
+      if (lipsyncRequestId) {
+        console.log(`Scene ${sceneIndex}: lip-sync job submitted (${lipsyncRequestId}), waiting for callback`);
+        // Don't fire next scene yet — wait for lip-sync callback
+        return new Response(
+          JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, lipsyncPending: true }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      } else {
+        // Lip-sync submission failed — continue with raw video
+        console.warn(`Scene ${sceneIndex}: lip-sync submission failed, using raw video`);
+      }
+    }
+
+    // No audio or lip-sync failed to submit — fire next scene or finalize
     if (sceneIndex + 1 < totalScenes) {
       await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
     } else {
-      // Check if all scenes are done
-      const { data: latestProj } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-      const allImages = (latestProj?.generated_images as any[]) || [];
-      const completedCount = allImages.filter((img: any) => img?.videoUrl).length;
-      if (completedCount >= totalScenes) {
-        await finalizeProject(sb, projectId);
-      }
+      await finalizeProject(sb, projectId);
     }
 
     return new Response(
