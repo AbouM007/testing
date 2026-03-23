@@ -134,6 +134,24 @@ async function generateFullVoiceover(
   } catch (err) { console.error("ElevenLabs error:", err); return null; }
 }
 
+/* ── Ethnicity / appearance from dialect ───────────────────────────── */
+
+function getPresenterEthnicity(language: string, dialect?: string): string {
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  if (d.includes("moroccan") || d.includes("darija")) return "Moroccan North African";
+  if (d.includes("algerian")) return "Algerian North African";
+  if (d.includes("tunisian")) return "Tunisian North African";
+  if (d.includes("egyptian")) return "Egyptian";
+  if (d.includes("saudi")) return "Saudi Arabian Gulf";
+  if (d.includes("gulf") || d.includes("emirati") || d.includes("khaliji")) return "Gulf Arab";
+  if (d.includes("levant") || d.includes("syrian") || d.includes("lebanese") || d.includes("jordanian")) return "Levantine Arab";
+  if (l.includes("arabic") || l.includes("arab")) return "Arab Middle-Eastern";
+  if (l.includes("french")) return "French European";
+  if (l.includes("turkish")) return "Turkish";
+  return "";
+}
+
 /* ── Reference image (Gemini) ─────────────────────────────────────── */
 
 async function generateReferenceImage(
