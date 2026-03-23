@@ -1,0 +1,2 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id = 'b2950488-e990-44d7-a9b3-5087b735b953';
+SELECT public.add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 12, 'refund', 'Video ad failed — fal.ai balance exhausted — refund');
