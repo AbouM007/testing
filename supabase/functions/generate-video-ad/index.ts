@@ -229,8 +229,68 @@ function buildVideoPrompt(args: any): string {
 
   return parts.filter(Boolean).join(" ");
 }
+async function generatePresenterStartFrame(
+  sb: any, projectId: string, gender: string, ageRange: string,
+  language: string, dialect?: string, targetCountry?: string,
+  productName?: string, productDescription?: string, aspectRatio?: string,
+): Promise<string | null> {
+  try {
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) { console.warn("No LOVABLE_API_KEY for presenter image"); return null; }
 
-serve(async (req) => {
+    const appearance = getPresenterAppearance(language, dialect, targetCountry);
+    const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
+    const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
+
+    const prompt = `Generate a photorealistic image of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}. She is looking directly at the camera with a warm, friendly smile, about to start talking. She is in ${appearance.setting}. The framing is a selfie-style close-up like a TikTok/Instagram video thumbnail. Natural ambient lighting, warm tones. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos, NO product in frame — JUST the presenter looking at the camera ready to speak. Photorealistic, high quality, shot on smartphone.`;
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-3.1-flash-image-preview",
+        messages: [{ role: "user", content: prompt }],
+        modalities: ["image", "text"],
+      }),
+    });
+
+    if (!response.ok) {
+      console.error(`Presenter image generation failed [${response.status}]:`, await response.text());
+      return null;
+    }
+
+    const data = await response.json();
+    const imageDataUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    if (!imageDataUrl || !imageDataUrl.startsWith("data:image")) {
+      console.error("No image in AI response");
+      return null;
+    }
+
+    // Extract base64 and upload to storage
+    const base64Data = imageDataUrl.split(",")[1];
+    const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    const storagePath = `video-ads/${projectId}/presenter-start-frame.png`;
+    await sb.storage.from("landing-images").upload(storagePath, imageBytes, {
+      contentType: "image/png",
+      upsert: true,
+    });
+    const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+
+    await sb.from("generation_costs").insert({
+      project_id: projectId,
+      model: "google/gemini-3.1-flash-image-preview",
+      call_type: "presenter_start_frame",
+      block_index: 0,
+    });
+
+    return urlData.publicUrl;
+  } catch (err) {
+    console.error("Presenter image generation error:", err);
+    return null;
+  }
+}
+
+
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
