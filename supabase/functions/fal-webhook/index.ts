@@ -8,49 +8,8 @@ const corsHeaders = {
 };
 
 const VIDEO_AD_REFUND_CREDITS = 12;
-const LIPSYNC_MODEL = "fal-ai/sync-lipsync/v2";
-
-function hasFinalVideo(img: any): boolean {
-  return typeof img?.videoUrl === "string" && img.videoUrl.length > 0;
-}
-
-function requiresLipSync(img: any): boolean {
-  return Boolean(img?.lipSyncRequired);
-}
-
-async function failProject(
-  sb: any,
-  projectId: string,
-  errorSummary: string,
-): Promise<void> {
-  const { data: proj } = await sb.from("projects")
-    .select("status, user_id")
-    .eq("id", projectId)
-    .single();
-
-  if (!proj || proj.status === "failed") return;
-
-  if (proj.user_id) {
-    await sb.rpc("add_credits", {
-      p_user_id: proj.user_id,
-      p_amount: VIDEO_AD_REFUND_CREDITS,
-      p_type: "refund",
-      p_description: "Video ad generation failed — refund",
-    });
-  }
-
-  await sb.from("projects")
-    .update({ status: "failed", updated_at: new Date().toISOString() })
-    .eq("id", projectId);
-
-  await sb.from("generation_failures").insert({
-    project_id: projectId,
-    user_id: proj.user_id || "",
-    error_summary: errorSummary,
-  });
-
-  console.log(`Project ${projectId} finalized as FAILED: ${errorSummary}`);
-}
+// Lip-sync removed — voiceover is overlaid client-side by the player.
+// This saves ~$1.50-2.00 per video and avoids visual artifacts.
 
 async function downloadAndStoreVideo(
   videoUrl: string,
@@ -68,62 +27,31 @@ async function downloadAndStoreVideo(
   return urlData.publicUrl;
 }
 
-async function queueLipSync(
-  videoUrl: string,
-  audioUrl: string,
-  webhookUrl: string,
-  falKey: string,
-): Promise<{ requestId: string }> {
-  const lipsyncResp = await fetch(
-    `https://queue.fal.run/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`,
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Key ${falKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        video_url: videoUrl,
-        audio_url: audioUrl,
-        sync_mode: "silence",
-      }),
-    },
-  );
-
-  if (!lipsyncResp.ok) {
-    throw new Error(`Lip-sync submit failed [${lipsyncResp.status}]: ${await lipsyncResp.text()}`);
-  }
-
-  const lipsyncData = await lipsyncResp.json();
-  return { requestId: lipsyncData.request_id };
-}
-
 async function finalizeProject(sb: any, projectId: string): Promise<void> {
   const { data: proj } = await sb.from("projects")
-    .select("generated_images, user_id, status")
+    .select("generated_images, user_id")
     .eq("id", projectId)
     .single();
 
-  if (!proj || proj.status === "failed") return;
-
   const images = (proj?.generated_images as any[]) || [];
-  const validImages = images.filter((img: any) => hasFinalVideo(img));
-  const failedLipSync = images.find((img: any) => img?.lipSyncStatus === "failed");
-  const pendingLipSync = images.some((img: any) => requiresLipSync(img) && !hasFinalVideo(img));
-  const incompleteScenes = images.some((img: any) => !requiresLipSync(img) && !hasFinalVideo(img));
-
-  if (failedLipSync) {
-    await failProject(sb, projectId, "Lip-sync failed for one or more scenes");
-    return;
-  }
-
-  if (pendingLipSync || incompleteScenes) {
-    console.log(`Project ${projectId} waiting on remaining video assets before READY`);
-    return;
-  }
+  const validImages = images.filter((img: any) => img?.videoUrl);
 
   if (validImages.length === 0) {
-    await failProject(sb, projectId, "All video scenes failed during pipeline generation");
+    if (proj?.user_id) {
+      await sb.rpc("add_credits", {
+        p_user_id: proj.user_id,
+        p_amount: VIDEO_AD_REFUND_CREDITS,
+        p_type: "refund",
+        p_description: "Video ad generation failed — refund",
+      });
+    }
+    await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
+    await sb.from("generation_failures").insert({
+      project_id: projectId,
+      user_id: proj?.user_id || "",
+      error_summary: "All video scenes failed during pipeline generation",
+    });
+    console.log(`Project ${projectId} finalized as FAILED`);
   } else {
     await sb.from("projects").update({
       status: "ready",
@@ -161,19 +89,8 @@ serve(async (req) => {
       console.error(`fal-webhook: ${stage} scene ${sceneIndex} failed:`, payload.error || payload.detail);
 
       if (stage === "lipsync") {
-        const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-        if (project?.generated_images) {
-          const images = project.generated_images as any[];
-          if (images[sceneIndex]) {
-            images[sceneIndex].lipSyncStatus = "failed";
-            await sb.from("projects").update({
-              generated_images: images,
-              updated_at: new Date().toISOString(),
-            }).eq("id", projectId);
-          }
-        }
-
-        await failProject(sb, projectId, `Lip-sync failed for scene ${sceneIndex}`);
+        // Legacy lip-sync callback — ignore, lip-sync has been removed
+        console.log(`Ignoring legacy lip-sync callback for scene ${sceneIndex}`);
       } else {
         if (sceneIndex + 1 < totalScenes) {
           await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
@@ -196,56 +113,23 @@ serve(async (req) => {
     }
 
     if (stage === "lipsync") {
-      // ─── LIPSYNC CALLBACK ───
-      // Download the lip-synced video and store it as the final video.
-      // No scene chaining here — that already happened when the raw video was stored.
-      const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
-      const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
-
-      const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-      if (project?.generated_images) {
-        const images = project.generated_images as any[];
-        if (images[sceneIndex]) {
-          images[sceneIndex].videoUrl = publicVideoUrl;
-          images[sceneIndex].lipSyncStatus = "completed";
-          await sb.from("projects").update({
-            generated_images: images,
-            updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
-        }
-      }
-
-      console.log(`Scene ${sceneIndex} lip-synced video stored: ${publicVideoUrl}`);
-
-      await finalizeProject(sb, projectId);
-
-      return new Response(
-        JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, stage: "lipsync" }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-      );
+      // Legacy lip-sync callback — ignore
+      console.log(`Ignoring legacy lip-sync callback for scene ${sceneIndex}`);
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     // ─── KLING VIDEO CALLBACK (stage === "kling") ───
-    // Store the raw video first as fallback
-    const rawStoragePath = `video-ads/${projectId}/scene-${sceneIndex}-video-raw.mp4`;
-    const publicRawUrl = await downloadAndStoreVideo(videoUrl, rawStoragePath, sb);
+    // Store the video as the final asset (no lip-sync step)
+    const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
+    const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
 
-    // Store raw video separately; only mark videoUrl once lip-sync succeeds.
-    const { data: project } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
-    const pipelineConfig = (project?.text_content as any)?.pipeline;
-    const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[sceneIndex];
-    const voiceoverUrl = sceneVoiceover?.url || pipelineConfig?.voiceoverUrl;
-
+    // Update project with final video URL
+    const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
-        images[sceneIndex].rawVideoUrl = publicRawUrl;
+        images[sceneIndex].videoUrl = publicVideoUrl;
         images[sceneIndex].videoDurationSeconds = 10;
-        images[sceneIndex].lipSyncRequired = !!voiceoverUrl;
-        images[sceneIndex].lipSyncStatus = voiceoverUrl ? "queued" : "not_required";
-        if (!voiceoverUrl) {
-          images[sceneIndex].videoUrl = publicRawUrl;
-        }
         await sb.from("projects").update({
           generated_images: images,
           updated_at: new Date().toISOString(),
@@ -260,69 +144,17 @@ serve(async (req) => {
       block_index: sceneIndex,
     });
 
-    console.log(`Scene ${sceneIndex} raw video stored: ${publicRawUrl}`);
+    console.log(`Scene ${sceneIndex} video stored: ${publicVideoUrl}`);
 
-    // ─── CHAIN NEXT SCENE IMMEDIATELY (before lip-sync) ───
+    // ─── CHAIN NEXT SCENE OR FINALIZE ───
     if (sceneIndex + 1 < totalScenes) {
       await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
-    }
-
-    // ─── QUEUE LIP-SYNC IN BACKGROUND (required when voiceover exists) ───
-
-    console.log(`Lip-sync check: sceneIndex=${sceneIndex}, voiceoverUrl=${voiceoverUrl || 'NONE'}, hasPipeline=${!!pipelineConfig}, hasSceneVoiceovers=${!!pipelineConfig?.sceneVoiceovers}`);
-
-    if (voiceoverUrl) {
-      const FAL_KEY = Deno.env.get("FAL_KEY");
-      console.log(`FAL_KEY available: ${!!FAL_KEY}`);
-      if (FAL_KEY) {
-        const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}&stage=lipsync`;
-
-        try {
-          console.log(`Triggering lip-sync for scene ${sceneIndex}: video=${publicRawUrl.substring(0, 80)}, audio=${voiceoverUrl.substring(0, 80)}`);
-          const { requestId } = await queueLipSync(publicRawUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
-          if (project?.generated_images) {
-            const images = project.generated_images as any[];
-            if (images[sceneIndex]) {
-              images[sceneIndex].lipSyncStatus = "processing";
-              await sb.from("projects").update({
-                generated_images: images,
-                updated_at: new Date().toISOString(),
-              }).eq("id", projectId);
-            }
-          }
-          console.log(`Lip-sync queued for scene ${sceneIndex}: ${requestId}`);
-        } catch (primaryErr) {
-          console.error(`Primary lip-sync submit failed:`, primaryErr);
-
-          try {
-            const { requestId } = await queueLipSync(videoUrl, voiceoverUrl, lipsyncWebhookUrl, FAL_KEY);
-            if (project?.generated_images) {
-              const images = project.generated_images as any[];
-              if (images[sceneIndex]) {
-                images[sceneIndex].lipSyncStatus = "processing";
-                await sb.from("projects").update({
-                  generated_images: images,
-                  updated_at: new Date().toISOString(),
-                }).eq("id", projectId);
-              }
-            }
-            console.log(`Lip-sync queued for scene ${sceneIndex} on retry: ${requestId}`);
-          } catch (retryErr) {
-            console.error(`Lip-sync retry also failed:`, retryErr);
-            await failProject(sb, projectId, `Unable to queue lip-sync for scene ${sceneIndex}`);
-          }
-        }
-      } else {
-        console.error(`FAL_KEY not available — cannot queue lip-sync`);
-        await failProject(sb, projectId, `Lip-sync unavailable for scene ${sceneIndex}`);
-      }
     } else {
-      console.log(`No voiceover for scene ${sceneIndex}, skipping lip-sync`);
       await finalizeProject(sb, projectId);
     }
 
     return new Response(
-      JSON.stringify({ ok: true, videoUrl: publicRawUrl, sceneIndex }),
+      JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
