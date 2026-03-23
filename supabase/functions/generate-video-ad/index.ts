@@ -305,7 +305,10 @@ serve(async (req) => {
     }
 
     // ── STEP 5: Generate scene images ──
-    const sceneCount = Math.min(timeline?.length || 5, 8);
+    // Optimized scene counts: fewer, longer clips for Veo 3 animation
+    // 15s → 2-3 scenes, 30s → 4-5 scenes, 60s → 7-8 scenes
+    const maxScenes = videoLength <= 15 ? 3 : videoLength <= 30 ? 5 : 8;
+    const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
       if (!timeline || timeline.length <= sceneCount) return true;
       const step = Math.floor(timeline.length / sceneCount);
