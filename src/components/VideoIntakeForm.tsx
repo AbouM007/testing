@@ -150,7 +150,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
   const hasProductSource = form.productName.trim().length > 0;
   const canProceedStep1 = form.price.trim().length > 0;
 
-  const stepLabels = ['Product', 'Market', 'Video Settings', 'Script', 'Timeline'];
+  const stepLabels = ['Product', 'Market', 'Video Settings', 'Script'];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
 
   return (
