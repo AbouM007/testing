@@ -35,8 +35,8 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
-    const duration = normalizeKlingDuration(durationSeconds || 15);
     const hasImage = !!imageUrl;
+    const duration = normalizeKlingDuration(durationSeconds || 15, hasImage);
     const model = hasImage ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
 
     // Truncate prompt if needed — keep start (scene) + end (voice/narration/rules)
