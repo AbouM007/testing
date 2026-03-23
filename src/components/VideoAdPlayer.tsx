@@ -314,186 +314,108 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
   };
 
-  /* ── Download: sequential canvas capture with stable audio ─────── */
+  /* ── Download: merge clips into one MP4 ────────────────────────── */
   const handleDownload = async () => {
     if (!scenes.length || !ready || exporting) return;
     setExporting(true);
 
     const sanitize = (v: string) => v.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
 
-    let exportVideo: HTMLVideoElement | null = null;
-    let canvas: HTMLCanvasElement | null = null;
-    let canvasStream: MediaStream | null = null;
-    let combinedStream: MediaStream | null = null;
-    let audioContext: AudioContext | null = null;
-    let audioDestination: MediaStreamAudioDestinationNode | null = null;
-    let activeAudioSource: MediaStreamAudioSourceNode | null = null;
-    let activeCapturedStream: MediaStream | null = null;
-
     try {
-      exportVideo = document.createElement('video');
-      exportVideo.playsInline = true;
-      exportVideo.crossOrigin = 'anonymous';
-      exportVideo.preload = 'auto';
-      exportVideo.muted = true;
+      toast.info('Preparing MP4 export...');
 
-      canvas = document.createElement('canvas');
-      const aspectMap: Record<string, [number, number]> = {
-        '9:16': [1080, 1920], '3:4': [1080, 1440], '16:9': [1920, 1080],
-        '1:1': [1080, 1080], '4:5': [1080, 1350],
-      };
-      const [w, h] = aspectMap[videoSize] || [1080, 1920];
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error('Canvas context unavailable');
-
-      const drawCover = (source: CanvasImageSource, sw: number, sh: number) => {
-        ctx.fillStyle = '#000';
-        ctx.fillRect(0, 0, w, h);
-        const scale = Math.max(w / sw, h / sh) * 1.01;
-        const dw = sw * scale;
-        const dh = sh * scale;
-        ctx.drawImage(source, (w - dw) / 2, (h - dh) / 2, dw, dh);
-      };
-
-      drawCover(canvas, w, h);
-      canvasStream = canvas.captureStream(30);
-
-      const AudioContextCtor = (window as any).AudioContext || (window as any).webkitAudioContext;
-      if (AudioContextCtor) {
-        audioContext = new AudioContextCtor();
-        await audioContext.resume().catch(() => undefined);
-        audioDestination = audioContext.createMediaStreamDestination();
-      }
-
-      combinedStream = new MediaStream([
-        ...canvasStream.getVideoTracks(),
-        ...(audioDestination ? audioDestination.stream.getAudioTracks() : []),
+      const [{ FFmpeg }, { toBlobURL }] = await Promise.all([
+        import('@ffmpeg/ffmpeg'),
+        import('@ffmpeg/util'),
       ]);
 
-      const getMimeType = () => {
-        const candidates = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-        return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
-      };
-      const mimeType = getMimeType();
-      const chunks: Blob[] = [];
+      const ffmpeg = new FFmpeg();
+      const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.10/dist/esm';
 
-      const disconnectActiveAudio = () => {
-        if (activeAudioSource) {
-          activeAudioSource.disconnect();
-          activeAudioSource = null;
-        }
-        if (activeCapturedStream) {
-          activeCapturedStream.getTracks().forEach((track) => track.stop());
-          activeCapturedStream = null;
-        }
-      };
-
-      const waitFrame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-      const renderSceneForExport = async (sceneIdx: number): Promise<void> => {
-        const url = blobUrls.current[sceneIdx];
-        if (!url || !exportVideo) return;
-
-        disconnectActiveAudio();
-
-        exportVideo.src = url;
-        exportVideo.playbackRate = PLAYBACK_RATE;
-        exportVideo.currentTime = 0;
-        exportVideo.load();
-
-        await new Promise<void>((resolve, reject) => {
-          if (!exportVideo) return reject(new Error('Video element unavailable'));
-          exportVideo.onloadeddata = () => resolve();
-          exportVideo.onerror = () => reject(new Error('Scene load failed'));
-          setTimeout(resolve, 3000);
-        });
-
-        await exportVideo.play().catch(() => undefined);
-
-        if (audioContext && audioDestination && (exportVideo as any).captureStream) {
-          try {
-            activeCapturedStream = (exportVideo as any).captureStream();
-            const audioTracks = activeCapturedStream.getAudioTracks();
-            if (audioTracks.length > 0) {
-              const sceneAudioStream = new MediaStream(audioTracks);
-              activeAudioSource = audioContext.createMediaStreamSource(sceneAudioStream);
-              activeAudioSource.connect(audioDestination);
-            }
-          } catch (audioError) {
-            console.warn('Audio capture failed for export scene', sceneIdx, audioError);
-          }
-        }
-
-        const videoDuration = Number.isFinite(exportVideo.duration)
-          ? exportVideo.duration
-          : sceneDurations.current[sceneIdx] * PLAYBACK_RATE;
-        const effectiveDuration = videoDuration / PLAYBACK_RATE;
-        const startTime = performance.now();
-
-        while (performance.now() - startTime < effectiveDuration * 1000) {
-          if (exportVideo.videoWidth && exportVideo.videoHeight) {
-            drawCover(exportVideo, exportVideo.videoWidth, exportVideo.videoHeight);
-          }
-          await waitFrame();
-        }
-
-        exportVideo.pause();
-        disconnectActiveAudio();
-      };
-
-      const recorder = mimeType
-        ? new MediaRecorder(combinedStream, { mimeType, videoBitsPerSecond: 8_000_000 })
-        : new MediaRecorder(combinedStream, { videoBitsPerSecond: 8_000_000 });
-
-      const blobPromise = new Promise<Blob>((resolve, reject) => {
-        recorder.ondataavailable = (e) => {
-          if (e.data.size > 0) chunks.push(e.data);
-        };
-        recorder.onerror = (event) => {
-          const recorderError = (event as Event & { error?: DOMException }).error;
-          reject(recorderError || new Error('Recording failed'));
-        };
-        recorder.onstop = () => {
-          if (!chunks.length) return reject(new Error('No data recorded'));
-          resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
-        };
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+        workerURL: await toBlobURL(`${baseURL}/ffmpeg-core.worker.js`, 'text/javascript'),
       });
 
-      recorder.start(250);
-
+      const inputNames: string[] = [];
       for (let i = 0; i < scenes.length; i++) {
-        await renderSceneForExport(i);
+        const src = scenes[i].videoUrl || scenes[i].url;
+        if (!src) continue;
+
+        const response = await fetch(src);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch scene ${i + 1}`);
+        }
+
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const inputName = `scene_${i}.mp4`;
+        await ffmpeg.writeFile(inputName, bytes);
+        inputNames.push(inputName);
       }
 
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      if (recorder.state !== 'inactive') recorder.stop();
+      if (!inputNames.length) {
+        throw new Error('No video scenes available for export');
+      }
 
-      const blob = await blobPromise;
-      const downloadUrl = URL.createObjectURL(blob);
+      const buildFilterGraph = () => {
+        const parts: string[] = [];
+        for (let i = 0; i < inputNames.length; i++) {
+          parts.push(`[${i}:v]setpts=${(1 / PLAYBACK_RATE).toFixed(5)}*PTS[v${i}]`);
+          parts.push(`[${i}:a]atempo=${PLAYBACK_RATE.toFixed(2)}[a${i}]`);
+        }
+        const concatInputs = inputNames.map((_, i) => `[v${i}][a${i}]`).join('');
+        parts.push(`${concatInputs}concat=n=${inputNames.length}:v=1:a=1[v][a]`);
+        return parts.join(';');
+      };
+
+      const outputName = 'final_export.mp4';
+      const filterGraph = buildFilterGraph();
+
+      const runExport = async (videoCodec: string) => {
+        await ffmpeg.exec([
+          ...inputNames.flatMap((name) => ['-i', name]),
+          '-filter_complex',
+          filterGraph,
+          '-map',
+          '[v]',
+          '-map',
+          '[a]',
+          '-c:v',
+          videoCodec,
+          '-pix_fmt',
+          'yuv420p',
+          '-c:a',
+          'aac',
+          '-movflags',
+          '+faststart',
+          '-preset',
+          'veryfast',
+          outputName,
+        ]);
+      };
+
+      try {
+        await runExport('libx264');
+      } catch {
+        await runExport('mpeg4');
+      }
+
+      const data = await ffmpeg.readFile(outputName) as Uint8Array;
+      const videoBytes = Uint8Array.from(data);
+      const videoBlob = new Blob([videoBytes], { type: 'video/mp4' });
+      const downloadUrl = URL.createObjectURL(videoBlob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = `${sanitize(projectName)}.webm`;
+      link.download = `${sanitize(projectName)}.mp4`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(downloadUrl), 2000);
 
-      toast.success('Video downloaded successfully');
+      toast.success('MP4 video downloaded successfully');
     } catch (error) {
       console.error('Export failed:', error);
-      toast.error('Download failed. Please try again.');
+      toast.error('MP4 export failed. Please try again.');
     } finally {
-      if (activeAudioSource) activeAudioSource.disconnect();
-      if (activeCapturedStream) activeCapturedStream.getTracks().forEach((track) => track.stop());
-      if (combinedStream) combinedStream.getTracks().forEach((track) => track.stop());
-      if (canvasStream) canvasStream.getTracks().forEach((track) => track.stop());
-      if (audioDestination) audioDestination.stream.getTracks().forEach((track) => track.stop());
-      if (audioContext) await audioContext.close().catch(() => undefined);
-      if (exportVideo) {
-        exportVideo.pause();
-        exportVideo.removeAttribute('src');
-        exportVideo.load();
-      }
       setExporting(false);
     }
   };
