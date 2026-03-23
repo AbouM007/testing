@@ -473,18 +473,34 @@ serve(async (req) => {
 
     /* ── Distribute narration across scenes ────────────────────── */
 
-    const distributeNarration = (narration: string, sceneCount: number): string[] => {
-      if (!narration) return new Array(sceneCount).fill("");
+    const distributeNarration = (narration: string, scenesArr: any[], totalVideoLength: number): string[] => {
+      if (!narration) return new Array(scenesArr.length).fill("");
       const words = narration.split(/\s+/).filter(Boolean);
-      const perScene = Math.ceil(words.length / sceneCount);
+      if (words.length === 0) return new Array(scenesArr.length).fill("");
+
+      // Distribute words proportionally by scene duration
+      const durations = scenesArr.map((scene: any, i: number) => {
+        const nextScene = scenesArr[i + 1];
+        const startSec = parseTsToSeconds(scene.timestamp);
+        const endSec = nextScene ? parseTsToSeconds(nextScene.timestamp) : totalVideoLength;
+        return Math.max(endSec - startSec, 1);
+      });
+      const totalDur = durations.reduce((a: number, b: number) => a + b, 0);
+
       const segments: string[] = [];
-      for (let i = 0; i < sceneCount; i++) {
-        segments.push(words.slice(i * perScene, (i + 1) * perScene).join(" "));
+      let wordIdx = 0;
+      for (let i = 0; i < scenesArr.length; i++) {
+        const ratio = durations[i] / totalDur;
+        const wordCount = i === scenesArr.length - 1
+          ? words.length - wordIdx
+          : Math.round(words.length * ratio);
+        segments.push(words.slice(wordIdx, wordIdx + wordCount).join(" "));
+        wordIdx += wordCount;
       }
       return segments;
     };
 
-    const narrationSegments = distributeNarration(fullNarration, keyScenes.length);
+    const narrationSegments = distributeNarration(fullNarration, keyScenes, videoLength);
 
     const sceneTasks = keyScenes.map(async (scene: any, i: number) => {
       const nextScene = keyScenes[i + 1];
