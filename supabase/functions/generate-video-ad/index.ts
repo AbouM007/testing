@@ -369,6 +369,7 @@ function buildVideoPrompt(params: {
   aspectRatio: string; targetCountry?: string;
   sceneNarration?: string;
   productInteraction?: string;
+  dialect?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
