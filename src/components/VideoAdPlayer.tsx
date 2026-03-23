@@ -52,21 +52,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const totalDurationMs = clipTimings.current.reduce((a, c) => Math.max(a, c.endMs), 0) || scenes.reduce((a, s) => a + s.durationMs, 0);
 
-  // Voiceover audio element
+  // Sync muted state to video elements (using Veo native audio)
   useEffect(() => {
-    if (voiceoverUrl) {
-      const audio = new Audio(voiceoverUrl);
-      audio.preload = 'auto';
-      voiceoverRef.current = audio;
-    }
-    return () => {
-      voiceoverRef.current?.pause();
-      voiceoverRef.current = null;
-    };
-  }, [voiceoverUrl]);
-
-  useEffect(() => {
-    if (voiceoverRef.current) voiceoverRef.current.muted = muted;
+    videoRefs.current.forEach((v) => { if (v) v.muted = muted; });
   }, [muted]);
 
   // Find which clip should be active at a given time in ms
@@ -79,46 +67,50 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   // Playback loop
   const tick = useCallback(() => {
-    if (!voiceoverRef.current && !playing) return;
+    if (!playing) return;
 
-    const elapsed = voiceoverRef.current
-      ? voiceoverRef.current.currentTime * 1000
-      : currentTime * 1000;
-
-    const clampedMs = Math.min(elapsed, totalDurationMs);
+    // Drive global clock from the active clip's playback position
+    const timing = clipTimings.current[activeClipIdx];
+    const clipVideo = videoRefs.current[activeClipIdx];
+    const clipSec = clipVideo && Number.isFinite(clipVideo.currentTime) ? clipVideo.currentTime : 0;
+    const globalMs = timing ? timing.startMs + clipSec * 1000 : currentTime * 1000;
+    const clampedMs = Math.min(globalMs, totalDurationMs);
     setCurrentTime(clampedMs / 1000);
 
-    const clipIdx = getClipAtTime(clampedMs);
-    setActiveClipIdx(clipIdx);
-
-    // Sync the active clip video
-    const timing = clipTimings.current[clipIdx];
-    const clipVideo = videoRefs.current[clipIdx];
-    if (clipVideo && timing) {
-      const clipElapsed = (clampedMs - timing.startMs) / 1000;
-      const clipDur = clipVideo.duration || timing.durationMs / 1000;
-      const targetTime = Math.max(0, Math.min(clipDur - 0.05, clipElapsed));
-      if (Math.abs(clipVideo.currentTime - targetTime) > 0.3) {
-        try { clipVideo.currentTime = targetTime; } catch {}
+    // Advance to next clip when current one ends
+    if (timing && clampedMs >= timing.endMs - 50 && activeClipIdx < scenes.length - 1) {
+      const nextIdx = activeClipIdx + 1;
+      setActiveClipIdx(nextIdx);
+      const nextVideo = videoRefs.current[nextIdx];
+      if (nextVideo) {
+        nextVideo.currentTime = 0;
+        nextVideo.muted = muted;
+        nextVideo.play().catch(() => {});
       }
-      if (clipVideo.paused && playing) clipVideo.play().catch(() => {});
+      if (clipVideo) clipVideo.pause();
+    }
+
+    // Ensure active clip is playing
+    if (clipVideo && clipVideo.paused && playing) {
+      clipVideo.muted = muted;
+      clipVideo.play().catch(() => {});
     }
 
     // Pause non-active clips
     videoRefs.current.forEach((v, i) => {
-      if (v && i !== clipIdx && !v.paused) v.pause();
+      if (v && i !== activeClipIdx && !v.paused) v.pause();
     });
 
-    if (clampedMs >= totalDurationMs) {
+    if (clampedMs >= totalDurationMs - 50) {
       setPlaying(false);
-      voiceoverRef.current?.pause();
+      videoRefs.current.forEach((v) => v?.pause());
       return;
     }
 
     if (playing) {
       rafRef.current = requestAnimationFrame(tick);
     }
-  }, [playing, currentTime, totalDurationMs, getClipAtTime]);
+  }, [playing, currentTime, totalDurationMs, activeClipIdx, muted, scenes.length]);
 
   useEffect(() => {
     if (playing) {
@@ -134,18 +126,14 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
       // Reset to start
       setCurrentTime(0);
       setActiveClipIdx(0);
-      if (voiceoverRef.current) voiceoverRef.current.currentTime = 0;
       videoRefs.current.forEach((v) => { if (v) { try { v.currentTime = 0; } catch {} } });
     }
 
     if (!playing) {
-      if (voiceoverRef.current) {
-        voiceoverRef.current.currentTime = currentTime;
-        voiceoverRef.current.play().catch(() => {});
-      }
+      const clipVideo = videoRefs.current[activeClipIdx];
+      if (clipVideo) { clipVideo.muted = muted; clipVideo.play().catch(() => {}); }
       setPlaying(true);
     } else {
-      voiceoverRef.current?.pause();
       videoRefs.current.forEach((v) => v?.pause());
       setPlaying(false);
     }
@@ -157,7 +145,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     const newTimeMs = ratio * totalDurationMs;
     const newTimeSec = newTimeMs / 1000;
     setCurrentTime(newTimeSec);
-    if (voiceoverRef.current) voiceoverRef.current.currentTime = newTimeSec;
 
     const clipIdx = getClipAtTime(newTimeMs);
     setActiveClipIdx(clipIdx);
@@ -389,7 +376,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
               src={s.videoUrl}
               className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
               style={{ opacity: idx === activeClipIdx ? 1 : 0, zIndex: idx === activeClipIdx ? 2 : 1 }}
-              muted
+              muted={muted}
               playsInline
               preload="auto"
             />
@@ -440,11 +427,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
 
           <div className="flex items-center gap-1">
-            {voiceoverUrl && (
-              <button onClick={() => setMuted(!muted)} className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground">
-                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-              </button>
-            )}
+            <button onClick={() => setMuted(!muted)} className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground">
+              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            </button>
             <button onClick={toggleFullscreen} className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground">
               <Maximize2 className="w-4 h-4" />
             </button>
