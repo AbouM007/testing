@@ -476,7 +476,6 @@ serve(async (req) => {
         intake_inputs: {
           dialect, videoType, videoSize, videoLength, presenterGender, ageRange,
           selectedScript: { ...script, narration: fullNarration },
-          timeline: sceneConfigs.map((s) => ({ timestamp: s.timestamp, visual: s.visual, textOverlay: s.textOverlay || "", narration: s.narration || "", transition: "crossfade" })),
         },
         pipeline: pipelineConfig,
         voiceoverDurationSeconds,
