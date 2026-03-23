@@ -146,21 +146,21 @@ async function generateReferenceImage(
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
-    ugc: "casual phone-filmed perspective, authentic relatable setting, natural lighting",
-    review: "sitting at a desk, product in front, clean background, soft lighting",
-    unboxing: "holding a package, about to open it, excited expression, warm lighting",
-    promotional: "professional studio setting, premium lighting, clean background",
+    ugc: "selfie-style phone camera angle, casual home setting, natural daylight, the person is talking directly to camera like recording a social media video",
+    review: "sitting at a desk facing camera, product in front, clean background, soft lighting, talking to camera",
+    unboxing: "holding a package, excited expression, warm lighting, talking to camera",
+    promotional: "professional studio setting, premium lighting, clean background, presenting to camera",
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const presenterDesc = `${params.presenterGender === "female" ? "A woman" : "A man"} in ${params.ageRange || "25-34"} age range`;
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
 
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad.
-${presenterDesc} presenting "${params.productName}" (${params.productDescription}, ${params.price} ${params.currency}).
+${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
 Setting: ${style}.
 Brand color accent: ${params.primaryColor}.
-The presenter looks directly at the camera with a warm, confident expression.
-CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person and real product.`;
+The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
+CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -175,26 +175,32 @@ CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or U
     messages.push({ role: "user", content: prompt });
   }
 
-  console.log("Generating reference image for visual continuity...");
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-3.1-flash-image-preview",
-      messages,
-      modalities: ["image", "text"],
-    }),
-  });
+  const models = ["google/gemini-3.1-flash-image-preview", "google/gemini-3-pro-image-preview"];
 
-  if (!resp.ok) {
-    console.error(`Reference image generation failed [${resp.status}]`);
-    return null;
+  for (const model of models) {
+    console.log(`Generating reference image with ${model}...`);
+    try {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages, modalities: ["image", "text"] }),
+      });
+
+      if (!resp.ok) {
+        console.error(`Reference image failed with ${model} [${resp.status}]`);
+        continue;
+      }
+
+      const data = await resp.json();
+      const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      if (!img) { console.error(`No image in response from ${model}`); continue; }
+      return img.replace(/^data:image\/\w+;base64,/, "");
+    } catch (err) {
+      console.error(`Reference image error with ${model}:`, err);
+      continue;
+    }
   }
-
-  const data = await resp.json();
-  const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!img) return null;
-  return img.replace(/^data:image\/\w+;base64,/, "");
+  return null;
 }
 
 /* ── Veo prompt builder ───────────────────────────────────────────── */
