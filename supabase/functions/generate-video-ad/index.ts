@@ -249,11 +249,11 @@ function buildVideoPrompt(args: any): string {
     language,
     dialect,
     targetCountry,
-    productInteraction,
     isSingleScene,
   } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const pronoun = presenterGender?.toLowerCase() === "female" ? "She" : "He";
 
   const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
   const continuity = isSingleScene ? "ONE CONTINUOUS SHOT, no cuts." : "Same presenter, outfit, environment, lighting across scenes.";
@@ -261,30 +261,26 @@ function buildVideoPrompt(args: any): string {
     ? "Shot on a real smartphone camera by the presenter, authentic UGC reel style, natural handheld energy, but framed as a medium close-up or wider so both the face and product remain visible. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
     : "Cinematic smartphone-quality video, natural lighting, authentic home setting.";
 
-  const productTruth = description
-    ? `Approved product fidelity is mandatory. The product must match the user's approved reference image and description exactly: ${description}. Preserve the exact category, silhouette, proportions, structure, material, color family, and signature details. Never swap in a generic or different product.`
-    : `Approved product fidelity is mandatory. Keep the exact user-approved product with no redesign or substitution.`;
+  // PRODUCT HANDLING: Product should be placed on a surface, NOT held/touched constantly.
+  // This prevents visual artifacts from AI trying to render hands gripping objects.
+  const productPlacement = `PRODUCT PLACEMENT: "${productName}" is placed on a table or surface clearly visible in the frame, near the presenter. The presenter may briefly gesture toward it or pick it up ONCE for a quick 2-second show, but does NOT hold, grip, or touch the product for more than 2 seconds total. The product sits naturally on the surface for most of the video. NEVER let the product cover the presenter's face or mouth.`;
 
-  const faceVisibility = "Speaking-face rule: the entire face must stay visible while talking. The mouth, lips, cheeks, and jawline must NEVER be hidden by hands, the product, hair, camera crop, phone, clothing, or props.";
-  const productPlacement = `Product visibility rule: \"${productName}\" must stay clearly visible for most of the shot. If the presenter holds it, keep it below chin level or to the side of the face. Never let the product block the mouth.`;
-  const lipsyncRule = narration
-    ? `Lip-sync rule: one presenter speaks directly on camera with clear visible lips matching this exact narration: \"${narration}\".`
-    : "Lip-sync rule: one presenter speaks directly on camera with clear visible lips the entire time.";
+  const faceVisibility = "FACE RULE: the entire face must stay fully visible at ALL times. The mouth, lips, cheeks, and jawline must NEVER be hidden by hands, the product, hair, camera crop, phone, clothing, or any prop. Hands must stay below chin level at all times.";
+
+  const lipsyncRule = "SPEAKING: the presenter speaks directly to camera with clear, visible mouth movements the entire time. Lips must be clearly moving and visible.";
 
   const parts = [
     `${orient} video. ${continuity}`,
     `Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}.`,
-    `She is casually talking to camera and presenting \"${productName}\" (${price}).`,
-    `Action: ${productInteraction}.`,
+    `${pronoun} is casually talking to camera about "${productName}" (${price}).`,
     `Scene: ${sceneVisual}.`,
     `Setting: ${appearance.setting}.`,
     ugcStyle,
-    productTruth,
-    faceVisibility,
     productPlacement,
+    faceVisibility,
     lipsyncRule,
     `Brand accent: ${brandColor || "#7C3AED"}.`,
-    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. NO hiding the lips.",
+    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. NO product in hands for more than 2 seconds.",
   ];
 
   return parts.filter(Boolean).join(" ");
