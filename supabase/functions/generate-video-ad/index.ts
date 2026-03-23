@@ -7,34 +7,34 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// ── Dialect-specific ElevenLabs voices ──
-// Each dialect maps to native-speaker voices from ElevenLabs Voice Library
 const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
-  "Moroccan Darija":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" }, // Ghizlane (Darija female)
+  "Moroccan Darija":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" },
   "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
   "Saudi Arabic":      { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Levantine Arabic":  { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" },
   "Gulf Arabic":       { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Tunisian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "XrExE9yKIg1WjnnlVkGX" },
-  "Algerian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" }, // Close to Darija
+  "Algerian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" },
 };
 
-// Fallback voices by language
 const DEFAULT_VOICES = {
   male: {
-    young:   "TX3LPaxmHKxFdv7VOQHJ", // Liam
-    mid:     "onwK4e9ZLuTAKqWW03F9", // Daniel
-    mature:  "JBFqnCBsd6RMkjVDRZzb", // George
+    young:   "TX3LPaxmHKxFdv7VOQHJ",
+    mid:     "onwK4e9ZLuTAKqWW03F9",
+    mature:  "JBFqnCBsd6RMkjVDRZzb",
   },
   female: {
-    young:   "pFZP5JQG7iQjIQuC4Bku", // Lily
-    mid:     "EXAVITQu4vr4xnSDxMaL", // Sarah
-    mature:  "FGY2WhTYpPnrIDTdsKH5", // Laura
+    young:   "pFZP5JQG7iQjIQuC4Bku",
+    mid:     "EXAVITQu4vr4xnSDxMaL",
+    mature:  "FGY2WhTYpPnrIDTdsKH5",
   },
 };
 
+function isArabicLanguage(language?: string, dialect?: string): boolean {
+  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+}
+
 function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
-  // Priority 1: Exact dialect match → use native dialect voice
   if (dialect && DIALECT_VOICES[dialect]) {
     const g = gender?.toLowerCase() === "female" ? "female" : "male";
     const voiceId = DIALECT_VOICES[dialect][g];
@@ -42,14 +42,11 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
     return voiceId;
   }
 
-  // Priority 2: Arabic language without specific dialect
   if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
     const g = gender?.toLowerCase() === "female" ? "female" : "male";
-    // Default to Egyptian Arabic voices (most universal Arabic)
     return DIALECT_VOICES["Egyptian Arabic"][g];
   }
 
-  // Priority 3: Default voices by gender + age
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
   const bucket = ageRange?.startsWith("18") ? "young"
     : ageRange?.startsWith("25") ? "mid"
@@ -59,13 +56,55 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
 }
 
 function pickSpeed(ageRange: string): number {
-  // Younger = slightly faster speech, older = slightly slower
-  if (ageRange?.startsWith("18")) return 1.1;
-  if (ageRange?.startsWith("45")) return 0.9;
+  if (ageRange?.startsWith("18")) return 1.05;
+  if (ageRange?.startsWith("45")) return 0.95;
   return 1.0;
 }
 
-// ── Bible Generation ──
+function cleanNarrationText(text: string, arabic: boolean, productName?: string): string {
+  if (!text) return "";
+  let cleaned = text
+    .replace(/[•#*_~`]/g, " ")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (arabic) {
+    const escapedProductName = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+    const placeholder = "__PRODUCT_NAME__";
+
+    if (escapedProductName) {
+      cleaned = cleaned.replace(new RegExp(escapedProductName, "gi"), placeholder);
+    }
+
+    cleaned = cleaned.replace(/[A-Za-z]+/g, " ").replace(/\s+/g, " ").trim();
+
+    if (escapedProductName) {
+      cleaned = cleaned.replace(new RegExp(placeholder, "g"), productName || "");
+    }
+
+    cleaned = cleaned
+      .replace(/\s+([،.?!:؛])/g, "$1")
+      .replace(/([،؛])(?=\S)/g, "$1 ");
+  }
+
+  return cleaned.trim();
+}
+
+function estimateWordBudget(videoLength: number, arabic: boolean): number {
+  if (videoLength <= 15) return arabic ? 28 : 30;
+  if (videoLength <= 30) return arabic ? 55 : 60;
+  return arabic ? 110 : 120;
+}
+
+function trimNarrationToBudget(text: string, budget: number): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= budget) return text;
+
+  const trimmed = words.slice(0, budget).join(" ").trim();
+  return trimmed.replace(/[،,:؛\-\s]+$/g, "").concat("...");
+}
+
 async function generateBible(
   LOVABLE_API_KEY: string,
   params: {
@@ -165,7 +204,6 @@ MOOD: ${b.moodBoard}
 === END BIBLE ===`;
 }
 
-// ── Scene Image Generation ──
 async function generateSceneImage(
   LOVABLE_API_KEY: string,
   scene: any, i: number, totalScenes: number,
@@ -174,7 +212,7 @@ async function generateSceneImage(
   price: string, currency: string, language: string,
   dialectNote: string, productImgRef: string | null,
 ): Promise<string | null> {
-   const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
+  const scenePrompt = `Create a photorealistic frame for a ${videoType} video ad. Scene ${i + 1} of ${totalScenes}.
 
 ${characterBible}
 
@@ -191,7 +229,6 @@ CRITICAL RULES:
 - DO NOT show any UI elements, app interfaces, or digital screen overlays.
 - Show REAL physical scenes with REAL people and REAL products only.
 - ${videoType === "ugc" ? "Casual, authentic setting — filmed from phone perspective but NO phone visible in frame" : videoType === "review" ? "Desk review setup — product on table, presenter visible" : videoType === "unboxing" ? "Hands visible, box/package, real physical unboxing moment" : "Studio-quality, professional product photography with presenter"}`;
-
 
   const messages: any[] = [];
   if (productImgRef && i === 0) {
@@ -226,17 +263,16 @@ CRITICAL RULES:
   return img.replace(/^data:image\/\w+;base64,/, "");
 }
 
-// ── Full Voiceover Generation (one continuous audio from full script) ──
 async function generateFullVoiceover(
   elevenlabsApiKey: string,
   fullNarration: string,
   voiceId: string,
   speed: number,
-): Promise<ArrayBuffer | null> {
+): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
     console.log(`Generating voiceover: ${fullNarration.length} chars, voice=${voiceId}, speed=${speed}`);
     const response = await fetch(
-      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+      `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
         headers: {
@@ -249,7 +285,7 @@ async function generateFullVoiceover(
           voice_settings: {
             stability: 0.5,
             similarity_boost: 0.75,
-            style: 0.3,
+            style: 0.25,
             use_speaker_boost: true,
             speed,
           },
@@ -263,7 +299,24 @@ async function generateFullVoiceover(
       return null;
     }
 
-    return await response.arrayBuffer();
+    const payload = await response.json();
+    const audioBase64 = payload.audio_base64 as string | undefined;
+    const alignment = payload.normalized_alignment || payload.alignment;
+    if (!audioBase64) return null;
+
+    const audioBytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
+    const starts = alignment?.character_start_times_seconds as number[] | undefined;
+    const ends = alignment?.character_end_times_seconds as number[] | undefined;
+    const durationSeconds = Array.isArray(ends) && ends.length > 0
+      ? Number(ends[ends.length - 1])
+      : Array.isArray(starts) && starts.length > 0
+        ? Number(starts[starts.length - 1])
+        : 0;
+
+    return {
+      audioBuffer: audioBytes.buffer,
+      durationSeconds,
+    };
   } catch (err) {
     console.error("ElevenLabs TTS error:", err);
     return null;
@@ -294,8 +347,8 @@ serve(async (req) => {
     const primaryColor = Array.isArray(brandColor) ? brandColor[0] : (brandColor || "#7C3AED");
     const dialectNote = dialect ? ` (${dialect})` : "";
     const productImgRef = productImageUrl || productImageBase64;
+    const arabic = isArabicLanguage(language, dialect);
 
-    // ── STEP 1: Generate Character & Scene Bible ──
     console.log("Generating visual bible...");
     let characterBible = "";
     try {
@@ -309,49 +362,56 @@ serve(async (req) => {
       console.warn("Bible generation failed:", err);
     }
 
-    // ── STEP 2: Pick voice based on gender + age + language/dialect ──
     const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
-    const speed = pickSpeed(ageRange);
+    let speed = pickSpeed(ageRange);
 
-    // ── STEP 3: Build the full narration script from the chosen script ──
-    let fullNarration = script?.narration || "";
+    let fullNarration = cleanNarrationText(script?.narration || "", arabic, productName);
+    const wordBudget = estimateWordBudget(videoLength, arabic);
+    fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
-    // For Arabic dialects, ensure narration is in Arabic script
-    // Strip any Latin transliteration that may have leaked through
-    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
-    if (isArabicDialect && fullNarration) {
-      // Log a warning if narration appears to be in Latin script
+    if (arabic && fullNarration) {
       const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
       const totalChars = fullNarration.replace(/\s/g, "").length;
       const arabicRatio = totalChars > 0 ? arabicCharCount / totalChars : 0;
       console.log(`Narration Arabic ratio: ${(arabicRatio * 100).toFixed(1)}% (${arabicCharCount}/${totalChars} chars)`);
-      if (arabicRatio < 0.3) {
-        console.warn("WARNING: Narration appears to be in Latin script despite Arabic dialect selection. Voice quality may be degraded.");
+      if (arabicRatio < 0.75) {
+        console.warn("WARNING: Narration still contains too much non-Arabic text for Arabic dialect voiceover.");
       }
     }
 
-    // ── STEP 4: Generate voiceover from full script (one continuous track) ──
     let voiceoverUrl: string | null = null;
+    let voiceoverDurationSeconds = 0;
     if (ELEVENLABS_API_KEY && fullNarration) {
       console.log(`Generating voiceover: lang=${language}, dialect=${dialect || "none"}, voice=${voiceId}`);
-      const audioBuffer = await generateFullVoiceover(
-        ELEVENLABS_API_KEY, fullNarration, voiceId, speed
-      );
-      if (audioBuffer) {
-        const audioBytes = new Uint8Array(audioBuffer);
+      let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+
+      if (ttsResult && ttsResult.durationSeconds > videoLength) {
+        const shrinkRatio = Math.max(0.88, videoLength / ttsResult.durationSeconds);
+        speed = Math.min(1.18, Math.max(speed, Number((1 / shrinkRatio).toFixed(2))));
+        console.log(`Voiceover too long (${ttsResult.durationSeconds.toFixed(2)}s > ${videoLength}s). Retrying with speed=${speed}`);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+      }
+
+      if (ttsResult && ttsResult.durationSeconds > videoLength) {
+        const tighterBudget = Math.max(8, Math.floor(wordBudget * 0.85));
+        fullNarration = trimNarrationToBudget(fullNarration, tighterBudget);
+        console.log(`Voiceover still too long. Retrying with shorter narration (${tighterBudget} words max).`);
+        ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
+      }
+
+      if (ttsResult) {
+        voiceoverDurationSeconds = ttsResult.durationSeconds;
+        const audioBytes = new Uint8Array(ttsResult.audioBuffer);
         const audioPath = `video-ads/${projectId}/voiceover.mp3`;
         await sb.storage.from("landing-images").upload(audioPath, audioBytes, {
           contentType: "audio/mpeg", upsert: true,
         });
         const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
         voiceoverUrl = audioUrlData.publicUrl;
-        console.log(`Full voiceover generated (${audioBytes.length} bytes)`);
+        console.log(`Full voiceover generated (${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s)`);
       }
     }
 
-    // ── STEP 5: Generate scene images ──
-    // Optimized scene counts: fewer, longer clips for Veo 3 animation
-    // 15s → 2-3 scenes, 30s → 4-5 scenes, 60s → 7-8 scenes
     const maxScenes = videoLength <= 15 ? 3 : videoLength <= 30 ? 5 : 8;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
@@ -367,7 +427,7 @@ serve(async (req) => {
 
     interface SceneResult {
       url: string;
-  videoUrl?: string;
+      videoUrl?: string;
       timestamp: string;
       visual: string;
       textOverlay?: string;
@@ -409,8 +469,8 @@ serve(async (req) => {
         url: imgUrlData.publicUrl,
         timestamp: scene.timestamp,
         visual: scene.visual,
-        textOverlay: scene.textOverlay,
-        narration: scene.narration,
+        textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
+        narration: cleanNarrationText(scene.narration || "", arabic, productName),
         transition: scene.transition || "crossfade",
         durationMs,
       });
@@ -439,9 +499,30 @@ serve(async (req) => {
       });
     }
 
-    // ── STEP 6: Store scene data + voiceover URL ──
     await sb.from("projects").update({
       status: "ready",
+      text_content: {
+        intake_inputs: {
+          dialect,
+          videoType,
+          videoSize,
+          videoLength,
+          presenterGender,
+          ageRange,
+          selectedScript: {
+            ...script,
+            narration: fullNarration,
+          },
+          timeline: sceneImages.map((scene) => ({
+            timestamp: scene.timestamp,
+            visual: scene.visual,
+            textOverlay: scene.textOverlay || "",
+            narration: scene.narration || "",
+            transition: scene.transition || "crossfade",
+          })),
+        },
+        voiceoverDurationSeconds,
+      },
       generated_images: sceneImages.map((scene, idx) => ({
         url: scene.url,
         type: "video_scene",
@@ -453,13 +534,11 @@ serve(async (req) => {
         transition: scene.transition || "crossfade",
         durationMs: scene.durationMs,
         ...(scene.videoUrl ? { videoUrl: scene.videoUrl } : {}),
-        // Store voiceover URL on the first scene so the player can find it
         ...(idx === 0 && voiceoverUrl ? { voiceoverUrl } : {}),
       })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Log costs
     const costInserts = sceneImages.map((_, i) => ({
       project_id: projectId,
       model: "google/gemini-3.1-flash-image-preview",
@@ -486,7 +565,7 @@ serve(async (req) => {
 
     console.log(`Video ad done: ${sceneImages.length} scenes, voiceover: ${voiceoverUrl ? "yes" : "no"}`);
 
-    return new Response(JSON.stringify({ success: true, scenes: sceneImages.map(s => s.url) }), {
+    return new Response(JSON.stringify({ success: true, scenes: sceneImages.map(s => s.url), voiceoverDurationSeconds }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

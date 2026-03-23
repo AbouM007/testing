@@ -6,6 +6,26 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function isArabicLanguage(language?: string, dialect?: string): boolean {
+  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+}
+
+function getDurationGuidance(videoLength: number, arabic: boolean): string {
+  if (videoLength <= 15) {
+    return arabic
+      ? "Keep the narration very short: roughly 18-28 Arabic words maximum."
+      : "Keep the narration very short: roughly 20-30 words maximum.";
+  }
+  if (videoLength <= 30) {
+    return arabic
+      ? "Keep the narration concise: roughly 35-55 Arabic words maximum."
+      : "Keep the narration concise: roughly 40-60 words maximum.";
+  }
+  return arabic
+    ? "Keep the narration controlled: roughly 75-110 Arabic words maximum."
+    : "Keep the narration controlled: roughly 80-120 words maximum.";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -19,17 +39,18 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const dialectNote = dialect ? ` (speak in ${dialect} dialect)` : "";
-
-    // For Arabic dialects (Darija, Egyptian, etc.), enforce Arabic script
-    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
-    const scriptEnforcement = isArabicDialect
+    const arabic = isArabicLanguage(language, dialect);
+    const durationGuidance = getDurationGuidance(videoLength, arabic);
+    const scriptEnforcement = arabic
       ? `\n\nCRITICAL LANGUAGE RULES:
 - ALL narration text MUST be written in Arabic script (الحروف العربية). NEVER use Latin/English transliteration.
-- Moroccan Darija, Egyptian Arabic, etc. must ALL be written in Arabic letters, not English letters.
-- Example: Write "واش كتعرف هاد المنتج؟" NOT "wach kat3ref had lmontoj?"
-- ONLY exception: Brand names and product names ("${productName}") can stay in their original language/script.
-- The script will be read by a TTS engine — Arabic script produces far better pronunciation than transliteration.`
-      : "";
+- Moroccan Darija, Egyptian Arabic, Saudi Arabic and all Arabic dialects must be written in Arabic letters only.
+- ONLY brand names and product names (such as "${productName}") may stay in their original language/script.
+- Use clean spoken punctuation for voice over: short sentences, commas, pauses, and natural phrasing.
+- Return plain voice-over text only: no emojis, no bullet points, no hashtags, no stage directions.`
+      : `\n\nFORMATTING RULES:
+- Return plain spoken narration only.
+- No emojis, no bullet points, no hashtags, no brackets with directions.`;
 
     const prompt = `You are a professional video ad scriptwriter. Generate exactly 3 different script options for a ${videoLength}-second ${videoType} video ad.
 
@@ -45,12 +66,14 @@ VIDEO LENGTH: ${videoLength} seconds
 Requirements:
 - Each script must be written entirely in ${language}${dialectNote}
 - Script 1: Emotional/storytelling approach
-- Script 2: Direct/benefit-focused approach  
+- Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
-- Each script must fit within ${videoLength} seconds when spoken naturally
+- Each script must safely fit within ${videoLength} seconds when spoken naturally
+- ${durationGuidance}
 - Include a strong hook in the first 3 seconds
 - End with a clear call-to-action
-- Match the ${videoType} style (${videoType === 'ugc' ? 'casual, authentic, phone-recorded feel' : videoType === 'review' ? 'honest review format with pros highlighted' : videoType === 'unboxing' ? 'excitement, reveal moments, first impressions' : 'polished, brand-forward, professional'})${scriptEnforcement}`;
+- Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, phone-recorded feel" : videoType === "review" ? "honest review format with pros highlighted" : videoType === "unboxing" ? "excitement, reveal moments, first impressions" : "polished, brand-forward, professional"})
+- The narration field must be a single clean voice-over paragraph, ready for TTS${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -79,7 +102,7 @@ Requirements:
                     properties: {
                       title: { type: "string", description: "Short script title" },
                       tone: { type: "string", description: "Brief tone description (e.g. 'Emotional & relatable')" },
-                      narration: { type: "string", description: "Full script narration text" },
+                      narration: { type: "string", description: "Single-paragraph narration text, ready for TTS" },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points highlighted" },
                     },
                     required: ["title", "tone", "narration", "sellingPoints"],

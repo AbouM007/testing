@@ -6,6 +6,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+function isArabicLanguage(language?: string, dialect?: string): boolean {
+  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -19,12 +23,14 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
     const dialectNote = dialect ? ` (${dialect} dialect)` : "";
-
-    // For Arabic dialects, enforce Arabic script in timeline narration/overlays
-    const isArabicDialect = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
-    const scriptEnforcement = isArabicDialect
-      ? `\n\nCRITICAL: ALL narration and text overlays MUST be in Arabic script (الحروف العربية). NEVER use Latin transliteration. Only brand name "${productName}" may stay in original script.`
-      : "";
+    const arabic = isArabicLanguage(language, dialect);
+    const scriptEnforcement = arabic
+      ? `\n\nCRITICAL:
+- ALL narration and text overlays MUST be in Arabic script (الحروف العربية). NEVER use Latin transliteration.
+- Use natural punctuation for voice-over delivery.
+- Keep text overlays short and readable.
+- Only brand name "${productName}" may stay in original script.`
+      : "\n\nCRITICAL: Keep narration and overlays clean, short, and natural for voice-over.";
 
     const prompt = `Create a detailed second-by-second timeline for a ${videoLength}-second ${videoType} video ad.
 
@@ -34,17 +40,22 @@ LANGUAGE: ${language}${dialectNote}
 VIDEO SIZE: ${videoSize}
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO STYLE: ${videoType}
+VIDEO LENGTH LIMIT: ${videoLength} seconds maximum
 
 Create a timeline with entries every 2-5 seconds. Each entry must include:
 - Exact timestamp (e.g. "0:00", "0:03", "0:07")
 - Visual description (what the viewer sees — camera angle, scene, product placement)
-- Text overlay if any (in ${language}, using Arabic script if Arabic/Darija)
-- Narration for that segment (in ${language}, using Arabic script if Arabic/Darija)
+- Text overlay if any
+- Narration for that segment
 - Transition type between scenes
 
-Make the timeline cinematic, engaging, and optimized for ${videoType} style.
-The first 3 seconds must have a strong visual hook.
-End with a clear CTA scene.${scriptEnforcement}`;
+Rules:
+- The whole narration across all segments must fit within ${videoLength} seconds total
+- The final timestamp must stay within ${videoLength} seconds
+- Keep narration segments concise and speakable
+- The first 3 seconds must have a strong visual hook
+- End with a clear CTA scene
+- Make the timeline cinematic, engaging, and optimized for ${videoType} style${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

@@ -16,6 +16,12 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
 
+function normalizeVeoDuration(seconds: number): 4 | 6 | 8 {
+  if (seconds <= 4) return 4;
+  if (seconds <= 6) return 6;
+  return 8;
+}
+
 async function imageUrlToBase64(url: string): Promise<{ bytesBase64Encoded: string; mimeType: string } | null> {
   try {
     const resp = await fetch(url);
@@ -43,7 +49,8 @@ async function startVideoGeneration(
   durationSeconds: number,
   startFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
   endFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
-): Promise<{ operationName: string; model: string }> {
+): Promise<{ operationName: string; model: string; durationSeconds: 4 | 6 | 8 }> {
+  const normalizedDuration = normalizeVeoDuration(durationSeconds);
   const instance: Record<string, any> = { prompt };
 
   if (startFrame) {
@@ -59,7 +66,7 @@ async function startVideoGeneration(
     parameters: {
       aspectRatio,
       sampleCount: 1,
-      durationSeconds: Math.min(Math.max(durationSeconds, 5), 8),
+      durationSeconds: normalizedDuration,
       personGeneration: "allow_all",
     },
   };
@@ -82,8 +89,8 @@ async function startVideoGeneration(
       if (!operationName) {
         throw new Error(`No operation name returned from ${model}`);
       }
-      console.log(`Veo operation started with model ${model}: ${operationName}`);
-      return { operationName, model };
+      console.log(`Veo operation started with model ${model}: ${operationName} (${normalizedDuration}s)`);
+      return { operationName, model, durationSeconds: normalizedDuration };
     }
 
     const errText = await resp.text();
@@ -192,14 +199,14 @@ serve(async (req) => {
     const endFrame = nextImageUrl ? await imageUrlToBase64(nextImageUrl) : null;
     if (endFrame) console.log(`Loaded end frame for scene ${sceneIndex} (${endFrame.mimeType})`);
 
-    const clipDuration = durationSeconds || 8;
-    console.log(`Starting Veo for scene ${sceneIndex}: ${clipDuration}s, "${prompt.substring(0, 80)}..."`);
+    const requestedDuration = durationSeconds || 8;
+    console.log(`Starting Veo for scene ${sceneIndex}: requested ${requestedDuration}s, normalized ${normalizeVeoDuration(requestedDuration)}s, "${prompt.substring(0, 80)}..."`);
 
-    const { operationName, model } = await startVideoGeneration(
+    const { operationName, model, durationSeconds: usedDuration } = await startVideoGeneration(
       VERTEX_AI_API_KEY,
       prompt,
       aspectRatio || "9:16",
-      clipDuration,
+      requestedDuration,
       startFrame,
       endFrame,
     );
@@ -221,6 +228,7 @@ serve(async (req) => {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
+        images[sceneIndex].videoDurationSeconds = usedDuration;
         await sb.from("projects").update({
           generated_images: images,
           updated_at: new Date().toISOString(),
@@ -238,7 +246,7 @@ serve(async (req) => {
     console.log(`Scene ${sceneIndex} video generated successfully`);
 
     return new Response(
-      JSON.stringify({ success: true, videoUrl: publicVideoUrl, sceneIndex }),
+      JSON.stringify({ success: true, videoUrl: publicVideoUrl, sceneIndex, durationSeconds: usedDuration }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
