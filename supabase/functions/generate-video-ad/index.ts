@@ -541,7 +541,7 @@ serve(async (req) => {
       sceneIndex: 0,
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
-      durationSeconds: 10, // Wan 2.5 supports 5 or 10s
+      durationSeconds: sceneConfigs[0].durationSeconds || 10,
       imageUrl: pipelineReferenceImage || undefined,
       audioUrl: scene0VoiceoverUrl, // Feed voiceover for native lip-sync
       pipeline: true,

@@ -83,9 +83,10 @@ async function fireNextScene(
   }
 
   const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[nextSceneIndex];
+  const sceneDuration = pipelineConfig?.sceneConfigs?.[nextSceneIndex]?.durationSeconds || 10;
 
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes}`);
+  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneDuration}s)`);
 
   try {
     const resp = await fetch(functionUrl, {
@@ -96,9 +97,9 @@ async function fireNextScene(
         sceneIndex: nextSceneIndex,
         prompt: nextSceneConfig.prompt,
         aspectRatio: pipelineConfig.aspectRatio || "9:16",
-        durationSeconds: 10,
+        durationSeconds: sceneDuration,
         imageUrl: pipelineConfig.referenceImageUrl || undefined,
-        audioUrl: sceneVoiceover?.url || pipelineConfig.voiceoverUrl || undefined,
+        audioUrl: sceneVoiceover?.url || undefined, // Only pass audio if this scene has its own voiceover
         pipeline: true,
         totalScenes,
       }),
