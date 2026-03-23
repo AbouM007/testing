@@ -7,6 +7,8 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
+/* ── Voice mapping ────────────────────────────────────────────────── */
+
 const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
   "Moroccan Darija":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" },
   "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
@@ -18,16 +20,8 @@ const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
 };
 
 const DEFAULT_VOICES = {
-  male: {
-    young:   "TX3LPaxmHKxFdv7VOQHJ",
-    mid:     "onwK4e9ZLuTAKqWW03F9",
-    mature:  "JBFqnCBsd6RMkjVDRZzb",
-  },
-  female: {
-    young:   "pFZP5JQG7iQjIQuC4Bku",
-    mid:     "EXAVITQu4vr4xnSDxMaL",
-    mature:  "FGY2WhTYpPnrIDTdsKH5",
-  },
+  male:   { young: "TX3LPaxmHKxFdv7VOQHJ", mid: "onwK4e9ZLuTAKqWW03F9", mature: "JBFqnCBsd6RMkjVDRZzb" },
+  female: { young: "pFZP5JQG7iQjIQuC4Bku", mid: "EXAVITQu4vr4xnSDxMaL", mature: "FGY2WhTYpPnrIDTdsKH5" },
 };
 
 function isArabicLanguage(language?: string, dialect?: string): boolean {
@@ -44,10 +38,7 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
     return DIALECT_VOICES["Egyptian Arabic"][g];
   }
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
-  const bucket = ageRange?.startsWith("18") ? "young"
-    : ageRange?.startsWith("25") ? "mid"
-    : ageRange?.startsWith("35") ? "mid"
-    : "mature";
+  const bucket = ageRange?.startsWith("18") ? "young" : ageRange?.startsWith("25") || ageRange?.startsWith("35") ? "mid" : "mature";
   return DEFAULT_VOICES[g][bucket];
 }
 
@@ -57,29 +48,19 @@ function pickSpeed(ageRange: string): number {
   return 1.0;
 }
 
+/* ── Text helpers ─────────────────────────────────────────────────── */
+
 function cleanNarrationText(text: string, arabic: boolean, productName?: string): string {
   if (!text) return "";
-  let cleaned = text
-    .replace(/[•#*_~`]/g, " ")
-    .replace(/[\r\n]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
+  let cleaned = text.replace(/[•#*_~`]/g, " ").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
   if (arabic) {
-    const escapedProductName = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-    const placeholder = "__PRODUCT_NAME__";
-    if (escapedProductName) {
-      cleaned = cleaned.replace(new RegExp(escapedProductName, "gi"), placeholder);
-    }
+    const esc = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
+    const ph = "__PRODUCT_NAME__";
+    if (esc) cleaned = cleaned.replace(new RegExp(esc, "gi"), ph);
     cleaned = cleaned.replace(/[A-Za-z]+/g, " ").replace(/\s+/g, " ").trim();
-    if (escapedProductName) {
-      cleaned = cleaned.replace(new RegExp(placeholder, "g"), productName || "");
-    }
-    cleaned = cleaned
-      .replace(/\s+([،.?!:؛])/g, "$1")
-      .replace(/([،؛])(?=\S)/g, "$1 ");
+    if (esc) cleaned = cleaned.replace(new RegExp(ph, "g"), productName || "");
+    cleaned = cleaned.replace(/\s+([،.?!:؛])/g, "$1").replace(/([،؛])(?=\S)/g, "$1 ");
   }
-
   return cleaned.trim();
 }
 
@@ -92,90 +73,116 @@ function estimateWordBudget(videoLength: number, arabic: boolean): number {
 function trimNarrationToBudget(text: string, budget: number): string {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length <= budget) return text;
-  const trimmed = words.slice(0, budget).join(" ").trim();
-  return trimmed.replace(/[،,:؛\-\s]+$/g, "").concat("...");
+  return words.slice(0, budget).join(" ").trim().replace(/[،,:؛\-\s]+$/g, "").concat("...");
 }
 
-/** Strip violent/unsafe words from prompts to avoid Veo safety filters */
 function sanitizePrompt(text: string): string {
   return text
     .replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/\s+/g, " ").trim();
 }
 
+/* ── Voiceover (ElevenLabs) ───────────────────────────────────────── */
+
 async function generateFullVoiceover(
-  elevenlabsApiKey: string,
-  fullNarration: string,
-  voiceId: string,
-  speed: number,
+  apiKey: string, text: string, voiceId: string, speed: number,
 ): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
-    console.log(`Generating voiceover: ${fullNarration.length} chars, voice=${voiceId}, speed=${speed}`);
-    const response = await fetch(
+    const resp = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`,
       {
         method: "POST",
-        headers: {
-          "xi-api-key": elevenlabsApiKey,
-          "Content-Type": "application/json",
-        },
+        headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: fullNarration,
+          text,
           model_id: "eleven_multilingual_v2",
-          voice_settings: {
-            stability: 0.5,
-            similarity_boost: 0.75,
-            style: 0.25,
-            use_speaker_boost: true,
-            speed,
-          },
+          voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.25, use_speaker_boost: true, speed },
         }),
-      }
+      },
     );
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error(`ElevenLabs TTS failed [${response.status}]: ${errText}`);
-      return null;
-    }
-
-    const payload = await response.json();
+    if (!resp.ok) { console.error(`ElevenLabs TTS [${resp.status}]: ${await resp.text()}`); return null; }
+    const payload = await resp.json();
     const audioBase64 = payload.audio_base64 as string | undefined;
-    const alignment = payload.normalized_alignment || payload.alignment;
     if (!audioBase64) return null;
-
+    const alignment = payload.normalized_alignment || payload.alignment;
     const audioBytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
     const ends = alignment?.character_end_times_seconds as number[] | undefined;
     const starts = alignment?.character_start_times_seconds as number[] | undefined;
-    const durationSeconds = Array.isArray(ends) && ends.length > 0
-      ? Number(ends[ends.length - 1])
-      : Array.isArray(starts) && starts.length > 0
-        ? Number(starts[starts.length - 1])
-        : 0;
-
-    return { audioBuffer: audioBytes.buffer, durationSeconds };
-  } catch (err) {
-    console.error("ElevenLabs TTS error:", err);
-    return null;
-  }
+    const dur = Array.isArray(ends) && ends.length ? Number(ends[ends.length - 1])
+      : Array.isArray(starts) && starts.length ? Number(starts[starts.length - 1]) : 0;
+    return { audioBuffer: audioBytes.buffer, durationSeconds: dur };
+  } catch (err) { console.error("ElevenLabs error:", err); return null; }
 }
 
-/** Build a rich Veo prompt for a single scene */
+/* ── Reference image (Gemini) ─────────────────────────────────────── */
+
+async function generateReferenceImage(
+  LOVABLE_API_KEY: string,
+  params: {
+    videoType: string; productName: string; productDescription: string;
+    price: string; currency: string; presenterGender: string;
+    ageRange: string; primaryColor: string; language: string;
+    dialectNote: string; productImgRef: string | null;
+  },
+): Promise<string | null> {
+  const styleMap: Record<string, string> = {
+    ugc: "casual phone-filmed perspective, authentic relatable setting, natural lighting",
+    review: "sitting at a desk, product in front, clean background, soft lighting",
+    unboxing: "holding a package, about to open it, excited expression, warm lighting",
+    promotional: "professional studio setting, premium lighting, clean background",
+  };
+  const style = styleMap[params.videoType] || styleMap.promotional;
+
+  const presenterDesc = `${params.presenterGender === "female" ? "A woman" : "A man"} in ${params.ageRange || "25-34"} age range`;
+
+  const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad.
+${presenterDesc} presenting "${params.productName}" (${params.productDescription}, ${params.price} ${params.currency}).
+Setting: ${style}.
+Brand color accent: ${params.primaryColor}.
+The presenter looks directly at the camera with a warm, confident expression.
+CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person and real product.`;
+
+  const messages: any[] = [];
+  if (params.productImgRef) {
+    messages.push({
+      role: "user",
+      content: [
+        { type: "text", text: prompt },
+        { type: "image_url", image_url: { url: params.productImgRef } },
+      ],
+    });
+  } else {
+    messages.push({ role: "user", content: prompt });
+  }
+
+  console.log("Generating reference image for visual continuity...");
+  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "google/gemini-3.1-flash-image-preview",
+      messages,
+      modalities: ["image", "text"],
+    }),
+  });
+
+  if (!resp.ok) {
+    console.error(`Reference image generation failed [${resp.status}]`);
+    return null;
+  }
+
+  const data = await resp.json();
+  const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+  if (!img) return null;
+  return img.replace(/^data:image\/\w+;base64,/, "");
+}
+
+/* ── Veo prompt builder ───────────────────────────────────────────── */
+
 function buildVeoPrompt(params: {
-  scene: any;
-  sceneIndex: number;
-  totalScenes: number;
-  videoType: string;
-  productName: string;
-  productDescription: string;
-  price: string;
-  currency: string;
-  presenterGender: string;
-  ageRange: string;
-  language: string;
-  dialectNote: string;
-  primaryColor: string;
+  scene: any; sceneIndex: number; totalScenes: number; videoType: string;
+  productName: string; productDescription: string; price: string; currency: string;
+  presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
@@ -190,24 +197,22 @@ function buildVeoPrompt(params: {
     promotional: "professional promotional video, studio-quality lighting, polished and premium feel",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-
   const presenterDesc = `${presenterGender === "female" ? "A woman" : "A man"} in her/his ${ageRange || "25-34"} age range`;
-
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
-  const prompt = [
-    `Scene ${sceneIndex + 1} of ${totalScenes} for a ${videoType} video ad.`,
-    `${presenterDesc} presents "${productName}" (${productDescription}, ${price} ${currency}).`,
-    `Visual: ${cleanVisual}.`,
+  return [
+    `Continuation of a ${videoType} video ad. Scene ${sceneIndex + 1} of ${totalScenes}.`,
+    `The SAME presenter (${presenterDesc}) continues presenting "${productName}" (${productDescription}, ${price} ${currency}).`,
+    `What happens in this scene: ${cleanVisual}.`,
     scene.textOverlay ? `The scene should convey: "${sanitizePrompt(scene.textOverlay)}".` : "",
-    `Style: ${style}.`,
-    `Brand color accent: ${primaryColor}. Language context: ${language}${dialectNote}.`,
-    `Cinematic smooth camera motion. Photorealistic. The presenter should be expressive and natural, showing genuine enthusiasm.`,
-    `Do NOT show any phone screens, device mockups, browser frames, or UI elements. Only real physical scenes with real people and real products.`,
+    `Style: ${style}. Brand accent: ${primaryColor}. Language: ${language}${dialectNote}.`,
+    `IMPORTANT: This is a continuation — keep the EXACT same person, wardrobe, setting, and lighting from the reference frame.`,
+    `Smooth cinematic camera motion. Photorealistic. Natural, expressive presenter.`,
+    `No phone screens, device mockups, browser frames, or UI elements.`,
   ].filter(Boolean).join(" ");
-
-  return prompt;
 }
+
+/* ── Main handler ─────────────────────────────────────────────────── */
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -221,6 +226,9 @@ serve(async (req) => {
       price, currency,
     } = await req.json();
 
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+
     const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -230,6 +238,7 @@ serve(async (req) => {
     const primaryColor = Array.isArray(brandColor) ? brandColor[0] : (brandColor || "#7C3AED");
     const dialectNote = dialect ? ` (${dialect})` : "";
     const arabic = isArabicLanguage(language, dialect);
+    const productImgRef = productImageUrl || productImageBase64;
 
     const voiceId = pickVoice(presenterGender, ageRange, language, dialect);
     let speed = pickSpeed(ageRange);
@@ -241,11 +250,33 @@ serve(async (req) => {
     if (arabic && fullNarration) {
       const arabicCharCount = (fullNarration.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/g) || []).length;
       const totalChars = fullNarration.replace(/\s/g, "").length;
-      const arabicRatio = totalChars > 0 ? arabicCharCount / totalChars : 0;
-      console.log(`Narration Arabic ratio: ${(arabicRatio * 100).toFixed(1)}%`);
+      console.log(`Arabic ratio: ${((totalChars > 0 ? arabicCharCount / totalChars : 0) * 100).toFixed(1)}%`);
     }
 
-    // === VOICEOVER GENERATION ===
+    /* ── Step 1: Generate reference image for visual continuity ─── */
+
+    let referenceImageUrl: string | null = null;
+    try {
+      const refBase64 = await generateReferenceImage(LOVABLE_API_KEY, {
+        videoType, productName, productDescription, price, currency,
+        presenterGender, ageRange, primaryColor, language, dialectNote, productImgRef,
+      });
+      if (refBase64) {
+        const refBytes = Uint8Array.from(atob(refBase64), (c) => c.charCodeAt(0));
+        const refPath = `video-ads/${projectId}/reference.png`;
+        await sb.storage.from("landing-images").upload(refPath, refBytes, {
+          contentType: "image/png", upsert: true,
+        });
+        const { data: refUrlData } = sb.storage.from("landing-images").getPublicUrl(refPath);
+        referenceImageUrl = refUrlData.publicUrl;
+        console.log(`Reference image saved: ${referenceImageUrl}`);
+      }
+    } catch (err) {
+      console.warn("Reference image generation failed, continuing without:", err);
+    }
+
+    /* ── Step 2: Generate voiceover ─────────────────────────────── */
+
     let voiceoverUrl: string | null = null;
     let voiceoverDurationSeconds = 0;
     if (ELEVENLABS_API_KEY && fullNarration) {
@@ -253,16 +284,14 @@ serve(async (req) => {
       let ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
-        const shrinkRatio = Math.max(0.88, videoLength / ttsResult.durationSeconds);
-        speed = Math.min(1.18, Math.max(speed, Number((1 / shrinkRatio).toFixed(2))));
-        console.log(`Voiceover too long (${ttsResult.durationSeconds.toFixed(2)}s > ${videoLength}s). Retrying with speed=${speed}`);
+        speed = Math.min(1.18, Math.max(speed, Number((1 / Math.max(0.88, videoLength / ttsResult.durationSeconds)).toFixed(2))));
+        console.log(`Voiceover too long. Retrying speed=${speed}`);
         ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
       }
 
       if (ttsResult && ttsResult.durationSeconds > videoLength) {
         const tighterBudget = Math.max(8, Math.floor(wordBudget * 0.85));
         fullNarration = trimNarrationToBudget(fullNarration, tighterBudget);
-        console.log(`Voiceover still too long. Retrying with shorter narration (${tighterBudget} words max).`);
         ttsResult = await generateFullVoiceover(ELEVENLABS_API_KEY, fullNarration, voiceId, speed);
       }
 
@@ -270,16 +299,15 @@ serve(async (req) => {
         voiceoverDurationSeconds = ttsResult.durationSeconds;
         const audioBytes = new Uint8Array(ttsResult.audioBuffer);
         const audioPath = `video-ads/${projectId}/voiceover.mp3`;
-        await sb.storage.from("landing-images").upload(audioPath, audioBytes, {
-          contentType: "audio/mpeg", upsert: true,
-        });
+        await sb.storage.from("landing-images").upload(audioPath, audioBytes, { contentType: "audio/mpeg", upsert: true });
         const { data: audioUrlData } = sb.storage.from("landing-images").getPublicUrl(audioPath);
         voiceoverUrl = audioUrlData.publicUrl;
-        console.log(`Voiceover generated (${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s)`);
+        console.log(`Voiceover: ${audioBytes.length} bytes, ${voiceoverDurationSeconds.toFixed(2)}s`);
       }
     }
 
-    // === PREPARE SCENES ===
+    /* ── Step 3: Prepare scenes ─────────────────────────────────── */
+
     const maxScenes = videoLength <= 15 ? 3 : videoLength <= 30 ? 5 : 8;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
@@ -293,19 +321,16 @@ serve(async (req) => {
       return parts.length === 2 ? parts[0] * 60 + parts[1] : parts[0];
     };
 
-    // Map aspect ratio for Veo
     const aspectRatioMap: Record<string, string> = {
-      "9:16": "9:16",
-      "3:4": "9:16", // Veo supports 9:16, use closest
-      "16:9": "16:9",
-      "1:1": "9:16",
-      "4:5": "9:16",
+      "9:16": "9:16", "3:4": "9:16", "16:9": "16:9", "1:1": "9:16", "4:5": "9:16",
     };
     const veoAspectRatio = aspectRatioMap[videoSize] || "9:16";
 
-    // === GENERATE VIDEOS WITH VEO (DIRECT TEXT-TO-VIDEO) ===
+    /* ── Step 4: Generate video clips via Veo with reference frame ─ */
+
     interface SceneResult {
       videoUrl: string;
+      referenceImageUrl?: string;
       timestamp: string;
       visual: string;
       textOverlay?: string;
@@ -331,37 +356,43 @@ serve(async (req) => {
         presenterGender, ageRange, language, dialectNote, primaryColor,
       });
 
-      console.log(`Generating video scene ${i + 1}/${keyScenes.length} via Veo...`);
+      console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
 
       try {
+        const veoBody: Record<string, any> = {
+          projectId,
+          sceneIndex: i,
+          prompt,
+          aspectRatio: veoAspectRatio,
+          durationSeconds: clipSeconds,
+        };
+
+        // Pass reference image as start frame for visual continuity
+        if (referenceImageUrl) {
+          veoBody.imageUrl = referenceImageUrl;
+        }
+
         const veoResp = await fetch(veoFunctionUrl, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${supabaseServiceKey}`,
           },
-          body: JSON.stringify({
-            projectId,
-            sceneIndex: i,
-            prompt,
-            aspectRatio: veoAspectRatio,
-            durationSeconds: clipSeconds,
-            // No imageUrl — pure text-to-video
-          }),
+          body: JSON.stringify(veoBody),
         });
 
         const veoData = await veoResp.json();
 
         if (!veoResp.ok || !veoData?.videoUrl) {
           console.error(`Veo scene ${i} failed:`, veoData?.error || veoResp.status);
-          // Scene failed — skip but continue with remaining scenes
           continue;
         }
 
-        console.log(`Scene ${i + 1} video generated: ${veoData.videoUrl}`);
+        console.log(`Scene ${i + 1} video: ${veoData.videoUrl}`);
 
         sceneResults.push({
           videoUrl: veoData.videoUrl,
+          referenceImageUrl: referenceImageUrl || undefined,
           timestamp: scene.timestamp,
           visual: scene.visual,
           textOverlay: cleanNarrationText(scene.textOverlay || "", arabic, productName),
@@ -369,14 +400,14 @@ serve(async (req) => {
           transition: scene.transition || "crossfade",
           durationMs,
         });
-
       } catch (err) {
         console.error(`Veo scene ${i} exception:`, err);
         continue;
       }
     }
 
-    // === HANDLE RESULTS ===
+    /* ── Handle failure ─────────────────────────────────────────── */
+
     if (sceneResults.length === 0) {
       const proj = await sb.from("projects").select("user_id").eq("id", projectId).single();
       if (proj.data) {
@@ -396,33 +427,24 @@ serve(async (req) => {
       });
     }
 
-    // === UPDATE PROJECT ===
+    /* ── Update project ─────────────────────────────────────────── */
+
     await sb.from("projects").update({
       status: "ready",
       text_content: {
         intake_inputs: {
-          dialect,
-          videoType,
-          videoSize,
-          videoLength,
-          presenterGender,
-          ageRange,
-          selectedScript: {
-            ...script,
-            narration: fullNarration,
-          },
-          timeline: sceneResults.map((scene) => ({
-            timestamp: scene.timestamp,
-            visual: scene.visual,
-            textOverlay: scene.textOverlay || "",
-            narration: scene.narration || "",
-            transition: scene.transition || "crossfade",
+          dialect, videoType, videoSize, videoLength, presenterGender, ageRange,
+          selectedScript: { ...script, narration: fullNarration },
+          timeline: sceneResults.map((s) => ({
+            timestamp: s.timestamp, visual: s.visual,
+            textOverlay: s.textOverlay || "", narration: s.narration || "",
+            transition: s.transition || "crossfade",
           })),
         },
         voiceoverDurationSeconds,
       },
       generated_images: sceneResults.map((scene, idx) => ({
-        url: scene.videoUrl, // Use video URL as primary URL too
+        url: referenceImageUrl || scene.videoUrl, // Reference image as thumbnail, video as clip
         videoUrl: scene.videoUrl,
         type: "video_scene",
         sceneIndex: idx,
@@ -437,34 +459,27 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // === COST TRACKING ===
-    const costInserts = sceneResults.map((_, i) => ({
-      project_id: projectId,
-      model: "google/veo-3.1-generate-preview",
-      call_type: "veo_video_scene",
-      block_index: i,
-    }));
-    if (voiceoverUrl) {
-      costInserts.push({
-        project_id: projectId,
-        model: "elevenlabs/multilingual_v2",
-        call_type: "video_voiceover",
-        block_index: 0,
-      });
-    }
-    for (const c of costInserts) {
-      await sb.from("generation_costs").insert(c);
-    }
+    /* ── Cost tracking ──────────────────────────────────────────── */
 
-    console.log(`Video ad done: ${sceneResults.length} video scenes, voiceover: ${voiceoverUrl ? "yes" : "no"}`);
+    const costInserts: any[] = [
+      { project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 },
+      ...sceneResults.map((_, i) => ({
+        project_id: projectId, model: "google/veo-3.1-generate-preview",
+        call_type: "veo_video_scene", block_index: i,
+      })),
+    ];
+    if (voiceoverUrl) {
+      costInserts.push({ project_id: projectId, model: "elevenlabs/multilingual_v2", call_type: "video_voiceover", block_index: 0 });
+    }
+    for (const c of costInserts) await sb.from("generation_costs").insert(c);
+
+    console.log(`Video ad done: ${sceneResults.length} scenes, ref image: ${!!referenceImageUrl}, voiceover: ${!!voiceoverUrl}`);
 
     return new Response(JSON.stringify({
       success: true,
       scenes: sceneResults.map(s => s.videoUrl),
       voiceoverDurationSeconds,
-    }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("generate-video-ad error:", err);
     return new Response(JSON.stringify({ error: err.message }), {
