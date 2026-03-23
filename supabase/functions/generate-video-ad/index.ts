@@ -686,13 +686,10 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Log setup costs (ref image + voiceover)
+    // Log setup costs (ref image)
     const setupCosts: any[] = [
       { project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 },
     ];
-    if (voiceoverUrl) {
-      setupCosts.push({ project_id: projectId, model: "elevenlabs/multilingual_v2", call_type: "video_voiceover", block_index: 0 });
-    }
     await sb.from("generation_costs").insert(setupCosts);
 
     // Fire scene 0 (fire-and-forget — the Veo function will chain to subsequent scenes)
