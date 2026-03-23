@@ -425,6 +425,7 @@ serve(async (req) => {
     let speed = pickSpeed(ageRange);
 
     let fullNarration = cleanNarrationText(script?.narration || "");
+    const productInteraction = script?.productInteraction || "";
     const wordBudget = estimateWordBudget(videoLength, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
