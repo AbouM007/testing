@@ -1,0 +1,1 @@
+UPDATE profiles SET is_admin = true WHERE id = '0d8788a8-1521-4a95-8001-cca14e025d74';
