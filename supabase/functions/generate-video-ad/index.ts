@@ -537,9 +537,9 @@ serve(async (req) => {
       }
     }
 
-    /* ── Step 3: Prepare scenes — fewer, longer clips (all 8s) ── */
+    /* ── Step 3: Prepare scenes — fewer, longer clips (10s each) ── */
 
-    // Use fewer clips, each maximized to 8 seconds for continuity
+    // Use fewer clips, each maximized to 10 seconds for continuity (Kling supports 3-15s)
     const maxScenes = videoLength <= 15 ? 2 : videoLength <= 30 ? 4 : 8;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
