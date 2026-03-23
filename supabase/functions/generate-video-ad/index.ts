@@ -264,7 +264,6 @@ function buildVeoPrompt(params: {
     `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
     `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
     `What the presenter is doing: ${cleanVisual}.`,
-    scene.textOverlay ? `The message being conveyed: "${sanitizePrompt(scene.textOverlay)}".` : "",
     `Style: ${style}.`,
     `CRITICAL REQUIREMENTS:`,
     `1. The presenter MUST be actively TALKING with visible mouth movement and natural facial expressions throughout the entire clip.`,
@@ -273,6 +272,7 @@ function buildVeoPrompt(params: {
     `4. No phone screens, device mockups, browser frames, or UI elements.`,
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
     `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
+    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video. The video must be completely clean with zero on-screen text.`,
   ].filter(Boolean).join(" ");
 }
 
