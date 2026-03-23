@@ -14,17 +14,17 @@ function getDurationGuidance(videoLength: number, arabic: boolean): string {
   // Reduced limits to prevent voice cutoffs at 1.2x playback speed
   if (videoLength <= 15) {
     return arabic
-      ? "STRICT LIMIT: FEWER than 18 Arabic words. COUNT every word. The video plays at 1.2x speed — say LESS and finish naturally. A complete short message beats a cut-off long one."
-      : "STRICT LIMIT: FEWER than 20 words. COUNT every word. The video plays at 1.2x speed — say LESS and finish naturally. A complete short message beats a cut-off long one.";
+      ? "TARGET: 25-28 Arabic words to fill ~10 seconds of speaking time. The video plays at 1.2x speed so you have about 12.5 seconds of real speaking time. The narration MUST fill most of the video — a short 5-second script for a 15-second video is UNACCEPTABLE. End naturally with a CTA."
+      : "TARGET: 28-32 words to fill ~10 seconds of speaking time. The video plays at 1.2x speed so you have about 12.5 seconds of real speaking time. The narration MUST fill most of the video — a short 5-second script for a 15-second video is UNACCEPTABLE. End naturally with a CTA.";
   }
   if (videoLength <= 30) {
     return arabic
-      ? "STRICT LIMIT: FEWER than 32 Arabic words. COUNT every word. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence."
-      : "STRICT LIMIT: FEWER than 38 words. COUNT every word. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence.";
+      ? "TARGET: 45-50 Arabic words to fill ~20 seconds of speaking time. The video plays at 1.2x speed so you have about 25 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA."
+      : "TARGET: 50-58 words to fill ~20 seconds of speaking time. The video plays at 1.2x speed so you have about 25 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA.";
   }
   return arabic
-    ? "STRICT LIMIT: FEWER than 65 Arabic words. COUNT every word. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content."
-    : "STRICT LIMIT: FEWER than 75 words. COUNT every word. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content.";
+    ? "TARGET: 85-95 Arabic words to fill ~40 seconds of speaking time. The video plays at 1.2x speed so you have about 50 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA."
+    : "TARGET: 95-110 words to fill ~40 seconds of speaking time. The video plays at 1.2x speed so you have about 50 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA.";
 }
 
 serve(async (req) => {
