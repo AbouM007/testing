@@ -122,15 +122,13 @@ function stripForeignText(text: string, arabic: boolean, brandName?: string): st
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
-  // Budget accounts for ~2.5 words/sec spoken + 1.2x playback speed
-  // Effective speaking rate ≈ 3 words/sec, leave 15% margin for natural pauses
-  const effectiveSeconds = videoLength / 1.2;      // actual speaking time at 1.2x
-  const wordsPerSec = arabic ? 2.2 : 2.5;          // Arabic is slightly slower
-  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.85);
-  // Hard caps per duration tier
-  if (videoLength <= 15) return Math.min(raw, arabic ? 22 : 25);
-  if (videoLength <= 30) return Math.min(raw, arabic ? 42 : 48);
-  return Math.min(raw, arabic ? 85 : 95);
+  // Reduced ~25% to prevent voice cutoffs at 1.2x playback speed
+  const effectiveSeconds = videoLength / 1.2;
+  const wordsPerSec = arabic ? 2.0 : 2.2;
+  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.80);
+  if (videoLength <= 15) return Math.min(raw, arabic ? 18 : 20);
+  if (videoLength <= 30) return Math.min(raw, arabic ? 32 : 38);
+  return Math.min(raw, arabic ? 65 : 75);
 }
 
 function trimNarrationToBudget(text: string, budget: number): string {
