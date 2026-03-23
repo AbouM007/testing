@@ -328,14 +328,14 @@ function buildVeoPrompt(params: {
   scene: any; sceneIndex: number; totalScenes: number; videoType: string;
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
-  aspectRatio: string;
+  aspectRatio: string; targetCountry?: string;
   sceneNarration?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
-    sceneNarration,
+    targetCountry, sceneNarration,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
@@ -350,10 +350,11 @@ function buildVeoPrompt(params: {
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-  const ethnicity = getPresenterEthnicity(language, dialectNote);
-  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
-  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range`;
+  const appearance = getPresenterAppearance(language, dialectNote, targetCountry);
+  const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
+  const langInstruction = getVeoLanguageInstruction(language, dialectNote);
 
   return [
     `${orientationInstr}`,
@@ -361,16 +362,17 @@ function buildVeoPrompt(params: {
     `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
     `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
     `What the presenter is doing: ${cleanVisual}.`,
-    `Style: ${style}.`,
+    `Setting: ${appearance.setting}. Style: ${style}.`,
     `CRITICAL REQUIREMENTS:`,
     `1. The presenter MUST be actively TALKING with visible mouth movement and natural facial expressions throughout the entire clip.`,
     `2. This is a talking-head video — the presenter speaks directly to the viewer like a real social media creator.`,
-    `3. Photorealistic, natural lighting, no CGI look.`,
+    `3. Photorealistic, natural lighting, no CGI look. The person MUST look authentically ${appearance.ethnicity || "local"}.`,
     `4. No phone screens, device mockups, browser frames, or UI elements.`,
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
     `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
-    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video. The video must be completely clean with zero on-screen text.`,
-    sceneNarration ? `8. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `8. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
+    `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video.`,
+    langInstruction ? `8. LANGUAGE: ${langInstruction}` : "",
+    sceneNarration ? `9. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `9. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
