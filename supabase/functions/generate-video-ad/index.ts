@@ -10,13 +10,13 @@ const corsHeaders = {
 /* ── Voice mapping ────────────────────────────────────────────────── */
 
 const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
-  "Moroccan Darija":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" },
+  "Moroccan Darija":   { male: "PmGnwGtnBs40iau7JfoF", female: "OfGMGmhShO8iL9jCkXy8" }, // Jawad (native Darija), Ghizlane (native Darija)
   "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
   "Saudi Arabic":      { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Levantine Arabic":  { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" },
   "Gulf Arabic":       { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Tunisian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "XrExE9yKIg1WjnnlVkGX" },
-  "Algerian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "OfGMGmhShO8iL9jCkXy8" },
+  "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "OfGMGmhShO8iL9jCkXy8" }, // Ilyass (Algerian)
 };
 
 const DEFAULT_VOICES = {
@@ -146,21 +146,21 @@ async function generateReferenceImage(
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
-    ugc: "casual phone-filmed perspective, authentic relatable setting, natural lighting",
-    review: "sitting at a desk, product in front, clean background, soft lighting",
-    unboxing: "holding a package, about to open it, excited expression, warm lighting",
-    promotional: "professional studio setting, premium lighting, clean background",
+    ugc: "selfie-style phone camera angle, casual home setting, natural daylight, the person is talking directly to camera like recording a social media video",
+    review: "sitting at a desk facing camera, product in front, clean background, soft lighting, talking to camera",
+    unboxing: "holding a package, excited expression, warm lighting, talking to camera",
+    promotional: "professional studio setting, premium lighting, clean background, presenting to camera",
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const presenterDesc = `${params.presenterGender === "female" ? "A woman" : "A man"} in ${params.ageRange || "25-34"} age range`;
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
 
   const prompt = `Create a photorealistic reference frame for a ${params.videoType} video ad.
-${presenterDesc} presenting "${params.productName}" (${params.productDescription}, ${params.price} ${params.currency}).
+${presenterDesc} is talking directly to the camera while holding "${params.productName}" (${params.productDescription}).
 Setting: ${style}.
 Brand color accent: ${params.primaryColor}.
-The presenter looks directly at the camera with a warm, confident expression.
-CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person and real product.`;
+The presenter's mouth is slightly open as if mid-sentence, looking directly at the camera with energy and enthusiasm.
+CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or UI elements. Only real physical scene with a real person holding the real product. The person must look like they are SPEAKING to the viewer.`;
 
   const messages: any[] = [];
   if (params.productImgRef) {
@@ -175,26 +175,32 @@ CRITICAL: Photorealistic. No phone mockups, device screens, browser frames, or U
     messages.push({ role: "user", content: prompt });
   }
 
-  console.log("Generating reference image for visual continuity...");
-  const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-3.1-flash-image-preview",
-      messages,
-      modalities: ["image", "text"],
-    }),
-  });
+  const models = ["google/gemini-3.1-flash-image-preview", "google/gemini-3-pro-image-preview"];
 
-  if (!resp.ok) {
-    console.error(`Reference image generation failed [${resp.status}]`);
-    return null;
+  for (const model of models) {
+    console.log(`Generating reference image with ${model}...`);
+    try {
+      const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, messages, modalities: ["image", "text"] }),
+      });
+
+      if (!resp.ok) {
+        console.error(`Reference image failed with ${model} [${resp.status}]`);
+        continue;
+      }
+
+      const data = await resp.json();
+      const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      if (!img) { console.error(`No image in response from ${model}`); continue; }
+      return img.replace(/^data:image\/\w+;base64,/, "");
+    } catch (err) {
+      console.error(`Reference image error with ${model}:`, err);
+      continue;
+    }
   }
-
-  const data = await resp.json();
-  const img = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  if (!img) return null;
-  return img.replace(/^data:image\/\w+;base64,/, "");
+  return null;
 }
 
 /* ── Veo prompt builder ───────────────────────────────────────────── */
@@ -211,24 +217,28 @@ function buildVeoPrompt(params: {
   } = params;
 
   const styleMap: Record<string, string> = {
-    ugc: "casual user-generated content style, filmed from phone perspective, authentic and relatable",
-    review: "product review style, presenter at desk showing and discussing the product",
-    unboxing: "unboxing style, hands visible opening a package, revealing the product with excitement",
-    promotional: "professional promotional video, studio-quality lighting, polished and premium feel",
+    ugc: "filmed vertically from a phone camera, selfie-style angle, casual home or bedroom setting, natural daylight, authentic social media video feel like TikTok or Instagram Reels",
+    review: "product review style, presenter at desk talking to camera, showing the product close up, clean background",
+    unboxing: "unboxing style, hands visible opening a package, excited reactions, talking to camera",
+    promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-  const presenterDesc = `${presenterGender === "female" ? "A woman" : "A man"} in her/his ${ageRange || "25-34"} age range`;
+  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"} in her/his ${ageRange || "25-34"} age range`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
   return [
-    `Continuation of a ${videoType} video ad. Scene ${sceneIndex + 1} of ${totalScenes}.`,
-    `The SAME presenter (${presenterDesc}) continues presenting "${productName}" (${productDescription}, ${price} ${currency}).`,
-    `What happens in this scene: ${cleanVisual}.`,
-    scene.textOverlay ? `The scene should convey: "${sanitizePrompt(scene.textOverlay)}".` : "",
-    `Style: ${style}. Brand accent: ${primaryColor}. Language: ${language}${dialectNote}.`,
-    `IMPORTANT: This is a continuation — keep the EXACT same person, wardrobe, setting, and lighting from the reference frame.`,
-    `Smooth cinematic camera motion. Photorealistic. Natural, expressive presenter.`,
-    `No phone screens, device mockups, browser frames, or UI elements.`,
+    `A ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
+    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
+    `The presenter's mouth is moving naturally as they speak. Their lips and jaw move with realistic speech animation.`,
+    `What the presenter is doing: ${cleanVisual}.`,
+    scene.textOverlay ? `The message being conveyed: "${sanitizePrompt(scene.textOverlay)}".` : "",
+    `Style: ${style}.`,
+    `CRITICAL REQUIREMENTS:`,
+    `1. The presenter MUST be actively TALKING with visible mouth movement and natural facial expressions throughout the entire clip.`,
+    `2. This is a talking-head video — the presenter speaks directly to the viewer like a real social media creator.`,
+    `3. Photorealistic, natural lighting, no CGI look.`,
+    `4. No phone screens, device mockups, browser frames, or UI elements.`,
+    `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
   ].filter(Boolean).join(" ");
 }
 
