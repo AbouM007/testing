@@ -278,7 +278,17 @@ async function generatePresenterStartFrame(
     const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
     const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
     const productDetails = productDescription ? `It must match this exact approved product description: ${productDescription}.` : "";
-    const prompt = `Generate a photorealistic smartphone-video first frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks directly at the camera and is about to speak. The exact approved product \"${productName || "product"}\" is clearly visible in frame and must match the provided reference image exactly. ${productDetails} Keep the product below chin level or beside the presenter so the mouth stays fully visible. The entire face must be unobstructed: no hand, hair, product, phone, crop, or prop may cover the lips. Medium close-up framing, natural ambient lighting, authentic UGC TikTok/Reels feel. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos. Photorealistic, high quality, shot on smartphone.`;
+    const prompt = `Generate a photorealistic smartphone-video first frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks directly at the camera and is about to speak.
+
+CRITICAL PRODUCT FIDELITY REQUIREMENT:
+- The attached reference image shows the EXACT product "${productName || "product"}" that MUST appear in the frame.
+- You MUST copy this product EXACTLY as shown in the reference image — same shape, same colors, same packaging, same labels, same proportions. Do NOT redesign, reimagine, or substitute it with a similar product.
+- ${productDetails}
+- Place the product in the presenter's hand(s), held below chin level or to the side, so the presenter's mouth stays fully visible.
+
+FACE VISIBILITY: The entire face must be unobstructed: no hand, hair, product, phone, crop, or prop may cover the lips, mouth, cheeks, or jawline.
+
+Framing: Medium close-up, natural ambient lighting, authentic UGC TikTok/Reels feel. ${arDimensions} aspect ratio. NO text, NO watermarks, NO logos. Photorealistic, high quality, shot on smartphone.`;
 
     const messageContent = productImageUrl
       ? [
