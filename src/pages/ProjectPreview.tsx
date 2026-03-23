@@ -181,8 +181,11 @@ export default function ProjectPreview() {
       setAnimatingScene(i);
       try {
         const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
-        const prompt = `${scene.visual}. ${videoType} video ad style. Presenter speaks naturally to camera with clear mouth movement and realistic lip sync to this narration: ${scene.narration || ''}. Real human performance, subtle head motion, expressive face, cinematic camera movement, no still-photo look.`.trim();
-        const nextScene = videoScenes[i + 1];
+        // Build a clean, safety-friendly animation prompt — no narration text, no violent language
+        const cleanVisual = (scene.visual || '')
+          .replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight)\b/gi, '')
+          .trim();
+        const prompt = `Animate this product scene: ${cleanVisual || 'product showcase'}. Smooth cinematic camera motion, ${videoType} style, professional video ad.`.trim();
 
         const { data, error } = await supabase.functions.invoke('generate-veo-video', {
           body: {
@@ -191,7 +194,6 @@ export default function ProjectPreview() {
             prompt,
             aspectRatio: videoSize,
             imageUrl: scene.url,
-            nextImageUrl: nextScene?.url,
             durationSeconds: clipSeconds,
           },
         });
