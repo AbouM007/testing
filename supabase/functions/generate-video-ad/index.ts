@@ -81,6 +81,12 @@ function trimNarrationToBudget(text: string, budget: number): string {
   return words.slice(0, budget).join(" ").trim().replace(/[،,:؛\-\s]+$/g, "").concat("...");
 }
 
+function isArabicLanguage(language?: string, dialect?: string): boolean {
+  if (dialect) return true;
+  const l = (language || "").toLowerCase();
+  return l.includes("arabic") || l.includes("darija");
+}
+
 function sanitizePrompt(text: string): string {
   return text
     .replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "")
