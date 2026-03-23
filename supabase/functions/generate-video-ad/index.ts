@@ -121,6 +121,36 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
   return l.includes("arabic") || l.includes("darija");
 }
 
+/* ── Country → Dialect auto-resolution ──────────────────────── */
+
+const ORCHESTRATOR_COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
+  morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
+  algeria: { language: "Arabic", dialect: "Algerian Arabic" },
+  tunisia: { language: "Arabic", dialect: "Tunisian Arabic" },
+  egypt: { language: "Arabic", dialect: "Egyptian Arabic" },
+  "saudi arabia": { language: "Arabic", dialect: "Saudi Arabic" },
+  uae: { language: "Arabic", dialect: "Gulf Arabic" },
+  "united arab emirates": { language: "Arabic", dialect: "Gulf Arabic" },
+  qatar: { language: "Arabic", dialect: "Gulf Arabic" },
+  kuwait: { language: "Arabic", dialect: "Gulf Arabic" },
+  bahrain: { language: "Arabic", dialect: "Gulf Arabic" },
+  oman: { language: "Arabic", dialect: "Gulf Arabic" },
+  jordan: { language: "Arabic", dialect: "Levantine Arabic" },
+  lebanon: { language: "Arabic", dialect: "Levantine Arabic" },
+  syria: { language: "Arabic", dialect: "Levantine Arabic" },
+  palestine: { language: "Arabic", dialect: "Levantine Arabic" },
+  iraq: { language: "Arabic", dialect: "Gulf Arabic" },
+  libya: { language: "Arabic", dialect: "Egyptian Arabic" },
+  sudan: { language: "Arabic", dialect: "Egyptian Arabic" },
+};
+
+function resolveDialectFromCountry(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
+  if (dialect) return { language: language || "Arabic", dialect };
+  const country = (targetCountry || "").trim().toLowerCase();
+  if (country && ORCHESTRATOR_COUNTRY_DIALECT[country]) return ORCHESTRATOR_COUNTRY_DIALECT[country];
+  return { language: language || "English", dialect: undefined };
+}
+
 function sanitizePrompt(text: string): string {
   return text.replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "").replace(/\s+/g, " ").trim();
 }
@@ -353,12 +383,17 @@ serve(async (req) => {
 
   try {
     const body = await req.json();
-    const { projectId, productName, description, price, brandColor, language, targetCountry, dialect, videoType, videoSize, videoLength, presenterGender, ageRange, script } = body;
+    const { projectId, productName, description, price, brandColor, language: rawLanguage, targetCountry, dialect: rawDialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, conversionOverlay } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Auto-resolve dialect from country if not explicitly provided
+    const resolved = resolveDialectFromCountry(targetCountry, rawDialect, rawLanguage);
+    const language = resolved.language;
+    const dialect = resolved.dialect;
 
     const arabic = isArabicLanguage(language, dialect);
     let fullNarration = cleanNarrationText(script?.narration || "");
@@ -510,8 +545,9 @@ serve(async (req) => {
     await sb.from("projects").update({
       text_content: {
         intake_inputs: {
-          dialect, videoType, videoSize, videoLength, presenterGender, ageRange,
+          dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength, presenterGender, ageRange,
           selectedScript: { ...script, narration: fullNarration },
+          conversionOverlay: conversionOverlay ?? false,
         },
         pipeline: pipelineConfig,
         voiceoverDurationSeconds,
