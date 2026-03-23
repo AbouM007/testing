@@ -138,12 +138,15 @@ export default function ProjectPreview() {
 
     const videoLength = (dbProject?.text_content as any)?.intake_inputs?.videoLength || 30;
     const sceneDuration = Math.round(videoLength / videoScenes.length);
-    const clipSeconds = Math.min(Math.max(sceneDuration, 5), 8); // 5-8s per clip
+    const clipSeconds = Math.min(Math.max(sceneDuration, 4), 8);
+    let successCount = 0;
+    let failureCount = 0;
 
     for (let i = 0; i < videoScenes.length; i++) {
       const scene = videoScenes[i];
       if (scene.videoUrl) {
         setAnimatedCount(prev => prev + 1);
+        successCount += 1;
         continue;
       }
 
@@ -151,8 +154,6 @@ export default function ProjectPreview() {
       try {
         const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
         const prompt = `${scene.visual}. ${videoType} video ad style. ${scene.narration || ''}`.trim();
-
-        // Pass current scene image as start frame + next scene image as end frame
         const nextScene = videoScenes[i + 1];
 
         const { data, error } = await supabase.functions.invoke('generate-veo-video', {
@@ -161,25 +162,27 @@ export default function ProjectPreview() {
             sceneIndex: i,
             prompt,
             aspectRatio: videoSize,
-            imageUrl: scene.url,           // Start frame
-            nextImageUrl: nextScene?.url,   // End frame for continuity
+            imageUrl: scene.url,
+            nextImageUrl: nextScene?.url,
             durationSeconds: clipSeconds,
           },
         });
 
-        if (error) {
-          console.error(`Scene ${i} animation failed:`, error);
-          toast.error(`Scene ${i + 1} animation failed`);
+        if (error || !data?.videoUrl) {
+          console.error(`Scene ${i} animation failed:`, error || data);
+          failureCount += 1;
+          const backendMessage = (error as any)?.message || data?.error || 'Animation failed';
+          toast.error(`Scene ${i + 1}: ${backendMessage}`);
           continue;
         }
 
-        if (data?.videoUrl) {
-          videoScenes[i].videoUrl = data.videoUrl;
-          setAnimatedCount(prev => prev + 1);
-          toast.success(`Scene ${i + 1} animated!`);
-        }
+        successCount += 1;
+        videoScenes[i].videoUrl = data.videoUrl;
+        setAnimatedCount(prev => prev + 1);
+        toast.success(`Scene ${i + 1} animated!`);
       } catch (err: any) {
         console.error(`Scene ${i} error:`, err);
+        failureCount += 1;
         toast.error(`Scene ${i + 1}: ${err.message || 'Failed'}`);
       }
     }
@@ -189,7 +192,18 @@ export default function ProjectPreview() {
 
     setAnimating(false);
     setAnimatingScene(-1);
-    toast.success('Video animation complete!');
+
+    if (failureCount === 0 && successCount > 0) {
+      toast.success('Video animation complete!');
+      return;
+    }
+
+    if (successCount > 0) {
+      toast.warning(`Animated ${successCount} scene(s), ${failureCount} failed.`);
+      return;
+    }
+
+    toast.error('Video animation failed. Please try again.');
   }, [id, videoScenes, animating, videoSize, dbProject]);
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
