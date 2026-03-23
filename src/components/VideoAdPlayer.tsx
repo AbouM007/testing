@@ -3,6 +3,7 @@ import { Play, Pause, Download, SkipBack, SkipForward, Maximize2, Volume2, Volum
 
 interface VideoScene {
   url: string;
+  videoUrl?: string; // Real video clip URL (from Veo 3)
   voiceoverUrl?: string; // Only on first scene — single continuous track
   timestamp: string;
   visual: string;
