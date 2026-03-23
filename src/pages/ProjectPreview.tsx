@@ -186,7 +186,11 @@ export default function ProjectPreview() {
           const parsedError = error ? await extractFunctionErrorMessage(error) : null;
           const backendMessage = parsedError?.code === 'quota_exceeded'
             ? 'AI video quota is currently exhausted. Please try again later.'
-            : parsedError?.message || data?.error || 'Animation failed';
+            : parsedError?.code === 'unsupported_use_case'
+              ? 'This scene setup is not supported by Veo. Try again now — the backend will retry with simpler animation input automatically.'
+              : parsedError?.code === 'model_unavailable'
+                ? 'AI video models are temporarily unavailable. Please try again later.'
+                : parsedError?.message || data?.error || 'Animation failed';
           toast.error(`Scene ${i + 1}: ${backendMessage}`);
           continue;
         }
