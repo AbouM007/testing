@@ -49,6 +49,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const videoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
 
+  // Build a stable key from all video URLs to detect when scenes become available
+  const scenesKey = validScenes.map(s => s.videoUrl || s.rawVideoUrl || s.url || '').join('|');
+
   // Preload all scene durations
   useEffect(() => {
     if (validScenes.length === 0) return;
@@ -83,7 +86,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     });
 
     return () => { cancelled = true; };
-  }, [validScenes.length]);
+  }, [scenesKey]);
 
   // Compute scene start time offset
   useEffect(() => {
@@ -226,37 +229,52 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const handleDownload = async () => {
     if (downloading) return;
     setDownloading(true);
+    const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+
     try {
-      // For single scene, download directly
-      if (isSingleScene) {
-        toast.info('Downloading video...');
-        const resp = await fetch(videoSrc);
-        if (!resp.ok) throw new Error('Failed to fetch video');
-        const blob = await resp.blob();
-        const url = URL.createObjectURL(blob);
+      const downloadFile = async (url: string, filename: string) => {
+        // Use a proxy approach: fetch with no-cors won't work, so try fetch first,
+        // and fall back to opening the URL directly
+        try {
+          const resp = await fetch(url, { mode: 'cors' });
+          if (resp.ok) {
+            const blob = await resp.blob();
+            const blobUrl = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = blobUrl;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+            return;
+          }
+        } catch {
+          // CORS blocked — fall through
+        }
+        // Fallback: open in new tab for manual save
         const link = document.createElement('a');
         link.href = url;
-        const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-        link.download = `${safeName}.mp4`;
+        link.download = filename;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
         link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        document.body.removeChild(link);
+      };
+
+      if (isSingleScene) {
+        toast.info('Downloading video...');
+        await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
       } else {
-        // Multi-scene: download all scene files as separate clips
-        toast.info('Downloading video clips...');
+        toast.info(`Downloading ${validScenes.length} video clips...`);
         for (let i = 0; i < validScenes.length; i++) {
           const src = validScenes[i].videoUrl || '';
           if (!src) continue;
-          const resp = await fetch(src);
-          if (!resp.ok) continue;
-          const blob = await resp.blob();
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = url;
-          const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-          link.download = `${safeName}-part${i + 1}.mp4`;
-          link.click();
-          setTimeout(() => URL.revokeObjectURL(url), 2000);
+          await downloadFile(src, `${safeName}-part${i + 1}.mp4`);
+          // Small delay between downloads to prevent browser blocking
+          if (i < validScenes.length - 1) await new Promise(r => setTimeout(r, 500));
         }
         toast.success('Video clips downloaded');
       }
