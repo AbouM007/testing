@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video, Film } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -44,6 +44,9 @@ export default function ProjectPreview() {
   const [localImages, setLocalImages] = useState<string[]>([]);
   const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
   const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
+  const [animating, setAnimating] = useState(false);
+  const [animatingScene, setAnimatingScene] = useState(-1);
+  const [animatedCount, setAnimatedCount] = useState(0);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
@@ -127,6 +130,60 @@ export default function ProjectPreview() {
       }))
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
+
+  const handleAnimateScenes = useCallback(async () => {
+    if (!id || !videoScenes.length || animating) return;
+    setAnimating(true);
+    setAnimatedCount(0);
+
+    for (let i = 0; i < videoScenes.length; i++) {
+      const scene = videoScenes[i];
+      if (scene.videoUrl) {
+        setAnimatedCount(prev => prev + 1);
+        continue; // Already animated
+      }
+
+      setAnimatingScene(i);
+      try {
+        const videoType = (dbProject?.text_content as any)?.intake_inputs?.videoType || 'promotional';
+        const prompt = `${scene.visual}. ${videoType} video ad style. ${scene.narration || ''}`.trim();
+
+        const { data, error } = await supabase.functions.invoke('generate-veo-video', {
+          body: {
+            projectId: id,
+            sceneIndex: i,
+            prompt,
+            aspectRatio: videoSize,
+            imageUrl: scene.url,
+          },
+        });
+
+        if (error) {
+          console.error(`Scene ${i} animation failed:`, error);
+          toast.error(`Scene ${i + 1} animation failed`);
+          continue;
+        }
+
+        if (data?.videoUrl) {
+          // Update local state
+          videoScenes[i].videoUrl = data.videoUrl;
+          setAnimatedCount(prev => prev + 1);
+          toast.success(`Scene ${i + 1} animated!`);
+        }
+      } catch (err: any) {
+        console.error(`Scene ${i} error:`, err);
+        toast.error(`Scene ${i + 1}: ${err.message || 'Failed'}`);
+      }
+    }
+
+    // Reload project to get updated data
+    const { data: refreshed } = await supabase.from('projects').select('*').eq('id', id).single();
+    if (refreshed) setDbProject(refreshed);
+
+    setAnimating(false);
+    setAnimatingScene(-1);
+    toast.success('Video animation complete!');
+  }, [id, videoScenes, animating, videoSize, dbProject]);
 
   const handleEditBlock = (blockIndex: number, imageUrl: string) => {
     if (!canEdit) { toast.error(t('preview.editNeedCredit')); return; }
@@ -452,7 +509,36 @@ export default function ProjectPreview() {
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+              <>
+                <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+                {/* Animate with Veo 3 button */}
+                {!videoScenes.every((s: any) => !!s.videoUrl) && (
+                  <button
+                    onClick={handleAnimateScenes}
+                    disabled={animating}
+                    className="flex items-center gap-2 px-5 py-3 rounded-xl bg-primary text-primary-foreground font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 shadow-lg"
+                  >
+                    {animating ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Animating scene {animatingScene + 1}/{videoScenes.length}...
+                        ({animatedCount} done)
+                      </>
+                    ) : (
+                      <>
+                        <Film className="w-4 h-4" />
+                        🎬 Animate with AI Video (Veo 3)
+                      </>
+                    )}
+                  </button>
+                )}
+                {videoScenes.every((s: any) => !!s.videoUrl) && (
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <Check className="w-4 h-4" />
+                    All scenes animated with real video!
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />

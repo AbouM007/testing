@@ -3,6 +3,7 @@ import { Play, Pause, Download, SkipBack, SkipForward, Maximize2, Volume2, Volum
 
 interface VideoScene {
   url: string;
+  videoUrl?: string; // Real video clip URL (from Veo 3)
   voiceoverUrl?: string; // Only on first scene — single continuous track
   timestamp: string;
   visual: string;
@@ -319,7 +320,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   };
 
   const scene = scenes[currentScene];
+  const hasVideo = !!scene.videoUrl;
   const prevScene = currentScene > 0 ? scenes[currentScene - 1] : null;
+  const hasAnyVideo = scenes.some(s => !!s.videoUrl);
   const aspectClass = videoSize === '16:9' ? 'aspect-video' : videoSize === '3:4' ? 'aspect-[3/4]' : videoSize === '1:1' ? 'aspect-square' : 'aspect-[9/16]';
   const maxWidthClass = videoSize === '16:9' ? 'max-w-4xl' : videoSize === '3:4' ? 'max-w-md' : videoSize === '1:1' ? 'max-w-lg' : 'max-w-sm';
 
@@ -332,20 +335,35 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
       {/* Video viewport */}
       <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border group cursor-pointer`} onClick={togglePlay}>
-        {transitioning && prevScene && (
+        {transitioning && prevScene && !prevScene.videoUrl && (
           <img src={prevScene.url} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ animation: 'fadeOut 0.6s ease-out forwards' }} />
         )}
 
-        <img
-          src={scene.url}
-          alt={`Scene ${currentScene + 1}`}
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{
-            animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
-            transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.05})` : undefined,
-            transition: 'transform 0.1s linear',
-          }}
-        />
+        {hasVideo ? (
+          <video
+            key={`video-${currentScene}`}
+            src={scene.videoUrl}
+            className="absolute inset-0 w-full h-full object-cover"
+            autoPlay={playing}
+            muted={muted}
+            playsInline
+            loop={false}
+            style={{
+              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+            }}
+          />
+        ) : (
+          <img
+            src={scene.url}
+            alt={`Scene ${currentScene + 1}`}
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{
+              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+              transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.05})` : undefined,
+              transition: 'transform 0.1s linear',
+            }}
+          />
+        )}
 
         {/* Text overlay */}
         {scene.textOverlay && (
@@ -384,12 +402,15 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md z-10">
-          Scene {currentScene + 1}/{scenes.length}
-        </div>
-
-        <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md z-10">
-          {scene.timestamp}
+        <div className="absolute top-3 left-3 flex items-center gap-1 z-10">
+          <div className="bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md">
+            Scene {currentScene + 1}/{scenes.length}
+          </div>
+          {hasVideo && (
+            <div className="bg-green-500/80 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md">
+              🎬 Video
+            </div>
+          )}
         </div>
       </div>
 
@@ -450,10 +471,15 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           <button
             key={idx}
             onClick={() => { jumpToScene(idx); setPlaying(false); }}
-            className={`shrink-0 rounded-lg overflow-hidden border-2 transition-all ${currentScene === idx ? 'border-primary ring-2 ring-primary/30' : 'border-transparent opacity-60 hover:opacity-100'}`}
+            className={`shrink-0 rounded-lg overflow-hidden border-2 transition-all relative ${currentScene === idx ? 'border-primary ring-2 ring-primary/30' : 'border-transparent opacity-60 hover:opacity-100'}`}
             style={{ width: 64, height: videoSize === '16:9' ? 36 : videoSize === '1:1' ? 64 : 80 }}
           >
             <img src={s.url} alt={`Scene ${idx + 1}`} className="w-full h-full object-cover" />
+            {s.videoUrl && (
+              <div className="absolute bottom-0.5 right-0.5 w-3 h-3 bg-green-500 rounded-full flex items-center justify-center">
+                <span className="text-[6px] text-white">▶</span>
+              </div>
+            )}
           </button>
         ))}
       </div>
