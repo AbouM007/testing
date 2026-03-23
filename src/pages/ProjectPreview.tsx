@@ -44,6 +44,9 @@ export default function ProjectPreview() {
   const [localImages, setLocalImages] = useState<string[]>([]);
   const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
   const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
+  const [animating, setAnimating] = useState(false);
+  const [animatingScene, setAnimatingScene] = useState(-1);
+  const [animatedCount, setAnimatedCount] = useState(0);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
