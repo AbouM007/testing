@@ -129,9 +129,12 @@ async function startVideoGeneration(
         continue;
       }
 
-      if (resp.status !== 404) {
-        throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
+      // For 400 (unsupported use case) or 404 (model not found), try next model/config
+      if (resp.status === 400 || resp.status === 404) {
+        continue;
       }
+
+      throw new VeoStartError(`Veo API error (${model}): ${lastError}`, resp.status, errText);
     }
   }
 
