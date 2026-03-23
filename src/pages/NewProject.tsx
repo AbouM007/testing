@@ -625,8 +625,8 @@ export default function NewProject() {
 
     const userCredits = profile?.credits ?? 0;
     if (userCredits < AD_IMAGE_CREDIT_COST) {
-      toast.error(`You need ${AD_IMAGE_CREDIT_COST} credits but have ${userCredits}.`);
-      navigate('/pricing');
+      toast.error(`You need ${AD_IMAGE_CREDIT_COST} credits but have ${userCredits}. Please choose a plan.`);
+      navigate('/choose-plan');
       return;
     }
 
