@@ -66,10 +66,11 @@ async function submitToFal(
 ): Promise<{ requestId: string; statusUrl: string; responseUrl: string; duration: string }> {
   const duration = normalizeKlingDuration(durationSeconds);
 
-  // Kling v3 has a 2500 character prompt limit — truncate gracefully
+  // Kling v3 has a 2500 character prompt limit — if still over, trim from the middle (keep start + end instructions)
   if (prompt.length > 2500) {
-    console.log(`Prompt too long (${prompt.length} chars), truncating to 2500`);
-    prompt = prompt.substring(0, 2497) + "...";
+    console.warn(`Prompt still over limit (${prompt.length} chars) after optimization, trimming`);
+    // Keep first 1800 chars (scene setup) + last 600 chars (voice/language/rules)
+    prompt = prompt.substring(0, 1800) + " ... " + prompt.substring(prompt.length - 695);
   }
   const hasImage = !!imageUrl;
   const model = hasImage ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
