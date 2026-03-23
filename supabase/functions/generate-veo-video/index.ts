@@ -8,27 +8,37 @@ const corsHeaders = {
 };
 
 const FAL_BASE = "https://queue.fal.run";
-const IMAGE_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/image-to-video";
-const TEXT_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/text-to-video";
+const WAN_IMAGE_TO_VIDEO = "fal-ai/wan-25-preview/image-to-video";
+const WAN_TEXT_TO_VIDEO = "fal-ai/wan-25-preview/text-to-video";
 
-const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
+const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion";
 
-/** Clamp duration to valid Kling v3 range.
- *  image-to-video: 3-15s, text-to-video: 5 or 10s only */
-function normalizeKlingDuration(seconds: number, hasImage: boolean): string {
-  if (hasImage) {
-    return String(Math.max(3, Math.min(15, Math.round(seconds))));
-  }
-  // text-to-video only supports "5" or "10"
+/** Wan 2.5 supports 5 or 10 second durations */
+function normalizeWanDuration(seconds: number): "5" | "10" {
   return seconds >= 8 ? "10" : "5";
+}
+
+/** Map our aspect ratios to Wan 2.5 resolutions */
+function getWanResolution(_aspectRatio: string): "480p" | "720p" | "1080p" {
+  // Use 720p for balance of quality and speed/cost
+  return "720p";
 }
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { projectId, sceneIndex, prompt, aspectRatio, imageUrl, durationSeconds,
-            pipeline, totalScenes } = await req.json();
+    const {
+      projectId,
+      sceneIndex,
+      prompt,
+      aspectRatio,
+      imageUrl,
+      audioUrl,
+      durationSeconds,
+      pipeline,
+      totalScenes,
+    } = await req.json();
 
     const FAL_KEY = Deno.env.get("FAL_KEY");
     if (!FAL_KEY) throw new Error("FAL_KEY is not configured");
@@ -36,31 +46,38 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
     const hasImage = !!imageUrl;
-    const duration = normalizeKlingDuration(durationSeconds || 15, hasImage);
-    const model = hasImage ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
+    const duration = normalizeWanDuration(durationSeconds || 10);
+    const model = hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO;
+    const resolution = getWanResolution(aspectRatio || "9:16");
 
-    // Truncate prompt if needed — keep start (scene) + end (voice/narration/rules)
+    // Truncate prompt if needed (Wan 2.5 max 800 chars)
     let finalPrompt = prompt;
-    if (finalPrompt.length > 2500) {
-      console.warn(`Prompt over limit (${finalPrompt.length} chars), smart-trimming`);
-      finalPrompt = finalPrompt.substring(0, 1800) + " ... " + finalPrompt.substring(finalPrompt.length - 695);
+    if (finalPrompt.length > 780) {
+      console.warn(`Prompt over Wan limit (${finalPrompt.length} chars), trimming to 780`);
+      finalPrompt = finalPrompt.substring(0, 780);
     }
 
     const body: Record<string, any> = {
       prompt: finalPrompt,
       duration,
-      aspect_ratio: aspectRatio || "9:16",
+      resolution,
       negative_prompt: NEGATIVE_PROMPT,
-      // Explicitly disable Kling's native audio — it produces random English speech.
-      // ElevenLabs voiceover is lip-synced separately via fal-ai/sync-lipsync.
-      with_audio: false,
+      enable_prompt_expansion: false, // keep our precise prompt
     };
-    if (hasImage) body.start_image_url = imageUrl;
 
-    // Build webhook URL with context params
-    const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes || 1}`;
+    // Feed the approved product/presenter image as the first frame
+    if (hasImage) body.image_url = imageUrl;
 
-    console.log(`Submitting scene ${sceneIndex} to ${model} (${duration}s, image=${hasImage}, ar=${aspectRatio})`);
+    // Feed ElevenLabs voiceover so Wan generates lip-synced video natively
+    if (audioUrl) {
+      body.audio_url = audioUrl;
+      console.log(`Audio URL provided for native lip-sync: ${audioUrl.substring(0, 80)}`);
+    }
+
+    // Build webhook URL
+    const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes || 1}&stage=wan`;
+
+    console.log(`Submitting scene ${sceneIndex} to ${model} (${duration}s, ${resolution}, image=${hasImage}, audio=${!!audioUrl})`);
     console.log(`Webhook: ${webhookUrl}`);
 
     const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
@@ -74,38 +91,36 @@ serve(async (req) => {
 
     if (!resp.ok) {
       const errText = await resp.text();
-      console.error(`fal.ai submit failed [${resp.status}]:`, errText);
+      console.error(`Wan 2.5 submit failed [${resp.status}]:`, errText);
 
       // If image-to-video fails, retry as text-only
       if (hasImage) {
         console.log(`Retrying scene ${sceneIndex} without image`);
-        body.start_image_url = undefined;
-        delete body.start_image_url;
-        const retryModel = TEXT_TO_VIDEO_MODEL;
-        const retryResp = await fetch(`${FAL_BASE}/${retryModel}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
+        delete body.image_url;
+        const retryResp = await fetch(`${FAL_BASE}/${WAN_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
           method: "POST",
           headers: { "Authorization": `Key ${FAL_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
         if (!retryResp.ok) {
           const retryErr = await retryResp.text();
-          throw new Error(`fal.ai retry failed [${retryResp.status}]: ${retryErr}`);
+          throw new Error(`Wan 2.5 retry failed [${retryResp.status}]: ${retryErr}`);
         }
         const retryData = await retryResp.json();
         console.log(`Scene ${sceneIndex} submitted (text-only retry): ${retryData.request_id}`);
         return new Response(
-          JSON.stringify({ success: true, requestId: retryData.request_id, sceneIndex, mode: "webhook" }),
+          JSON.stringify({ success: true, requestId: retryData.request_id, sceneIndex, mode: "webhook", model: "wan-2.5" }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      throw new Error(`fal.ai submit error [${resp.status}]: ${errText}`);
+      throw new Error(`Wan 2.5 submit error [${resp.status}]: ${errText}`);
     }
 
     const data = await resp.json();
-    console.log(`Scene ${sceneIndex} submitted: ${data.request_id} — fal.ai will call webhook when done`);
+    console.log(`Scene ${sceneIndex} submitted to Wan 2.5: ${data.request_id}`);
 
     return new Response(
-      JSON.stringify({ success: true, requestId: data.request_id, sceneIndex, mode: "webhook" }),
+      JSON.stringify({ success: true, requestId: data.request_id, sceneIndex, mode: "webhook", model: "wan-2.5" }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
@@ -137,7 +152,7 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ error: err.message, code: "kling_error" }),
+      JSON.stringify({ error: err.message, code: "wan_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
