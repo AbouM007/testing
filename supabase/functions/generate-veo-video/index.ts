@@ -16,15 +16,21 @@ const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
 
-async function imageUrlToBase64(url: string): Promise<string | null> {
+async function imageUrlToBase64(url: string): Promise<{ bytesBase64Encoded: string; mimeType: string } | null> {
   try {
     const resp = await fetch(url);
     if (!resp.ok) return null;
+
     const buf = await resp.arrayBuffer();
     const bytes = new Uint8Array(buf);
+    const mimeType = resp.headers.get("content-type")?.split(";")[0]?.trim() || "image/png";
     let binary = "";
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary);
+
+    return {
+      bytesBase64Encoded: btoa(binary),
+      mimeType,
+    };
   } catch {
     return null;
   }
@@ -35,17 +41,17 @@ async function startVideoGeneration(
   prompt: string,
   aspectRatio: string,
   durationSeconds: number,
-  startFrameBase64?: string,
-  endFrameBase64?: string,
+  startFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
+  endFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
 ): Promise<{ operationName: string; model: string }> {
   const instance: Record<string, any> = { prompt };
 
-  if (startFrameBase64) {
-    instance.image = { bytesBase64Encoded: startFrameBase64 };
+  if (startFrame) {
+    instance.image = startFrame;
   }
 
-  if (endFrameBase64) {
-    instance.lastFrame = { bytesBase64Encoded: endFrameBase64 };
+  if (endFrame) {
+    instance.lastFrame = endFrame;
   }
 
   const body = {
@@ -180,11 +186,11 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
-    const startFrameBase64 = imageUrl ? await imageUrlToBase64(imageUrl) : undefined;
-    if (startFrameBase64) console.log(`Loaded start frame for scene ${sceneIndex}`);
+    const startFrame = imageUrl ? await imageUrlToBase64(imageUrl) : null;
+    if (startFrame) console.log(`Loaded start frame for scene ${sceneIndex} (${startFrame.mimeType})`);
 
-    const endFrameBase64 = nextImageUrl ? await imageUrlToBase64(nextImageUrl) : undefined;
-    if (endFrameBase64) console.log(`Loaded end frame for scene ${sceneIndex}`);
+    const endFrame = nextImageUrl ? await imageUrlToBase64(nextImageUrl) : null;
+    if (endFrame) console.log(`Loaded end frame for scene ${sceneIndex} (${endFrame.mimeType})`);
 
     const clipDuration = durationSeconds || 8;
     console.log(`Starting Veo for scene ${sceneIndex}: ${clipDuration}s, "${prompt.substring(0, 80)}..."`);
@@ -194,8 +200,8 @@ serve(async (req) => {
       prompt,
       aspectRatio || "9:16",
       clipDuration,
-      startFrameBase64 || undefined,
-      endFrameBase64 || undefined,
+      startFrame,
+      endFrame,
     );
 
     const result = await pollOperation(VERTEX_AI_API_KEY, operationName);
