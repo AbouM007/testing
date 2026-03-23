@@ -142,7 +142,7 @@ async function generateReferenceImage(
     videoType: string; productName: string; productDescription: string;
     price: string; currency: string; presenterGender: string;
     ageRange: string; primaryColor: string; language: string;
-    dialectNote: string; productImgRef: string | null;
+    dialectNote: string; productImgRef: string | null; aspectRatio: string;
   },
 ): Promise<string | null> {
   const styleMap: Record<string, string> = {
