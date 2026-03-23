@@ -44,7 +44,10 @@ const DEFAULT_VOICES = {
 };
 
 function getLanguageCode(language?: string, dialect?: string): string | undefined {
-  if (dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) return "ar";
+  // Do NOT pass language_code for Arabic dialects — letting the dialect-specific voice
+  // speak naturally without forcing MSA (Modern Standard Arabic) via language_code: "ar".
+  if (dialect) return undefined;
+  if (language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) return undefined;
   if (language?.toLowerCase().includes("french")) return "fr";
   if (language?.toLowerCase().includes("spanish")) return "es";
   if (language?.toLowerCase().includes("english")) return "en";
@@ -129,7 +132,10 @@ async function generateFullVoiceover(apiKey: string, text: string, voiceId: stri
       model_id: "eleven_multilingual_v2",
       voice_settings: { stability: 0.30, similarity_boost: 0.80, style: 0.55, use_speaker_boost: true, speed },
     };
+    // Only set language_code for non-Arabic languages. For Arabic dialects,
+    // we let the dialect-specific voice speak naturally without forcing MSA.
     if (languageCode) ttsBody.language_code = languageCode;
+    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, text=${text.substring(0, 80)}...`);
     const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
@@ -375,9 +381,12 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // Simplified: 1 scene only. Wan 2.5 generates a single 10s clip with full narration + product + presenter.
+    // For 15s videos: 2 scenes (10s + 5s) using the same prompt/presenter for continuity.
+    // For 30s: 3 scenes (10s each). For 60s: 6 scenes.
+    const is15s = (videoLength || 15) <= 15;
+    const totalSceneCount = is15s ? 2 : (videoLength || 15) <= 30 ? 3 : 6;
     const sceneConfigs: any[] = [];
-    const prompt = buildVideoPrompt({
+    const basePrompt = buildVideoPrompt({
       productName,
       description,
       price,
@@ -392,17 +401,44 @@ serve(async (req) => {
       dialect,
       targetCountry,
       productInteraction: script?.productInteraction || `The presenter naturally holds and demonstrates ${productName} to the camera.`,
-      isSingleScene: true,
+      isSingleScene: is15s, // Same continuous scene for 15s
     });
 
-    sceneConfigs.push({
-      prompt,
-      timestamp: "0:00",
-      visual: description || "",
-      textOverlay: "",
-      narration: fullNarration,
-      durationMs: 10000,
-    });
+    if (is15s) {
+      // Scene 0: 10s with the main narration
+      sceneConfigs.push({
+        prompt: basePrompt,
+        timestamp: "0:00",
+        visual: description || "",
+        textOverlay: "",
+        narration: fullNarration,
+        durationMs: 10000,
+        durationSeconds: 10,
+      });
+      // Scene 1: 5s continuation — same scene, same presenter, wrapping up
+      sceneConfigs.push({
+        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, finishing the narration. Seamless visual match with the previous clip.",
+        timestamp: "0:10",
+        visual: description || "",
+        textOverlay: "",
+        narration: "", // Audio already in scene 0, scene 1 extends visually
+        durationMs: 5000,
+        durationSeconds: 5,
+      });
+    } else {
+      // For 30s/60s: equal 10s scenes
+      for (let i = 0; i < totalSceneCount; i++) {
+        sceneConfigs.push({
+          prompt: basePrompt,
+          timestamp: `0:${(i * 10).toString().padStart(2, "0")}`,
+          visual: description || "",
+          textOverlay: "",
+          narration: i === 0 ? fullNarration : "",
+          durationMs: 10000,
+          durationSeconds: 10,
+        });
+      }
+    }
 
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
@@ -505,7 +541,7 @@ serve(async (req) => {
       sceneIndex: 0,
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
-      durationSeconds: 10, // Wan 2.5 supports 5 or 10s
+      durationSeconds: sceneConfigs[0].durationSeconds || 10,
       imageUrl: pipelineReferenceImage || undefined,
       audioUrl: scene0VoiceoverUrl, // Feed voiceover for native lip-sync
       pipeline: true,
