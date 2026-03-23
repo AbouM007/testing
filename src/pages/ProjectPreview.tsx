@@ -16,32 +16,6 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
 
-const extractFunctionErrorMessage = async (error: any) => {
-  const response = error?.context;
-  if (response && typeof response.json === 'function') {
-    const payload = await response.json().catch(() => null);
-    if (payload?.error) {
-      return { message: payload.error as string, code: payload.code as string | undefined };
-    }
-  }
-
-  return { message: error?.message || 'Animation failed', code: undefined };
-};
-
-const getAnimationFailureMessage = (code?: string, fallbackMessage?: string) => {
-  switch (code) {
-    case 'quota_exceeded':
-      return 'AI video quota is currently exhausted. Please try again later.';
-    case 'unsupported_use_case':
-      return 'This scene is too complex for the AI video model. The final video can still be exported using animated image motion.';
-    case 'model_unavailable':
-      return 'AI video models are temporarily unavailable. The final video can still be exported with motion from the generated frames.';
-    case 'empty_result':
-      return 'The AI video provider finished the request but returned no usable clip. This scene will use motion animation instead.';
-    default:
-      return fallbackMessage || 'Animation failed';
-  }
-};
 
 export default function ProjectPreview() {
   const { id } = useParams();
