@@ -562,13 +562,16 @@ serve(async (req) => {
     voiceoverUrl = sceneVoiceovers[0]?.url || null;
 
     const isUgcStyle = (videoType || "").toLowerCase().includes("ugc") || (videoType || "").toLowerCase().includes("review");
-    let pipelineReferenceImage: string | null = isUgcStyle ? null : (referenceImageUrl || null);
+
+    // Generate per-scene start frames (each scene gets its own image with different angle)
+    let sceneImageUrls: (string | null)[] = new Array(sceneConfigs.length).fill(null);
 
     if (isUgcStyle) {
-      console.log("UGC style: generating AI presenter+product start frame for image-to-video (15s)");
-      const presenterImage = await generatePresenterStartFrame(
+      console.log(`UGC style: generating ${sceneConfigs.length} per-scene start frames`);
+      sceneImageUrls = await generateSceneStartFrames(
         sb,
         projectId,
+        sceneConfigs.length,
         presenterGender || "female",
         ageRange || "25-35",
         language,
@@ -579,69 +582,14 @@ serve(async (req) => {
         veoAspectRatio,
         referenceImageUrl,
       );
-      if (presenterImage) {
-        pipelineReferenceImage = presenterImage;
-        console.log(`Presenter start frame generated: ${presenterImage}`);
-      } else if (referenceImageUrl) {
-        pipelineReferenceImage = referenceImageUrl;
-        console.warn("Presenter start frame failed, falling back to the approved product image as reference");
-      } else {
-        console.warn("Failed to generate presenter image, falling back to text-to-video (10s max)");
-      }
+      console.log(`Generated ${sceneImageUrls.filter(Boolean).length}/${sceneConfigs.length} scene start frames`);
+
+      // Fall back to product image for any scenes that failed
+      sceneImageUrls = sceneImageUrls.map(url => url || referenceImageUrl || null);
+    } else {
+      // Non-UGC: use the product image for all scenes
+      sceneImageUrls = sceneImageUrls.map(() => referenceImageUrl || null);
     }
-
-    const pipelineConfig = {
-      totalScenes: sceneConfigs.length,
-      sceneConfigs,
-      aspectRatio: veoAspectRatio,
-      referenceImageUrl: pipelineReferenceImage,
-      voiceoverUrl: voiceoverUrl || null,
-      sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
-      voiceoverDurationSeconds,
-      completedScenes: 0,
-    };
-
-    await sb.from("projects").update({
-      text_content: {
-        intake_inputs: {
-          dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength, presenterGender, ageRange,
-          selectedScript: { ...script, narration: fullNarration },
-          conversionOverlay: conversionOverlay ?? false,
-        },
-        pipeline: pipelineConfig,
-        voiceoverDurationSeconds,
-      },
-      generated_images: sceneConfigs.map((sc, i) => ({
-        url: referenceImageUrl || "",
-        videoUrl: null,
-        type: "video_scene",
-        sceneIndex: i,
-        timestamp: sc.timestamp,
-        visual: sc.visual,
-        textOverlay: sc.textOverlay || "",
-        narration: sc.narration || "",
-        transition: "crossfade",
-        durationMs: sc.durationMs,
-        voiceoverUrl: sceneVoiceovers[i]?.url || voiceoverUrl || null,
-      })),
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
-
-    await sb.from("generation_costs").insert([{ project_id: projectId, model: "google/gemini-3.1-flash-image-preview", call_type: "video_reference_image", block_index: 0 }]);
-
-    const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-    const scene0VoiceoverUrl = sceneVoiceovers[0]?.url || voiceoverUrl || undefined;
-    const scene0Body = {
-      projectId,
-      sceneIndex: 0,
-      prompt: sceneConfigs[0].prompt,
-      aspectRatio: veoAspectRatio,
-      durationSeconds: sceneConfigs[0].durationSeconds || 10,
-      imageUrl: pipelineReferenceImage || undefined,
-      audioUrl: scene0VoiceoverUrl, // Feed voiceover for native lip-sync
-      pipeline: true,
-      totalScenes: sceneConfigs.length,
-    };
 
     console.log(`Pipeline: starting scene 0/${sceneConfigs.length} in background task`);
 
