@@ -122,21 +122,26 @@ function stripForeignText(text: string, arabic: boolean, brandName?: string): st
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
-  // Budget accounts for ~2.5 words/sec spoken + 1.2x playback speed
-  // Effective speaking rate ≈ 3 words/sec, leave 15% margin for natural pauses
-  const effectiveSeconds = videoLength / 1.2;      // actual speaking time at 1.2x
-  const wordsPerSec = arabic ? 2.2 : 2.5;          // Arabic is slightly slower
-  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.85);
-  // Hard caps per duration tier
-  if (videoLength <= 15) return Math.min(raw, arabic ? 22 : 25);
-  if (videoLength <= 30) return Math.min(raw, arabic ? 42 : 48);
-  return Math.min(raw, arabic ? 85 : 95);
+  // Reduced ~25% to prevent voice cutoffs at 1.2x playback speed
+  const effectiveSeconds = videoLength / 1.2;
+  const wordsPerSec = arabic ? 2.0 : 2.2;
+  const raw = Math.floor(effectiveSeconds * wordsPerSec * 0.80);
+  if (videoLength <= 15) return Math.min(raw, arabic ? 18 : 20);
+  if (videoLength <= 30) return Math.min(raw, arabic ? 32 : 38);
+  return Math.min(raw, arabic ? 65 : 75);
 }
 
 function trimNarrationToBudget(text: string, budget: number): string {
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length <= budget) return text;
-  return words.slice(0, budget).join(" ").trim().replace(/[،,:؛\-\s]+$/g, "").concat("...");
+  // Trim to budget then back up to last sentence-ending punctuation
+  const trimmed = words.slice(0, budget).join(" ");
+  const lastSentenceEnd = trimmed.search(/[.!?،؟][^.!?،؟]*$/);
+  if (lastSentenceEnd > trimmed.length * 0.5) {
+    // Found a sentence boundary in the second half — use it
+    return trimmed.substring(0, lastSentenceEnd + 1).trim();
+  }
+  return trimmed.trim().replace(/[،,:؛\-\s]+$/g, "").concat(".");
 }
 
 function isArabicLanguage(language?: string, dialect?: string): boolean {
@@ -570,9 +575,15 @@ serve(async (req) => {
 
     const distributeNarration = (narration: string, scenesArr: any[], totalVideoLength: number): string[] => {
       if (!narration) return new Array(scenesArr.length).fill("");
-      const words = narration.split(/\s+/).filter(Boolean);
-      if (words.length === 0) return new Array(scenesArr.length).fill("");
 
+      // Split into sentences first (supports Arabic and Latin punctuation)
+      const sentences = narration
+        .split(/(?<=[.!?،؟。])\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (sentences.length === 0) return new Array(scenesArr.length).fill("");
+
+      // Calculate duration proportions per scene
       const durations = scenesArr.map((scene: any, i: number) => {
         const nextScene = scenesArr[i + 1];
         const startSec = parseTsToSeconds(scene.timestamp);
@@ -581,16 +592,30 @@ serve(async (req) => {
       });
       const totalDur = durations.reduce((a: number, b: number) => a + b, 0);
 
-      const segments: string[] = [];
-      let wordIdx = 0;
+      // Calculate cumulative duration thresholds for each scene boundary
+      const thresholds: number[] = [];
+      let cumDur = 0;
       for (let i = 0; i < scenesArr.length; i++) {
-        const ratio = durations[i] / totalDur;
-        const wordCount = i === scenesArr.length - 1
-          ? words.length - wordIdx
-          : Math.round(words.length * ratio);
-        segments.push(words.slice(wordIdx, wordIdx + wordCount).join(" "));
-        wordIdx += wordCount;
+        cumDur += durations[i];
+        thresholds.push(cumDur / totalDur);
       }
+
+      // Assign whole sentences to scenes based on word-count proportion
+      const totalWords = sentences.reduce((sum, s) => sum + s.split(/\s+/).length, 0);
+      const segments: string[] = new Array(scenesArr.length).fill("");
+      let sceneIdx = 0;
+      let wordsAssigned = 0;
+
+      for (const sentence of sentences) {
+        const sentenceWords = sentence.split(/\s+/).length;
+        // Move to next scene if we've passed the threshold (but never skip the last scene)
+        while (sceneIdx < scenesArr.length - 1 && (wordsAssigned / totalWords) >= thresholds[sceneIdx]) {
+          sceneIdx++;
+        }
+        segments[sceneIdx] = segments[sceneIdx] ? segments[sceneIdx] + " " + sentence : sentence;
+        wordsAssigned += sentenceWords;
+      }
+
       return segments;
     };
 
