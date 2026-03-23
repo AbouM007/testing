@@ -11,19 +11,20 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
+  // Accounts for 1.2x playback speed — effective speaking time is shorter
   if (videoLength <= 15) {
     return arabic
-      ? "Keep the narration very short: roughly 18-28 Arabic words maximum."
-      : "Keep the narration very short: roughly 20-30 words maximum.";
+      ? "STRICT LIMIT: Maximum 18-22 Arabic words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off."
+      : "STRICT LIMIT: Maximum 20-25 words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off.";
   }
   if (videoLength <= 30) {
     return arabic
-      ? "Keep the narration concise: roughly 35-55 Arabic words maximum."
-      : "Keep the narration concise: roughly 40-60 words maximum.";
+      ? "STRICT LIMIT: Maximum 35-42 Arabic words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence."
+      : "STRICT LIMIT: Maximum 40-48 words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence.";
   }
   return arabic
-    ? "Keep the narration controlled: roughly 75-110 Arabic words maximum."
-    : "Keep the narration controlled: roughly 80-120 words maximum.";
+    ? "STRICT LIMIT: Maximum 70-85 Arabic words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content."
+    : "STRICT LIMIT: Maximum 75-95 words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content.";
 }
 
 serve(async (req) => {
