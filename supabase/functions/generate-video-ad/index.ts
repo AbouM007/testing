@@ -57,18 +57,16 @@ function pickSpeed(ageRange: string): number {
 
 /* ── Text helpers ─────────────────────────────────────────────────── */
 
-function cleanNarrationText(text: string, arabic: boolean, productName?: string): string {
+function cleanNarrationText(text: string): string {
   if (!text) return "";
-  let cleaned = text.replace(/[•#*_~`]/g, " ").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-  if (arabic) {
-    const esc = productName ? productName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : "";
-    const ph = "__PRODUCT_NAME__";
-    if (esc) cleaned = cleaned.replace(new RegExp(esc, "gi"), ph);
-    cleaned = cleaned.replace(/[A-Za-z]+/g, " ").replace(/\s+/g, " ").trim();
-    if (esc) cleaned = cleaned.replace(new RegExp(ph, "g"), productName || "");
-    cleaned = cleaned.replace(/\s+([،.?!:؛])/g, "$1").replace(/([،؛])(?=\S)/g, "$1 ");
-  }
-  return cleaned.trim();
+  // Only strip formatting markers, emojis, and excess whitespace — preserve ALL actual text
+  return text
+    .replace(/[•#*_~`]/g, " ")       // markdown formatting
+    .replace(/\[.*?\]/g, "")          // stage directions like [pause]
+    .replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "") // emojis
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
