@@ -395,6 +395,9 @@ function buildVeoPrompt(params: {
     ? `PRODUCT INTERACTION: The presenter ${productInteraction}. This must look completely natural — exactly how a real person would handle this type of product.`
     : `The presenter naturally interacts with "${productName}" in a realistic way appropriate for the product type.`;
 
+  // Get voice identity from params (passed in from main handler)
+  const voiceIdentity = (params as any).voiceIdentity || "";
+
   return [
     `${orientationInstr}`,
     `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
@@ -403,6 +406,7 @@ function buildVeoPrompt(params: {
     `The presenter's mouth is moving naturally with realistic speech. Their lips, jaw, and facial micro-expressions move exactly like a real person talking.`,
     `What the presenter is doing: ${cleanVisual}.`,
     `Setting: ${appearance.setting}. Style: ${style}.`,
+    voiceIdentity,
     `CRITICAL REALISM REQUIREMENTS:`,
     `1. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
     `2. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
@@ -416,7 +420,7 @@ function buildVeoPrompt(params: {
     `10. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
     `11. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
     langInstruction ? `12. LANGUAGE: ${langInstruction}` : "",
-    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
+    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live. The voice must match the voice identity description exactly.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
