@@ -402,12 +402,15 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        <div className="absolute top-3 left-3 bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md z-10">
-          Scene {currentScene + 1}/{scenes.length}
-        </div>
-
-        <div className="absolute top-3 right-3 bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md z-10">
-          {scene.timestamp}
+        <div className="absolute top-3 left-3 flex items-center gap-1 z-10">
+          <div className="bg-black/50 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md">
+            Scene {currentScene + 1}/{scenes.length}
+          </div>
+          {hasVideo && (
+            <div className="bg-green-500/80 backdrop-blur-sm text-white text-[10px] font-mono px-2 py-1 rounded-md">
+              🎬 Video
+            </div>
+          )}
         </div>
       </div>
 
