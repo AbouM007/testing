@@ -264,7 +264,7 @@ serve(async (req) => {
               projectId, sceneIndex: nextSceneIndex,
               prompt: nextSceneConfig.prompt,
               aspectRatio: pipelineConfig.aspectRatio || aspectRatio || "9:16",
-              durationSeconds: 10,
+              durationSeconds: 15,
               imageUrl: pipelineConfig.referenceImageUrl || undefined,
               pipeline: true, totalScenes,
             }),

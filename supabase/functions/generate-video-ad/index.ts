@@ -369,12 +369,13 @@ function buildVideoPrompt(params: {
   aspectRatio: string; targetCountry?: string;
   sceneNarration?: string;
   productInteraction?: string;
+  dialect?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
-    targetCountry, sceneNarration, productInteraction,
+    targetCountry, sceneNarration, productInteraction, dialect,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
@@ -409,7 +410,8 @@ function buildVideoPrompt(params: {
     `What the presenter is doing: ${cleanVisual}.`,
     `Setting: ${appearance.setting}. Style: ${style}. Brand color accent: ${primaryColor}.`,
     voiceIdentity,
-    `CRITICAL REQUIREMENTS:`,
+    getVeoLanguageInstruction(language, dialect || dialectNote?.replace(/[()]/g, '').trim()),
+    `AUDIO/VOICE REQUIREMENTS: The presenter is a ${presenterGender === "female" ? "female" : "male"} in the ${ageRange || "25-34"} age range. The voice MUST match this gender and age — ${presenterGender === "female" ? "a woman's voice" : "a man's voice"}, sounding naturally ${ageRange?.startsWith("18") ? "young and energetic" : ageRange?.startsWith("45") ? "mature and confident" : "mid-age and warm"}. The spoken language, accent, and dialect must be EXACTLY as specified above. Do NOT use a different language, accent, or gender voice.`,
     `1. ONE CONTINUOUS UNBROKEN SHOT — the camera must NOT cut, jump, or change angle at any point. The entire clip is a single take.`,
     `2. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
     `3. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
@@ -512,8 +514,9 @@ serve(async (req) => {
 
     /* ── Step 3: Prepare scenes — fewer, longer clips (10s each) ── */
 
-    // Use fewer clips, each maximized to 10 seconds for continuity (Kling supports 3-15s)
-    const maxScenes = videoLength <= 15 ? 2 : videoLength <= 30 ? 4 : 8;
+    // Use fewer, longer clips — maximize Kling's 15s capability for continuity
+    // 15s → 1 clip (15s), 30s → 2 clips (15s each), 60s → 4 clips (15s each)
+    const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 2 : 4;
     const sceneCount = Math.min(timeline?.length || maxScenes, maxScenes);
     const keyScenes = (timeline || []).filter((_: any, i: number) => {
       if (!timeline || timeline.length <= sceneCount) return true;
@@ -631,6 +634,7 @@ serve(async (req) => {
         sceneNarration: narrationSegments[i] || "",
         productInteraction,
         voiceIdentity,
+        dialect,
       } as any) + ` ${continuityNote}`;
 
       sceneConfigs.push({
@@ -698,7 +702,7 @@ serve(async (req) => {
       sceneIndex: 0,
       prompt: sceneConfigs[0].prompt,
       aspectRatio: veoAspectRatio,
-      durationSeconds: 10,
+      durationSeconds: 15,
       imageUrl: referenceImageUrl || undefined,
       // Pipeline params for chaining
       pipeline: true,
