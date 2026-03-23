@@ -13,9 +13,14 @@ const TEXT_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/text-to-video";
 
 const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
 
-/** Clamp duration to valid Kling v3 range (3-15 seconds as string) */
-function normalizeKlingDuration(seconds: number): string {
-  return String(Math.max(3, Math.min(15, Math.round(seconds))));
+/** Clamp duration to valid Kling v3 range.
+ *  image-to-video: 3-15s, text-to-video: 5 or 10s only */
+function normalizeKlingDuration(seconds: number, hasImage: boolean): string {
+  if (hasImage) {
+    return String(Math.max(3, Math.min(15, Math.round(seconds))));
+  }
+  // text-to-video only supports "5" or "10"
+  return seconds >= 8 ? "10" : "5";
 }
 
 serve(async (req) => {
