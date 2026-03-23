@@ -236,7 +236,7 @@ serve(async (req) => {
 
       await sb.from("generation_costs").insert({
         project_id: projectId,
-        model: "fal-ai/latentsync",
+        model: "creatify/lipsync",
         call_type: "lipsync_scene",
         block_index: sceneIndex,
       });
