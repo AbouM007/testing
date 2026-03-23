@@ -133,6 +133,7 @@ export default function ProjectPreview() {
         url: img.url,
         voiceoverUrl: img.voiceoverUrl || '',
         videoUrl: img.videoUrl || '',
+        videoDurationSeconds: img.videoDurationSeconds || undefined,
         timestamp: img.timestamp || '',
         visual: img.visual || '',
         textOverlay: img.textOverlay || '',
