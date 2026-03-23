@@ -276,8 +276,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   };
 
   useEffect(() => {
-    if (videoARef.current) videoARef.current.muted = muted;
-    if (videoBRef.current) videoBRef.current.muted = muted;
+    // Video clips always muted (we use ElevenLabs voiceover instead)
+    if (videoARef.current) videoARef.current.muted = true;
+    if (videoBRef.current) videoBRef.current.muted = true;
+    if (voiceoverRef.current) voiceoverRef.current.muted = muted;
   }, [muted]);
 
   const handleProgressClick = async (e: React.MouseEvent<HTMLDivElement>) => {
