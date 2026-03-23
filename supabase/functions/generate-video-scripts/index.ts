@@ -10,21 +10,17 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
   return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
 }
 
+function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
+  // Voiceover should fill ~80-85% of video duration, leaving breathing room at start/end
+  if (videoLength <= 15) return { speakingSec: 12, wordsEn: [28, 33], wordsAr: [24, 28] };
+  if (videoLength <= 30) return { speakingSec: 25, wordsEn: [58, 65], wordsAr: [48, 55] };
+  return { speakingSec: 50, wordsEn: [115, 130], wordsAr: [95, 110] };
+}
+
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
-  // Reduced limits to prevent voice cutoffs at 1.2x playback speed
-  if (videoLength <= 15) {
-    return arabic
-      ? "TARGET: 25-28 Arabic words to fill ~10 seconds of speaking time. The video plays at 1.2x speed so you have about 12.5 seconds of real speaking time. The narration MUST fill most of the video — a short 5-second script for a 15-second video is UNACCEPTABLE. End naturally with a CTA."
-      : "TARGET: 28-32 words to fill ~10 seconds of speaking time. The video plays at 1.2x speed so you have about 12.5 seconds of real speaking time. The narration MUST fill most of the video — a short 5-second script for a 15-second video is UNACCEPTABLE. End naturally with a CTA.";
-  }
-  if (videoLength <= 30) {
-    return arabic
-      ? "TARGET: 45-50 Arabic words to fill ~20 seconds of speaking time. The video plays at 1.2x speed so you have about 25 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA."
-      : "TARGET: 50-58 words to fill ~20 seconds of speaking time. The video plays at 1.2x speed so you have about 25 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA.";
-  }
-  return arabic
-    ? "TARGET: 85-95 Arabic words to fill ~40 seconds of speaking time. The video plays at 1.2x speed so you have about 50 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA."
-    : "TARGET: 95-110 words to fill ~40 seconds of speaking time. The video plays at 1.2x speed so you have about 50 seconds of real speaking time. The narration MUST fill most of the video. End naturally with a CTA.";
+  const t = getVoiceoverTarget(videoLength);
+  const [lo, hi] = arabic ? t.wordsAr : t.wordsEn;
+  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover MUST last approximately ${t.speakingSec} seconds (80-85% of video). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. A voiceover that is too short (leaving silence) or too long (getting cut off) is UNACCEPTABLE. End with a clear CTA.`;
 }
 
 serve(async (req) => {
