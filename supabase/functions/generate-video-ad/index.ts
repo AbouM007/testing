@@ -363,7 +363,9 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const speed = pickSpeed(ageRange || "25-35");
+    // Speed up voiceover by 10% for more natural/energetic pacing, on top of age-based adjustment
+    const baseSpeed = pickSpeed(ageRange || "25-35");
+    const speed = Math.min(baseSpeed * 1.10, 1.2); // Cap at ElevenLabs max of 1.2
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
