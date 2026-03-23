@@ -110,13 +110,13 @@ Requirements:
 - Script 1: Emotional/storytelling approach
 - Script 2: Direct/benefit-focused approach
 - Script 3: Problem/solution approach
-- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at normal speed
+- CRITICAL TIMING: Each script MUST fit within EXACTLY ${videoLength} seconds when spoken at 1.2x playback speed. This means the actual speaking time is only ${Math.round(videoLength / 1.2)} seconds.
 - ${durationGuidance}
-- The narration must form a COMPLETE thought — it must END with a proper conclusion or CTA, NEVER cut mid-sentence
-- Structure: Hook (first 3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
-- The LAST sentence must be a clear call-to-action that wraps up the message
-- Do NOT write more words than the budget allows — if the script is too long, CUT content from the middle, NEVER from the ending
-- End with a clear call-to-action in the dialect
+- COUNT YOUR WORDS before finalizing each script. If it exceeds the word limit, REMOVE content from the MIDDLE, NEVER from the ending CTA.
+- The narration must form a COMPLETE thought — it MUST END with a proper conclusion or CTA. A script that gets cut off mid-sentence is USELESS.
+- Structure: Hook (first 2-3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
+- The LAST sentence must be a clear call-to-action that wraps up the message COMPLETELY
+- PRIORITY ORDER: 1) Complete ending with CTA, 2) Strong hook, 3) Body content. If you must sacrifice something, sacrifice body details — NEVER the ending.
 - Match the ${videoType} style (${videoType === "ugc" ? "casual, authentic, like talking to a friend on camera" : videoType === "review" ? "honest review, conversational tone" : videoType === "unboxing" ? "excitement, genuine reactions" : "polished but still natural"})
 - The narration must sound like a REAL ${dialect || language} speaker talking naturally, NOT like a robot or a formal news broadcast
 - The narration field must be a single clean voice-over paragraph, ready for TTS
