@@ -134,6 +134,24 @@ async function generateFullVoiceover(
   } catch (err) { console.error("ElevenLabs error:", err); return null; }
 }
 
+/* ── Ethnicity / appearance from dialect ───────────────────────────── */
+
+function getPresenterEthnicity(language: string, dialect?: string): string {
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  if (d.includes("moroccan") || d.includes("darija")) return "Moroccan North African";
+  if (d.includes("algerian")) return "Algerian North African";
+  if (d.includes("tunisian")) return "Tunisian North African";
+  if (d.includes("egyptian")) return "Egyptian";
+  if (d.includes("saudi")) return "Saudi Arabian Gulf";
+  if (d.includes("gulf") || d.includes("emirati") || d.includes("khaliji")) return "Gulf Arab";
+  if (d.includes("levant") || d.includes("syrian") || d.includes("lebanese") || d.includes("jordanian")) return "Levantine Arab";
+  if (l.includes("arabic") || l.includes("arab")) return "Arab Middle-Eastern";
+  if (l.includes("french")) return "French European";
+  if (l.includes("turkish")) return "Turkish";
+  return "";
+}
+
 /* ── Reference image (Gemini) ─────────────────────────────────────── */
 
 async function generateReferenceImage(
@@ -153,7 +171,9 @@ async function generateReferenceImage(
   };
   const style = styleMap[params.videoType] || styleMap.promotional;
 
-  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"} in ${params.ageRange || "25-34"} age range`;
+  const ethnicity = getPresenterEthnicity(params.language, params.dialectNote);
+  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${params.presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in ${params.ageRange || "25-34"} age range`;
 
   const orientationDesc = params.aspectRatio === "9:16" || params.aspectRatio === "3:4"
     ? "VERTICAL/PORTRAIT orientation (taller than wide, like a phone screen held upright, 9:16 aspect ratio)"
@@ -233,7 +253,9 @@ function buildVeoPrompt(params: {
     promotional: "professional promotional video, studio lighting, polished feel, presenter speaking to camera",
   };
   const style = styleMap[videoType] || styleMap.promotional;
-  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"} in her/his ${ageRange || "25-34"} age range`;
+  const ethnicity = getPresenterEthnicity(language, dialectNote);
+  const ethnicityDesc = ethnicity ? ` with authentic ${ethnicity} ethnicity, appearance, skin tone, and facial features` : "";
+  const presenterDesc = `${presenterGender === "female" ? "A young woman" : "A young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
 
   return [
