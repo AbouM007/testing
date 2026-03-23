@@ -381,9 +381,12 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // Simplified: 1 scene only. Wan 2.5 generates a single 10s clip with full narration + product + presenter.
+    // For 15s videos: 2 scenes (10s + 5s) using the same prompt/presenter for continuity.
+    // For 30s: 3 scenes (10s each). For 60s: 6 scenes.
+    const is15s = (videoLength || 15) <= 15;
+    const totalSceneCount = is15s ? 2 : (videoLength || 15) <= 30 ? 3 : 6;
     const sceneConfigs: any[] = [];
-    const prompt = buildVideoPrompt({
+    const basePrompt = buildVideoPrompt({
       productName,
       description,
       price,
@@ -398,17 +401,44 @@ serve(async (req) => {
       dialect,
       targetCountry,
       productInteraction: script?.productInteraction || `The presenter naturally holds and demonstrates ${productName} to the camera.`,
-      isSingleScene: true,
+      isSingleScene: is15s, // Same continuous scene for 15s
     });
 
-    sceneConfigs.push({
-      prompt,
-      timestamp: "0:00",
-      visual: description || "",
-      textOverlay: "",
-      narration: fullNarration,
-      durationMs: 10000,
-    });
+    if (is15s) {
+      // Scene 0: 10s with the main narration
+      sceneConfigs.push({
+        prompt: basePrompt,
+        timestamp: "0:00",
+        visual: description || "",
+        textOverlay: "",
+        narration: fullNarration,
+        durationMs: 10000,
+        durationSeconds: 10,
+      });
+      // Scene 1: 5s continuation — same scene, same presenter, wrapping up
+      sceneConfigs.push({
+        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, finishing the narration. Seamless visual match with the previous clip.",
+        timestamp: "0:10",
+        visual: description || "",
+        textOverlay: "",
+        narration: "", // Audio already in scene 0, scene 1 extends visually
+        durationMs: 5000,
+        durationSeconds: 5,
+      });
+    } else {
+      // For 30s/60s: equal 10s scenes
+      for (let i = 0; i < totalSceneCount; i++) {
+        sceneConfigs.push({
+          prompt: basePrompt,
+          timestamp: `0:${(i * 10).toString().padStart(2, "0")}`,
+          visual: description || "",
+          textOverlay: "",
+          narration: i === 0 ? fullNarration : "",
+          durationMs: 10000,
+          durationSeconds: 10,
+        });
+      }
+    }
 
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
