@@ -861,8 +861,8 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
-    // Poll for completion
-    const maxPolls = 60;
+    // Poll for completion — video ads take 4-8 minutes (multiple Veo scenes)
+    const maxPolls = 200;
     let polls = 0;
     const pollInterval = setInterval(async () => {
       polls++;
