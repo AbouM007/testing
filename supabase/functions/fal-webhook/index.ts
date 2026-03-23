@@ -8,7 +8,7 @@ const corsHeaders = {
 };
 
 const VIDEO_AD_REFUND_CREDITS = 12;
-const LATENTSYNC_MODEL = "fal-ai/latentsync";
+const LIPSYNC_MODEL = "creatify/lipsync";
 const FAL_QUEUE_BASE = "https://queue.fal.run";
 
 // ─── Helpers ───
