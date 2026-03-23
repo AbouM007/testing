@@ -9,7 +9,7 @@ const corsHeaders = {
 
 const VEO_MODEL = "veo-3.0-generate-preview";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const MAX_POLL_TIME_MS = 300_000; // 5 minutes max polling
+const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
 
 async function imageUrlToBase64(url: string): Promise<string | null> {
@@ -36,14 +36,14 @@ async function startVideoGeneration(
 ): Promise<string> {
   const instance: any = { prompt };
 
-  // Use start frame (current scene image) for visual continuity
+  // Start frame (current scene image) for visual continuity
   if (startFrameBase64) {
     instance.image = { bytesBase64Encoded: startFrameBase64 };
   }
 
-  // Use end frame (next scene image) to guide transition
+  // End frame (next scene image) — must be at instance level, NOT nested in image
   if (endFrameBase64) {
-    instance.endImage = { bytesBase64Encoded: endFrameBase64 };
+    instance.lastFrame = { bytesBase64Encoded: endFrameBase64 };
   }
 
   const body: any = {
@@ -56,11 +56,15 @@ async function startVideoGeneration(
     },
   };
 
+  // Use x-goog-api-key header instead of query parameter
   const resp = await fetch(
-    `${API_BASE}/models/${VEO_MODEL}:predictLongRunning?key=${apiKey}`,
+    `${API_BASE}/models/${VEO_MODEL}:predictLongRunning`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
       body: JSON.stringify(body),
     },
   );
@@ -88,7 +92,10 @@ async function pollOperation(
   while (Date.now() - startTime < MAX_POLL_TIME_MS) {
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
 
-    const resp = await fetch(`${API_BASE}/${operationName}?key=${apiKey}`, { method: "GET" });
+    const resp = await fetch(`${API_BASE}/${operationName}`, {
+      method: "GET",
+      headers: { "x-goog-api-key": apiKey },
+    });
 
     if (!resp.ok) {
       const errText = await resp.text();
@@ -117,18 +124,25 @@ async function pollOperation(
 async function downloadAndStoreVideo(
   apiKey: string, videoUri: string, storagePath: string, sb: any,
 ): Promise<string> {
-  const downloadUrl = videoUri.includes("key=") ? videoUri : `${videoUri}${videoUri.includes("?") ? "&" : "?"}key=${apiKey}`;
+  // Try with header auth first
+  let resp = await fetch(videoUri, {
+    headers: { "x-goog-api-key": apiKey },
+  });
 
-  let buffer: ArrayBuffer;
-  const resp = await fetch(downloadUrl);
-  if (resp.ok) {
-    buffer = await resp.arrayBuffer();
-  } else {
-    const resp2 = await fetch(videoUri);
-    if (!resp2.ok) throw new Error(`Failed to download video: ${resp.status}`);
-    buffer = await resp2.arrayBuffer();
+  if (!resp.ok) {
+    // Try with query param
+    const downloadUrl = `${videoUri}${videoUri.includes("?") ? "&" : "?"}key=${apiKey}`;
+    resp = await fetch(downloadUrl);
   }
 
+  if (!resp.ok) {
+    // Try without auth (some URIs are publicly accessible)
+    resp = await fetch(videoUri);
+  }
+
+  if (!resp.ok) throw new Error(`Failed to download video: ${resp.status}`);
+
+  const buffer = await resp.arrayBuffer();
   await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(buffer), {
     contentType: "video/mp4", upsert: true,
   });
@@ -143,9 +157,7 @@ serve(async (req) => {
   try {
     const {
       projectId, sceneIndex, prompt, aspectRatio,
-      imageUrl,         // Current scene image (start frame)
-      nextImageUrl,     // Next scene image (end frame) — for visual continuity
-      durationSeconds,  // Target duration for this clip (6-8s)
+      imageUrl, nextImageUrl, durationSeconds,
     } = await req.json();
 
     const VERTEX_AI_API_KEY = Deno.env.get("VERTEX_AI_API_KEY");
@@ -155,11 +167,9 @@ serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Load start frame (current scene storyboard image)
     const startFrameBase64 = imageUrl ? await imageUrlToBase64(imageUrl) : undefined;
     if (startFrameBase64) console.log(`Loaded start frame for scene ${sceneIndex}`);
 
-    // Load end frame (next scene storyboard image) for continuity
     const endFrameBase64 = nextImageUrl ? await imageUrlToBase64(nextImageUrl) : undefined;
     if (endFrameBase64) console.log(`Loaded end frame for scene ${sceneIndex}`);
 
@@ -183,7 +193,7 @@ serve(async (req) => {
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
     const publicVideoUrl = await downloadAndStoreVideo(VERTEX_AI_API_KEY, result.videoUri, storagePath, sb);
 
-    // Update project generated_images with video URL
+    // Update project
     const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
