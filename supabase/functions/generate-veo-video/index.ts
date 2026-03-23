@@ -11,17 +11,11 @@ const FAL_BASE = "https://queue.fal.run";
 const WAN_IMAGE_TO_VIDEO = "fal-ai/wan-25-preview/image-to-video";
 const WAN_TEXT_TO_VIDEO = "fal-ai/wan-25-preview/text-to-video";
 
-const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion";
+const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion, hands touching face, product covering mouth";
 
 /** Wan 2.5 supports 5 or 10 second durations */
 function normalizeWanDuration(seconds: number): "5" | "10" {
   return seconds >= 8 ? "10" : "5";
-}
-
-/** Map our aspect ratios to Wan 2.5 resolutions */
-function getWanResolution(_aspectRatio: string): "480p" | "720p" | "1080p" {
-  // Use 720p for balance of quality and speed/cost
-  return "720p";
 }
 
 serve(async (req) => {
@@ -48,7 +42,6 @@ serve(async (req) => {
     const hasImage = !!imageUrl;
     const duration = normalizeWanDuration(durationSeconds || 10);
     const model = hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO;
-    const resolution = getWanResolution(aspectRatio || "9:16");
 
     // Truncate prompt if needed (Wan 2.5 max 800 chars)
     let finalPrompt = prompt;
@@ -60,25 +53,30 @@ serve(async (req) => {
     const body: Record<string, any> = {
       prompt: finalPrompt,
       duration,
-      resolution,
+      resolution: "720p",
       negative_prompt: NEGATIVE_PROMPT,
-      enable_prompt_expansion: false, // keep our precise prompt
+      enable_prompt_expansion: false,
     };
 
     // Feed the approved product/presenter image as the first frame
     if (hasImage) body.image_url = imageUrl;
 
-    // Feed ElevenLabs voiceover so Wan generates lip-synced video natively
-    if (audioUrl) {
-      body.audio_url = audioUrl;
-      console.log(`Audio URL provided for native lip-sync: ${audioUrl.substring(0, 80)}`);
-    }
+    // NOTE: Wan 2.5 does NOT support audio_url for native lip-sync.
+    // Lip-sync is applied as a separate step via fal-ai/sync-lipsync/v2 in the webhook.
+    // We do NOT pass audioUrl to Wan — it would be silently ignored.
 
-    // Build webhook URL
-    const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes || 1}&stage=wan`;
+    // Build webhook URL — pass audioUrl so the webhook can apply lip-sync after video generation
+    const webhookParams = new URLSearchParams({
+      projectId: projectId,
+      sceneIndex: String(sceneIndex),
+      totalScenes: String(totalScenes || 1),
+      stage: "wan",
+    });
+    if (audioUrl) webhookParams.set("audioUrl", audioUrl);
 
-    console.log(`Submitting scene ${sceneIndex} to ${model} (${duration}s, ${resolution}, image=${hasImage}, audio=${!!audioUrl})`);
-    console.log(`Webhook: ${webhookUrl}`);
+    const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
+
+    console.log(`Submitting scene ${sceneIndex} to ${model} (${duration}s, 720p, image=${hasImage}, audioForLipsync=${!!audioUrl})`);
 
     const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
       method: "POST",
