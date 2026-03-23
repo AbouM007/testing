@@ -568,9 +568,15 @@ serve(async (req) => {
 
     const distributeNarration = (narration: string, scenesArr: any[], totalVideoLength: number): string[] => {
       if (!narration) return new Array(scenesArr.length).fill("");
-      const words = narration.split(/\s+/).filter(Boolean);
-      if (words.length === 0) return new Array(scenesArr.length).fill("");
 
+      // Split into sentences first (supports Arabic and Latin punctuation)
+      const sentences = narration
+        .split(/(?<=[.!?،؟。])\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      if (sentences.length === 0) return new Array(scenesArr.length).fill("");
+
+      // Calculate duration proportions per scene
       const durations = scenesArr.map((scene: any, i: number) => {
         const nextScene = scenesArr[i + 1];
         const startSec = parseTsToSeconds(scene.timestamp);
@@ -579,16 +585,30 @@ serve(async (req) => {
       });
       const totalDur = durations.reduce((a: number, b: number) => a + b, 0);
 
-      const segments: string[] = [];
-      let wordIdx = 0;
+      // Calculate cumulative duration thresholds for each scene boundary
+      const thresholds: number[] = [];
+      let cumDur = 0;
       for (let i = 0; i < scenesArr.length; i++) {
-        const ratio = durations[i] / totalDur;
-        const wordCount = i === scenesArr.length - 1
-          ? words.length - wordIdx
-          : Math.round(words.length * ratio);
-        segments.push(words.slice(wordIdx, wordIdx + wordCount).join(" "));
-        wordIdx += wordCount;
+        cumDur += durations[i];
+        thresholds.push(cumDur / totalDur);
       }
+
+      // Assign whole sentences to scenes based on word-count proportion
+      const totalWords = sentences.reduce((sum, s) => sum + s.split(/\s+/).length, 0);
+      const segments: string[] = new Array(scenesArr.length).fill("");
+      let sceneIdx = 0;
+      let wordsAssigned = 0;
+
+      for (const sentence of sentences) {
+        const sentenceWords = sentence.split(/\s+/).length;
+        // Move to next scene if we've passed the threshold (but never skip the last scene)
+        while (sceneIdx < scenesArr.length - 1 && (wordsAssigned / totalWords) >= thresholds[sceneIdx]) {
+          sceneIdx++;
+        }
+        segments[sceneIdx] = segments[sceneIdx] ? segments[sceneIdx] + " " + sentence : sentence;
+        wordsAssigned += sentenceWords;
+      }
+
       return segments;
     };
 

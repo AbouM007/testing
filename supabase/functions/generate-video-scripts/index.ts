@@ -11,20 +11,20 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
-  // Accounts for 1.2x playback speed — effective speaking time is shorter
+  // Reduced limits to prevent voice cutoffs at 1.2x playback speed
   if (videoLength <= 15) {
     return arabic
-      ? "STRICT LIMIT: Maximum 18-22 Arabic words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off."
-      : "STRICT LIMIT: Maximum 20-25 words. The video plays at 1.2x speed so the script must be SHORT. It is better to say less and finish naturally than to get cut off.";
+      ? "STRICT LIMIT: FEWER than 18 Arabic words. COUNT every word. The video plays at 1.2x speed — say LESS and finish naturally. A complete short message beats a cut-off long one."
+      : "STRICT LIMIT: FEWER than 20 words. COUNT every word. The video plays at 1.2x speed — say LESS and finish naturally. A complete short message beats a cut-off long one.";
   }
   if (videoLength <= 30) {
     return arabic
-      ? "STRICT LIMIT: Maximum 35-42 Arabic words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence."
-      : "STRICT LIMIT: Maximum 40-48 words. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence.";
+      ? "STRICT LIMIT: FEWER than 32 Arabic words. COUNT every word. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence."
+      : "STRICT LIMIT: FEWER than 38 words. COUNT every word. The video plays at 1.2x speed. The narration MUST end naturally with a CTA — never get cut off mid-sentence.";
   }
   return arabic
-    ? "STRICT LIMIT: Maximum 70-85 Arabic words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content."
-    : "STRICT LIMIT: Maximum 75-95 words. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content.";
+    ? "STRICT LIMIT: FEWER than 65 Arabic words. COUNT every word. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content."
+    : "STRICT LIMIT: FEWER than 75 words. COUNT every word. The video plays at 1.2x speed. Plan the pacing so the narration completes naturally — the ending CTA is MORE important than the middle content.";
 }
 
 serve(async (req) => {
