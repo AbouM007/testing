@@ -200,22 +200,32 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
   return "";
 }
 
-function buildVoiceIdentityInstruction(gender: string, ageRange: string, language: string, dialect?: string): string {
-  const genderLabel = gender?.toLowerCase() === "female" ? "female" : "male";
-  const pitch = genderLabel === "female" ? "warm medium-pitched" : "warm medium-low pitched";
-  const dialectLabel = dialect || language || "the specified language";
-  return `VOICE IDENTITY (MUST be IDENTICAL in every scene): A ${genderLabel} voice, ${pitch}, with a natural ${dialectLabel} accent. Speaking pace is energetic but clear, like a real person casually talking to their phone camera. The voice has a warm, friendly, authentic tone — NOT robotic, NOT overly dramatic, NOT a different person. This is the SAME single person's voice throughout the ENTIRE video. The vocal timbre, pitch, speed, and accent MUST remain perfectly consistent across all scenes.`;
-}
-
 function buildVideoPrompt(args: any): string {
-  const { productName, description, price, brandColor, sceneVisual, narration, presenterGender, ageRange, videoType, aspectRatio, language, dialect, targetCountry, productInteraction, isSingleScene } = args;
+  const { productName, price, brandColor, sceneVisual, narration, presenterGender, ageRange, videoType, aspectRatio, language, dialect, targetCountry, productInteraction, isSingleScene } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const languageInstruction = getVeoLanguageInstruction(language, dialect);
-  const voiceIdentity = buildVoiceIdentityInstruction(presenterGender, ageRange, language, dialect);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
-  const shotInstruction = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait video (phone held upright, taller than wide). Frame the presenter in a vertical close-up composition." : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape video. Frame the presenter in a cinematic medium close-up composition." : "4:3 portrait-friendly composition with the presenter centered naturally.";
-  const sceneMode = isSingleScene ? "This is ONE CONTINUOUS SHOT — no cuts, no transitions, no scene changes." : "Maintain absolute visual continuity with the same presenter, same outfit, same environment, same lighting, and same camera feel.";
-  return `${shotInstruction} A hyper-realistic ${videoType} video ad clip. ${sceneMode} A real young ${genderLabel} with authentic ${appearance.ethnicity} ethnicity, natural skin tone, and real facial features in the ${ageRange} age range, wearing ${appearance.clothing} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}" (${description}, ${price}). PRODUCT INTERACTION: ${productInteraction}. This must look completely natural — exactly how a real person would handle this type of product. The presenter's mouth is moving naturally with realistic lip-sync speech movements. Their lips, jaw, and facial micro-expressions move exactly like a real person talking throughout the entire clip. What the presenter is doing: ${sceneVisual}. Setting: ${appearance.setting}. Style: filmed on a real smartphone, selfie-style close-up angle, authentic casual home setting, natural ambient daylight from a window, slight camera shake and imperfections like a real TikTok or Instagram Reel — NOT studio-produced. Brand color accent: ${brandColor || "#7C3AED"}. ${voiceIdentity} ${languageInstruction} AUDIO/VOICE REQUIREMENTS: The presenter is a ${presenterGender} in the ${ageRange} age range. The voice MUST match this gender and age — a ${presenterGender === "female" ? "woman's" : "man's"} voice, sounding naturally mid-age and warm. The spoken language, accent, and dialect must be EXACTLY as specified above. Do NOT use a different dialect, accent, or language. The presenter says exactly: \"${narration}\". ONE CONTINUOUS UNBROKEN SHOT. NO cuts. NO text overlays baked into the video. NO subtitles. NO extra people. NO scene change.`;
+  const genderVoice = presenterGender?.toLowerCase() === "female" ? "woman's" : "man's";
+  const dialectLabel = dialect || language || "the specified language";
+
+  // Compact orientation
+  const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
+  const continuity = isSingleScene ? "ONE CONTINUOUS SHOT." : "Same presenter, outfit, environment, lighting across all scenes.";
+
+  // Build concise prompt — MUST stay under 2500 chars
+  const parts = [
+    `${orient} ${videoType} video ad. ${continuity}`,
+    `Real ${genderLabel}, ${appearance.ethnicity}, ${ageRange} age, wearing ${appearance.clothing}, talking to camera presenting "${productName}" (${price}).`,
+    `Action: ${productInteraction}.`,
+    `Scene: ${sceneVisual}.`,
+    `Setting: ${appearance.setting}. Smartphone selfie-style, natural daylight, slight camera shake like TikTok/Reels. Brand accent: ${brandColor || "#7C3AED"}.`,
+    `VOICE: ${genderVoice} voice, warm ${dialectLabel} accent, energetic and authentic. Same voice identity across all scenes.`,
+    `${languageInstruction}`,
+    `Says exactly: "${narration}".`,
+    `NO cuts. NO text overlays. NO subtitles. NO extra people.`,
+  ];
+
+  return parts.filter(Boolean).join(" ");
 }
 
 serve(async (req) => {
