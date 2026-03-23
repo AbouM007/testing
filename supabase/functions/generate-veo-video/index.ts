@@ -11,6 +11,42 @@ const MODEL = "veo-3.1-generate-preview";
 const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const MAX_POLL_TIME_MS = 300_000;
 const POLL_INTERVAL_MS = 10_000;
+const VIDEO_AD_REFUND_CREDITS = 12;
+
+async function finalizeProject(sb: any, projectId: string): Promise<void> {
+  const { data: proj } = await sb.from("projects")
+    .select("generated_images, user_id")
+    .eq("id", projectId)
+    .single();
+
+  const images = (proj?.generated_images as any[]) || [];
+  const validImages = images.filter((img: any) => img?.videoUrl);
+
+  if (validImages.length === 0) {
+    if (proj?.user_id) {
+      await sb.rpc("add_credits", {
+        p_user_id: proj.user_id,
+        p_amount: VIDEO_AD_REFUND_CREDITS,
+        p_type: "refund",
+        p_description: "Video ad generation failed — refund",
+      });
+    }
+    await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
+    await sb.from("generation_failures").insert({
+      project_id: projectId,
+      user_id: proj?.user_id || "",
+      error_summary: "All video scenes failed during pipeline generation",
+    });
+    console.log(`Project ${projectId} finalized as FAILED (no valid scenes)`);
+  } else {
+    await sb.from("projects").update({
+      status: "ready",
+      generated_images: validImages,
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
+    console.log(`Project ${projectId} finalized as READY (${validImages.length} scenes)`);
+  }
+}
 
 function normalizeVeoDuration(seconds: number): 4 | 6 | 8 {
   if (seconds <= 4) return 4;
@@ -183,7 +219,9 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { projectId, sceneIndex, prompt, aspectRatio, imageUrl, durationSeconds } = await req.json();
+    const reqBody = await req.json();
+    const { projectId, sceneIndex, prompt, aspectRatio, imageUrl, durationSeconds,
+            pipeline, totalScenes } = reqBody;
 
     const VERTEX_AI_API_KEY = Deno.env.get("VERTEX_AI_API_KEY");
     if (!VERTEX_AI_API_KEY) throw new Error("VERTEX_AI_API_KEY is not configured");
@@ -235,7 +273,7 @@ serve(async (req) => {
     const publicVideoUrl = await downloadAndStoreVideo(VERTEX_AI_API_KEY, result.videoUri, storagePath, sb);
 
     // Update project record
-    const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+    const { data: project } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
@@ -257,6 +295,36 @@ serve(async (req) => {
 
     console.log(`Scene ${sceneIndex} video generated successfully`);
 
+    /* ── Pipeline chaining: fire next scene or finalize ────────── */
+    if (pipeline && totalScenes) {
+      const nextSceneIndex = sceneIndex + 1;
+      if (nextSceneIndex < totalScenes) {
+        const pipelineConfig = (project?.text_content as any)?.pipeline;
+        const nextSceneConfig = pipelineConfig?.sceneConfigs?.[nextSceneIndex];
+        if (nextSceneConfig) {
+          const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+          console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes}`);
+          fetch(veoFunctionUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
+            body: JSON.stringify({
+              projectId, sceneIndex: nextSceneIndex,
+              prompt: nextSceneConfig.prompt,
+              aspectRatio: pipelineConfig.aspectRatio || aspectRatio || "9:16",
+              durationSeconds: 8,
+              imageUrl: pipelineConfig.referenceImageUrl || undefined,
+              pipeline: true, totalScenes,
+            }),
+          }).catch(err => console.warn(`Scene ${nextSceneIndex} fire error:`, err));
+        } else {
+          await finalizeProject(sb, projectId);
+        }
+      } else {
+        console.log(`Pipeline: all ${totalScenes} scenes done, finalizing`);
+        await finalizeProject(sb, projectId);
+      }
+    }
+
     return new Response(
       JSON.stringify({ success: true, videoUrl: publicVideoUrl, sceneIndex, durationSeconds: usedDuration }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -265,6 +333,59 @@ serve(async (req) => {
     console.error("generate-veo-video error:", err);
     const status = err instanceof VeoError ? err.status : 500;
     const code = err instanceof VeoError ? err.code : "veo_error";
+
+    // If this is part of a pipeline, handle failure gracefully
+    let pipelineMode = false;
+    let pId = "";
+    try {
+      const body = await req.clone().json().catch(() => ({}));
+      pipelineMode = !!body?.pipeline;
+      pId = body?.projectId || "";
+    } catch {}
+
+    if (pipelineMode && pId) {
+      try {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+        const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const sb = createClient(supabaseUrl, supabaseServiceKey);
+
+        // Check if we have any completed scenes
+        const { data: proj } = await sb.from("projects").select("user_id, generated_images, text_content").eq("id", pId).single();
+        const images = (proj?.generated_images as any[]) || [];
+        const completedScenes = images.filter((img: any) => img?.videoUrl).length;
+
+        if (completedScenes === 0) {
+          // No scenes at all — full failure, refund
+          if (proj?.user_id) {
+            await sb.rpc("add_credits", {
+              p_user_id: proj.user_id,
+              p_amount: VIDEO_AD_REFUND_CREDITS,
+              p_type: "refund",
+              p_description: "Video ad generation failed — refund",
+            });
+          }
+          await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", pId);
+          await sb.from("generation_failures").insert({
+            project_id: pId,
+            user_id: proj?.user_id || "",
+            error_summary: `Scene generation failed: ${err.message}`,
+          });
+          console.log(`Pipeline failed completely for ${pId}, refunded ${VIDEO_AD_REFUND_CREDITS} credits`);
+        } else {
+          // Some scenes completed — mark as ready with partial results
+          const validImages = images.filter((img: any) => img?.videoUrl);
+          await sb.from("projects").update({
+            status: "ready",
+            generated_images: validImages,
+            updated_at: new Date().toISOString(),
+          }).eq("id", pId);
+          console.log(`Pipeline partially completed for ${pId}: ${completedScenes} scenes saved`);
+        }
+      } catch (cleanupErr) {
+        console.error("Pipeline cleanup error:", cleanupErr);
+      }
+    }
+
     return new Response(
       JSON.stringify({ error: err.message, code }),
       { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
