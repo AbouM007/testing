@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Download, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -24,14 +24,18 @@ interface VideoAdPlayerProps {
 }
 
 /**
- * Simple video player — plays the final lip-synced video from storage.
- * If lip-sync hasn't been applied yet, plays the raw video muted
- * with a separate voiceover audio track as fallback.
+ * Multi-scene video player — plays scenes sequentially for seamless playback.
+ * Uses two <video> elements to preload the next scene while current plays.
  */
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
+  const validScenes = scenes.filter(s => s.videoUrl);
+  const isSingleScene = validScenes.length <= 1;
+
   const [playing, setPlaying] = useState(false);
+  const [currentSceneIdx, setCurrentSceneIdx] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [totalDuration, setTotalDuration] = useState(0);
+  const [sceneDurations, setSceneDurations] = useState<number[]>([]);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -39,41 +43,118 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const voiceoverRef = useRef<HTMLAudioElement>(null);
+  const nextVideoRef = useRef<HTMLVideoElement>(null);
+  const sceneStartTimeRef = useRef(0);
 
-  // Use the first scene with a videoUrl
-  const activeScene = scenes.find(s => s.videoUrl) || scenes[0];
+  const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const videoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
-  const voiceoverUrl = activeScene?.voiceoverUrl || null;
 
-  // Lip-synced videos have audio baked in; raw videos need separate voiceover overlay
-  const isLipSynced = activeScene?.lipSyncStatus === 'completed';
-  const needsVoiceoverFallback = !!voiceoverUrl && !isLipSynced;
+  // Preload all scene durations
+  useEffect(() => {
+    if (validScenes.length === 0) return;
+    let cancelled = false;
+    const durations: number[] = new Array(validScenes.length).fill(0);
+    let loaded = 0;
 
+    validScenes.forEach((scene, i) => {
+      const src = scene.videoUrl || scene.rawVideoUrl || scene.url || '';
+      if (!src) { loaded++; return; }
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.src = src;
+      v.onloadedmetadata = () => {
+        if (cancelled) return;
+        durations[i] = v.duration;
+        loaded++;
+        if (loaded === validScenes.length) {
+          setSceneDurations([...durations]);
+          setTotalDuration(durations.reduce((a, b) => a + b, 0));
+          setReady(true);
+        }
+      };
+      v.onerror = () => {
+        loaded++;
+        if (loaded === validScenes.length && !cancelled) {
+          setSceneDurations([...durations]);
+          setTotalDuration(durations.reduce((a, b) => a + b, 0));
+          setReady(true);
+        }
+      };
+    });
+
+    return () => { cancelled = true; };
+  }, [validScenes.length]);
+
+  // Compute scene start time offset
+  useEffect(() => {
+    let offset = 0;
+    for (let i = 0; i < currentSceneIdx; i++) {
+      offset += sceneDurations[i] || 0;
+    }
+    sceneStartTimeRef.current = offset;
+  }, [currentSceneIdx, sceneDurations]);
+
+  // Preload next scene
+  useEffect(() => {
+    if (isSingleScene) return;
+    const nextIdx = currentSceneIdx + 1;
+    if (nextIdx < validScenes.length && nextVideoRef.current) {
+      const nextSrc = validScenes[nextIdx]?.videoUrl || '';
+      if (nextSrc && nextVideoRef.current.src !== nextSrc) {
+        nextVideoRef.current.src = nextSrc;
+        nextVideoRef.current.preload = 'auto';
+      }
+    }
+  }, [currentSceneIdx, validScenes, isSingleScene]);
+
+  // Time update handler
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const onTimeUpdate = () => {
+      setCurrentTime(sceneStartTimeRef.current + video.currentTime);
+    };
+
+    const onEnded = () => {
+      // If there's a next scene, switch to it
+      const nextIdx = currentSceneIdx + 1;
+      if (nextIdx < validScenes.length) {
+        setCurrentSceneIdx(nextIdx);
+      } else {
+        // All scenes done
+        setPlaying(false);
+        setCurrentSceneIdx(0);
+        setCurrentTime(0);
+      }
+    };
+
+    video.addEventListener('timeupdate', onTimeUpdate);
+    video.addEventListener('ended', onEnded);
+    return () => {
+      video.removeEventListener('timeupdate', onTimeUpdate);
+      video.removeEventListener('ended', onEnded);
+    };
+  }, [currentSceneIdx, validScenes.length]);
+
+  // When scene index changes and we're playing, auto-play the new scene
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !videoSrc) return;
 
-    const onLoaded = () => {
-      setDuration(video.duration);
-      setReady(true);
-    };
-    const onTimeUpdate = () => setCurrentTime(video.currentTime);
-    const onEnded = () => {
-      setPlaying(false);
-      if (voiceoverRef.current) voiceoverRef.current.pause();
-    };
+    video.src = videoSrc;
+    video.muted = muted;
+    video.load();
 
-    video.addEventListener('loadedmetadata', onLoaded);
-    video.addEventListener('timeupdate', onTimeUpdate);
-    video.addEventListener('ended', onEnded);
+    if (playing) {
+      video.play().catch(() => undefined);
+    }
+  }, [currentSceneIdx, videoSrc]);
 
-    return () => {
-      video.removeEventListener('loadedmetadata', onLoaded);
-      video.removeEventListener('timeupdate', onTimeUpdate);
-      video.removeEventListener('ended', onEnded);
-    };
-  }, [videoSrc]);
+  // Sync muted
+  useEffect(() => {
+    if (videoRef.current) videoRef.current.muted = muted;
+  }, [muted]);
 
   useEffect(() => {
     const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -81,67 +162,55 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
-  const togglePlay = async () => {
+  const togglePlay = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !videoSrc) return;
-    const vo = voiceoverRef.current;
 
     if (playing) {
       video.pause();
-      if (vo) vo.pause();
       setPlaying(false);
     } else {
-      if (video.ended) {
-        video.currentTime = 0;
-        if (vo) vo.currentTime = 0;
+      // If we finished all scenes, restart from beginning
+      if (video.ended && currentSceneIdx >= validScenes.length - 1) {
+        setCurrentSceneIdx(0);
+        setCurrentTime(0);
+        // The useEffect for currentSceneIdx will handle loading + playing
+        setPlaying(true);
+        return;
       }
 
-      // If raw video (no lip-sync), always mute video and use voiceover
-      if (needsVoiceoverFallback) {
-        video.muted = true;
-      } else {
-        video.muted = muted;
-      }
-
+      video.muted = muted;
       await video.play().catch(() => undefined);
-
-      // Play voiceover audio if using fallback mode
-      if (needsVoiceoverFallback && vo) {
-        vo.muted = muted;
-        vo.currentTime = video.currentTime;
-        await vo.play().catch(() => undefined);
-      }
-
       setPlaying(true);
     }
-  };
-
-  // Sync muted state
-  useEffect(() => {
-    const video = videoRef.current;
-    const vo = voiceoverRef.current;
-
-    if (needsVoiceoverFallback) {
-      // Raw video always muted, control voiceover volume instead
-      if (video) video.muted = true;
-      if (vo) vo.muted = muted;
-    } else {
-      // Lip-synced video — control video audio directly
-      if (video) video.muted = muted;
-    }
-  }, [muted, needsVoiceoverFallback]);
+  }, [playing, videoSrc, muted, currentSceneIdx, validScenes.length]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const video = videoRef.current;
-    if (!video || !duration) return;
+    if (!totalDuration || sceneDurations.length === 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const targetTime = ratio * duration;
-    video.currentTime = targetTime;
+    const targetTime = ratio * totalDuration;
 
-    // Sync voiceover if in fallback mode
-    if (needsVoiceoverFallback && voiceoverRef.current) {
-      voiceoverRef.current.currentTime = targetTime;
+    // Find which scene this time falls in
+    let accumulated = 0;
+    for (let i = 0; i < sceneDurations.length; i++) {
+      if (targetTime <= accumulated + sceneDurations[i]) {
+        const sceneTime = targetTime - accumulated;
+        if (i !== currentSceneIdx) {
+          setCurrentSceneIdx(i);
+          // Wait for scene to load, then seek
+          setTimeout(() => {
+            if (videoRef.current) {
+              videoRef.current.currentTime = sceneTime;
+            }
+          }, 100);
+        } else if (videoRef.current) {
+          videoRef.current.currentTime = sceneTime;
+        }
+        setCurrentTime(targetTime);
+        return;
+      }
+      accumulated += sceneDurations[i];
     }
   };
 
@@ -155,21 +224,42 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   };
 
   const handleDownload = async () => {
-    if (!videoSrc || downloading) return;
+    if (downloading) return;
     setDownloading(true);
     try {
-      toast.info('Downloading video...');
-      const resp = await fetch(videoSrc);
-      if (!resp.ok) throw new Error('Failed to fetch video');
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-      link.download = `${safeName}.mp4`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-      toast.success('Video downloaded');
+      // For single scene, download directly
+      if (isSingleScene) {
+        toast.info('Downloading video...');
+        const resp = await fetch(videoSrc);
+        if (!resp.ok) throw new Error('Failed to fetch video');
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+        link.download = `${safeName}.mp4`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast.success('Video downloaded');
+      } else {
+        // Multi-scene: download all scene files as separate clips
+        toast.info('Downloading video clips...');
+        for (let i = 0; i < validScenes.length; i++) {
+          const src = validScenes[i].videoUrl || '';
+          if (!src) continue;
+          const resp = await fetch(src);
+          if (!resp.ok) continue;
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+          link.download = `${safeName}-part${i + 1}.mp4`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+        toast.success('Video clips downloaded');
+      }
     } catch {
       toast.error('Download failed');
     } finally {
@@ -185,7 +275,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     : videoSize === '3:4' ? 'max-w-md'
     : videoSize === '1:1' ? 'max-w-lg'
     : 'max-w-sm';
-  const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const progressPct = totalDuration > 0 ? (currentTime / totalDuration) * 100 : 0;
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 
   if (!videoSrc) {
@@ -209,17 +299,18 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           className="absolute inset-0 w-full h-full object-cover"
           playsInline
           preload="auto"
-          muted={needsVoiceoverFallback ? true : muted}
+          muted={muted}
           controlsList="nodownload noremoteplayback"
           disablePictureInPicture
         />
 
-        {/* Hidden voiceover audio — used as fallback when lip-sync hasn't been applied */}
-        {needsVoiceoverFallback && voiceoverUrl && (
-          <audio
-            ref={voiceoverRef}
-            src={voiceoverUrl}
+        {/* Hidden preload element for next scene */}
+        {!isSingleScene && (
+          <video
+            ref={nextVideoRef}
+            className="hidden"
             preload="auto"
+            muted
           />
         )}
 
@@ -247,6 +338,20 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
             className="absolute inset-y-0 left-0 bg-primary rounded-full transition-[width] duration-75"
             style={{ width: `${progressPct}%` }}
           />
+          {/* Scene markers */}
+          {!isSingleScene && sceneDurations.map((_, i) => {
+            if (i === 0) return null;
+            let offset = 0;
+            for (let j = 0; j < i; j++) offset += sceneDurations[j] || 0;
+            const pct = totalDuration > 0 ? (offset / totalDuration) * 100 : 0;
+            return (
+              <div
+                key={i}
+                className="absolute top-0 bottom-0 w-0.5 bg-muted-foreground/40"
+                style={{ left: `${pct}%` }}
+              />
+            );
+          })}
         </div>
 
         <div className="flex items-center justify-between">
@@ -258,7 +363,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
               {playing ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
             </button>
             <span className="text-xs font-mono text-muted-foreground ml-2">
-              {formatTime(currentTime)} / {formatTime(duration)}
+              {formatTime(currentTime)} / {formatTime(totalDuration)}
             </span>
           </div>
 
