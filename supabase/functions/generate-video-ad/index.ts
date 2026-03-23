@@ -287,11 +287,13 @@ function buildVeoPrompt(params: {
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
   aspectRatio: string;
+  sceneNarration?: string;
 }): string {
   const {
     scene, sceneIndex, totalScenes, videoType,
     productName, productDescription, price, currency,
     presenterGender, ageRange, language, dialectNote, primaryColor, aspectRatio,
+    sceneNarration,
   } = params;
 
   const isVertical = aspectRatio === "9:16" || aspectRatio === "3:4";
@@ -326,6 +328,7 @@ function buildVeoPrompt(params: {
     `5. Keep the EXACT same person, wardrobe, and setting from the reference frame.`,
     `6. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
     `7. ABSOLUTELY NO text, titles, subtitles, captions, lyrics, watermarks, or any written words overlaid on the video. The video must be completely clean with zero on-screen text.`,
+    sceneNarration ? `8. The presenter is saying these EXACT words out loud with clear lip movements: "${sceneNarration}". Generate the video WITH native audio of the presenter speaking these words so the lip sync is accurate.` : `8. The presenter is actively talking with visible, realistic mouth and lip movements throughout.`,
   ].filter(Boolean).join(" ");
 }
 
@@ -468,6 +471,21 @@ serve(async (req) => {
 
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
 
+    /* ── Distribute narration across scenes ────────────────────── */
+
+    const distributeNarration = (narration: string, sceneCount: number): string[] => {
+      if (!narration) return new Array(sceneCount).fill("");
+      const words = narration.split(/\s+/).filter(Boolean);
+      const perScene = Math.ceil(words.length / sceneCount);
+      const segments: string[] = [];
+      for (let i = 0; i < sceneCount; i++) {
+        segments.push(words.slice(i * perScene, (i + 1) * perScene).join(" "));
+      }
+      return segments;
+    };
+
+    const narrationSegments = distributeNarration(fullNarration, keyScenes.length);
+
     const sceneTasks = keyScenes.map(async (scene: any, i: number) => {
       const nextScene = keyScenes[i + 1];
       const startSec = parseTsToSeconds(scene.timestamp);
@@ -480,6 +498,7 @@ serve(async (req) => {
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
         aspectRatio: veoAspectRatio,
+        sceneNarration: narrationSegments[i] || "",
       });
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
