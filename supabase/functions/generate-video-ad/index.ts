@@ -557,7 +557,7 @@ serve(async (req) => {
         scene, sceneIndex: i, totalScenes: keyScenes.length,
         videoType, productName, productDescription, price, currency,
         presenterGender, ageRange, language, dialectNote, primaryColor,
-        aspectRatio: veoAspectRatio,
+        aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
       });
 
