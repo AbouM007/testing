@@ -375,48 +375,34 @@ serve(async (req) => {
     let voiceoverDurationSeconds = 0;
 
     const veoAspectRatio = videoSize || "9:16";
-    // Wan 2.5 supports max 10s per clip. 15s = 1 scene (single 10s clip), 30s=3, 60s=6
-    const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 3 : 6;
-    const isSingleSceneVideo = maxScenes === 1;
-    const sceneSource = Array.isArray(timeline) ? timeline.slice(0, maxScenes) : [];
-    const narrationSegments = isSingleSceneVideo
-      ? [fullNarration]
-      : sceneSource.length > 0
-        ? sceneSource.map((scene: any) => cleanNarrationText(scene.narration || fullNarration))
-        : [fullNarration];
+    // Simplified: 1 scene only. Wan 2.5 generates a single 10s clip with full narration + product + presenter.
     const sceneConfigs: any[] = [];
+    const prompt = buildVideoPrompt({
+      productName,
+      description,
+      price,
+      brandColor,
+      sceneVisual: sanitizePrompt(description || `A presenter talking about ${productName}`),
+      narration: fullNarration,
+      presenterGender,
+      ageRange,
+      videoType,
+      aspectRatio: veoAspectRatio,
+      language,
+      dialect,
+      targetCountry,
+      productInteraction: script?.productInteraction || `The presenter naturally holds and demonstrates ${productName} to the camera.`,
+      isSingleScene: true,
+    });
 
-    for (let i = 0; i < Math.max(1, sceneSource.length || 1); i++) {
-      const scene = sceneSource[i] || { timestamp: "0:00", visual: description, textOverlay: "", narration: narrationSegments[i] || fullNarration };
-      const sceneNarration = isSingleSceneVideo ? fullNarration : (narrationSegments[i] || fullNarration);
-      const durationMs = 10000; // Wan 2.5 supports max 10s per clip
-      const prompt = buildVideoPrompt({
-        productName,
-        description,
-        price,
-        brandColor,
-        sceneVisual: sanitizePrompt(scene.visual || description || ""),
-        narration: sceneNarration,
-        presenterGender,
-        ageRange,
-        videoType,
-        aspectRatio: veoAspectRatio,
-        language,
-        dialect,
-        targetCountry,
-        productInteraction: script?.productInteraction || `The presenter naturally demonstrates ${productName} to the camera.`,
-        isSingleScene: isSingleSceneVideo,
-      });
-
-      sceneConfigs.push({
-        prompt,
-        timestamp: scene.timestamp || `0:0${i}`,
-        visual: scene.visual || "",
-        textOverlay: cleanNarrationText(scene.textOverlay || ""),
-        narration: sceneNarration,
-        durationMs,
-      });
-    }
+    sceneConfigs.push({
+      prompt,
+      timestamp: "0:00",
+      visual: description || "",
+      textOverlay: "",
+      narration: fullNarration,
+      durationMs: 10000,
+    });
 
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     if (elevenKey) {
