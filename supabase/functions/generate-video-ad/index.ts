@@ -74,9 +74,9 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
 }
 
 function pickSpeed(ageRange: string): number {
-  if (ageRange?.startsWith("18")) return 1.05;
-  if (ageRange?.startsWith("45")) return 0.95;
-  return 1.0;
+  if (ageRange?.startsWith("18")) return 1.10;
+  if (ageRange?.startsWith("45")) return 1.05;
+  return 1.08;
 }
 
 function cleanNarrationText(text: string): string {
