@@ -335,20 +335,35 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
       {/* Video viewport */}
       <div className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border group cursor-pointer`} onClick={togglePlay}>
-        {transitioning && prevScene && (
+        {transitioning && prevScene && !prevScene.videoUrl && (
           <img src={prevScene.url} alt="" className="absolute inset-0 w-full h-full object-cover" style={{ animation: 'fadeOut 0.6s ease-out forwards' }} />
         )}
 
-        <img
-          src={scene.url}
-          alt={`Scene ${currentScene + 1}`}
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{
-            animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
-            transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.05})` : undefined,
-            transition: 'transform 0.1s linear',
-          }}
-        />
+        {hasVideo ? (
+          <video
+            key={`video-${currentScene}`}
+            src={scene.videoUrl}
+            className="absolute inset-0 w-full h-full object-cover"
+            autoPlay={playing}
+            muted={muted}
+            playsInline
+            loop={false}
+            style={{
+              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+            }}
+          />
+        ) : (
+          <img
+            src={scene.url}
+            alt={`Scene ${currentScene + 1}`}
+            className="absolute inset-0 w-full h-full object-cover"
+            style={{
+              animation: transitioning ? 'fadeIn 0.6s ease-in forwards' : undefined,
+              transform: playing ? `scale(${1 + (getSceneProgress(currentScene, progress) / 100) * 0.05})` : undefined,
+              transition: 'transform 0.1s linear',
+            }}
+          />
+        )}
 
         {/* Text overlay */}
         {scene.textOverlay && (
