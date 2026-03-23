@@ -41,6 +41,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const containerRef = useRef<HTMLDivElement>(null);
   const videoARef = useRef<HTMLVideoElement>(null);
   const videoBRef = useRef<HTMLVideoElement>(null);
+  const voiceoverRef = useRef<HTMLAudioElement>(null);
   const activeSlot = useRef<'A' | 'B'>('A');
   const rafRef = useRef<number | null>(null);
 
@@ -48,6 +49,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const sceneDurations = useRef<number[]>([]);
   const sceneOffsets = useRef<number[]>([]);
   const switchingRef = useRef(false);
+
+  // Get voiceover URL from scenes (stored on every scene entry)
+  const voiceoverUrl = scenes[0]?.voiceoverUrl || null;
 
   const getActiveVideo = () => activeSlot.current === 'A' ? videoARef.current : videoBRef.current;
   const getStandbyVideo = () => activeSlot.current === 'A' ? videoBRef.current : videoARef.current;
