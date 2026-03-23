@@ -33,3 +33,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.generate-veo-video]
     verify_jwt = false
+  [functions.fal-webhook]
+    verify_jwt = false
