@@ -1,43 +1,53 @@
 
 
-# Fix Veo Video Generation Reliability
+# Overhaul Video Ad Generation: Direct Veo Video Generation
 
-## Root Cause Analysis
+## Current Flow (Problem)
+1. `generate-video-ad` edge function generates **still images** (via Gemini image model) + voiceover (ElevenLabs)
+2. User lands on ProjectPreview, sees still images in the player
+3. User must click "Animate with AI Video (Veo 3)" button to animate each scene one-by-one
+4. Veo often fails (safety filters, quota, unsupported use case), leaving scenes as static images
 
-From the edge function logs, three distinct issues are causing failures:
+## New Flow (Solution)
+1. `generate-video-ad` generates **voiceover** (ElevenLabs) as before
+2. `generate-video-ad` sends each scene **directly to Veo** with a rich text prompt describing the scene (no still image generation step)
+3. Each scene prompt includes: product info, presenter details, visual description from timeline, video type style, brand color, aspect ratio
+4. Videos are stored in storage, project is marked "ready" with video URLs already populated
+5. User lands on ProjectPreview with all scenes already as video clips — no "Animate" step needed
 
-1. **Dead models**: `veo-3.0-fast-generate-preview` and `veo-3.0-generate-preview` both return 404. Only `veo-3.1-generate-preview` exists. The fallback loop wastes time on models that don't exist.
+## Changes
 
-2. **End frame not supported**: Veo 3.1 via the Gemini API rejects requests with both `image` (start frame) AND `lastFrame` (end frame) — returning "Your use case is currently not supported." Sending just a start frame works.
+### 1. Rewrite `generate-video-ad` edge function
+- **Remove**: `generateBible()`, `generateSceneImage()` functions (no more Gemini image generation)
+- **Keep**: voiceover generation (ElevenLabs), narration cleaning, voice selection — all unchanged
+- **Add**: For each scene, build a detailed Veo prompt from timeline data:
+  - Product name, description, price, currency
+  - Presenter gender, age range, video type (UGC/review/unboxing/promotional)
+  - Scene visual description from the timeline
+  - Text overlay info, brand color, language context
+  - Aspect ratio from videoSize
+- **Call**: `generate-veo-video` edge function (via direct HTTP) for each scene sequentially
+- **Store**: Video URL in `generated_images[].videoUrl` so it's ready on load
+- **Fallback**: If Veo fails for a scene, log it and continue (no still image fallback — the scene is simply skipped with a warning)
+- **Remove**: Gemini image generation cost tracking; add Veo cost tracking instead
 
-3. **Safety filter rejections**: Even when the API accepts the request, prompts describing theft/pickpocketing trigger Google's RAI safety filter, returning `raiMediaFilteredCount: 1` with no video clip (the 422 "empty_result" error).
+### 2. Update `generate-veo-video` edge function
+- Accept an optional `textOnly` flag (no `imageUrl` needed when generating from text prompt)
+- The prompt will be richer since it's the primary generation method now, not just "animate this image"
 
-## Plan
+### 3. Simplify `ProjectPreview.tsx`
+- **Remove**: "Animate with AI Video (Veo 3)" button and `handleAnimateScenes` callback
+- **Remove**: `animating`, `animatingScene`, `animatedCount` state variables
+- Scenes arrive with `videoUrl` already populated
+- Keep the player as-is — it already handles video playback
 
-### 1. Simplify model list and remove end frames (`generate-veo-video/index.ts`)
-
-- Remove dead models. Keep only `veo-3.1-generate-preview`.
-- Remove `lastFrame`/`endFrame` support entirely — Veo 3.1 does not support it via this API.
-- Remove the `attemptVariants` loop (start+end → start-only → text-only). Just use start frame if available, otherwise text-only.
-- Remove `personGeneration: "allow_adult"` — logs show it's always rejected with "not supported." Only use default (no parameter).
-- This reduces the loop from ~18 API calls to 1-2 per scene.
-
-### 2. Sanitize prompts to avoid safety filter (`ProjectPreview.tsx`)
-
-- Strip the scene's visual description of violent/theft language before sending to Veo.
-- Use a simpler, product-focused animation prompt: describe the camera motion and product showcase rather than narrating theft scenarios.
-- Format: `"Animate this product scene: [clean visual]. Smooth cinematic motion, {videoType} style, {aspectRatio} vertical video."` — short, safe, focused on the image content.
-- Remove the narration text from the Veo prompt (narration is handled by voiceover, not by the video model).
-
-### 3. Remove `nextImageUrl` from the client call (`ProjectPreview.tsx`)
-
-- Stop sending `nextImageUrl` since the backend no longer uses end frames.
-
-### 4. Add retry on safety filter (`generate-veo-video/index.ts`)
-
-- If the poll result returns `raiMediaFilteredCount > 0`, retry once with a further simplified prompt (just "Animate this image with smooth camera motion").
+### 4. Update `VideoAdPlayer.tsx`
+- No structural changes needed — it already plays `videoUrl` clips when present
+- Remove image-only fallback rendering since all scenes will be video (or missing)
 
 ## Files Modified
-- `supabase/functions/generate-veo-video/index.ts` — simplified model list, removed end frame, removed personGeneration, added safety retry
-- `src/pages/ProjectPreview.tsx` — cleaner prompt, no nextImageUrl
+- `supabase/functions/generate-video-ad/index.ts` — remove image generation, add direct Veo calls per scene
+- `supabase/functions/generate-veo-video/index.ts` — minor: accept text-only mode cleanly
+- `src/pages/ProjectPreview.tsx` — remove animate button and related state
+- `src/components/VideoAdPlayer.tsx` — minor cleanup of image fallback code
 
