@@ -64,7 +64,7 @@ async function finalizeProject(sb: any, projectId: string): Promise<void> {
   }
 }
 
-// ─── Submit lip-sync job via LatentSync ───
+// ─── Submit lip-sync job via Creatify Lipsync 2.0 ───
 
 async function submitLipSync(
   falKey: string,
@@ -77,9 +77,9 @@ async function submitLipSync(
 ): Promise<boolean> {
   const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}&stage=lipsync`;
 
-  console.log(`Submitting lip-sync for scene ${sceneIndex}: video=${videoUrl.substring(0, 80)}, audio=${audioUrl.substring(0, 80)}`);
+  console.log(`Submitting Creatify lip-sync for scene ${sceneIndex}: video=${videoUrl.substring(0, 80)}, audio=${audioUrl.substring(0, 80)}`);
 
-  const resp = await fetch(`${FAL_QUEUE_BASE}/${LATENTSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
+  const resp = await fetch(`${FAL_QUEUE_BASE}/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
     method: "POST",
     headers: {
       "Authorization": `Key ${falKey}`,
@@ -88,18 +88,17 @@ async function submitLipSync(
     body: JSON.stringify({
       video_url: videoUrl,
       audio_url: audioUrl,
-      guidance_scale: 1,
     }),
   });
 
   if (!resp.ok) {
     const errText = await resp.text();
-    console.error(`LatentSync submit failed [${resp.status}]: ${errText}`);
+    console.error(`Creatify lipsync submit failed [${resp.status}]: ${errText}`);
     return false;
   }
 
   const data = await resp.json();
-  console.log(`LatentSync submitted: request_id=${data.request_id}`);
+  console.log(`Creatify lipsync submitted: request_id=${data.request_id}`);
   return true;
 }
 
