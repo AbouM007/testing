@@ -297,12 +297,42 @@ serve(async (req) => {
       });
     }
 
+    // Generate per-scene voiceovers for lip-sync
+    const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
+    if (elevenKey) {
+      for (let i = 0; i < sceneConfigs.length; i++) {
+        const sceneNarration = cleanNarrationText(sceneConfigs[i].narration || fullNarration);
+        if (!sceneNarration) {
+          sceneVoiceovers.push(null);
+          continue;
+        }
+        const voiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, speed, languageCode);
+        if (voiceover) {
+          const voiceoverPath = `video-ads/${projectId}/voiceover-scene-${i}.mp3`;
+          await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+            contentType: "audio/mpeg",
+            upsert: true,
+          });
+          const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+          sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
+          voiceoverDurationSeconds += voiceover.durationSeconds;
+          console.log(`Scene ${i} voiceover: ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
+        } else {
+          sceneVoiceovers.push(null);
+        }
+      }
+    }
+
+    // Also store a combined voiceover URL (scene 0's for single-scene, or first one for player fallback)
+    voiceoverUrl = sceneVoiceovers[0]?.url || null;
+
     const pipelineConfig = {
       totalScenes: sceneConfigs.length,
       sceneConfigs,
       aspectRatio: veoAspectRatio,
       referenceImageUrl: referenceImageUrl || null,
       voiceoverUrl: voiceoverUrl || null,
+      sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
       voiceoverDurationSeconds,
       completedScenes: 0,
     };
