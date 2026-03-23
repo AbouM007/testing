@@ -323,12 +323,18 @@ serve(async (req) => {
 
     const veoAspectRatio = videoSize || "9:16";
     const maxScenes = videoLength <= 15 ? 1 : videoLength <= 30 ? 2 : 4;
+    const isSingleSceneVideo = maxScenes === 1;
     const sceneSource = Array.isArray(timeline) ? timeline.slice(0, maxScenes) : [];
-    const narrationSegments = sceneSource.length > 0 ? sceneSource.map((scene: any) => cleanNarrationText(scene.narration || fullNarration)) : [fullNarration];
+    const narrationSegments = isSingleSceneVideo
+      ? [fullNarration]
+      : sceneSource.length > 0
+        ? sceneSource.map((scene: any) => cleanNarrationText(scene.narration || fullNarration))
+        : [fullNarration];
     const sceneConfigs: any[] = [];
 
     for (let i = 0; i < Math.max(1, sceneSource.length || 1); i++) {
       const scene = sceneSource[i] || { timestamp: "0:00", visual: description, textOverlay: "", narration: narrationSegments[i] || fullNarration };
+      const sceneNarration = isSingleSceneVideo ? fullNarration : (narrationSegments[i] || fullNarration);
       const durationMs = 15000;
       const prompt = buildVideoPrompt({
         productName,
@@ -336,7 +342,7 @@ serve(async (req) => {
         price,
         brandColor,
         sceneVisual: sanitizePrompt(scene.visual || description || ""),
-        narration: narrationSegments[i] || fullNarration,
+        narration: sceneNarration,
         presenterGender,
         ageRange,
         videoType,
@@ -345,7 +351,7 @@ serve(async (req) => {
         dialect,
         targetCountry,
         productInteraction: script?.productInteraction || `The presenter naturally demonstrates ${productName} to the camera.`,
-        isSingleScene: maxScenes === 1,
+        isSingleScene: isSingleSceneVideo,
       });
 
       sceneConfigs.push({
@@ -353,7 +359,7 @@ serve(async (req) => {
         timestamp: scene.timestamp || `0:0${i}`,
         visual: scene.visual || "",
         textOverlay: cleanNarrationText(scene.textOverlay || ""),
-        narration: narrationSegments[i] || fullNarration,
+        narration: sceneNarration,
         durationMs,
       });
     }
