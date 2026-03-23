@@ -24,8 +24,15 @@ const DEFAULT_VOICES = {
   female: { young: "pFZP5JQG7iQjIQuC4Bku", mid: "EXAVITQu4vr4xnSDxMaL", mature: "FGY2WhTYpPnrIDTdsKH5" },
 };
 
-function isArabicLanguage(language?: string, dialect?: string): boolean {
-  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+/* Map dialect to ElevenLabs language_code to force correct pronunciation */
+function getLanguageCode(language?: string, dialect?: string): string | undefined {
+  if (dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija")) {
+    return "ar";
+  }
+  if (language?.toLowerCase().includes("french")) return "fr";
+  if (language?.toLowerCase().includes("spanish")) return "es";
+  if (language?.toLowerCase().includes("english")) return "en";
+  return undefined;
 }
 
 function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
