@@ -49,6 +49,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const videoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
 
+  // Build a stable key from all video URLs to detect when scenes become available
+  const scenesKey = validScenes.map(s => s.videoUrl || s.rawVideoUrl || s.url || '').join('|');
+
   // Preload all scene durations
   useEffect(() => {
     if (validScenes.length === 0) return;
@@ -83,7 +86,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     });
 
     return () => { cancelled = true; };
-  }, [validScenes.length]);
+  }, [scenesKey]);
 
   // Compute scene start time offset
   useEffect(() => {
