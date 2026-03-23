@@ -314,10 +314,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
 
     try { video.currentTime = mediaTime; } catch { /* no-op */ }
-    video.muted = muted;
+    video.muted = true; // Always mute video clips
+
+    // Sync voiceover to seek position
+    const vo = voiceoverRef.current;
+    if (vo && voiceoverUrl) {
+      vo.currentTime = targetSec * PLAYBACK_RATE;
+      vo.playbackRate = PLAYBACK_RATE;
+      vo.muted = muted;
+    }
 
     if (playing) {
       await video.play().catch(() => undefined);
+      if (vo && voiceoverUrl) await vo.play().catch(() => undefined);
     }
   };
 
