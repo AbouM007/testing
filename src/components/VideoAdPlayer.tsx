@@ -54,10 +54,24 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
 
   const totalDurationMs = clipTimings.current.reduce((a, c) => Math.max(a, c.endMs), 0) || scenes.reduce((a, s) => a + s.durationMs, 0);
 
-  // Sync muted state to video elements (using Veo native audio)
+  // Sync muted state and playback rate to video elements
   useEffect(() => {
-    videoRefs.current.forEach((v) => { if (v) v.muted = muted; });
+    videoRefs.current.forEach((v) => { if (v) { v.muted = muted; v.playbackRate = PLAYBACK_RATE; } });
   }, [muted]);
+
+  // Pre-buffer next clip to eliminate black frames between scenes
+  useEffect(() => {
+    const nextIdx = activeClipIdx + 1;
+    if (nextIdx < scenes.length) {
+      const nextVideo = videoRefs.current[nextIdx];
+      if (nextVideo) {
+        nextVideo.currentTime = 0;
+        nextVideo.preload = 'auto';
+        // Force the browser to buffer by loading
+        nextVideo.load();
+      }
+    }
+  }, [activeClipIdx, scenes.length]);
 
   // Find which clip should be active at a given time in ms
   const getClipAtTime = useCallback((timeMs: number) => {
