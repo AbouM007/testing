@@ -14,8 +14,12 @@ const MAX_POLL_TIME_MS = 600_000; // 10 minutes
 const POLL_INTERVAL_MS = 10_000;
 const VIDEO_AD_REFUND_CREDITS = 12;
 
-function normalizeKlingDuration(seconds: number): "5" | "10" {
-  return seconds <= 6 ? "5" : "10";
+const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
+
+/** Clamp duration to valid Kling v3 range (3-15 seconds as string) */
+function normalizeKlingDuration(seconds: number): string {
+  const clamped = Math.max(3, Math.min(15, Math.round(seconds)));
+  return String(clamped);
 }
 
 async function finalizeProject(sb: any, projectId: string): Promise<void> {
@@ -53,8 +57,6 @@ async function finalizeProject(sb: any, projectId: string): Promise<void> {
   }
 }
 
-const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
-
 async function submitToFal(
   falKey: string,
   prompt: string,
@@ -63,19 +65,23 @@ async function submitToFal(
   imageUrl?: string | null,
 ): Promise<{ requestId: string; statusUrl: string; responseUrl: string; duration: string }> {
   const duration = normalizeKlingDuration(durationSeconds);
-  const model = imageUrl ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
+  const hasImage = !!imageUrl;
+  const model = hasImage ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
 
   const body: Record<string, any> = {
     prompt,
     duration,
     aspect_ratio: aspectRatio,
     negative_prompt: NEGATIVE_PROMPT,
+    generate_audio: true, // Enable native Kling audio generation
   };
-  if (imageUrl) {
-    body.image_url = imageUrl;
+
+  // CRITICAL: image-to-video uses "start_image_url", NOT "image_url"
+  if (hasImage) {
+    body.start_image_url = imageUrl;
   }
 
-  console.log(`Submitting to fal.ai ${model} (${duration}s, image=${!!imageUrl}, ar=${aspectRatio})`);
+  console.log(`Submitting to fal.ai ${model} (${duration}s, image=${hasImage}, ar=${aspectRatio})`);
 
   const resp = await fetch(`${FAL_BASE}/${model}`, {
     method: "POST",
@@ -117,7 +123,8 @@ async function pollFalStatus(
     });
 
     if (!resp.ok) {
-      console.error(`Poll failed [${resp.status}]:`, await resp.text());
+      const errText = await resp.text();
+      console.error(`Poll failed [${resp.status}]:`, errText);
       continue;
     }
 
@@ -130,18 +137,20 @@ async function pollFalStatus(
         headers: { "Authorization": `Key ${falKey}` },
       });
       if (!resultResp.ok) {
-        throw new Error(`Failed to fetch result: ${resultResp.status}`);
+        const errBody = await resultResp.text();
+        throw new Error(`Failed to fetch result [${resultResp.status}]: ${errBody}`);
       }
       const result = await resultResp.json();
       const videoUrl = result?.video?.url;
       if (!videoUrl) {
-        throw new Error(`No video URL in response: ${JSON.stringify(result)}`);
+        throw new Error(`No video URL in response: ${JSON.stringify(result).substring(0, 500)}`);
       }
       return { videoUrl };
     }
 
     if (data.status === "FAILED") {
-      throw new Error(`fal.ai generation failed: ${JSON.stringify(data)}`);
+      const errorDetail = data.error || data.detail || JSON.stringify(data);
+      throw new Error(`fal.ai generation failed: ${typeof errorDetail === 'string' ? errorDetail : JSON.stringify(errorDetail)}`);
     }
   }
 
@@ -182,7 +191,7 @@ serve(async (req) => {
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
     const requestedDuration = durationSeconds || 10;
-    console.log(`Scene ${sceneIndex}: "${prompt.substring(0, 80)}..." (${requestedDuration}s)`);
+    console.log(`Scene ${sceneIndex}: "${prompt.substring(0, 80)}..." (${requestedDuration}s, ar=${aspectRatio})`);
 
     // Submit to fal.ai (Kling 3.0 Pro)
     let result: { videoUrl: string };
@@ -195,7 +204,7 @@ serve(async (req) => {
     } catch (err) {
       // If first attempt fails with image, retry without image (text-only)
       if (imageUrl) {
-        console.log(`Retrying scene ${sceneIndex} without start image...`);
+        console.log(`Retrying scene ${sceneIndex} without start image: ${err.message}`);
         const submission = await submitToFal(FAL_KEY, prompt, aspectRatio || "9:16", requestedDuration, null);
         usedDuration = submission.duration;
         result = await pollFalStatus(FAL_KEY, submission.statusUrl, submission.responseUrl);
@@ -204,10 +213,10 @@ serve(async (req) => {
       }
     }
 
-    // If content was filtered, retry with safe prompt
+    // If content was filtered or no video, retry with safe prompt
     if (!result.videoUrl) {
       console.log(`Scene ${sceneIndex} returned no video, retrying with safe prompt...`);
-      const safePrompt = "Animate this image with smooth cinematic camera motion. Slow zoom in with gentle pan. Professional product showcase video.";
+      const safePrompt = "A person naturally presenting a product to camera with smooth cinematic motion. Professional product showcase video with gentle zoom and pan.";
       const submission = await submitToFal(FAL_KEY, safePrompt, aspectRatio || "9:16", requestedDuration, imageUrl);
       usedDuration = submission.duration;
       result = await pollFalStatus(FAL_KEY, submission.statusUrl, submission.responseUrl);
@@ -237,7 +246,7 @@ serve(async (req) => {
       block_index: sceneIndex,
     });
 
-    console.log(`Scene ${sceneIndex} video generated successfully`);
+    console.log(`Scene ${sceneIndex} video generated successfully (${usedDuration}s)`);
 
     /* ── Pipeline chaining: fire next scene or finalize ────────── */
     if (pipeline && totalScenes) {
