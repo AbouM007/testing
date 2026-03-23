@@ -1,5 +1,7 @@
-import { LayoutTemplate, ImageIcon, Video } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video, Lock } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/hooks/useAuth';
+import { Badge } from '@/components/ui/badge';
 
 export type CreationType = 'lp' | 'ad' | 'video';
 
@@ -9,31 +11,38 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks' },
-  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns' },
-  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script' },
+  { type: 'lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', locked: false },
+  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', locked: false },
+  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', locked: true },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
   const isMobile = useIsMobile();
+  const { profile } = useAuth();
+  const isAdmin = profile?.is_admin === true;
 
   if (isMobile) {
     return (
       <div className="flex gap-1 p-2">
         {items.map((item) => {
           const active = value === item.type;
+          const isLocked = item.locked && !isAdmin;
           return (
             <button
               key={item.type}
-              onClick={() => onChange(item.type)}
+              onClick={() => !isLocked && onChange(item.type)}
+              disabled={isLocked}
               className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-full text-xs font-semibold transition-all ${
-                active
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'bg-muted text-muted-foreground hover:text-foreground'
+                isLocked
+                  ? 'bg-muted/50 text-muted-foreground/50 cursor-not-allowed'
+                  : active
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-muted text-muted-foreground hover:text-foreground'
               }`}
             >
-              <item.icon className="w-3.5 h-3.5" />
+              {isLocked ? <Lock className="w-3 h-3" /> : <item.icon className="w-3.5 h-3.5" />}
               {item.label}
+              {isLocked && <span className="text-[10px] opacity-70">Beta</span>}
             </button>
           );
         })}
@@ -46,26 +55,42 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Create</p>
       {items.map((item) => {
         const active = value === item.type;
+        const isLocked = item.locked && !isAdmin;
         return (
           <button
             key={item.type}
-            onClick={() => onChange(item.type)}
+            onClick={() => !isLocked && onChange(item.type)}
+            disabled={isLocked}
             className={`w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all ${
-              active
-                ? 'bg-primary/10 border border-primary/30 ring-1 ring-primary/20'
-                : 'hover:bg-muted/50 border border-transparent'
+              isLocked
+                ? 'opacity-50 cursor-not-allowed border border-transparent'
+                : active
+                  ? 'bg-primary/10 border border-primary/30 ring-1 ring-primary/20'
+                  : 'hover:bg-muted/50 border border-transparent'
             }`}
           >
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-              active ? 'bg-primary/20' : 'bg-muted'
+              isLocked ? 'bg-muted/50' : active ? 'bg-primary/20' : 'bg-muted'
             }`}>
-              <item.icon className={`w-4 h-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+              {isLocked
+                ? <Lock className="w-4 h-4 text-muted-foreground/50" />
+                : <item.icon className={`w-4 h-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+              }
             </div>
             <div className="min-w-0">
-              <p className={`text-sm font-medium ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
-                {item.label}
+              <div className="flex items-center gap-1.5">
+                <p className={`text-sm font-medium ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {item.label}
+                </p>
+                {isLocked && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20">
+                    Beta
+                  </Badge>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                {isLocked ? 'Coming soon — currently in beta testing' : item.desc}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{item.desc}</p>
             </div>
           </button>
         );
