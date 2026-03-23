@@ -320,7 +320,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   };
 
   const scene = scenes[currentScene];
+  const hasVideo = !!scene.videoUrl;
   const prevScene = currentScene > 0 ? scenes[currentScene - 1] : null;
+  const hasAnyVideo = scenes.some(s => !!s.videoUrl);
   const aspectClass = videoSize === '16:9' ? 'aspect-video' : videoSize === '3:4' ? 'aspect-[3/4]' : videoSize === '1:1' ? 'aspect-square' : 'aspect-[9/16]';
   const maxWidthClass = videoSize === '16:9' ? 'max-w-4xl' : videoSize === '3:4' ? 'max-w-md' : videoSize === '1:1' ? 'max-w-lg' : 'max-w-sm';
 
