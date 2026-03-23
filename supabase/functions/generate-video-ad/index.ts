@@ -360,9 +360,9 @@ CRITICAL: The person MUST look authentically ${appearance.ethnicity || "local"} 
   return null;
 }
 
-/* ── Veo prompt builder ───────────────────────────────────────────── */
+/* ── Video prompt builder (Kling 3.0 Pro) ────────────────────────── */
 
-function buildVeoPrompt(params: {
+function buildVideoPrompt(params: {
   scene: any; sceneIndex: number; totalScenes: number; videoType: string;
   productName: string; productDescription: string; price: string; currency: string;
   presenterGender: string; ageRange: string; language: string; dialectNote: string; primaryColor: string;
@@ -393,40 +393,44 @@ function buildVeoPrompt(params: {
   const ethnicityDesc = appearance.ethnicity ? ` with authentic ${appearance.ethnicity} ethnicity, natural skin tone, and real facial features` : "";
   const presenterDesc = `${presenterGender === "female" ? "A real young woman" : "A real young man"}${ethnicityDesc} in her/his ${ageRange || "25-34"} age range, wearing ${appearance.clothing}`;
   const cleanVisual = sanitizePrompt(scene.visual || "product showcase");
-  const langInstruction = getVeoLanguageInstruction(language, dialectNote);
 
-  // Use product interaction from AI analysis instead of generic "holding"
   const interactionDesc = productInteraction
     ? `PRODUCT INTERACTION: The presenter ${productInteraction}. This must look completely natural — exactly how a real person would handle this type of product.`
     : `The presenter naturally interacts with "${productName}" in a realistic way appropriate for the product type.`;
 
-  // Get voice identity from params (passed in from main handler)
   const voiceIdentity = (params as any).voiceIdentity || "";
 
   return [
     `${orientationInstr}`,
-    `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}.`,
-    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}".`,
+    `A hyper-realistic ${videoType} video ad clip. Scene ${sceneIndex + 1} of ${totalScenes}. This is ONE CONTINUOUS SHOT — no cuts, no transitions, no scene changes.`,
+    `${presenterDesc} is TALKING DIRECTLY TO THE CAMERA, actively speaking and presenting "${productName}" (${productDescription}, ${price} ${currency}).`,
     `${interactionDesc}`,
-    `The presenter's mouth is moving naturally with realistic speech. Their lips, jaw, and facial micro-expressions move exactly like a real person talking.`,
+    `The presenter's mouth is moving naturally with realistic lip-sync speech movements. Their lips, jaw, and facial micro-expressions move exactly like a real person talking throughout the entire clip.`,
     `What the presenter is doing: ${cleanVisual}.`,
-    `Setting: ${appearance.setting}. Style: ${style}.`,
+    `Setting: ${appearance.setting}. Style: ${style}. Brand color accent: ${primaryColor}.`,
     voiceIdentity,
-    `CRITICAL REALISM REQUIREMENTS:`,
-    `1. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
-    `2. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
-    `3. The product MUST look like a REAL physical object with accurate materials, textures, shadows, and reflections — NOT a 3D render or CGI object.`,
-    `4. PRODUCT HANDLING: The product must be interacted with in a physically realistic way. Do NOT show the presenter awkwardly holding something that should be on a table, or gripping something too tightly, or holding it in an unnatural position. The interaction must match how a real person would use this exact product type.`,
-    `5. Natural lighting with slight imperfections: soft shadows, ambient light bounce, slight color temperature variation. NO perfect uniform studio lighting.`,
-    `6. Camera should have subtle natural micro-movements, slight depth of field — like real phone footage.`,
-    `7. Keep the EXACT same person, wardrobe, and setting from the reference frame throughout all scenes.`,
-    `8. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
-    `9. ABSOLUTELY NO text, titles, subtitles, captions, watermarks, UI elements, or any written words overlaid on the video.`,
-    `10. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
-    `11. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
-    langInstruction ? `12. LANGUAGE: ${langInstruction}` : "",
-    sceneNarration ? `13. The presenter is saying these EXACT words out loud with perfectly synchronized lip movements: "${sceneNarration}". Generate native audio of the presenter speaking these words naturally, as if recorded live. The voice must match the voice identity description exactly.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
+    `CRITICAL REQUIREMENTS:`,
+    `1. ONE CONTINUOUS UNBROKEN SHOT — the camera must NOT cut, jump, or change angle at any point. The entire clip is a single take.`,
+    `2. The video MUST look like it was filmed by a REAL person on a REAL phone — NOT computer generated, NOT AI-looking, NOT synthetic.`,
+    `3. The presenter MUST look like a REAL human being with natural skin texture, pores, subtle blemishes, natural hair movement, and realistic eye reflections.`,
+    `4. The product MUST look like a REAL physical object with accurate materials, textures, shadows, and reflections — NOT a 3D render or CGI object.`,
+    `5. PRODUCT HANDLING: The product must be interacted with in a physically realistic way matching how a real person would use this exact product type.`,
+    `6. Natural lighting with slight imperfections: soft shadows, ambient light bounce, slight color temperature variation.`,
+    `7. Camera should have subtle natural micro-movements, slight depth of field — like real phone footage.`,
+    `8. Keep the EXACT same person, wardrobe, hairstyle, and setting throughout — this must match the reference image perfectly.`,
+    `9. The video MUST be in ${isVertical ? "VERTICAL PORTRAIT (9:16)" : "HORIZONTAL LANDSCAPE (16:9)"} format — do NOT letterbox or pillarbox.`,
+    `10. ABSOLUTELY NO text, titles, subtitles, captions, watermarks, UI elements, or any written words on the video.`,
+    `11. NO phone screens, device mockups, browser frames, or digital interfaces visible.`,
+    `12. The background should have natural depth and slight blur (bokeh) like real phone camera footage.`,
+    sceneNarration ? `13. LIP-SYNC: The presenter is saying these EXACT words with perfectly synchronized lip and mouth movements: "${sceneNarration}". The mouth shapes must match the syllables naturally — lips opening, closing, tongue movements all visible and realistic.` : `13. The presenter is actively talking with natural, realistic mouth and lip movements throughout.`,
+    `14. CONTINUITY: The presenter's position, expression flow, energy level, and gestures must feel like a natural continuation — as if this were one unbroken recording.`,
+    `15. VIDEO TYPE "${videoType.toUpperCase()}": ${style}. This determines the entire mood, setting, and camera style.`,
+    `16. PRESENTER: ${presenterGender}, age range ${ageRange}. Must look authentically ${appearance.ethnicity || "local"}.`,
   ].filter(Boolean).join(" ");
+}
+
+function buildNegativePrompt(): string {
+  return "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, wax figure, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements";
 }
 
 /* ── Main handler ─────────────────────────────────────────────────── */
