@@ -1,0 +1,1 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id = 'dbf1f3ee-a748-4080-9cc2-2933a977cf3f'; SELECT public.add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 12, 'refund', 'Video ad generation stuck before scene kickoff — refund');
