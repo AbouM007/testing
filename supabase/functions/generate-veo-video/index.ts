@@ -7,11 +7,16 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const MODEL = "veo-3.1-generate-preview";
-const API_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const MAX_POLL_TIME_MS = 300_000;
+const FAL_BASE = "https://queue.fal.run";
+const IMAGE_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/image-to-video";
+const TEXT_TO_VIDEO_MODEL = "fal-ai/kling-video/v3/pro/text-to-video";
+const MAX_POLL_TIME_MS = 600_000; // 10 minutes
 const POLL_INTERVAL_MS = 10_000;
 const VIDEO_AD_REFUND_CREDITS = 12;
+
+function normalizeKlingDuration(seconds: number): "5" | "10" {
+  return seconds <= 6 ? "5" : "10";
+}
 
 async function finalizeProject(sb: any, projectId: string): Promise<void> {
   const { data: proj } = await sb.from("projects")
@@ -48,161 +53,104 @@ async function finalizeProject(sb: any, projectId: string): Promise<void> {
   }
 }
 
-function normalizeVeoDuration(seconds: number): 4 | 6 | 8 {
-  if (seconds <= 4) return 4;
-  if (seconds <= 6) return 6;
-  return 8;
-}
-
-async function imageUrlToBase64(url: string): Promise<{ bytesBase64Encoded: string; mimeType: string } | null> {
-  try {
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const buf = await resp.arrayBuffer();
-    const bytes = new Uint8Array(buf);
-    const mimeType = resp.headers.get("content-type")?.split(";")[0]?.trim() || "image/png";
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-    return { bytesBase64Encoded: btoa(binary), mimeType };
-  } catch {
-    return null;
-  }
-}
-
-async function startVideoGeneration(
-  apiKey: string,
+async function submitToFal(
+  falKey: string,
   prompt: string,
   aspectRatio: string,
   durationSeconds: number,
-  startFrame?: { bytesBase64Encoded: string; mimeType: string } | null,
-): Promise<{ operationName: string; durationSeconds: 4 | 6 | 8 }> {
-  const normalizedDuration = normalizeVeoDuration(durationSeconds);
+  imageUrl?: string | null,
+): Promise<{ requestId: string; statusUrl: string; responseUrl: string; duration: string }> {
+  const duration = normalizeKlingDuration(durationSeconds);
+  const model = imageUrl ? IMAGE_TO_VIDEO_MODEL : TEXT_TO_VIDEO_MODEL;
 
-  const instance: Record<string, any> = { prompt };
-  if (startFrame) {
-    instance.image = startFrame;
+  const body: Record<string, any> = {
+    prompt,
+    duration,
+    aspect_ratio: aspectRatio,
+  };
+  if (imageUrl) {
+    body.image_url = imageUrl;
   }
 
-  const body = {
-    instances: [instance],
-    parameters: {
-      aspectRatio,
-      sampleCount: 1,
-      durationSeconds: normalizedDuration,
-    },
-  };
+  console.log(`Submitting to fal.ai ${model} (${duration}s, image=${!!imageUrl}, ar=${aspectRatio})`);
 
-  console.log(`Calling ${MODEL} (${normalizedDuration}s, startFrame=${!!startFrame}, aspectRatio=${aspectRatio})`);
-
-  const resp = await fetch(`${API_BASE}/models/${MODEL}:predictLongRunning`, {
+  const resp = await fetch(`${FAL_BASE}/${model}`, {
     method: "POST",
     headers: {
+      "Authorization": `Key ${falKey}`,
       "Content-Type": "application/json",
-      "x-goog-api-key": apiKey,
     },
     body: JSON.stringify(body),
   });
 
-  if (resp.ok) {
-    const data = await resp.json();
-    if (!data.name) throw new Error("No operation name returned");
-    console.log(`Veo operation started: ${data.name}`);
-    return { operationName: data.name, durationSeconds: normalizedDuration };
+  if (!resp.ok) {
+    const errText = await resp.text();
+    console.error(`fal.ai submit failed [${resp.status}]:`, errText);
+    throw new Error(`fal.ai submit error [${resp.status}]: ${errText}`);
   }
 
-  const errText = await resp.text();
-  console.error(`Veo start failed [${resp.status}]:`, errText);
-
-  if (resp.status === 429) {
-    throw new VeoError("AI video quota exhausted. Please try again later.", 429, errText, "quota_exceeded");
-  }
-  if (resp.status === 404) {
-    throw new VeoError("AI video model temporarily unavailable.", 503, errText, "model_unavailable");
-  }
-
-  throw new VeoError(`Veo API error: ${errText}`, resp.status, errText, "veo_error");
+  const data = await resp.json();
+  console.log(`fal.ai request submitted: ${data.request_id}`);
+  return {
+    requestId: data.request_id,
+    statusUrl: data.status_url,
+    responseUrl: data.response_url,
+    duration,
+  };
 }
 
-class VeoError extends Error {
-  status: number;
-  details: string;
-  code: string;
-  constructor(message: string, status: number, details: string, code: string) {
-    super(message);
-    this.name = "VeoError";
-    this.status = status;
-    this.details = details;
-    this.code = code;
-  }
-}
-
-async function pollOperation(
-  apiKey: string,
-  operationName: string,
-): Promise<{ videoUri: string; mimeType: string; filtered: boolean }> {
+async function pollFalStatus(
+  falKey: string,
+  statusUrl: string,
+  responseUrl: string,
+): Promise<{ videoUrl: string }> {
   const startTime = Date.now();
 
   while (Date.now() - startTime < MAX_POLL_TIME_MS) {
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
 
-    const resp = await fetch(`${API_BASE}/${operationName}`, {
-      method: "GET",
-      headers: { "x-goog-api-key": apiKey },
+    const resp = await fetch(statusUrl, {
+      headers: { "Authorization": `Key ${falKey}` },
     });
 
     if (!resp.ok) {
-      const errText = await resp.text();
-      console.error(`Poll failed [${resp.status}]:`, errText);
-      if (resp.status === 404 || resp.status === 400) {
-        throw new VeoError(`Veo operation failed: ${errText}`, resp.status, errText, "veo_error");
-      }
+      console.error(`Poll failed [${resp.status}]:`, await resp.text());
       continue;
     }
 
     const data = await resp.json();
+    console.log(`Poll status: ${data.status} (${Math.round((Date.now() - startTime) / 1000)}s elapsed)`);
 
-    if (data.done) {
-      if (data.error) {
-        throw new VeoError(`Veo error: ${JSON.stringify(data.error)}`, 502, JSON.stringify(data.error), "veo_error");
+    if (data.status === "COMPLETED") {
+      // Fetch the actual response
+      const resultResp = await fetch(responseUrl, {
+        headers: { "Authorization": `Key ${falKey}` },
+      });
+      if (!resultResp.ok) {
+        throw new Error(`Failed to fetch result: ${resultResp.status}`);
       }
-
-      const videoResp = data.response?.generateVideoResponse;
-      const samples = videoResp?.generatedSamples;
-
-      // Safety filter check
-      if (videoResp?.raiMediaFilteredCount > 0) {
-        return { videoUri: "", mimeType: "", filtered: true };
+      const result = await resultResp.json();
+      const videoUrl = result?.video?.url;
+      if (!videoUrl) {
+        throw new Error(`No video URL in response: ${JSON.stringify(result)}`);
       }
-
-      if (!samples?.length) {
-        throw new VeoError("Veo completed but returned no video clip.", 422, JSON.stringify(data.response ?? data), "empty_result");
-      }
-
-      return {
-        videoUri: samples[0].video.uri,
-        mimeType: samples[0].video.mimeType || "video/mp4",
-        filtered: false,
-      };
+      return { videoUrl };
     }
 
-    console.log(`Polling... ${Math.round((Date.now() - startTime) / 1000)}s elapsed`);
+    if (data.status === "FAILED") {
+      throw new Error(`fal.ai generation failed: ${JSON.stringify(data)}`);
+    }
   }
 
-  throw new VeoError("Video generation timed out after 5 minutes.", 504, "timeout", "timeout");
+  throw new Error("Video generation timed out after 10 minutes.");
 }
 
 async function downloadAndStoreVideo(
-  apiKey: string,
-  videoUri: string,
+  videoUrl: string,
   storagePath: string,
   sb: any,
 ): Promise<string> {
-  let resp = await fetch(videoUri, { headers: { "x-goog-api-key": apiKey } });
-  if (!resp.ok) {
-    const downloadUrl = `${videoUri}${videoUri.includes("?") ? "&" : "?"}key=${apiKey}`;
-    resp = await fetch(downloadUrl);
-  }
-  if (!resp.ok) resp = await fetch(videoUri);
+  const resp = await fetch(videoUrl);
   if (!resp.ok) throw new Error(`Failed to download video: ${resp.status}`);
 
   const buffer = await resp.arrayBuffer();
@@ -223,54 +171,47 @@ serve(async (req) => {
     const { projectId, sceneIndex, prompt, aspectRatio, imageUrl, durationSeconds,
             pipeline, totalScenes } = reqBody;
 
-    const VERTEX_AI_API_KEY = Deno.env.get("VERTEX_AI_API_KEY");
-    if (!VERTEX_AI_API_KEY) throw new Error("VERTEX_AI_API_KEY is not configured");
+    const FAL_KEY = Deno.env.get("FAL_KEY");
+    if (!FAL_KEY) throw new Error("FAL_KEY is not configured");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
-    const startFrame = imageUrl ? await imageUrlToBase64(imageUrl) : null;
-    if (startFrame) console.log(`Loaded start frame for scene ${sceneIndex} (${startFrame.mimeType})`);
-
-    const requestedDuration = durationSeconds || 8;
+    const requestedDuration = durationSeconds || 10;
     console.log(`Scene ${sceneIndex}: "${prompt.substring(0, 80)}..." (${requestedDuration}s)`);
 
-    // Attempt 1: with start frame + original prompt
-    let result: { videoUri: string; mimeType: string; filtered: boolean };
-    let usedDuration: 4 | 6 | 8;
+    // Submit to fal.ai (Kling 3.0 Pro)
+    let result: { videoUrl: string };
+    let usedDuration: string;
 
     try {
-      const gen = await startVideoGeneration(VERTEX_AI_API_KEY, prompt, aspectRatio || "9:16", requestedDuration, startFrame);
-      usedDuration = gen.durationSeconds;
-      result = await pollOperation(VERTEX_AI_API_KEY, gen.operationName);
+      const submission = await submitToFal(FAL_KEY, prompt, aspectRatio || "9:16", requestedDuration, imageUrl);
+      usedDuration = submission.duration;
+      result = await pollFalStatus(FAL_KEY, submission.statusUrl, submission.responseUrl);
     } catch (err) {
-      // If first attempt fails, retry without start frame (text-only)
-      if (startFrame) {
-        console.log(`Retrying scene ${sceneIndex} without start frame...`);
-        const gen = await startVideoGeneration(VERTEX_AI_API_KEY, prompt, aspectRatio || "9:16", requestedDuration, null);
-        usedDuration = gen.durationSeconds;
-        result = await pollOperation(VERTEX_AI_API_KEY, gen.operationName);
+      // If first attempt fails with image, retry without image (text-only)
+      if (imageUrl) {
+        console.log(`Retrying scene ${sceneIndex} without start image...`);
+        const submission = await submitToFal(FAL_KEY, prompt, aspectRatio || "9:16", requestedDuration, null);
+        usedDuration = submission.duration;
+        result = await pollFalStatus(FAL_KEY, submission.statusUrl, submission.responseUrl);
       } else {
         throw err;
       }
     }
 
-    // If safety-filtered, retry with a generic safe prompt
-    if (result.filtered) {
-      console.log(`Scene ${sceneIndex} was safety-filtered, retrying with safe prompt...`);
+    // If content was filtered, retry with safe prompt
+    if (!result.videoUrl) {
+      console.log(`Scene ${sceneIndex} returned no video, retrying with safe prompt...`);
       const safePrompt = "Animate this image with smooth cinematic camera motion. Slow zoom in with gentle pan. Professional product showcase video.";
-      const gen = await startVideoGeneration(VERTEX_AI_API_KEY, safePrompt, aspectRatio || "9:16", requestedDuration, startFrame);
-      usedDuration = gen.durationSeconds;
-      result = await pollOperation(VERTEX_AI_API_KEY, gen.operationName);
-
-      if (result.filtered) {
-        throw new VeoError("Scene was rejected by safety filters even with a simplified prompt.", 422, "safety_filtered", "empty_result");
-      }
+      const submission = await submitToFal(FAL_KEY, safePrompt, aspectRatio || "9:16", requestedDuration, imageUrl);
+      usedDuration = submission.duration;
+      result = await pollFalStatus(FAL_KEY, submission.statusUrl, submission.responseUrl);
     }
 
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
-    const publicVideoUrl = await downloadAndStoreVideo(VERTEX_AI_API_KEY, result.videoUri, storagePath, sb);
+    const publicVideoUrl = await downloadAndStoreVideo(result.videoUrl, storagePath, sb);
 
     // Update project record
     const { data: project } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
@@ -278,7 +219,7 @@ serve(async (req) => {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
-        images[sceneIndex].videoDurationSeconds = usedDuration;
+        images[sceneIndex].videoDurationSeconds = parseInt(usedDuration);
         await sb.from("projects").update({
           generated_images: images,
           updated_at: new Date().toISOString(),
@@ -288,8 +229,8 @@ serve(async (req) => {
 
     await sb.from("generation_costs").insert({
       project_id: projectId,
-      model: `google/${MODEL}`,
-      call_type: "veo_video_scene",
+      model: "kling/v3-pro",
+      call_type: "kling_video_scene",
       block_index: sceneIndex,
     });
 
@@ -302,16 +243,16 @@ serve(async (req) => {
         const pipelineConfig = (project?.text_content as any)?.pipeline;
         const nextSceneConfig = pipelineConfig?.sceneConfigs?.[nextSceneIndex];
         if (nextSceneConfig) {
-          const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+          const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
           console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes}`);
-          fetch(veoFunctionUrl, {
+          fetch(functionUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
             body: JSON.stringify({
               projectId, sceneIndex: nextSceneIndex,
               prompt: nextSceneConfig.prompt,
               aspectRatio: pipelineConfig.aspectRatio || aspectRatio || "9:16",
-              durationSeconds: 8,
+              durationSeconds: 10,
               imageUrl: pipelineConfig.referenceImageUrl || undefined,
               pipeline: true, totalScenes,
             }),
@@ -326,13 +267,11 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, videoUrl: publicVideoUrl, sceneIndex, durationSeconds: usedDuration }),
+      JSON.stringify({ success: true, videoUrl: publicVideoUrl, sceneIndex, durationSeconds: parseInt(usedDuration) }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
     console.error("generate-veo-video error:", err);
-    const status = err instanceof VeoError ? err.status : 500;
-    const code = err instanceof VeoError ? err.code : "veo_error";
 
     // If this is part of a pipeline, handle failure gracefully
     let pipelineMode = false;
@@ -349,13 +288,11 @@ serve(async (req) => {
         const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
         const sb = createClient(supabaseUrl, supabaseServiceKey);
 
-        // Check if we have any completed scenes
         const { data: proj } = await sb.from("projects").select("user_id, generated_images, text_content").eq("id", pId).single();
         const images = (proj?.generated_images as any[]) || [];
         const completedScenes = images.filter((img: any) => img?.videoUrl).length;
 
         if (completedScenes === 0) {
-          // No scenes at all — full failure, refund
           if (proj?.user_id) {
             await sb.rpc("add_credits", {
               p_user_id: proj.user_id,
@@ -372,7 +309,6 @@ serve(async (req) => {
           });
           console.log(`Pipeline failed completely for ${pId}, refunded ${VIDEO_AD_REFUND_CREDITS} credits`);
         } else {
-          // Some scenes completed — mark as ready with partial results
           const validImages = images.filter((img: any) => img?.videoUrl);
           await sb.from("projects").update({
             status: "ready",
@@ -387,8 +323,8 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ error: err.message, code }),
-      { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      JSON.stringify({ error: err.message, code: "kling_error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
 });
