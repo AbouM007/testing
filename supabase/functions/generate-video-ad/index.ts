@@ -7,28 +7,43 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// Multilingual v2 voices — support Arabic, French, Spanish, etc.
-// Picked for natural tone matching gender + age range
-const VOICES = {
+// Multilingual v2 voices — mapped by language + gender + age
+// Arabic-optimized voices for natural dialect pronunciation
+const ARABIC_VOICES = {
   male: {
-    young:   "TX3LPaxmHKxFdv7VOQHJ", // Liam — young energetic male
-    mid:     "onwK4e9ZLuTAKqWW03F9", // Daniel — mid-age professional male
-    mature:  "JBFqnCBsd6RMkjVDRZzb", // George — mature authoritative male
+    young:   "onwK4e9ZLuTAKqWW03F9", // Daniel — strong multilingual support
+    mid:     "JBFqnCBsd6RMkjVDRZzb", // George — deep, authoritative
+    mature:  "nPczCjzI2devNBz1zQrb", // Brian — mature, clear
   },
   female: {
-    young:   "pFZP5JQG7iQjIQuC4Bku", // Lily — young fresh female
-    mid:     "EXAVITQu4vr4xnSDxMaL", // Sarah — mid-age warm female
-    mature:  "FGY2WhTYpPnrIDTdsKH5", // Laura — mature confident female
+    young:   "EXAVITQu4vr4xnSDxMaL", // Sarah — warm, multilingual
+    mid:     "FGY2WhTYpPnrIDTdsKH5", // Laura — confident, clear
+    mature:  "XrExE9yKIg1WjnnlVkGX", // Matilda — mature, natural
   },
 };
 
-function pickVoice(gender: string, ageRange: string): string {
+const DEFAULT_VOICES = {
+  male: {
+    young:   "TX3LPaxmHKxFdv7VOQHJ", // Liam
+    mid:     "onwK4e9ZLuTAKqWW03F9", // Daniel
+    mature:  "JBFqnCBsd6RMkjVDRZzb", // George
+  },
+  female: {
+    young:   "pFZP5JQG7iQjIQuC4Bku", // Lily
+    mid:     "EXAVITQu4vr4xnSDxMaL", // Sarah
+    mature:  "FGY2WhTYpPnrIDTdsKH5", // Laura
+  },
+};
+
+function pickVoice(gender: string, ageRange: string, language?: string, dialect?: string): string {
+  const isArabic = dialect || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija");
+  const voices = isArabic ? ARABIC_VOICES : DEFAULT_VOICES;
   const g = gender?.toLowerCase() === "female" ? "female" : "male";
   const bucket = ageRange?.startsWith("18") ? "young"
     : ageRange?.startsWith("25") ? "mid"
     : ageRange?.startsWith("35") ? "mid"
     : "mature";
-  return VOICES[g][bucket];
+  return voices[g][bucket];
 }
 
 function pickSpeed(ageRange: string): number {
