@@ -576,6 +576,7 @@ serve(async (req) => {
         presenterGender, ageRange, language, dialectNote, primaryColor,
         aspectRatio: veoAspectRatio, targetCountry,
         sceneNarration: narrationSegments[i] || "",
+        productInteraction,
       });
 
       console.log(`Scene ${i + 1}/${keyScenes.length}: Veo with reference frame=${!!referenceImageUrl}`);
