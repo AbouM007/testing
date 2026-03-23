@@ -1,0 +1,2 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id = '335f385f-498b-47ef-b7bd-bd0b9b8a78b6';
+SELECT public.add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 12, 'refund', 'Video ad failed — edge function timeout — refund');
