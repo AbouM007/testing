@@ -296,9 +296,31 @@ serve(async (req) => {
       );
     }
 
-    // ─── Wan B-ROLL: Skip lip-sync, continue pipeline ───
+    // ─── Wan B-ROLL: Overlay voiceover audio via lip-sync model (audio replacement) ───
     if (sceneType === "broll") {
-      console.log(`Scene ${sceneIndex} is B-roll — skipping lip-sync, continuing pipeline`);
+      if (audioUrl) {
+        // Use lip-sync model to replace Wan's ambient audio with voiceover segment
+        console.log(`Scene ${sceneIndex} is B-roll with audio — overlaying voiceover via lip-sync model`);
+        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for storage propagation
+        const brollLipsyncParams = new URLSearchParams({
+          projectId, sceneIndex: String(sceneIndex),
+          totalScenes: String(totalScenes), stage: "lipsync",
+          sceneType: "broll",
+          pipelineModel: "wan",
+        });
+        const brollLipsyncUrl = `${supabaseUrl}/functions/v1/fal-webhook?${brollLipsyncParams.toString()}`;
+        const brollLipsyncId = await submitLipsyncJob(publicVideoUrl, audioUrl, falKey, brollLipsyncUrl);
+        if (brollLipsyncId) {
+          console.log(`B-roll scene ${sceneIndex}: audio overlay job submitted (${brollLipsyncId})`);
+          return new Response(
+            JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, sceneType: "broll", audioOverlayPending: true }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        console.warn(`B-roll scene ${sceneIndex}: audio overlay failed, using raw video`);
+      } else {
+        console.log(`Scene ${sceneIndex} is B-roll without audio — skipping`);
+      }
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
       } else {
