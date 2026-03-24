@@ -234,6 +234,80 @@ function getVeoLanguageInstruction(language?: string, dialect?: string): string 
   return "";
 }
 
+type ProductInteractionMode = "surface" | "hold" | "wear" | "apply" | "use";
+
+function inferProductInteractionMode(productName?: string, description?: string, productInteraction?: string): ProductInteractionMode {
+  const text = `${productName || ""} ${description || ""} ${productInteraction || ""}`.toLowerCase();
+
+  if (/(cream|serum|lotion|mask|cleanser|moisturizer|sunscreen|lipstick|foundation|concealer|perfume|oil|gel|patch|skincare|cosmetic|makeup)/.test(text)) {
+    return "apply";
+  }
+
+  if (/(watch|ring|bracelet|necklace|earring|glasses|sunglasses|shoe|sneaker|shirt|dress|hoodie|jacket|bag|backpack|headphones|headset|hat|cap)/.test(text)) {
+    return "wear";
+  }
+
+  if (/(shower|toothbrush|razor|trimmer|massager|roller|brush|dryer|curler|epilator|spray|vacuum|mop|blender|mixer|steamer|filter|device|tool|gadget|appliance)/.test(text)) {
+    return "use";
+  }
+
+  if (/(phone|bottle|jar|tube|box|remote|speaker|controller|supplement|product in hand|hold|handheld)/.test(text)) {
+    return "hold";
+  }
+
+  return "surface";
+}
+
+function getProductInteractionGuidance(mode: ProductInteractionMode, productName: string, customDirection?: string): string {
+  const custom = customDirection ? ` CUSTOM PRODUCT ACTION: ${customDirection}.` : "";
+
+  switch (mode) {
+    case "apply":
+      return `PRODUCT ACTION: "${productName}" should be demonstrated naturally on the presenter or on visible skin/face when appropriate. The action must look premium and hygienic, with small precise movements. Keep the full mouth and jaw visible at all times, and never let the product or hands cover the lips.${custom}`;
+    case "wear":
+      return `PRODUCT ACTION: "${productName}" should be worn naturally by the presenter as intended. Show it elegantly in use on the body while the presenter keeps talking to camera. Avoid awkward touching, fidgeting, or repeated hand contact.${custom}`;
+    case "use":
+      return `PRODUCT ACTION: "${productName}" should be used in the natural real-life way for this category. The presenter may hold or operate it professionally when needed, but with controlled realistic hand placement and no jittery repeated touching. Keep the face fully visible while using it.${custom}`;
+    case "hold":
+      return `PRODUCT ACTION: "${productName}" may be held in the hands for most of the scene if that is the natural showcase method, but the grip must look professional, steady, and intentional. Keep the item below chin level unless briefly repositioned, and never block the mouth.${custom}`;
+    default:
+      return `PRODUCT ACTION: "${productName}" is displayed cleanly on a nearby surface for most of the scene, with only brief natural hand interaction. Keep the setup premium and uncluttered, and never let the product cover the presenter's face or mouth.${custom}`;
+  }
+}
+
+function getSceneAngleInstruction(index: number, mode: ProductInteractionMode): string {
+  const sceneSets: Record<ProductInteractionMode, string[]> = {
+    surface: [
+      "Front-facing medium close-up, looking directly into the camera, with the product displayed neatly on a nearby table or surface.",
+      "Slightly angled 3/4 view, same person, same outfit, same room, same lighting, with the product still visible in the same setup from a new camera angle.",
+      "Medium shot with the presenter gesturing naturally toward the product on the surface.",
+    ],
+    hold: [
+      "Front-facing medium close-up, looking directly into the camera, holding the product steadily at chest level below the chin.",
+      "Slightly angled 3/4 view, same person, same outfit, same room, same lighting, still holding the product professionally with a new camera angle.",
+      "Medium shot with the presenter rotating the product slightly in hand for a cleaner showcase.",
+    ],
+    wear: [
+      "Front-facing medium close-up, looking directly into the camera, wearing the product naturally as intended.",
+      "Slightly angled 3/4 view, same person, same outfit, same room, same lighting, with the worn product still clearly visible from a new angle.",
+      "Medium shot that shows the product being worn elegantly without distracting gestures.",
+    ],
+    apply: [
+      "Front-facing medium close-up, looking directly into the camera, naturally applying or demonstrating the product on visible skin while keeping the lips fully visible.",
+      "Slightly angled 3/4 view, same person, same outfit, same room, same lighting, continuing the skincare or beauty demonstration professionally.",
+      "Closer beauty-style shot with careful product placement on skin and a clean premium composition.",
+    ],
+    use: [
+      "Front-facing medium close-up, looking directly into the camera, using the product in the realistic intended way with controlled hand placement.",
+      "Slightly angled 3/4 view, same person, same outfit, same room, same lighting, continuing the same realistic use from a new angle.",
+      "Medium shot that shows the product in practical use while the presenter remains camera-aware and professional.",
+    ],
+  };
+
+  const instructions = sceneSets[mode] || sceneSets.surface;
+  return instructions[index] || instructions[instructions.length - 1];
+}
+
 function buildVideoPrompt(args: any): string {
   const {
     productName,
@@ -250,10 +324,12 @@ function buildVideoPrompt(args: any): string {
     dialect,
     targetCountry,
     isSingleScene,
+    productInteraction,
   } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const pronoun = presenterGender?.toLowerCase() === "female" ? "She" : "He";
+  const interactionMode = inferProductInteractionMode(productName, description, productInteraction);
 
   const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
   const continuity = isSingleScene ? "ONE CONTINUOUS SHOT, no cuts." : "Same presenter, outfit, environment, lighting across scenes.";
@@ -261,9 +337,7 @@ function buildVideoPrompt(args: any): string {
     ? "Shot on a real smartphone camera by the presenter, authentic UGC reel style, natural handheld energy, but framed as a medium close-up or wider so both the face and product remain visible. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
     : "Cinematic smartphone-quality video, natural lighting, authentic home setting.";
 
-  // PRODUCT HANDLING: Product should be placed on a surface, NOT held/touched constantly.
-  // This prevents visual artifacts from AI trying to render hands gripping objects.
-  const productPlacement = `PRODUCT PLACEMENT: "${productName}" is placed on a table or surface clearly visible in the frame, near the presenter. The presenter may briefly gesture toward it or pick it up ONCE for a quick 2-second show, but does NOT hold, grip, or touch the product for more than 2 seconds total. The product sits naturally on the surface for most of the video. NEVER let the product cover the presenter's face or mouth.`;
+  const productPlacement = getProductInteractionGuidance(interactionMode, productName, productInteraction);
 
   const faceVisibility = "FACE RULE: the entire face must stay fully visible at ALL times. The mouth, lips, cheeks, and jawline must NEVER be hidden by hands, the product, hair, camera crop, phone, clothing, or any prop. Hands must stay below chin level at all times.";
 
@@ -280,20 +354,11 @@ function buildVideoPrompt(args: any): string {
     faceVisibility,
     lipsyncRule,
     `Brand accent: ${brandColor || "#7C3AED"}.`,
-    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. NO product in hands for more than 2 seconds.",
+    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. Product handling must look realistic and premium.",
   ];
 
   return parts.filter(Boolean).join(" ");
 }
-
-const SCENE_ANGLE_INSTRUCTIONS = [
-  "Front-facing medium close-up, looking directly into the camera, the product placed on a table/surface to the presenter's side.",
-  "Slightly angled view (3/4 profile from the left), same person, same outfit, same room, same lighting. The product is now in the presenter's hands held at chest level below the chin, showing it briefly to camera.",
-  "Over-the-shoulder perspective, same person, same outfit, same room. The product sits on the table in front of the presenter, clearly visible.",
-  "Medium shot from a slightly lower angle, same person, same outfit, same room. The presenter gestures toward the product on the surface.",
-  "Close-up of the presenter's face with the product visible in the background on a shelf or table.",
-  "Wide medium shot, same person, same outfit, same room. The presenter stands/sits with the product displayed prominently on a surface nearby.",
-];
 
 async function generateSceneStartFrames(
   sb: any,
@@ -308,6 +373,7 @@ async function generateSceneStartFrames(
   productDescription?: string,
   aspectRatio?: string,
   productImageUrl?: string | null,
+  productInteraction?: string,
 ): Promise<(string | null)[]> {
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) {
@@ -319,12 +385,13 @@ async function generateSceneStartFrames(
   const genderLabel = gender?.toLowerCase() === "female" ? "woman" : "man";
   const arDimensions = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "vertical 9:16 portrait";
   const productDetails = productDescription ? `It must match this exact approved product description: ${productDescription}.` : "";
+  const interactionMode = inferProductInteractionMode(productName, productDescription, productInteraction);
 
   const results: (string | null)[] = [];
 
   for (let i = 0; i < sceneCount; i++) {
     try {
-      const angleInstruction = SCENE_ANGLE_INSTRUCTIONS[i] || SCENE_ANGLE_INSTRUCTIONS[0];
+      const angleInstruction = getSceneAngleInstruction(i, interactionMode);
 
       const prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak.
 
@@ -457,6 +524,7 @@ serve(async (req) => {
       dialect,
       targetCountry,
       isSingleScene: is15s,
+      productInteraction: script?.productInteraction,
     });
 
     // Split narration into parts for each scene so each gets its own voiceover for lip-sync
@@ -581,6 +649,7 @@ serve(async (req) => {
         description,
         veoAspectRatio,
         referenceImageUrl,
+        script?.productInteraction,
       );
       console.log(`Generated ${sceneImageUrls.filter(Boolean).length}/${sceneConfigs.length} scene start frames`);
 

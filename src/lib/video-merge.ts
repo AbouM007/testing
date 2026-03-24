@@ -126,7 +126,14 @@ export async function mergeSceneVideos(scenes: MergeSceneInput[]): Promise<strin
   if (concatExit !== 0) throw new Error("Failed to merge video scenes");
 
   const mergedData = await ffmpeg.readFile(outputName);
-  const bytes = mergedData instanceof Uint8Array ? mergedData : new Uint8Array(mergedData as ArrayBuffer);
+  if (typeof mergedData === "string") {
+    throw new Error("Merged video output is invalid");
+  }
 
-  return URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+  const outputBuffer = mergedData.buffer.slice(
+    mergedData.byteOffset,
+    mergedData.byteOffset + mergedData.byteLength,
+  ) as ArrayBuffer;
+
+  return URL.createObjectURL(new Blob([outputBuffer], { type: "video/mp4" }));
 }
