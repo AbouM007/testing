@@ -130,13 +130,19 @@ TTS PRONUNCIATION RULES:
     const dialectExample = effectiveDialect && dialectExamples[effectiveDialect] ? dialectExamples[effectiveDialect] : "";
 
     const scriptEnforcement = arabic
-      ? `\n\nCRITICAL LANGUAGE RULES:
-- ALL narration MUST be written 100% in Arabic script (الحروف العربية). ZERO Latin characters except brand name "${productName}".
+      ? `\n\nCRITICAL LANGUAGE & TTS RULES:
+- ALL narration MUST be written 100% in Arabic script (الحروف العربية). ZERO Latin characters — even the brand name "${productName}" must be transliterated into Arabic script.
 - Write in the EXACT spoken dialect, NOT in Modern Standard Arabic (فصحى). The text must sound like a REAL person talking in ${effectiveDialect || effectiveLanguage}, not a news anchor.
 - ${dialectExample}
 - Write in clean plain Arabic script only. No diacritics/تشكيل, no stretched letters, no decorative spelling.
 - Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}. No English words like "amazing", "perfect", "order now" — translate EVERYTHING.
-- ONLY the brand/product name "${productName}" may stay in its original script.
+- CRITICAL FOR TEXT-TO-SPEECH QUALITY:
+  * Write SHORT sentences (6-10 words max per sentence). End each sentence with a period.
+  * Each sentence MUST express a COMPLETE idea — never leave a thought unfinished mid-sentence.
+  * The script will be SPLIT at sentence boundaries for multi-scene videos. So every sentence must stand on its own AND flow naturally into the next.
+  * Avoid long compound sentences connected with "و" or "لي" — break them into separate short sentences instead.
+  * Use the MOST COMMON everyday words in the dialect. Avoid rare or literary vocabulary.
+  * Write words PHONETICALLY as they are spoken, not as they would appear in formal writing.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend, NOT like formal advertising copy.`
       : `\n\nFORMATTING RULES:
