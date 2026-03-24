@@ -133,7 +133,7 @@ serve(async (req) => {
 
     // Handle pipeline failure
     try {
-      const body = await req.clone().json().catch(() => ({}));
+      const body = reqBody || {};
       if (body?.pipeline && body?.projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
         const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
