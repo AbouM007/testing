@@ -77,8 +77,8 @@ serve(async (req) => {
         resolution,
       };
 
-      // Only pass image for A-roll scenes
-      if (hasImage && !isBroll) body.image_url = imageUrl;
+      // Pass image for both A-roll and B-roll (product photo makes B-roll realistic)
+      if (hasImage) body.image_url = imageUrl;
 
       // Build webhook URL
       const webhookParams = new URLSearchParams({
