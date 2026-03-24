@@ -524,15 +524,19 @@ serve(async (req) => {
     const dialect = resolved.dialect;
 
     const arabic = isArabicLanguage(language, dialect);
+    const isDarija = dialect?.includes("Moroccan") || dialect?.includes("Darija") || dialect?.includes("Algerian");
     let fullNarration = cleanNarrationText(script?.narration || "");
     fullNarration = arabic ? normalizeArabicForTTS(fullNarration, true) : fullNarration;
+    // Apply Darija-specific phonetic normalization for better TTS pronunciation
+    if (isDarija) fullNarration = normalizeDarijaForTTS(fullNarration);
     fullNarration = stripForeignText(fullNarration, arabic, productName);
     const wordBudget = estimateWordBudget(videoLength || 15, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const initialSpeed = 1.15; // Fixed 1.15x speed for energetic marketing tone
+    const voiceSettings = getVoiceSettings(dialect);
+    const initialSpeed = pickSpeed(dialect);
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
