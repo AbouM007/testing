@@ -188,9 +188,72 @@ serve(async (req) => {
     });
 
     // Get product image
-    let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
-    referenceImageUrl = existingProject?.image_url || null;
+    const productImageUrl = existingProject?.image_url || null;
+
+    // Generate first frame: presenter holding the actual product
+    let firstFrameUrl: string | null = null;
+    if (productImageUrl) {
+      const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+      if (LOVABLE_API_KEY) {
+        try {
+          const appearance = getPresenterAppearance(language, dialect, targetCountry);
+          const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+          const orient = veoAspectRatio === "16:9" ? "landscape 16:9" : veoAspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
+
+          const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, standing inside ${appearance.setting}. She/he is holding and presenting the product shown in the reference image. The product must look EXACTLY like the reference image — same shape, color, packaging, branding, and details. Medium shot, waist-up framing, natural lighting, the ${genderLabel} is looking at the camera with a friendly expression. UGC selfie-style, authentic feel. No text overlays, no watermarks.`;
+
+          console.log(`[FirstFrame] Generating presenter+product image for project ${projectId}`);
+
+          const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+            method: "POST",
+            headers: {
+              "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "google/gemini-3.1-flash-image-preview",
+              messages: [{
+                role: "user",
+                content: [
+                  { type: "text", text: framePrompt },
+                  { type: "image_url", image_url: { url: productImageUrl } },
+                ],
+              }],
+              modalities: ["image", "text"],
+            }),
+          });
+
+          if (aiResp.ok) {
+            const aiData = await aiResp.json();
+            const base64Image = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+
+            if (base64Image) {
+              // Upload the generated first frame to storage
+              const base64Data = base64Image.replace(/^data:image\/\w+;base64,/, "");
+              const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+              const storagePath = `video-ads/${projectId}/first-frame.png`;
+
+              await sb.storage.from("landing-images").upload(storagePath, imageBytes, {
+                contentType: "image/png",
+                upsert: true,
+              });
+
+              const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+              firstFrameUrl = urlData.publicUrl;
+              console.log(`[FirstFrame] Generated and stored: ${firstFrameUrl}`);
+            } else {
+              console.warn("[FirstFrame] No image returned from AI, falling back to text-to-video");
+            }
+          } else {
+            const errText = await aiResp.text();
+            console.warn(`[FirstFrame] AI image generation failed [${aiResp.status}]: ${errText.substring(0, 200)}`);
+          }
+        } catch (frameErr) {
+          console.warn("[FirstFrame] Error generating first frame, falling back to text-to-video:", frameErr);
+        }
+      }
+    }
 
     // Save pipeline config and single scene placeholder
     const sceneConfig = {
@@ -220,7 +283,7 @@ serve(async (req) => {
         },
       },
       generated_images: [{
-        url: referenceImageUrl || "",
+        url: firstFrameUrl || productImageUrl || "",
         videoUrl: null,
         type: "video_scene",
         sceneType: "full",
@@ -236,17 +299,17 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Fire generate-veo-video (now Kie.ai Sora2, with image-to-video when product image available)
+    // Fire generate-veo-video (Kie.ai Sora2 image-to-video with generated first frame)
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
     const veoBody = {
       projectId,
       prompt: videoPrompt,
       aspectRatio: veoAspectRatio,
       durationSeconds: effectiveVideoLength,
-      referenceImageUrl,
+      referenceImageUrl: firstFrameUrl,
     };
 
-    console.log(`[Sora2] Firing ${referenceImageUrl ? "image-to-video" : "text-to-video"} generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
+    console.log(`[Sora2] Firing ${firstFrameUrl ? "image-to-video (with generated first frame)" : "text-to-video"} generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
 
     EdgeRuntime.waitUntil(
       fetch(veoFunctionUrl, {
