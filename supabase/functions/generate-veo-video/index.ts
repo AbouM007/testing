@@ -15,7 +15,7 @@ serve(async (req) => {
   let reqBody: any = {};
   try {
     reqBody = await req.json();
-    const { projectId, prompt, aspectRatio, durationSeconds } = reqBody;
+    const { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl } = reqBody;
 
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
@@ -34,19 +34,32 @@ serve(async (req) => {
     const webhookParams = new URLSearchParams({ projectId });
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
-    const kieBody = {
-      model: "sora-2-text-to-video",
-      callBackUrl,
-      input: {
-        prompt,
-        aspect_ratio: kieAspectRatio,
-        n_frames: kieDuration,
-        remove_watermark: true,
-      },
+    // Decide model: image-to-video if we have a product image, otherwise text-to-video
+    const useImageToVideo = !!referenceImageUrl;
+    const model = useImageToVideo ? "sora-2-image-to-video" : "sora-2-text-to-video";
+
+    const input: any = {
+      prompt,
+      aspect_ratio: kieAspectRatio,
+      n_frames: kieDuration,
+      remove_watermark: true,
+      upload_method: "s3",
     };
 
-    console.log(`[Kie/Sora2] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}`);
-    console.log(`[Kie/Sora2] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
+    // Add the product image as first frame for image-to-video
+    if (useImageToVideo) {
+      input.image_urls = [referenceImageUrl];
+    }
+
+    const kieBody = {
+      model,
+      callBackUrl,
+      input,
+    };
+
+    console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}`);
+    console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
+    console.log(`[Kie/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
     const resp = await fetch(KIE_API_URL, {
       method: "POST",
@@ -65,10 +78,10 @@ serve(async (req) => {
 
     const data = await resp.json();
     const taskId = data?.data?.taskId || data?.taskId || "unknown";
-    console.log(`[Kie/Sora2] Task submitted: ${taskId}`);
+    console.log(`[Kie/${model}] Task submitted: ${taskId}`);
 
     return new Response(
-      JSON.stringify({ success: true, taskId, mode: "webhook", model: "sora2" }),
+      JSON.stringify({ success: true, taskId, mode: "webhook", model }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
