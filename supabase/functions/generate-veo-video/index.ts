@@ -49,7 +49,10 @@ serve(async (req) => {
     let finalPrompt = prompt;
     if (finalPrompt.length > 780) {
       console.warn(`Prompt over Wan limit (${finalPrompt.length} chars), trimming to 780`);
-      finalPrompt = finalPrompt.substring(0, 780);
+      // Trim at last sentence boundary before 780
+      const trimmed = finalPrompt.substring(0, 780);
+      const lastPeriod = trimmed.lastIndexOf('.');
+      finalPrompt = lastPeriod > 400 ? trimmed.substring(0, lastPeriod + 1) : trimmed;
     }
 
     const body: Record<string, any> = {
