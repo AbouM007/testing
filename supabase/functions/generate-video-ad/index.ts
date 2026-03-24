@@ -309,53 +309,19 @@ function getSceneAngleInstruction(index: number, mode: ProductInteractionMode): 
 function buildVideoPrompt(args: any): string {
   const {
     productName,
-    description,
-    price,
-    brandColor,
-    sceneVisual,
-    narration,
     presenterGender,
     ageRange,
-    videoType,
     aspectRatio,
     language,
     dialect,
     targetCountry,
-    isSingleScene,
-    productInteraction,
   } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
-  const pronoun = presenterGender?.toLowerCase() === "female" ? "She" : "He";
-  const interactionMode = inferProductInteractionMode(productName, description, productInteraction);
+  const orient = aspectRatio === "9:16" ? "9:16 vertical" : aspectRatio === "16:9" ? "16:9 horizontal" : "1:1 square";
 
-  const orient = aspectRatio === "9:16" ? "VERTICAL 9:16 portrait" : aspectRatio === "16:9" ? "HORIZONTAL 16:9 landscape" : "4:3 portrait";
-  const continuity = isSingleScene ? "ONE CONTINUOUS SHOT, no cuts." : "Same presenter, outfit, environment, lighting across scenes.";
-  const ugcStyle = videoType?.toLowerCase().includes("ugc")
-    ? "Shot on a real smartphone camera by the presenter, authentic UGC reel style, natural handheld energy, but framed as a medium close-up or wider so both the face and product remain visible. Natural ambient window lighting, NO studio lighting, NO professional camera movement."
-    : "Cinematic smartphone-quality video, natural lighting, authentic home setting.";
-
-  const productPlacement = getProductInteractionGuidance(interactionMode, productName, productInteraction);
-
-  const faceVisibility = "FACE RULE: the entire face must stay fully visible at ALL times. The mouth, lips, cheeks, and jawline must NEVER be hidden by hands, the product, hair, camera crop, phone, clothing, or any prop. Hands must stay below chin level at all times.";
-
-  const lipsyncRule = "SPEAKING: the presenter speaks directly to camera with clear, visible mouth movements the entire time. Lips must be clearly moving and visible.";
-
-  const parts = [
-    `${orient} video. ${continuity}`,
-    `Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}.`,
-    `${pronoun} is casually talking to camera about "${productName}" (${price}).`,
-    `Scene: ${sceneVisual}.`,
-    `Setting: ${appearance.setting}.`,
-    ugcStyle,
-    productPlacement,
-    faceVisibility,
-    lipsyncRule,
-    `Brand accent: ${brandColor || "#7C3AED"}.`,
-    "NO text overlays. NO subtitles. NO extra people. NO scene transitions. NO face obstruction. Product handling must look realistic and premium.",
-  ];
-
-  return parts.filter(Boolean).join(" ");
+  // KEEP UNDER 700 CHARS — Wan 2.5 truncates at 800
+  return `${orient} UGC video. Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}. Talking to camera about "${productName}" in ${appearance.setting}. Smartphone selfie style, natural lighting, medium close-up. Face fully visible, mouth moving, lips never covered. No text, no subtitles, no transitions, no extra people. Realistic premium product interaction.`;
 }
 
 async function generateSceneStartFrames(
