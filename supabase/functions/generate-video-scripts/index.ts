@@ -76,30 +76,55 @@ serve(async (req) => {
 
     const dialectExamples: Record<string, string> = {
       "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
-- "جرب دابا وماغاتندمش"
-- "هاد المنتج بزاف مزيان"
-- "واش بغيتي تشوفي الفرق؟"
-- "كنت كنعاني من..."
-- Write in clean plain Arabic script with no diacritics and no decorative formatting.`,
+- "جرب دابا وما غادي تندم"
+- "هاد لمنتوج بزاف مزيان"
+- "واش بغيتي تشوفي لفرق"
+- "كنت كنعاني من هاد لمشكل"
+TTS PRONUNCIATION RULES FOR DARIJA:
+- Write words EXACTLY as they are spoken, not literary Arabic
+- Use "ل" prefix for definite articles (لمنتوج، لحاجة) not "ال"
+- Separate compound words with spaces for clearer pronunciation
+- Avoid rare/ambiguous words — use the most common Darija vocabulary
+- Write short, punchy sentences (max 8-10 words each) separated by periods
+- Each sentence must be a COMPLETE thought — never leave a sentence unfinished`,
       "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
 - "جربها دلوقتي ومش هتندم" 
-- "المنتج ده فعلاً رهيب"
-- "عايز تشوف الفرق؟"`,
+- "المنتج ده فعلا رهيب"
+- "عايز تشوف الفرق"
+TTS PRONUNCIATION RULES:
+- Write words as Egyptians actually say them
+- Use short clear sentences (max 8-10 words each) separated by periods
+- Each sentence must be a COMPLETE thought`,
       "Saudi Arabic": `Use REAL Saudi Arabic. Examples:
 - "جربه الحين وما راح تندم"
-- "هالمنتج وايد حلو"`,
+- "هالمنتج وايد حلو"
+TTS PRONUNCIATION RULES:
+- Write words as Saudis actually say them
+- Use short clear sentences separated by periods`,
       "Gulf Arabic": `Use REAL Gulf/Khaliji Arabic. Examples:
 - "جربه الحين ما بتندم"
-- "هالشي وايد زين"`,
+- "هالشي وايد زين"
+TTS PRONUNCIATION RULES:
+- Write words as Gulf speakers actually say them
+- Use short clear sentences separated by periods`,
       "Levantine Arabic": `Use REAL Levantine Arabic. Examples:
 - "جربو هلق وما رح تندم"
-- "هالمنتج كتير منيح"`,
+- "هالمنتج كتير منيح"
+TTS PRONUNCIATION RULES:
+- Write words as Levantine speakers actually say them
+- Use short clear sentences separated by periods`,
       "Algerian Arabic": `Use REAL Algerian Arabic dialect. Examples:
 - "جرب دابا وما تندمش"
-- "هاذ المنتوج بزاف مليح"`,
+- "هاذ المنتوج بزاف مليح"
+TTS PRONUNCIATION RULES:
+- Write words as Algerians actually say them
+- Use short clear sentences separated by periods`,
       "Tunisian Arabic": `Use REAL Tunisian Arabic dialect. Examples:
 - "جرب توا وما تندمش"
-- "هالمنتوج بالحق باهي"`,
+- "هالمنتوج بالحق باهي"
+TTS PRONUNCIATION RULES:
+- Write words as Tunisians actually say them
+- Use short clear sentences separated by periods`,
     };
 
     const dialectExample = effectiveDialect && dialectExamples[effectiveDialect] ? dialectExamples[effectiveDialect] : "";
