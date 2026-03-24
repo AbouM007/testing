@@ -28,10 +28,10 @@ interface VideoAdPlayerProps {
  * Multi-scene video player — plays scenes sequentially for seamless playback.
  * Uses two <video> elements to preload the next scene while current plays.
  */
-export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
+export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverMergedVideoUrl }: VideoAdPlayerProps) {
   const validScenes = scenes.filter(s => s.videoUrl || s.rawVideoUrl || s.url);
   const isSingleScene = validScenes.length <= 1;
-  const { mergedVideoUrl, isMerging } = useMergedVideo(validScenes);
+  const mergedVideoUrl = serverMergedVideoUrl || null;
   const usesMergedVideo = Boolean(mergedVideoUrl);
 
   const [playing, setPlaying] = useState(false);
