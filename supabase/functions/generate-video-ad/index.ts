@@ -101,20 +101,119 @@ function pickSpeed(dialect?: string): number {
   return 1.15;
 }
 
-/* ── Phonetic normalization for Darija TTS ────────────────────────── */
+/* ── Darijat TTS (tts.darijat.com) for Arabic dialects ─────────── */
+
+const DARIJAT_VOICES: Record<string, { male: string; female: string }> = {
+  "Moroccan Darija":   { male: "جابر", female: "رحمة" },
+  "Algerian Arabic":   { male: "جابر", female: "رحمة" },       // Closest Maghreb match
+  "Tunisian Arabic":   { male: "عماد", female: "صبرينة" },
+  "Egyptian Arabic":   { male: "عماد", female: "سارة" },
+  "Saudi Arabic":      { male: "شريف", female: "سارة" },
+  "Gulf Arabic":       { male: "نايف", female: "مروة" },
+  "Levantine Arabic":  { male: "عماد", female: "مريم" },
+};
+
+const DARIJAT_STYLE_MAP: Record<string, string> = {
+  "Moroccan Darija":  "صوت اعلاني حماسي لهجة مغربية",
+  "Algerian Arabic":  "صوت اعلاني حماسي لهجة جزائرية",
+  "Tunisian Arabic":  "صوت اعلاني حماسي لهجة تونسية",
+  "Egyptian Arabic":  "صوت اعلاني حماسي لهجة مصرية",
+  "Saudi Arabic":     "صوت اعلاني حماسي لهجة سعودية",
+  "Gulf Arabic":      "صوت اعلاني حماسي لهجة خليجية",
+  "Levantine Arabic": "صوت اعلاني حماسي لهجة شامية",
+};
+
+function pickDarijatVoice(gender: string, dialect: string): string {
+  const voices = DARIJAT_VOICES[dialect] || DARIJAT_VOICES["Egyptian Arabic"];
+  return gender?.toLowerCase() === "female" ? voices.female : voices.male;
+}
+
+async function generateDarijatVoiceover(
+  apiKey: string, text: string, voiceName: string, dialect: string,
+): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
+  try {
+    const styleInstruction = DARIJAT_STYLE_MAP[dialect] || "صوت اعلاني حماسي";
+    console.log(`Darijat TTS: voice=${voiceName}, dialect=${dialect}, text=${text.substring(0, 80)}...`);
+
+    const resp = await fetch("https://tts.darijat.com/api/v1/external/generate-audio", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify({
+        text,
+        voice_name: voiceName,
+        human_simulation: true,
+        style_instruction: styleInstruction,
+      }),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text();
+      console.error(`Darijat TTS error [${resp.status}]: ${errText}`);
+      return null;
+    }
+
+    const contentType = resp.headers.get("content-type") || "";
+
+    // Handle JSON response (may contain audio_url or audio_base64)
+    if (contentType.includes("application/json")) {
+      const data = await resp.json();
+      if (!data.success && data.success !== undefined) {
+        console.error("Darijat TTS returned unsuccessful:", data.message);
+        return null;
+      }
+
+      // If the response has an audio URL, fetch the audio
+      const audioUrl = data.audio_url || data.url || data.file_url;
+      if (audioUrl) {
+        const audioResp = await fetch(audioUrl);
+        if (!audioResp.ok) {
+          console.error(`Failed to fetch Darijat audio from URL: ${audioResp.status}`);
+          return null;
+        }
+        const audioBuffer = await audioResp.arrayBuffer();
+        // Estimate duration: ~16KB per second for MP3 128kbps
+        const estimatedDuration = audioBuffer.byteLength / 16000;
+        return { audioBuffer, durationSeconds: estimatedDuration };
+      }
+
+      // If the response has base64 audio
+      const audioBase64 = data.audio_base64 || data.audio || data.data;
+      if (audioBase64 && typeof audioBase64 === "string") {
+        const audioBytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
+        const estimatedDuration = audioBytes.byteLength / 16000;
+        return { audioBuffer: audioBytes.buffer, durationSeconds: estimatedDuration };
+      }
+
+      console.error("Darijat TTS: unexpected JSON response format:", Object.keys(data));
+      return null;
+    }
+
+    // Handle binary audio response
+    if (contentType.includes("audio/")) {
+      const audioBuffer = await resp.arrayBuffer();
+      const estimatedDuration = audioBuffer.byteLength / 16000;
+      return { audioBuffer, durationSeconds: estimatedDuration };
+    }
+
+    console.error("Darijat TTS: unexpected content-type:", contentType);
+    return null;
+  } catch (err) {
+    console.error("Darijat TTS error:", err);
+    return null;
+  }
+}
+
+/* ── Phonetic normalization (kept for fallback to ElevenLabs) ──── */
 
 function normalizeDarijaForTTS(text: string): string {
   if (!text) return text;
-
   let result = text;
-
-  // 1. Convert Darija "ل" prefix articles → "ال" so ElevenLabs' MSA engine reads them correctly
-  // لمنتوج → المنتوج, لحاجة → الحاجة (keeps words intact, no splitting)
   result = result.replace(/(?<!\S)ل([بتثجحخدذرزسشصضطظعغفقكلمنهوي])/g, "ال$1");
-
-  // 2. Ensure sentences end with proper punctuation for clear TTS pauses
   result = result.replace(/([^.!?،؟\s])\s*$/g, "$1.");
-
   return result.replace(/\s+/g, " ").trim();
 }
 
