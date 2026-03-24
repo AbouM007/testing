@@ -179,7 +179,7 @@ serve(async (req) => {
       const errText = await resp.text();
       console.error(`Wan 2.5 submit failed [${resp.status}]:`, errText);
 
-      if (hasImage && !isBroll) {
+      if (hasImage) {
         console.log(`Retrying scene ${sceneIndex} without image`);
         delete body.image_url;
         const retryResp = await fetch(`${FAL_BASE}/${WAN_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {

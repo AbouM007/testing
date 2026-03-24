@@ -78,9 +78,10 @@ async function fireNextScene(
   const isWan = !isOvi;
 
   const sceneImageUrls = pipelineConfig?.sceneImageUrls as (string | null)[] | undefined;
-  // B-roll: don't use presenter image, allow text-to-video
+  // B-roll: use product image (from sceneImageUrls or the main product image) for realistic image-to-video
+  // A-roll: use presenter reference image
   const sceneImageUrl = sceneType === "broll"
-    ? (sceneImageUrls?.[nextSceneIndex] || undefined)
+    ? (sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.productImageUrl || pipelineConfig?.referenceImageUrl || undefined)
     : (sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.referenceImageUrl || undefined);
 
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
