@@ -326,7 +326,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
       } else {
-        toast.error('Full video is still being prepared. Please try again in a moment.');
+        toast.info('Video is still being prepared for download, please wait...');
       }
     } catch {
       toast.error('Download failed');
@@ -390,7 +390,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
           </div>
         )}
 
-        {(!ready || (validScenes.length > 1 && isMerging && !usesMergedVideo)) && (
+        {!ready && (
           <div className="absolute inset-0 flex items-center justify-center bg-black z-30">
             <Loader2 className="w-8 h-8 animate-spin text-white" />
           </div>
@@ -448,7 +448,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {downloading ? 'Downloading...' : 'Download'}
+              {downloading ? 'Downloading...' : isMerging ? 'Preparing...' : 'Download'}
             </button>
           </div>
         </div>
