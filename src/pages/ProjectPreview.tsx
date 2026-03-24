@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
+import { useMergedVideo } from '@/hooks/useMergedVideo';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
@@ -133,6 +134,11 @@ export default function ProjectPreview() {
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
   const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
+
+  // Client-side FFmpeg merge (proper remuxing) — used as primary merge since server-side binary concat is unreliable
+  const { mergedVideoUrl: clientMergedVideoUrl, isMerging: isClientMerging } = useMergedVideo(videoScenes);
+  // Prefer client-side merged URL (proper MP4 remux), fall back to server URL for single-scene cases
+  const finalMergedVideoUrl = clientMergedVideoUrl || serverMergedVideoUrl;
 
   // Realtime subscription for video ad progress
   const [videoStatus, setVideoStatus] = useState<string>('');
@@ -490,8 +496,20 @@ export default function ProjectPreview() {
 
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
+            {videoStatus && !finalMergedVideoUrl && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>{videoStatus}</span>
+              </div>
+            )}
+            {isClientMerging && !clientMergedVideoUrl && (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Merging video scenes…</span>
+              </div>
+            )}
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={serverMergedVideoUrl} />
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={finalMergedVideoUrl} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />
