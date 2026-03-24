@@ -7,6 +7,7 @@ interface MergeableScene {
   rawVideoUrl?: string;
   videoDurationSeconds?: number;
   durationMs: number;
+  pendingAudioOverlay?: string;
 }
 
 export function useMergedVideo(scenes: MergeableScene[]) {
@@ -18,6 +19,7 @@ export function useMergedVideo(scenes: MergeableScene[]) {
       .map((scene) => ({
         url: scene.videoUrl || scene.rawVideoUrl || scene.url,
         targetDurationSeconds: scene.videoDurationSeconds || scene.durationMs / 1000,
+        audioOverlayUrl: scene.pendingAudioOverlay || undefined,
       }))
       .filter((scene) => scene.url);
 
