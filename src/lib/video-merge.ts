@@ -7,6 +7,7 @@ const FFMPEG_BASE_URL = `https://unpkg.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/d
 export interface MergeSceneInput {
   url: string;
   targetDurationSeconds?: number;
+  audioOverlayUrl?: string; // For B-roll: replace video audio with this voiceover
 }
 
 let ffmpegInstance: FFmpeg | null = null;
