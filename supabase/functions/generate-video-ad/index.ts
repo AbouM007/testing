@@ -172,6 +172,8 @@ serve(async (req) => {
       productName,
       description,
       narration,
+      price,
+      currency,
       presenterGender: presenterGender || "female",
       ageRange: ageRange || "25-35",
       language,
