@@ -104,7 +104,7 @@ async function fireNextScene(
       // OVI: pass narration text for speech embedding, no audioUrl
       bodyPayload.narrationText = nextSceneConfig.narration || undefined;
     } else {
-      // Wan: pass audioUrl for lip-sync
+      // Wan: pass audioUrl for ALL scenes (A-roll for lip-sync, B-roll for audio overlay)
       bodyPayload.audioUrl = sceneVoiceover?.url || undefined;
     }
 
