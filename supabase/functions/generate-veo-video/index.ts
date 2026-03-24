@@ -23,9 +23,10 @@ function normalizeWanDuration(seconds: number): "5" | "10" {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reqBody: any = {};
   try {
     // Parse body once and store — req.clone() fails after body is consumed
-    const reqBody = await req.json();
+    reqBody = await req.json();
     const {
       projectId,
       sceneIndex,
