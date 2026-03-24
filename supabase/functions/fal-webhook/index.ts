@@ -13,74 +13,43 @@ const LIPSYNC_MODEL = "fal-ai/sync-lipsync/v2";
 
 // ─── Helpers ───
 
-async function downloadAndStoreVideo(
-  videoUrl: string,
-  storagePath: string,
-  sb: any,
-): Promise<string> {
+async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: any): Promise<string> {
   const resp = await fetch(videoUrl);
   if (!resp.ok) throw new Error(`Failed to download video: ${resp.status}`);
   const buffer = await resp.arrayBuffer();
-  await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(buffer), {
-    contentType: "video/mp4",
-    upsert: true,
-  });
+  await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(buffer), { contentType: "video/mp4", upsert: true });
   const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
   return urlData.publicUrl;
 }
 
 async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string, supabaseServiceKey?: string): Promise<void> {
-  const { data: proj } = await sb.from("projects")
-    .select("generated_images, user_id")
-    .eq("id", projectId)
-    .single();
-
+  const { data: proj } = await sb.from("projects").select("generated_images, user_id").eq("id", projectId).single();
   const images = (proj?.generated_images as any[]) || [];
   const validImages = images.filter((img: any) => img?.videoUrl);
 
   if (validImages.length === 0) {
     if (proj?.user_id) {
-      await sb.rpc("add_credits", {
-        p_user_id: proj.user_id,
-        p_amount: VIDEO_AD_REFUND_CREDITS,
-        p_type: "refund",
-        p_description: "Video ad generation failed — refund",
-      });
+      await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: "Video ad generation failed — refund" });
     }
     await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
-    await sb.from("generation_failures").insert({
-      project_id: projectId,
-      user_id: proj?.user_id || "",
-      error_summary: "All video scenes failed during pipeline generation",
-    });
+    await sb.from("generation_failures").insert({ project_id: projectId, user_id: proj?.user_id || "", error_summary: "All video scenes failed during pipeline generation" });
     console.log(`Project ${projectId} finalized as FAILED`);
   } else {
-    await sb.from("projects").update({
-      status: "ready",
-      generated_images: validImages,
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
+    await sb.from("projects").update({ status: "ready", generated_images: validImages, updated_at: new Date().toISOString() }).eq("id", projectId);
     console.log(`Project ${projectId} finalized as READY (${validImages.length} scenes)`);
 
-    // Trigger server-side video merge in the background (non-blocking)
+    // Trigger server-side merge
     if (validImages.length > 1 && supabaseUrl && supabaseServiceKey) {
       const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
       console.log(`Triggering server-side merge for ${validImages.length} scenes`);
       fetch(mergeUrl, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${supabaseServiceKey}`,
-        },
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
         body: JSON.stringify({ projectId }),
-      })
-        .then(async (resp) => {
-          const text = await resp.text();
-          console.log(`Merge response [${resp.status}]: ${text.substring(0, 200)}`);
-        })
-        .catch((err) => {
-          console.error("Server-side merge trigger failed:", err);
-        });
+      }).then(async (resp) => {
+        const text = await resp.text();
+        console.log(`Merge response [${resp.status}]: ${text.substring(0, 200)}`);
+      }).catch((err) => console.error("Server-side merge trigger failed:", err));
     }
   }
 }
@@ -88,12 +57,8 @@ async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string,
 // ─── Fire next scene ───
 
 async function fireNextScene(
-  sb: any,
-  supabaseUrl: string,
-  supabaseServiceKey: string,
-  projectId: string,
-  nextSceneIndex: number,
-  totalScenes: number,
+  sb: any, supabaseUrl: string, supabaseServiceKey: string,
+  projectId: string, nextSceneIndex: number, totalScenes: number,
 ): Promise<void> {
   const { data: proj } = await sb.from("projects").select("text_content").eq("id", projectId).single();
   const pipelineConfig = (proj?.text_content as any)?.pipeline;
@@ -106,14 +71,17 @@ async function fireNextScene(
   }
 
   const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[nextSceneIndex];
-  const sceneDuration = nextSceneConfig?.durationSeconds || 10;
+  const sceneDuration = nextSceneConfig?.durationSeconds || 5;
+  const sceneType = nextSceneConfig?.sceneType || "aroll";
 
-  // Use per-scene start frame image if available, otherwise fall back to global reference
   const sceneImageUrls = pipelineConfig?.sceneImageUrls as (string | null)[] | undefined;
-  const sceneImageUrl = sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.referenceImageUrl || undefined;
+  // B-roll: don't use presenter image, allow text-to-video
+  const sceneImageUrl = sceneType === "broll"
+    ? (sceneImageUrls?.[nextSceneIndex] || undefined)
+    : (sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.referenceImageUrl || undefined);
 
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneDuration}s, image=${!!sceneImageUrl})`);
+  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneType}, ${sceneDuration}s, image=${!!sceneImageUrl})`);
 
   try {
     const resp = await fetch(functionUrl, {
@@ -127,6 +95,7 @@ async function fireNextScene(
         durationSeconds: sceneDuration,
         imageUrl: sceneImageUrl,
         audioUrl: sceneVoiceover?.url || undefined,
+        sceneType,
         pipeline: true,
         totalScenes,
       }),
@@ -141,25 +110,14 @@ async function fireNextScene(
 // ─── Submit lip-sync job ───
 
 async function submitLipsyncJob(
-  videoUrl: string,
-  audioUrl: string,
-  falKey: string,
-  webhookUrl: string,
+  videoUrl: string, audioUrl: string, falKey: string, webhookUrl: string,
 ): Promise<string | null> {
   try {
     console.log(`Submitting lip-sync: video=${videoUrl.substring(0, 60)}... audio=${audioUrl.substring(0, 60)}...`);
     const resp = await fetch(`${FAL_BASE}/${LIPSYNC_MODEL}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
       method: "POST",
-      headers: {
-        "Authorization": `Key ${falKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        video_url: videoUrl,
-        audio_url: audioUrl,
-        model: "lipsync-2",
-        sync_mode: "cut_off",
-      }),
+      headers: { "Authorization": `Key ${falKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ video_url: videoUrl, audio_url: audioUrl, model: "lipsync-2", sync_mode: "cut_off" }),
     });
     if (!resp.ok) {
       const errText = await resp.text();
@@ -195,6 +153,7 @@ serve(async (req) => {
     const totalScenes = parseInt(url.searchParams.get("totalScenes") || "1");
     const stage = url.searchParams.get("stage") || "wan";
     const audioUrl = url.searchParams.get("audioUrl") || null;
+    const sceneType = url.searchParams.get("sceneType") || "aroll";
 
     if (!projectId) {
       console.error("fal-webhook: missing projectId");
@@ -203,12 +162,10 @@ serve(async (req) => {
 
     // ─── ERROR HANDLING ───
     if (payload.status === "ERROR") {
-      console.error(`fal-webhook: ${stage} scene ${sceneIndex} failed:`, payload.error || payload.detail);
+      console.error(`fal-webhook: ${stage} scene ${sceneIndex} (${sceneType}) failed:`, payload.error || payload.detail);
 
       if (stage === "lipsync") {
-        // Lip-sync failed — use the raw video without lip-sync and continue
         console.warn(`Lip-sync failed for scene ${sceneIndex}, keeping raw video`);
-        // The raw video is already stored, just mark lip-sync as skipped
         const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
         if (project?.generated_images) {
           const images = project.generated_images as any[];
@@ -228,14 +185,13 @@ serve(async (req) => {
     }
 
     // ═══════════════════════════════════════════════════
-    // STAGE: LIP-SYNC COMPLETED
+    // STAGE: LIP-SYNC COMPLETED (A-roll only)
     // ═══════════════════════════════════════════════════
     if (stage === "lipsync") {
       const lipsyncVideoUrl = payload.payload?.video?.url || payload.video?.url;
       if (!lipsyncVideoUrl) {
         console.error(`Lip-sync webhook: no video URL for scene ${sceneIndex}`);
       } else {
-        // Store the lip-synced video, replacing the raw one
         const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
         const publicVideoUrl = await downloadAndStoreVideo(lipsyncVideoUrl, storagePath, sb);
 
@@ -249,17 +205,10 @@ serve(async (req) => {
           }
         }
 
-        await sb.from("generation_costs").insert({
-          project_id: projectId,
-          model: "sync-lipsync-v2",
-          call_type: "lipsync_scene",
-          block_index: sceneIndex,
-        });
-
+        await sb.from("generation_costs").insert({ project_id: projectId, model: "sync-lipsync-v2", call_type: "lipsync_scene", block_index: sceneIndex });
         console.log(`Scene ${sceneIndex} lip-sync completed: ${publicVideoUrl}`);
       }
 
-      // Fire next scene or finalize
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
       } else {
@@ -273,7 +222,7 @@ serve(async (req) => {
     }
 
     // ═══════════════════════════════════════════════════
-    // STAGE: WAN VIDEO RECEIVED — now apply lip-sync
+    // STAGE: WAN VIDEO RECEIVED
     // ═══════════════════════════════════════════════════
     const videoUrl = payload.payload?.video?.url || payload.video?.url;
     if (!videoUrl) {
@@ -286,7 +235,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    // Store the raw video first (as fallback if lip-sync fails)
+    // Store the raw video
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
     const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
 
@@ -296,49 +245,50 @@ serve(async (req) => {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
-        images[sceneIndex].lipSyncStatus = audioUrl ? "processing" : "no_audio";
-        await sb.from("projects").update({
-          generated_images: images,
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
+        images[sceneIndex].lipSyncStatus = sceneType === "broll" ? "not_needed" : (audioUrl ? "processing" : "no_audio");
+        await sb.from("projects").update({ generated_images: images, updated_at: new Date().toISOString() }).eq("id", projectId);
       }
     }
 
-    await sb.from("generation_costs").insert({
-      project_id: projectId,
-      model: "wan-2.5-preview",
-      call_type: "wan_video_scene",
-      block_index: sceneIndex,
-    });
+    await sb.from("generation_costs").insert({ project_id: projectId, model: "wan-2.5-preview", call_type: `wan_${sceneType}_scene`, block_index: sceneIndex });
+    console.log(`Scene ${sceneIndex} (${sceneType}) raw video stored: ${publicVideoUrl}`);
 
-    console.log(`Scene ${sceneIndex} raw video stored: ${publicVideoUrl}`);
+    // ─── B-ROLL: Skip lip-sync, continue pipeline ───
+    if (sceneType === "broll") {
+      console.log(`Scene ${sceneIndex} is B-roll — skipping lip-sync, continuing pipeline`);
+      if (sceneIndex + 1 < totalScenes) {
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+      } else {
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
+      }
+      return new Response(
+        JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, sceneType: "broll" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
 
-    // If we have audio, submit lip-sync job; otherwise just continue pipeline
+    // ─── A-ROLL: Apply lip-sync if audio available ───
     if (audioUrl) {
       const lipsyncWebhookParams = new URLSearchParams({
-        projectId,
-        sceneIndex: String(sceneIndex),
-        totalScenes: String(totalScenes),
-        stage: "lipsync",
+        projectId, sceneIndex: String(sceneIndex),
+        totalScenes: String(totalScenes), stage: "lipsync",
+        sceneType: "aroll",
       });
       const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${lipsyncWebhookParams.toString()}`;
-
       const lipsyncRequestId = await submitLipsyncJob(publicVideoUrl, audioUrl, falKey, lipsyncWebhookUrl);
 
       if (lipsyncRequestId) {
         console.log(`Scene ${sceneIndex}: lip-sync job submitted (${lipsyncRequestId}), waiting for callback`);
-        // Don't fire next scene yet — wait for lip-sync callback
         return new Response(
           JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, lipsyncPending: true }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       } else {
-        // Lip-sync submission failed — continue with raw video
         console.warn(`Scene ${sceneIndex}: lip-sync submission failed, using raw video`);
       }
     }
 
-    // No audio or lip-sync failed to submit — fire next scene or finalize
+    // No audio or lip-sync failed — fire next scene or finalize
     if (sceneIndex + 1 < totalScenes) {
       await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
     } else {

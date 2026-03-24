@@ -13,10 +13,7 @@ const WAN_TEXT_TO_VIDEO = "fal-ai/wan-25-preview/text-to-video";
 
 const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion, hands touching face, product covering mouth";
 
-/** Wan 2.5 supports 5 or 10 second durations — pick the one closest to the voiceover */
 function normalizeWanDuration(seconds: number): "5" | "10" {
-  // If voiceover is <= 7s, use 5s video (lip-sync will cut_off to audio length).
-  // If voiceover is > 7s, use 10s video.
   return seconds > 7 ? "10" : "5";
 }
 
@@ -25,18 +22,10 @@ serve(async (req) => {
 
   let reqBody: any = {};
   try {
-    // Parse body once and store — req.clone() fails after body is consumed
     reqBody = await req.json();
     const {
-      projectId,
-      sceneIndex,
-      prompt,
-      aspectRatio,
-      imageUrl,
-      audioUrl,
-      durationSeconds,
-      pipeline,
-      totalScenes,
+      projectId, sceneIndex, prompt, aspectRatio, imageUrl, audioUrl,
+      durationSeconds, pipeline, totalScenes, sceneType,
     } = reqBody;
 
     const FAL_KEY = Deno.env.get("FAL_KEY");
@@ -44,15 +33,18 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
+    const isBroll = sceneType === "broll";
     const hasImage = !!imageUrl;
-    const duration = normalizeWanDuration(durationSeconds || 10);
-    const model = hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO;
+    const duration = normalizeWanDuration(durationSeconds || 5);
 
-    // Truncate prompt if needed (Wan 2.5 max 800 chars)
+    // B-roll: prefer text-to-video for product shots (no presenter face needed)
+    // A-roll: use image-to-video if start frame available
+    const model = isBroll
+      ? WAN_TEXT_TO_VIDEO  // B-roll always text-to-video
+      : (hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO);
+
     let finalPrompt = prompt;
     if (finalPrompt.length > 780) {
-      console.warn(`Prompt over Wan limit (${finalPrompt.length} chars), trimming to 780`);
-      // Trim at last sentence boundary before 780
       const trimmed = finalPrompt.substring(0, 780);
       const lastPeriod = trimmed.lastIndexOf('.');
       finalPrompt = lastPeriod > 400 ? trimmed.substring(0, lastPeriod + 1) : trimmed;
@@ -66,32 +58,26 @@ serve(async (req) => {
       enable_prompt_expansion: false,
     };
 
-    // Feed the approved product/presenter image as the first frame
-    if (hasImage) body.image_url = imageUrl;
+    // Only pass image for A-roll scenes
+    if (hasImage && !isBroll) body.image_url = imageUrl;
 
-    // NOTE: Wan 2.5 does NOT support audio_url for native lip-sync.
-    // Lip-sync is applied as a separate step via fal-ai/sync-lipsync/v2 in the webhook.
-    // We do NOT pass audioUrl to Wan — it would be silently ignored.
-
-    // Build webhook URL — pass audioUrl so the webhook can apply lip-sync after video generation
+    // Build webhook URL
     const webhookParams = new URLSearchParams({
-      projectId: projectId,
-      sceneIndex: String(sceneIndex),
-      totalScenes: String(totalScenes || 1),
-      stage: "wan",
+      projectId, sceneIndex: String(sceneIndex),
+      totalScenes: String(totalScenes || 1), stage: "wan",
+      sceneType: sceneType || "aroll",
     });
+    // A-roll: pass audioUrl for lip-sync
+    // B-roll: pass audioUrl for background audio overlay (no lip-sync)
     if (audioUrl) webhookParams.set("audioUrl", audioUrl);
 
     const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
 
-    console.log(`Submitting scene ${sceneIndex} to ${model} (${duration}s, 720p, image=${hasImage}, audioForLipsync=${!!audioUrl})`);
+    console.log(`Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${duration}s, 720p, image=${hasImage && !isBroll}, audio=${!!audioUrl})`);
 
     const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
       method: "POST",
-      headers: {
-        "Authorization": `Key ${FAL_KEY}`,
-        "Content-Type": "application/json",
-      },
+      headers: { "Authorization": `Key ${FAL_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
 
@@ -99,8 +85,8 @@ serve(async (req) => {
       const errText = await resp.text();
       console.error(`Wan 2.5 submit failed [${resp.status}]:`, errText);
 
-      // If image-to-video fails, retry as text-only
-      if (hasImage) {
+      // If image-to-video fails, retry as text-only (A-roll only)
+      if (hasImage && !isBroll) {
         console.log(`Retrying scene ${sceneIndex} without image`);
         delete body.image_url;
         const retryResp = await fetch(`${FAL_BASE}/${WAN_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
@@ -123,7 +109,7 @@ serve(async (req) => {
     }
 
     const data = await resp.json();
-    console.log(`Scene ${sceneIndex} submitted to Wan 2.5: ${data.request_id}`);
+    console.log(`Scene ${sceneIndex} (${sceneType || "aroll"}) submitted to Wan 2.5: ${data.request_id}`);
 
     return new Response(
       JSON.stringify({ success: true, requestId: data.request_id, sceneIndex, mode: "webhook", model: "wan-2.5" }),
@@ -132,7 +118,6 @@ serve(async (req) => {
   } catch (err) {
     console.error("generate-veo-video error:", err);
 
-    // Handle pipeline failure
     try {
       const body = reqBody || {};
       if (body?.pipeline && body?.projectId) {

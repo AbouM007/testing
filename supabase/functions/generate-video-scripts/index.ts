@@ -30,9 +30,7 @@ const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }>
 };
 
 function resolveDialect(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
-  // If dialect is explicitly provided, use it
   if (dialect) return { language: language || "Arabic", dialect };
-  // Auto-detect from country
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && COUNTRY_DIALECT_MAP[country]) return COUNTRY_DIALECT_MAP[country];
   return { language: language || "English", dialect: undefined };
@@ -43,7 +41,7 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
-  if (videoLength <= 15) return { speakingSec: 12, wordsEn: [28, 33], wordsAr: [24, 28] };
+  if (videoLength <= 15) return { speakingSec: 13, wordsEn: [30, 36], wordsAr: [26, 32] };
   if (videoLength <= 30) return { speakingSec: 25, wordsEn: [58, 65], wordsAr: [48, 55] };
   return { speakingSec: 50, wordsEn: [115, 130], wordsAr: [95, 110] };
 }
@@ -51,7 +49,7 @@ function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
   const t = getVoiceoverTarget(videoLength);
   const [lo, hi] = arabic ? t.wordsAr : t.wordsEn;
-  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover MUST last approximately ${t.speakingSec} seconds (80-85% of video). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. A voiceover that is too short (leaving silence) or too long (getting cut off) is UNACCEPTABLE. End with a clear CTA.`;
+  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover MUST last approximately ${t.speakingSec} seconds (85-90% of video). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. A voiceover that is too short (leaving silence) or too long (getting cut off) is UNACCEPTABLE. End with a clear CTA.`;
 }
 
 serve(async (req) => {
@@ -66,7 +64,6 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
-    // Resolve the correct dialect from country if not explicitly passed
     const resolved = resolveDialect(targetCountry, dialect, language);
     const effectiveLanguage = resolved.language;
     const effectiveDialect = resolved.dialect;
@@ -167,6 +164,14 @@ Each strategy should be a different marketing approach:
 - Strategy 2: Direct/benefit-focused — straight to the point about what the product does
 - Strategy 3: Problem/solution — start with a relatable problem, present the product as THE solution
 
+VIDEO STRUCTURE — A-ROLL / B-ROLL / A-ROLL:
+The video uses a 3-part structure:
+1. **A-ROLL (Hook)**: The presenter talks directly to the camera, making eye contact. This is the hook — grab attention immediately. (~40% of the narration)
+2. **B-ROLL (Product Demo)**: While the voiceover continues, the video shows the product in use — close-ups of hands using/applying/wearing the product, showing features, demonstrating results. No presenter face needed. (~30% of the narration)
+3. **A-ROLL (CTA)**: The presenter returns to camera, delivers the call-to-action. (~30% of the narration)
+
+You MUST structure your narration into exactly 3 segments matching this A-B-A pattern. Each segment must be a COMPLETE thought that works as a standalone voiceover chunk.
+
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product description to determine HOW the presenter should physically interact with it:
 - If it's a skincare/beauty product → the presenter applies it on their face/hands, shows texture
@@ -182,17 +187,18 @@ Before writing any script, analyze the product description to determine HOW the 
 
 Requirements:
 - Each script MUST be written entirely in ${effectiveDialect || effectiveLanguage} — the SPOKEN dialect of ${targetCountry}, not formal/written language
-- CRITICAL TIMING: Each script MUST produce a voiceover that lasts approximately ${getVoiceoverTarget(videoLength).speakingSec} seconds when spoken at normal speed. This is 80-85% of the ${videoLength}-second video.
+- CRITICAL TIMING: Each script MUST produce a voiceover that lasts approximately ${getVoiceoverTarget(videoLength).speakingSec} seconds when spoken at normal speed. This is 85-90% of the ${videoLength}-second video.
 - ${durationGuidance}
 - COUNT YOUR WORDS before finalizing each script. If it exceeds the word limit, REMOVE content from the MIDDLE, NEVER from the ending CTA.
 - The narration must form a COMPLETE thought — it MUST END with a proper conclusion or CTA. A script that gets cut off mid-sentence is USELESS.
-- Structure: Hook (first 2-3 seconds) → Body → Conclusion/CTA (last 3-4 seconds)
+- Structure: Hook (A-roll) → Product Demo (B-roll) → Conclusion/CTA (A-roll)
 - The LAST sentence must be a clear call-to-action that wraps up the message COMPLETELY
 - PRIORITY ORDER: 1) Complete ending with CTA, 2) Strong hook, 3) Body content. If you must sacrifice something, sacrifice body details — NEVER the ending.
 - UGC style: casual, authentic, like talking to a friend on camera. NOT corporate advertising.
 - The narration must sound like a REAL ${effectiveDialect || effectiveLanguage} speaker talking naturally
 - The narration field must be a single clean voice-over paragraph, ready for TTS
-- Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product physically${scriptEnforcement}`;
+- Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product physically
+- Include a "brollVisual" field describing what the B-roll footage should show (close-up product shots, hands using the product, etc.)${scriptEnforcement}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -210,7 +216,7 @@ Requirements:
           type: "function",
           function: {
             name: "return_scripts",
-            description: "Return 3 UGC video marketing strategy options",
+            description: "Return 3 UGC video marketing strategy options with A-B-A segment structure",
             parameters: {
               type: "object",
               properties: {
@@ -219,13 +225,27 @@ Requirements:
                   items: {
                     type: "object",
                     properties: {
-                      title: { type: "string", description: "Marketing strategy title (e.g. 'Emotional Storytelling', 'Direct Benefits', 'Problem → Solution')" },
-                      tone: { type: "string", description: "Brief tone description (e.g. 'Warm & relatable')" },
-                      narration: { type: "string", description: "Single-paragraph narration text, ready for TTS. MUST be a complete thought ending with a CTA. MUST fit within the video length." },
-                      sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points highlighted" },
+                      title: { type: "string", description: "Marketing strategy title" },
+                      tone: { type: "string", description: "Brief tone description" },
+                      narration: { type: "string", description: "Full narration text (all 3 segments joined). Single paragraph, ready for TTS." },
+                      segments: {
+                        type: "array",
+                        description: "Narration split into exactly 3 segments: A-roll hook, B-roll product demo, A-roll CTA. Each segment text must be a substring of the full narration.",
+                        items: {
+                          type: "object",
+                          properties: {
+                            type: { type: "string", enum: ["aroll", "broll"], description: "Scene type" },
+                            text: { type: "string", description: "Narration text for this segment" },
+                          },
+                          required: ["type", "text"],
+                          additionalProperties: false,
+                        },
+                      },
+                      sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                       productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
+                      brollVisual: { type: "string", description: "What the B-roll footage should show (close-ups, product in use, etc.)" },
                     },
-                    required: ["title", "tone", "narration", "sellingPoints", "productInteraction"],
+                    required: ["title", "tone", "narration", "segments", "sellingPoints", "productInteraction", "brollVisual"],
                     additionalProperties: false,
                   },
                 },
@@ -260,7 +280,31 @@ Requirements:
     if (!toolCall) throw new Error("No tool call in response");
 
     const parsed = JSON.parse(toolCall.function.arguments);
-    console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
+    
+    // Validate and fix segments for each script
+    for (const script of parsed.scripts) {
+      if (!script.segments || script.segments.length !== 3) {
+        // Fallback: split narration into 3 parts heuristically
+        const text = script.narration || "";
+        const sentences = text.split(/[.!?،؟]\s*/).filter(Boolean);
+        const total = sentences.length;
+        const s1End = Math.ceil(total * 0.4);
+        const s2End = Math.ceil(total * 0.7);
+        script.segments = [
+          { type: "aroll", text: sentences.slice(0, s1End).join(". ") + "." },
+          { type: "broll", text: sentences.slice(s1End, s2End).join(". ") + "." },
+          { type: "aroll", text: sentences.slice(s2End).join(". ") + "." },
+        ];
+      }
+      // Ensure segment types are correct (A-B-A)
+      if (script.segments.length >= 3) {
+        script.segments[0].type = "aroll";
+        script.segments[1].type = "broll";
+        script.segments[2].type = "aroll";
+      }
+    }
+    
+    console.log(`Generated ${parsed.scripts.length} scripts with A-B-A segments for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
 
     return new Response(JSON.stringify({ scripts: parsed.scripts }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

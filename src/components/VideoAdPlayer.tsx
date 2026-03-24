@@ -9,6 +9,7 @@ interface VideoScene {
   lipSyncStatus?: string;
   videoDurationSeconds?: number;
   voiceoverUrl?: string;
+  sceneType?: string;
   timestamp: string;
   visual: string;
   textOverlay?: string;
@@ -25,20 +26,19 @@ interface VideoAdPlayerProps {
 }
 
 /**
- * Multi-scene video player — plays scenes sequentially for seamless playback.
- * Uses two <video> elements to preload the next scene while current plays.
+ * Single-video player — plays the final merged video only.
+ * Falls back to single scene URL if only one scene exists.
  */
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverMergedVideoUrl }: VideoAdPlayerProps) {
   const validScenes = scenes.filter(s => s.videoUrl || s.rawVideoUrl || s.url);
-  const isSingleScene = validScenes.length <= 1;
   const mergedVideoUrl = serverMergedVideoUrl || null;
-  const usesMergedVideo = Boolean(mergedVideoUrl);
+
+  // Use merged video, or single scene video as fallback
+  const videoSrc = mergedVideoUrl || (validScenes.length === 1 ? (validScenes[0]?.videoUrl || validScenes[0]?.rawVideoUrl || validScenes[0]?.url || '') : '');
 
   const [playing, setPlaying] = useState(false);
-  const [currentSceneIdx, setCurrentSceneIdx] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [totalDuration, setTotalDuration] = useState(0);
-  const [sceneDurations, setSceneDurations] = useState<number[]>([]);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
   const [downloading, setDownloading] = useState(false);
@@ -46,65 +46,15 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const nextVideoRef = useRef<HTMLVideoElement>(null);
-  const sceneStartTimeRef = useRef(0);
-  
-
-  const activeScene = validScenes[currentSceneIdx] || validScenes[0];
-  const sceneVideoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
-  const videoSrc = mergedVideoUrl || sceneVideoSrc;
-
-  // Build a stable key from all video URLs to detect when scenes become available
-  const scenesKey = validScenes.map(s => s.videoUrl || s.rawVideoUrl || s.url || '').join('|');
-
-  // Preload all scene durations
-  useEffect(() => {
-    if (usesMergedVideo) return;
-    if (validScenes.length === 0) return;
-    let cancelled = false;
-    const durations: number[] = new Array(validScenes.length).fill(0);
-    let loaded = 0;
-
-    validScenes.forEach((scene, i) => {
-      const src = scene.videoUrl || scene.rawVideoUrl || scene.url || '';
-      if (!src) { loaded++; return; }
-      const v = document.createElement('video');
-      v.preload = 'metadata';
-      v.src = src;
-      v.onloadedmetadata = () => {
-        if (cancelled) return;
-        durations[i] = v.duration;
-        loaded++;
-        if (loaded === validScenes.length) {
-          setSceneDurations([...durations]);
-          setTotalDuration(durations.reduce((a, b) => a + b, 0));
-          setReady(true);
-        }
-      };
-      v.onerror = () => {
-        loaded++;
-        if (loaded === validScenes.length && !cancelled) {
-          setSceneDurations([...durations]);
-          setTotalDuration(durations.reduce((a, b) => a + b, 0));
-          setReady(true);
-        }
-      };
-    });
-
-    return () => { cancelled = true; };
-  }, [scenesKey]);
 
   useEffect(() => {
-    if (!usesMergedVideo || !videoRef.current || !videoSrc) return;
-
+    if (!videoRef.current || !videoSrc) return;
     const video = videoRef.current;
     setReady(false);
-    setCurrentSceneIdx(0);
     setCurrentTime(0);
-    setSceneDurations([]);
 
     const onLoadedMetadata = () => {
-      setTotalDuration(video.duration || validScenes.reduce((sum, scene) => sum + ((scene.videoDurationSeconds || scene.durationMs / 1000) || 0), 0));
+      setTotalDuration(video.duration || 0);
       setReady(true);
     };
 
@@ -113,63 +63,19 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     video.load();
     video.addEventListener('loadedmetadata', onLoadedMetadata);
 
-    if (playing) {
-      video.play().catch(() => undefined);
-    }
-
     return () => {
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
     };
-  }, [usesMergedVideo, videoSrc, muted, playing, validScenes]);
+  }, [videoSrc]);
 
-  // Compute scene start time offset
-  useEffect(() => {
-    if (usesMergedVideo) return;
-    let offset = 0;
-    for (let i = 0; i < currentSceneIdx; i++) {
-      offset += sceneDurations[i] || 0;
-    }
-    sceneStartTimeRef.current = offset;
-  }, [currentSceneIdx, sceneDurations]);
-
-  // Preload next scene
-  useEffect(() => {
-    if (isSingleScene || usesMergedVideo) return;
-    const nextIdx = currentSceneIdx + 1;
-    if (nextIdx < validScenes.length && nextVideoRef.current) {
-      const nextSrc = validScenes[nextIdx]?.videoUrl || '';
-      if (nextSrc && nextVideoRef.current.src !== nextSrc) {
-        nextVideoRef.current.src = nextSrc;
-        nextVideoRef.current.preload = 'auto';
-      }
-    }
-  }, [currentSceneIdx, validScenes, isSingleScene]);
-
-  // Time update handler
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const onTimeUpdate = () => {
-      setCurrentTime(usesMergedVideo ? video.currentTime : sceneStartTimeRef.current + video.currentTime);
-    };
-
+    const onTimeUpdate = () => setCurrentTime(video.currentTime);
     const onEnded = () => {
-      if (usesMergedVideo) {
-        setPlaying(false);
-        setCurrentTime(totalDuration || video.currentTime || 0);
-        return;
-      }
-      // If there's a next scene, switch to it
-      const nextIdx = currentSceneIdx + 1;
-      if (nextIdx < validScenes.length) {
-        setCurrentSceneIdx(nextIdx);
-      } else {
-        // All scenes done
-        setPlaying(false);
-        setCurrentSceneIdx(0);
-        setCurrentTime(0);
-      }
+      setPlaying(false);
+      setCurrentTime(totalDuration || video.currentTime || 0);
     };
 
     video.addEventListener('timeupdate', onTimeUpdate);
@@ -178,24 +84,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('ended', onEnded);
     };
-  }, [currentSceneIdx, validScenes.length, usesMergedVideo, totalDuration]);
+  }, [totalDuration]);
 
-  // When scene index changes and we're playing, auto-play the new scene
-  useEffect(() => {
-    if (usesMergedVideo) return;
-    const video = videoRef.current;
-    if (!video || !videoSrc) return;
-
-    video.src = videoSrc;
-    video.muted = muted;
-    video.load();
-
-    if (playing) {
-      video.play().catch(() => undefined);
-    }
-  }, [currentSceneIdx, videoSrc, usesMergedVideo]);
-
-  // Sync muted
   useEffect(() => {
     if (videoRef.current) videoRef.current.muted = muted;
   }, [muted]);
@@ -214,62 +104,23 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       video.pause();
       setPlaying(false);
     } else {
-      if (usesMergedVideo && video.ended) {
+      if (video.ended) {
         video.currentTime = 0;
         setCurrentTime(0);
       }
-
-      // If we finished all scenes, restart from beginning
-      if (!usesMergedVideo && video.ended && currentSceneIdx >= validScenes.length - 1) {
-        setCurrentSceneIdx(0);
-        setCurrentTime(0);
-        // The useEffect for currentSceneIdx will handle loading + playing
-        setPlaying(true);
-        return;
-      }
-
       video.muted = muted;
       await video.play().catch(() => undefined);
       setPlaying(true);
     }
-  }, [playing, videoSrc, muted, currentSceneIdx, validScenes.length, usesMergedVideo]);
+  }, [playing, videoSrc, muted]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (usesMergedVideo && videoRef.current && totalDuration) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const targetTime = ratio * totalDuration;
-      videoRef.current.currentTime = targetTime;
-      setCurrentTime(targetTime);
-      return;
-    }
-
-    if (!totalDuration || sceneDurations.length === 0) return;
+    if (!videoRef.current || !totalDuration) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const targetTime = ratio * totalDuration;
-
-    // Find which scene this time falls in
-    let accumulated = 0;
-    for (let i = 0; i < sceneDurations.length; i++) {
-      if (targetTime <= accumulated + sceneDurations[i]) {
-        const sceneTime = targetTime - accumulated;
-        if (i !== currentSceneIdx) {
-          setCurrentSceneIdx(i);
-          // Wait for scene to load, then seek
-          setTimeout(() => {
-            if (videoRef.current) {
-              videoRef.current.currentTime = sceneTime;
-            }
-          }, 100);
-        } else if (videoRef.current) {
-          videoRef.current.currentTime = sceneTime;
-        }
-        setCurrentTime(targetTime);
-        return;
-      }
-      accumulated += sceneDurations[i];
-    }
+    videoRef.current.currentTime = targetTime;
+    setCurrentTime(targetTime);
   };
 
   const toggleFullscreen = async () => {
@@ -282,56 +133,39 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   };
 
   const handleDownload = async () => {
-    if (downloading) return;
+    if (downloading || !videoSrc) return;
     setDownloading(true);
     const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
 
     try {
-      const downloadFile = async (url: string, filename: string) => {
-        // Use a proxy approach: fetch with no-cors won't work, so try fetch first,
-        // and fall back to opening the URL directly
-        try {
-          const resp = await fetch(url, { mode: 'cors' });
-          if (resp.ok) {
-            const blob = await resp.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = blobUrl;
-            link.download = filename;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-            return;
-          }
-        } catch {
-          // CORS blocked — fall through
+      toast.info('Downloading video...');
+      try {
+        const resp = await fetch(videoSrc, { mode: 'cors' });
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = blobUrl;
+          link.download = `${safeName}.mp4`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+          toast.success('Video downloaded');
+          return;
         }
-        // Fallback: open in new tab for manual save
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = filename;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      };
-
-      if (mergedVideoUrl) {
-        toast.info('Downloading video...');
-        await downloadFile(mergedVideoUrl, `${safeName}.mp4`);
-        toast.success('Video downloaded');
-      } else if (isSingleScene) {
-        toast.info('Downloading video...');
-        await downloadFile(videoSrc, `${safeName}.mp4`);
-        toast.success('Video downloaded');
-      } else {
-        // No merged video available yet — download the first scene as fallback
-        toast.info('Downloading video...');
-        await downloadFile(videoSrc, `${safeName}.mp4`);
-        toast.success('Video downloaded');
+      } catch {
+        // CORS blocked
       }
+      const link = document.createElement('a');
+      link.href = videoSrc;
+      link.download = `${safeName}.mp4`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('Video downloaded');
     } finally {
       setDownloading(false);
     }
@@ -351,7 +185,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   if (!videoSrc) {
     return (
       <div className={`flex items-center justify-center ${maxWidthClass} mx-auto`}>
-        <p className="text-muted-foreground text-sm">No video available yet.</p>
+        <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
+          <Loader2 className="w-8 h-8 animate-spin" />
+          <p className="text-sm">Merging video scenes…</p>
+        </div>
       </div>
     );
   }
@@ -374,16 +211,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
           disablePictureInPicture
         />
 
-        {/* Hidden preload element for next scene */}
-        {!isSingleScene && !usesMergedVideo && (
-          <video
-            ref={nextVideoRef}
-            className="hidden"
-            preload="auto"
-            muted
-          />
-        )}
-
         {!playing && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/20 z-20">
             <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
@@ -400,28 +227,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       </div>
 
       <div className="w-full space-y-2">
-        <div
-          className="relative w-full h-1.5 bg-secondary rounded-full cursor-pointer"
-          onClick={handleProgressClick}
-        >
+        <div className="relative w-full h-1.5 bg-secondary rounded-full cursor-pointer" onClick={handleProgressClick}>
           <div
             className="absolute inset-y-0 left-0 bg-primary rounded-full transition-[width] duration-75"
             style={{ width: `${progressPct}%` }}
           />
-          {/* Scene markers */}
-          {!isSingleScene && !usesMergedVideo && sceneDurations.map((_, i) => {
-            if (i === 0) return null;
-            let offset = 0;
-            for (let j = 0; j < i; j++) offset += sceneDurations[j] || 0;
-            const pct = totalDuration > 0 ? (offset / totalDuration) * 100 : 0;
-            return (
-              <div
-                key={i}
-                className="absolute top-0 bottom-0 w-0.5 bg-muted-foreground/40"
-                style={{ left: `${pct}%` }}
-              />
-            );
-          })}
         </div>
 
         <div className="flex items-center justify-between">
