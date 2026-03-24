@@ -327,13 +327,16 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
       } else {
-        // Merge not ready yet — download individual scene files
-        toast.info(`Downloading ${validScenes.length} scene(s)...`);
-        for (let i = 0; i < validScenes.length; i++) {
-          const src = validScenes[i].videoUrl || validScenes[i].rawVideoUrl || validScenes[i].url;
-          if (src) await downloadFile(src, `${safeName}-scene${i + 1}.mp4`);
+        toast.info('Preparing single video download...');
+        const mergedDownloadUrl = await mergeSceneVideos(validScenes.map((scene) => ({
+          url: scene.videoUrl || scene.rawVideoUrl || scene.url,
+          targetDurationSeconds: scene.videoDurationSeconds || scene.durationMs / 1000,
+        })));
+        await downloadFile(mergedDownloadUrl, `${safeName}.mp4`);
+        if (mergedDownloadUrl.startsWith('blob:')) {
+          setTimeout(() => URL.revokeObjectURL(mergedDownloadUrl), 3000);
         }
-        toast.success('All scenes downloaded');
+        toast.success('Video downloaded');
       }
     } catch {
       toast.error('Download failed');
