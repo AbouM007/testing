@@ -136,11 +136,6 @@ export default function ProjectPreview() {
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
   const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
 
-  const hasMultipleVideoScenes = videoScenes.length > 1;
-  const { mergedVideoUrl: clientMergedVideoUrl, isMerging: isClientMerging } = useMergedVideo(videoScenes);
-  const finalMergedVideoUrl = hasMultipleVideoScenes
-    ? clientMergedVideoUrl
-    : (clientMergedVideoUrl || serverMergedVideoUrl);
 
   // Realtime subscription for video ad progress
   const [videoStatus, setVideoStatus] = useState<string>('');
