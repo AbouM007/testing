@@ -24,6 +24,8 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // Parse body once and store — req.clone() fails after body is consumed
+    const reqBody = await req.json();
     const {
       projectId,
       sceneIndex,
@@ -34,7 +36,7 @@ serve(async (req) => {
       durationSeconds,
       pipeline,
       totalScenes,
-    } = await req.json();
+    } = reqBody;
 
     const FAL_KEY = Deno.env.get("FAL_KEY");
     if (!FAL_KEY) throw new Error("FAL_KEY is not configured");
