@@ -74,7 +74,7 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
 }
 
 function pickSpeed(_ageRange: string): number {
-  return 1.1; // Fixed 1.1x speed for all voiceovers
+  return 1.15; // Fixed 1.15x speed for energetic marketing tone
 }
 
 function cleanNarrationText(text: string): string {
@@ -460,7 +460,7 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const initialSpeed = 1.1; // Fixed 1.1x speed as requested
+    const initialSpeed = 1.15; // Fixed 1.15x speed for energetic marketing tone
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
