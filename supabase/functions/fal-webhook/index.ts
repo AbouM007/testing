@@ -260,7 +260,7 @@ serve(async (req) => {
     if (isOvi) {
       lipSyncStatus = "not_needed"; // OVI bakes audio in natively
     } else if (sceneType === "broll") {
-      lipSyncStatus = "not_needed";
+      lipSyncStatus = "not_needed"; // B-roll skips lip-sync; audio overlaid during merge
     } else if (audioUrl) {
       lipSyncStatus = "processing";
     } else {
@@ -296,28 +296,19 @@ serve(async (req) => {
       );
     }
 
-    // ─── Wan B-ROLL: Overlay voiceover audio via lip-sync model (audio replacement) ───
+    // ─── Wan B-ROLL: Skip lip-sync, store voiceover URL for merge-step audio overlay ───
     if (sceneType === "broll") {
       if (audioUrl) {
-        // Use lip-sync model to replace Wan's ambient audio with voiceover segment
-        console.log(`Scene ${sceneIndex} is B-roll with audio — overlaying voiceover via lip-sync model`);
-        await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for storage propagation
-        const brollLipsyncParams = new URLSearchParams({
-          projectId, sceneIndex: String(sceneIndex),
-          totalScenes: String(totalScenes), stage: "lipsync",
-          sceneType: "broll",
-          pipelineModel: "wan",
-        });
-        const brollLipsyncUrl = `${supabaseUrl}/functions/v1/fal-webhook?${brollLipsyncParams.toString()}`;
-        const brollLipsyncId = await submitLipsyncJob(publicVideoUrl, audioUrl, falKey, brollLipsyncUrl);
-        if (brollLipsyncId) {
-          console.log(`B-roll scene ${sceneIndex}: audio overlay job submitted (${brollLipsyncId})`);
-          return new Response(
-            JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, sceneType: "broll", audioOverlayPending: true }),
-            { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-          );
+        console.log(`Scene ${sceneIndex} is B-roll with audio — storing voiceover URL for merge (skipping lip-sync to save cost)`);
+        // Store the voiceover URL in generated_images so merge can overlay it
+        const { data: brollProject } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+        if (brollProject?.generated_images) {
+          const brollImages = brollProject.generated_images as any[];
+          if (brollImages[sceneIndex]) {
+            brollImages[sceneIndex].pendingAudioOverlay = audioUrl;
+            await sb.from("projects").update({ generated_images: brollImages, updated_at: new Date().toISOString() }).eq("id", projectId);
+          }
         }
-        console.warn(`B-roll scene ${sceneIndex}: audio overlay failed, using raw video`);
       } else {
         console.log(`Scene ${sceneIndex} is B-roll without audio — skipping`);
       }
