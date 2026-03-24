@@ -41,10 +41,12 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
-  if (videoLength <= 10) return { speakingSec: 8, wordsEn: [18, 24], wordsAr: [15, 20] };
-  if (videoLength <= 15) return { speakingSec: 13, wordsEn: [30, 36], wordsAr: [26, 32] };
-  if (videoLength <= 30) return { speakingSec: 25, wordsEn: [58, 65], wordsAr: [48, 55] };
-  return { speakingSec: 50, wordsEn: [115, 130], wordsAr: [95, 110] };
+  // Word counts calibrated so the narration fills ~90% of video duration
+  // Arabic speech rate: ~2.5-3 words/sec; English: ~2.5 words/sec
+  if (videoLength <= 10) return { speakingSec: 9, wordsEn: [22, 28], wordsAr: [22, 28] };
+  if (videoLength <= 15) return { speakingSec: 14, wordsEn: [35, 42], wordsAr: [35, 42] };
+  if (videoLength <= 30) return { speakingSec: 27, wordsEn: [65, 75], wordsAr: [60, 70] };
+  return { speakingSec: 55, wordsEn: [130, 150], wordsAr: [120, 140] };
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
