@@ -23,7 +23,10 @@ function normalizeWanDuration(seconds: number): "5" | "10" {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reqBody: any = {};
   try {
+    // Parse body once and store — req.clone() fails after body is consumed
+    reqBody = await req.json();
     const {
       projectId,
       sceneIndex,
@@ -34,7 +37,7 @@ serve(async (req) => {
       durationSeconds,
       pipeline,
       totalScenes,
-    } = await req.json();
+    } = reqBody;
 
     const FAL_KEY = Deno.env.get("FAL_KEY");
     if (!FAL_KEY) throw new Error("FAL_KEY is not configured");
@@ -131,7 +134,7 @@ serve(async (req) => {
 
     // Handle pipeline failure
     try {
-      const body = await req.clone().json().catch(() => ({}));
+      const body = reqBody || {};
       if (body?.pipeline && body?.projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
         const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
