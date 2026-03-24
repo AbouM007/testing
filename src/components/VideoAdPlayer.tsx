@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Download, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useMergedVideo } from '@/hooks/useMergedVideo';
-import { mergeSceneVideos } from '@/lib/video-merge';
 
 interface VideoScene {
   url: string;
