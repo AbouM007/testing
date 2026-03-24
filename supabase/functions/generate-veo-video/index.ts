@@ -13,9 +13,11 @@ const WAN_TEXT_TO_VIDEO = "fal-ai/wan-25-preview/text-to-video";
 
 const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion, hands touching face, product covering mouth";
 
-/** Wan 2.5 supports 5 or 10 second durations */
+/** Wan 2.5 supports 5 or 10 second durations — pick the one closest to the voiceover */
 function normalizeWanDuration(seconds: number): "5" | "10" {
-  return seconds >= 8 ? "10" : "5";
+  // If voiceover is <= 7s, use 5s video (lip-sync will cut_off to audio length).
+  // If voiceover is > 7s, use 10s video.
+  return seconds > 7 ? "10" : "5";
 }
 
 serve(async (req) => {
