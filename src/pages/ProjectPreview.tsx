@@ -493,20 +493,14 @@ export default function ProjectPreview() {
 
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
-            {videoStatus && !finalMergedVideoUrl && (
+            {videoStatus && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>{videoStatus}</span>
               </div>
             )}
-            {isClientMerging && !clientMergedVideoUrl && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Merging video scenes…</span>
-              </div>
-            )}
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={finalMergedVideoUrl} />
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={serverMergedVideoUrl} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />
