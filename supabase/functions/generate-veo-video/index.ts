@@ -56,8 +56,8 @@ serve(async (req) => {
 
     // ── OVI Pipeline ──────────────────────────────────────
     if (useOvi) {
-      // A-roll: image-to-video with speech; B-roll: text-to-video with speech
-      const model = (hasImage && !isBroll) ? OVI_IMAGE_TO_VIDEO : OVI_TEXT_TO_VIDEO;
+      // Use image-to-video whenever we have an image (both A-roll and B-roll for product realism)
+      const model = hasImage ? OVI_IMAGE_TO_VIDEO : OVI_TEXT_TO_VIDEO;
       const resolution = getOviResolution(aspectRatio);
 
       // Embed narration as speech tags in prompt for continuous voiceover
