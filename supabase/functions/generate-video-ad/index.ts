@@ -74,7 +74,7 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
 }
 
 function pickSpeed(_ageRange: string): number {
-  return 1.1; // Fixed 1.1x speed for all voiceovers
+  return 1.15; // Fixed 1.15x speed for energetic marketing tone
 }
 
 function cleanNarrationText(text: string): string {
