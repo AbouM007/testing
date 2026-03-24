@@ -41,6 +41,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     [validScenes]
   );
 
+  // Client-side merge for download when server merge isn't available
+  const { mergedVideoUrl: clientMergedUrl } = useMergedVideo(validScenes.length > 1 ? validScenes : []);
+
   // If server merged URL exists and there's only 1 scene, use it directly
   const useSingleSource = !!serverMergedVideoUrl && validScenes.length <= 1;
   const singleVideoSrc = useSingleSource
