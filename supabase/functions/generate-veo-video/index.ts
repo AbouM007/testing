@@ -90,7 +90,7 @@ serve(async (req) => {
 
       const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
 
-      console.log(`[OVI] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${resolution}, image=${hasImage && !isBroll}, narration=${!!narrationText})`);
+      console.log(`[OVI] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${resolution}, image=${hasImage}, narration=${!!narrationText})`);
 
       const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
         method: "POST",
