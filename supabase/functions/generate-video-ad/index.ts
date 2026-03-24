@@ -424,7 +424,7 @@ function buildArollPrompt(args: any): string {
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const orient = aspectRatio === "9:16" ? "9:16 vertical" : aspectRatio === "16:9" ? "16:9 horizontal" : "1:1 square";
-  return `${orient} UGC video. Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}. Talking to camera about "${productName}" in ${appearance.setting}. Smartphone selfie style, natural lighting, medium close-up. Face fully visible, mouth moving, lips never covered. No text, no subtitles, no transitions, no extra people. Realistic premium product interaction.`;
+  return `${orient} UGC video. Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}. Talking to camera about "${productName}" in ${appearance.setting}. Smartphone selfie style, natural lighting, medium shot waist-up framing, camera positioned at arm's length distance. Face fully visible, mouth moving, lips never covered. No text, no subtitles, no transitions, no extra people. Realistic premium product interaction.`;
 }
 
 function buildBrollPrompt(args: any): string {
