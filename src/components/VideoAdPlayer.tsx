@@ -49,6 +49,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const videoRef = useRef<HTMLVideoElement>(null);
   const nextVideoRef = useRef<HTMLVideoElement>(null);
   const sceneStartTimeRef = useRef(0);
+  const pendingDownloadRef = useRef(false);
 
   const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const sceneVideoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
