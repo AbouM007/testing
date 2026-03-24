@@ -77,16 +77,19 @@ serve(async (req) => {
     const dialectExamples: Record<string, string> = {
       "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
 - "جرب دابا وما غادي تندم"
-- "هاد لمنتوج بزاف مزيان"
-- "واش بغيتي تشوفي لفرق"
-- "كنت كنعاني من هاد لمشكل"
-TTS PRONUNCIATION RULES FOR DARIJA:
-- Write words EXACTLY as they are spoken, not literary Arabic
-- Use "ل" prefix for definite articles (لمنتوج، لحاجة) not "ال"
+- "هاد المنتوج بزاف مزيان"
+- "واش بغيتي تشوفي الفرق"
+- "كنت كنعاني من هاد المشكل"
+TTS-FRIENDLY PHONETIC RULES FOR DARIJA (CRITICAL — follow these EXACTLY):
+- Write words EXACTLY as they are spoken in casual Darija, NOT literary Arabic
+- Use "ال" prefix for definite articles (المنتوج، الحاجة) NOT the colloquial "ل" prefix — ElevenLabs reads "ال" correctly but stumbles on bare "ل"
+- ALWAYS separate negation particles: write "ما غادي ش" NOT "ماغاديش", write "ما كاين ش" NOT "ماكاينش"
 - Separate compound words with spaces for clearer pronunciation
-- Avoid rare/ambiguous words — use the most common Darija vocabulary
-- Write short, punchy sentences (max 8-10 words each) separated by periods
-- Each sentence must be a COMPLETE thought — never leave a sentence unfinished`,
+- Avoid rare/ambiguous words — use the most common everyday Darija vocabulary
+- Write VERY SHORT sentences: maximum 6 words per sentence. End each with a period.
+- Each sentence must be a COMPLETE thought — never leave a sentence unfinished
+- AVOID these TTS-unfriendly patterns: words longer than 8 characters, "و" connecting two long phrases, nested clauses
+- Brand names must be transliterated to Arabic script phonetically`,
       "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
 - "جربها دلوقتي ومش هتندم" 
 - "المنتج ده فعلا رهيب"
