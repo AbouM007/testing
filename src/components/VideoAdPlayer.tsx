@@ -262,8 +262,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
   const handleDownload = async () => {
     if (downloading) return;
-    // Prefer server merge, then client merge, then first scene
-    const downloadUrl = serverMergedVideoUrl || clientMergedUrl || sceneUrls[0];
+    // Prefer client-side ffmpeg merge (properly re-encoded), then server merge, then first scene
+    const downloadUrl = clientMergedUrl || serverMergedVideoUrl || sceneUrls[0];
     if (!downloadUrl) return;
 
     setDownloading(true);
