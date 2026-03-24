@@ -7,6 +7,7 @@ const FFMPEG_BASE_URL = `https://unpkg.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/d
 export interface MergeSceneInput {
   url: string;
   targetDurationSeconds?: number;
+  audioOverlayUrl?: string; // For B-roll: replace video audio with this voiceover
 }
 
 let ffmpegInstance: FFmpeg | null = null;
@@ -69,23 +70,34 @@ export async function mergeSceneVideos(scenes: MergeSceneInput[]): Promise<strin
     const inputName = `scene-input-${index}.mp4`;
     const probeName = `scene-duration-${index}.txt`;
     const normalizedName = `scene-normalized-${index}.mp4`;
+    const audioInputName = `scene-audio-${index}.mp3`;
 
     await ffmpeg.writeFile(inputName, await fetchFile(scene.url));
+
+    // If B-roll has a voiceover audio overlay, download it
+    const hasAudioOverlay = !!scene.audioOverlayUrl;
+    if (hasAudioOverlay) {
+      await ffmpeg.writeFile(audioInputName, await fetchFile(scene.audioOverlayUrl!));
+    }
 
     const actualDuration = await probeDuration(ffmpeg, inputName, probeName);
     const targetDuration = Math.max(scene.targetDurationSeconds || 0, actualDuration || 0);
     const padDuration = Math.max(0, targetDuration - actualDuration);
 
-    const args = [
+    const args: string[] = [
       "-i",
       inputName,
+      // Add audio input for B-roll overlay
+      ...(hasAudioOverlay ? ["-i", audioInputName] : []),
       ...(padDuration > 0.05
         ? ["-vf", `tpad=stop_mode=clone:stop_duration=${padDuration.toFixed(3)}`]
         : []),
       "-map",
       "0:v:0",
-      "-map",
-      "0:a?",
+      // For B-roll with audio overlay: use the voiceover audio instead of original
+      ...(hasAudioOverlay
+        ? ["-map", "1:a:0"]
+        : ["-map", "0:a?"]),
       "-c:v",
       "libx264",
       "-preset",
@@ -94,6 +106,8 @@ export async function mergeSceneVideos(scenes: MergeSceneInput[]): Promise<strin
       "yuv420p",
       "-c:a",
       "aac",
+      // Ensure audio matches video duration (shorter audio = pad with silence)
+      ...(hasAudioOverlay ? ["-shortest"] : []),
       "-movflags",
       "+faststart",
       normalizedName,
