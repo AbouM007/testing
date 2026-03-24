@@ -133,7 +133,12 @@ async function generateDarijatVoiceover(
 ): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
     const styleInstruction = DARIJAT_STYLE_MAP[dialect] || "صوت اعلاني حماسي";
-    console.log(`Darijat TTS: voice=${voiceName}, dialect=${dialect}, text=${text.substring(0, 80)}...`);
+    console.log(`Darijat TTS: voice=${voiceName}, dialect=${dialect}, chars=${text.length}, text=${text.substring(0, 80)}...`);
+
+    // Darijat API is synchronous — response waits until audio is fully generated.
+    // Their docs require at least 120s timeout. Using AbortController for safety.
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 150000); // 150s timeout
 
     const resp = await fetch("https://tts.darijat.com/api/v1/external/generate-audio", {
       method: "POST",
@@ -144,15 +149,19 @@ async function generateDarijatVoiceover(
       },
       body: JSON.stringify({
         text,
-        voice_name: voiceName,
+        voice_name: voiceName,        // Must match exact name from darijat.com (e.g. مريم، عماد، جابر)
         human_simulation: true,
         style_instruction: styleInstruction,
       }),
+      signal: controller.signal,
     });
+
+    clearTimeout(timeoutId);
 
     if (!resp.ok) {
       const errText = await resp.text();
       console.error(`Darijat TTS error [${resp.status}]: ${errText}`);
+      // Darijat auto-refunds API points on failure, so no credits lost
       return null;
     }
 
@@ -202,7 +211,11 @@ async function generateDarijatVoiceover(
     console.error("Darijat TTS: unexpected content-type:", contentType);
     return null;
   } catch (err) {
-    console.error("Darijat TTS error:", err);
+    if (err instanceof DOMException && err.name === "AbortError") {
+      console.error("Darijat TTS: request timed out after 150s");
+    } else {
+      console.error("Darijat TTS error:", err);
+    }
     return null;
   }
 }
