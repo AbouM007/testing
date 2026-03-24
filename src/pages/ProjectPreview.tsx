@@ -122,6 +122,7 @@ export default function ProjectPreview() {
         rawVideoUrl: img.rawVideoUrl || '',
         lipSyncStatus: img.lipSyncStatus || '',
         videoDurationSeconds: img.videoDurationSeconds || undefined,
+        sceneType: img.sceneType || 'aroll',
         timestamp: img.timestamp || '',
         visual: img.visual || '',
         textOverlay: img.textOverlay || '',
@@ -132,6 +133,37 @@ export default function ProjectPreview() {
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
   const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
+
+  // Realtime subscription for video ad progress
+  const [videoStatus, setVideoStatus] = useState<string>('');
+  useEffect(() => {
+    if (!isVideoAd || !id) return;
+    const channel = supabase
+      .channel(`project-${id}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'projects', filter: `id=eq.${id}` }, (payload: any) => {
+        const newData = payload.new;
+        setDbProject(newData);
+        setLocalImages((newData.generated_images as string[]) || []);
+        // Derive status
+        const images = (newData.generated_images as any[]) || [];
+        const completedScenes = images.filter((img: any) => img?.videoUrl).length;
+        const totalScenes = images.length;
+        const merged = (newData.text_content as any)?.mergedVideoUrl;
+        if (merged) {
+          setVideoStatus('');
+        } else if (newData.status === 'failed') {
+          setVideoStatus('Generation failed');
+        } else if (completedScenes > 0 && completedScenes === totalScenes) {
+          setVideoStatus('Merging scenes…');
+        } else if (completedScenes > 0) {
+          setVideoStatus(`Rendering scene ${completedScenes + 1}/${totalScenes}…`);
+        } else if (totalScenes > 0) {
+          setVideoStatus('Generating video scenes…');
+        }
+      })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [isVideoAd, id]);
 
   // Video scenes arrive pre-animated from Veo — no manual animation step needed
 
