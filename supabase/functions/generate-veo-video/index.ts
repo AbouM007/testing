@@ -103,7 +103,7 @@ serve(async (req) => {
         console.error(`OVI submit failed [${resp.status}]:`, errText);
 
         // If image-to-video fails for A-roll, retry as text-only
-        if (hasImage && !isBroll) {
+        if (hasImage) {
           console.log(`[OVI] Retrying scene ${sceneIndex} without image`);
           delete body.image_url;
           const retryResp = await fetch(`${FAL_BASE}/${OVI_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
