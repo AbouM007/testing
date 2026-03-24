@@ -75,6 +75,7 @@ async function fireNextScene(
   const sceneDuration = nextSceneConfig?.durationSeconds || 5;
   const sceneType = nextSceneConfig?.sceneType || "aroll";
   const isOvi = (pipelineModel || pipelineConfig?.pipelineModel) === "ovi";
+  const isWan = !isOvi;
 
   const sceneImageUrls = pipelineConfig?.sceneImageUrls as (string | null)[] | undefined;
   // B-roll: don't use presenter image, allow text-to-video
