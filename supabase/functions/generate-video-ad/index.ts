@@ -246,7 +246,7 @@ serve(async (req) => {
       referenceImageUrl,
     };
 
-    console.log(`[Sora2] Firing single video generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
+    console.log(`[Sora2] Firing ${referenceImageUrl ? "image-to-video" : "text-to-video"} generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
 
     EdgeRuntime.waitUntil(
       fetch(veoFunctionUrl, {
