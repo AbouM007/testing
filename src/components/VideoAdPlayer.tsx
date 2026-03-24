@@ -214,7 +214,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     }
   }, [mergedVideoUrl]);
 
-
+  const togglePlay = useCallback(async () => {
     const video = videoRef.current;
     if (!video || !videoSrc) return;
 
