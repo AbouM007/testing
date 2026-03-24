@@ -92,6 +92,8 @@ function buildVideoPrompt(args: {
   productName: string;
   description: string;
   narration: string;
+  price?: string;
+  currency?: string;
   presenterGender: string;
   ageRange: string;
   language: string;
@@ -102,7 +104,6 @@ function buildVideoPrompt(args: {
   brollVisual?: string;
   productInteraction?: string;
 }): string {
-  const { productName, description, narration, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const orient = aspectRatio === "16:9" ? "16:9 horizontal/landscape" : aspectRatio === "1:1" ? "1:1 square" : "9:16 vertical/portrait";
