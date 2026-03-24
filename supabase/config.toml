@@ -35,3 +35,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.fal-webhook]
     verify_jwt = false
+  [functions.kie-webhook]
+    verify_jwt = false
