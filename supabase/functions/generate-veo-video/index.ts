@@ -136,7 +136,7 @@ serve(async (req) => {
       );
     }
 
-    // ── Wan 2.6 Pipeline (Arabic fallback) ──────────────────
+    // ── Wan 2.5 Pipeline (Arabic fallback) ──────────────────
     const duration = normalizeWanDuration(durationSeconds || 5);
 
     const model = isBroll
