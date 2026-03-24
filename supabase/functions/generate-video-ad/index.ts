@@ -101,20 +101,119 @@ function pickSpeed(dialect?: string): number {
   return 1.15;
 }
 
-/* ── Phonetic normalization for Darija TTS ────────────────────────── */
+/* ── Darijat TTS (tts.darijat.com) for Arabic dialects ─────────── */
+
+const DARIJAT_VOICES: Record<string, { male: string; female: string }> = {
+  "Moroccan Darija":   { male: "جابر", female: "رحمة" },
+  "Algerian Arabic":   { male: "جابر", female: "رحمة" },       // Closest Maghreb match
+  "Tunisian Arabic":   { male: "عماد", female: "صبرينة" },
+  "Egyptian Arabic":   { male: "عماد", female: "سارة" },
+  "Saudi Arabic":      { male: "شريف", female: "سارة" },
+  "Gulf Arabic":       { male: "نايف", female: "مروة" },
+  "Levantine Arabic":  { male: "عماد", female: "مريم" },
+};
+
+const DARIJAT_STYLE_MAP: Record<string, string> = {
+  "Moroccan Darija":  "صوت اعلاني حماسي لهجة مغربية",
+  "Algerian Arabic":  "صوت اعلاني حماسي لهجة جزائرية",
+  "Tunisian Arabic":  "صوت اعلاني حماسي لهجة تونسية",
+  "Egyptian Arabic":  "صوت اعلاني حماسي لهجة مصرية",
+  "Saudi Arabic":     "صوت اعلاني حماسي لهجة سعودية",
+  "Gulf Arabic":      "صوت اعلاني حماسي لهجة خليجية",
+  "Levantine Arabic": "صوت اعلاني حماسي لهجة شامية",
+};
+
+function pickDarijatVoice(gender: string, dialect: string): string {
+  const voices = DARIJAT_VOICES[dialect] || DARIJAT_VOICES["Egyptian Arabic"];
+  return gender?.toLowerCase() === "female" ? voices.female : voices.male;
+}
+
+async function generateDarijatVoiceover(
+  apiKey: string, text: string, voiceName: string, dialect: string,
+): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
+  try {
+    const styleInstruction = DARIJAT_STYLE_MAP[dialect] || "صوت اعلاني حماسي";
+    console.log(`Darijat TTS: voice=${voiceName}, dialect=${dialect}, text=${text.substring(0, 80)}...`);
+
+    const resp = await fetch("https://tts.darijat.com/api/v1/external/generate-audio", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify({
+        text,
+        voice_name: voiceName,
+        human_simulation: true,
+        style_instruction: styleInstruction,
+      }),
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text();
+      console.error(`Darijat TTS error [${resp.status}]: ${errText}`);
+      return null;
+    }
+
+    const contentType = resp.headers.get("content-type") || "";
+
+    // Handle JSON response (may contain audio_url or audio_base64)
+    if (contentType.includes("application/json")) {
+      const data = await resp.json();
+      if (!data.success && data.success !== undefined) {
+        console.error("Darijat TTS returned unsuccessful:", data.message);
+        return null;
+      }
+
+      // If the response has an audio URL, fetch the audio
+      const audioUrl = data.audio_url || data.url || data.file_url;
+      if (audioUrl) {
+        const audioResp = await fetch(audioUrl);
+        if (!audioResp.ok) {
+          console.error(`Failed to fetch Darijat audio from URL: ${audioResp.status}`);
+          return null;
+        }
+        const audioBuffer = await audioResp.arrayBuffer();
+        // Estimate duration: ~16KB per second for MP3 128kbps
+        const estimatedDuration = audioBuffer.byteLength / 16000;
+        return { audioBuffer, durationSeconds: estimatedDuration };
+      }
+
+      // If the response has base64 audio
+      const audioBase64 = data.audio_base64 || data.audio || data.data;
+      if (audioBase64 && typeof audioBase64 === "string") {
+        const audioBytes = Uint8Array.from(atob(audioBase64), (c) => c.charCodeAt(0));
+        const estimatedDuration = audioBytes.byteLength / 16000;
+        return { audioBuffer: audioBytes.buffer, durationSeconds: estimatedDuration };
+      }
+
+      console.error("Darijat TTS: unexpected JSON response format:", Object.keys(data));
+      return null;
+    }
+
+    // Handle binary audio response
+    if (contentType.includes("audio/")) {
+      const audioBuffer = await resp.arrayBuffer();
+      const estimatedDuration = audioBuffer.byteLength / 16000;
+      return { audioBuffer, durationSeconds: estimatedDuration };
+    }
+
+    console.error("Darijat TTS: unexpected content-type:", contentType);
+    return null;
+  } catch (err) {
+    console.error("Darijat TTS error:", err);
+    return null;
+  }
+}
+
+/* ── Phonetic normalization (kept for fallback to ElevenLabs) ──── */
 
 function normalizeDarijaForTTS(text: string): string {
   if (!text) return text;
-
   let result = text;
-
-  // 1. Convert Darija "ل" prefix articles → "ال" so ElevenLabs' MSA engine reads them correctly
-  // لمنتوج → المنتوج, لحاجة → الحاجة (keeps words intact, no splitting)
   result = result.replace(/(?<!\S)ل([بتثجحخدذرزسشصضطظعغفقكلمنهوي])/g, "ال$1");
-
-  // 2. Ensure sentences end with proper punctuation for clear TTS pauses
   result = result.replace(/([^.!?،؟\s])\s*$/g, "$1.");
-
   return result.replace(/\s+/g, " ").trim();
 }
 
@@ -491,6 +590,7 @@ serve(async (req) => {
     const { projectId, productName, description, price, brandColor, language: rawLanguage, targetCountry, dialect: rawDialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, conversionOverlay } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
+    const darijatKey = Deno.env.get("DARIJAT_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
@@ -637,50 +737,37 @@ serve(async (req) => {
     }
 
     // Generate voiceover for EACH scene (each scene gets its own audio for lip-sync)
-    // Uses request stitching (previous_text/next_text) for natural prosody across scenes
+    // Arabic dialects → Darijat TTS (native dialect voices)
+    // Non-Arabic languages → ElevenLabs (with request stitching)
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     const sceneNarrations = sceneConfigs.map(sc => cleanNarrationText(sc.narration || ""));
+    const useDarijat = arabic && darijatKey && dialect && DARIJAT_VOICES[dialect];
 
-    if (elevenKey) {
+    if (useDarijat) {
+      // ── Darijat TTS path for Arabic dialects ──
+      const darijatVoiceName = pickDarijatVoice(presenterGender || "female", dialect!);
+      console.log(`Using Darijat TTS for ${dialect} (voice: ${darijatVoiceName})`);
+
       for (let i = 0; i < sceneConfigs.length; i++) {
         const sceneNarration = sceneNarrations[i];
-        if (!sceneNarration) {
-          sceneVoiceovers.push(null);
-          continue;
-        }
+        if (!sceneNarration) { sceneVoiceovers.push(null); continue; }
 
-        // Apply Darija phonetic normalization per-scene as well
-        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+        // Clean Arabic text (remove diacritics, foreign chars) but NO phonetic hacks needed — Darijat handles dialects natively
+        const cleanedNarration = stripForeignText(normalizeArabicForTTS(sceneNarration, true), true, productName);
 
-        // Request stitching: provide adjacent scene narrations for smooth prosody
-        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
-        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
-
-        const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
-
-        // Pass 1: generate at initial speed with stitching context
-        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
+        let voiceover = await generateDarijatVoiceover(darijatKey, cleanedNarration, darijatVoiceName, dialect!);
         if (!voiceover) {
-          sceneVoiceovers.push(null);
-          continue;
-        }
-
-        // Pass 2: if duration doesn't match target, recalculate speed and regenerate
-        const tolerance = 0.15; // 15% tolerance
-        const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
-        if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
-          const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
-          const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
-          console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)} (was ${initialSpeed.toFixed(2)})`);
-
-          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
-          if (retryVoiceover) {
-            voiceover = retryVoiceover;
-            console.log(`Scene ${i}: retry voiceover ${voiceover.durationSeconds.toFixed(1)}s (target ${targetSceneDuration}s)`);
+          // Fallback to ElevenLabs if Darijat fails
+          console.warn(`Darijat failed for scene ${i}, falling back to ElevenLabs`);
+          if (elevenKey) {
+            const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+            const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+            const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+            voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
           }
+          if (!voiceover) { sceneVoiceovers.push(null); continue; }
         }
 
-        // Update the scene's actual duration to match the voiceover
         sceneConfigs[i].durationSeconds = Math.ceil(voiceover.durationSeconds);
         sceneConfigs[i].durationMs = Math.ceil(voiceover.durationSeconds * 1000);
 
@@ -692,7 +779,47 @@ serve(async (req) => {
         const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
         sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
         voiceoverDurationSeconds += voiceover.durationSeconds;
-        console.log(`Scene ${i} voiceover FINAL: ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s, sceneDuration=${sceneConfigs[i].durationSeconds}s)`);
+        console.log(`Scene ${i} voiceover (Darijat): ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
+      }
+    } else if (elevenKey) {
+      // ── ElevenLabs path for non-Arabic languages ──
+      console.log(`Using ElevenLabs TTS for ${language} (voice: ${voiceId})`);
+
+      for (let i = 0; i < sceneConfigs.length; i++) {
+        const sceneNarration = sceneNarrations[i];
+        if (!sceneNarration) { sceneVoiceovers.push(null); continue; }
+
+        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+        const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
+
+        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
+        if (!voiceover) { sceneVoiceovers.push(null); continue; }
+
+        // Speed adjustment pass
+        const tolerance = 0.15;
+        const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
+        if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
+          const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
+          const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
+          console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)}`);
+          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
+          if (retryVoiceover) { voiceover = retryVoiceover; }
+        }
+
+        sceneConfigs[i].durationSeconds = Math.ceil(voiceover.durationSeconds);
+        sceneConfigs[i].durationMs = Math.ceil(voiceover.durationSeconds * 1000);
+
+        const voiceoverPath = `video-ads/${projectId}/voiceover-scene-${i}.mp3`;
+        await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+        sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
+        voiceoverDurationSeconds += voiceover.durationSeconds;
+        console.log(`Scene ${i} voiceover (ElevenLabs): ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
       }
     }
 
