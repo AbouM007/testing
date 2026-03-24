@@ -74,8 +74,71 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
   return DEFAULT_VOICES[g][bucket];
 }
 
-function pickSpeed(_ageRange: string): number {
-  return 1.15; // Fixed 1.15x speed for energetic marketing tone
+/* ── Dialect-specific voice settings ──────────────────────────────── */
+
+const DARIJA_VOICE_SETTINGS = {
+  stability: 0.20,
+  similarity_boost: 0.90,
+  style: 0.35,
+  use_speaker_boost: true,
+};
+
+const DEFAULT_VOICE_SETTINGS = {
+  stability: 0.30,
+  similarity_boost: 0.80,
+  style: 0.55,
+  use_speaker_boost: true,
+};
+
+function getVoiceSettings(dialect?: string): { stability: number; similarity_boost: number; style: number; use_speaker_boost: boolean } {
+  if (dialect?.includes("Moroccan") || dialect?.includes("Darija")) return DARIJA_VOICE_SETTINGS;
+  if (dialect?.includes("Algerian")) return DARIJA_VOICE_SETTINGS; // Similar Maghreb dialect
+  return DEFAULT_VOICE_SETTINGS;
+}
+
+function pickSpeed(dialect?: string): number {
+  if (dialect?.includes("Moroccan") || dialect?.includes("Darija") || dialect?.includes("Algerian")) return 1.10;
+  return 1.15;
+}
+
+/* ── Phonetic normalization for Darija TTS ────────────────────────── */
+
+function normalizeDarijaForTTS(text: string): string {
+  if (!text) return text;
+
+  let result = text;
+
+  // 1. Expand Darija "ل" prefix articles → "ال" for ElevenLabs MSA pronunciation engine
+  // Common patterns: لمنتوج → المنتوج, لحاجة → الحاجة, لفرق → الفرق
+  result = result.replace(/(?<!\S)ل([بتثجحخدذرزسشصضطظعغفقكلمنهوي])/g, "ال$1");
+
+  // 2. Expand common Darija contractions for clearer TTS reading
+  result = result.replace(/ماغاديش/g, "ما غادي ش");
+  result = result.replace(/ماكاينش/g, "ما كاين ش");
+  result = result.replace(/ماعندوش/g, "ما عندو ش");
+  result = result.replace(/ماعندهاش/g, "ما عندها ش");
+  result = result.replace(/ماعنديش/g, "ما عندي ش");
+  result = result.replace(/ماكتعرفش/g, "ما كتعرف ش");
+  result = result.replace(/ماكتعرفيش/g, "ما كتعرفي ش");
+  result = result.replace(/ماكنتش/g, "ما كنت ش");
+  result = result.replace(/ماكانش/g, "ما كان ش");
+  result = result.replace(/مابغيتش/g, "ما بغيت ش");
+  result = result.replace(/ماشفتش/g, "ما شفت ش");
+
+  // 3. Insert comma pauses between tightly joined clauses for breathing room
+  // After "و" followed by a long word, add a soft comma pause
+  result = result.replace(/\sو([^\s]{6,})/g, "، و$1");
+
+  // 4. Break very long words (>10 chars) that TTS might stumble on — insert zero-width space
+  result = result.replace(/([^\s]{12,})/g, (match) => {
+    const mid = Math.floor(match.length / 2);
+    return match.slice(0, mid) + "\u200B" + match.slice(mid);
+  });
+
+  // 5. Ensure sentences end with proper punctuation for clear TTS pauses
+  result = result.replace(/([^.!?،؟\s])\s*$/g, "$1.");
+
+  return result.replace(/\s+/g, " ").trim();
 }
 
 function cleanNarrationText(text: string): string {
