@@ -334,6 +334,7 @@ serve(async (req) => {
 
     // ─── Wan A-ROLL: Apply lip-sync if audio available ───
     if (audioUrl) {
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Wait for storage propagation
       const lipsyncWebhookParams = new URLSearchParams({
         projectId, sceneIndex: String(sceneIndex),
         totalScenes: String(totalScenes), stage: "lipsync",
