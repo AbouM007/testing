@@ -205,13 +205,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
-  // Auto-download when background merge finishes and user requested it
-  useEffect(() => {
-    if (mergedVideoUrl && pendingDownloadRef.current) {
-      pendingDownloadRef.current = false;
-      void handleDownload();
-    }
-  }, [mergedVideoUrl]);
 
   const togglePlay = useCallback(async () => {
     const video = videoRef.current;
