@@ -333,19 +333,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
         toast.info('Downloading video...');
         await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
-      } else if (isMerging) {
-        // Background merge is running — wait for it to finish
-        toast.info('Video is being merged, download will start automatically...');
-        pendingDownloadRef.current = true;
       } else {
-        // Merge failed or hasn't started — trigger it now
-        toast.info('Preparing video for download...');
-        const mergedUrl = await mergeSceneVideos(validScenes.map((scene) => ({
-          url: scene.videoUrl || scene.rawVideoUrl || scene.url,
-          targetDurationSeconds: scene.videoDurationSeconds || scene.durationMs / 1000,
-        })));
-        await downloadFile(mergedUrl, `${safeName}.mp4`);
-        if (mergedUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(mergedUrl), 3000);
+        // No merged video available yet — download the first scene as fallback
+        toast.info('Downloading video...');
+        await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
       }
     } finally {
