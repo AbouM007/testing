@@ -1,57 +1,109 @@
 
 
-# Fix Moroccan Darija Voiceover Quality (Current Provider)
+# A-Roll / B-Roll Video Generation Pipeline
 
-## Root Cause Analysis
+## Overview
 
-The core problem is **two-fold**:
+Redesign the video ad generation to use an **A-B-A structure** (A-roll = presenter talking with lip-sync, B-roll = product in use with voiceover in background). The voiceover is generated as a single continuous audio file, then split into 3 segments matching the scene structure. The preview shows only the final merged video.
 
-1. **Voice selection**: The current voice IDs (`PmGnwGtnBs40iau7JfoF`, `OfGMGmhShO8iL9jCkXy8`) mapped to "Moroccan Darija" may not actually be native Darija speakers. ElevenLabs' `eleven_multilingual_v2` model reads Arabic script but defaults to MSA (Modern Standard Arabic) pronunciation patterns regardless of the text being written in Darija.
+## Current State
 
-2. **Script preprocessing**: Even when the AI writes authentic Darija vocabulary, ElevenLabs pronounces it as formal Arabic because the TTS engine does not understand dialectal spelling conventions.
+- 15s videos use 2 scenes (10s + 5s), both A-roll with per-scene voiceovers and lip-sync
+- Each scene gets its own voiceover audio file, generated independently
+- Preview shows individual scenes with a scene-by-scene player or server-merged video
+- Duration estimation for Darijat is inaccurate (byteLength/16000 formula)
 
-## Solution: 3-Layer Pronunciation Fix
+## New Architecture
 
-### Layer 1 — Verified Voice Selection
-- Search the ElevenLabs Voice Library API for voices tagged with Arabic/Moroccan labels and test them
-- Update `DIALECT_VOICES["Moroccan Darija"]` with verified native-sounding voice IDs
-- Add a comment with the voice names for future reference
+```text
+┌──────────────────────────────────────────────────┐
+│              VOICEOVER (single file)              │
+│  Full narration → 1 continuous audio (~13-15s)    │
+│  Darijat (Arabic) or ElevenLabs (others)          │
+└──────────┬───────────────────────────────────────┘
+           │ split at sentence boundaries into 3 parts
+     ┌─────┼─────┐
+     ▼     ▼     ▼
+  Part 1  Part 2  Part 3
+     │     │     │
+     ▼     ▼     ▼
+  A-ROLL  B-ROLL  A-ROLL
+  (5-6s)  (4-5s)  (3-4s)
+  lip-sync  NO     lip-sync
+  presenter product presenter
+```
 
-### Layer 2 — Phonetic Normalization for TTS
-Add a `normalizeDarijaForTTS()` function in `generate-video-ad/index.ts` that transforms common Darija patterns into forms ElevenLabs reads more naturally:
+## Changes
 
-- Replace Darija-specific articles: `لمنتوج` → `المنتوج` (ElevenLabs handles standard `ال` better)
-- Expand common Darija contractions: `ماغاديش` → `ما غادي ش`
-- Insert zero-width spaces or periods between tightly joined words to force natural pauses
-- Remove ambiguous ligatures that TTS misreads
-- Add soft pronunciation hints via strategic comma placement
+### 1. `generate-video-ad/index.ts` — Major rewrite of orchestrator
 
-### Layer 3 — Script Generation Improvements
-Update `generate-video-scripts/index.ts` prompts:
+- **Single voiceover generation**: Generate ONE continuous voiceover for the full narration (not per-scene). This ensures natural prosody flow.
+- **3-scene split**: Split narration at sentence boundaries into 3 parts (A1, B, A2). Target ~40%/30%/30% distribution.
+- **Scene type tagging**: Each sceneConfig gets a `sceneType: "aroll" | "broll"` field.
+- **A-roll prompts**: Same as current — presenter talking to camera, product visible, lip-sync enabled.
+- **B-roll prompts**: New prompt style — close-up of product in use, hands using/applying/wearing the product, no presenter face needed. No lip-sync.
+- **Audio splitting**: After generating the single voiceover, split the audio buffer into 3 segments using byte-based splitting (proportional to text length ratios). Upload each segment separately.
+- **Duration fix**: For Darijat responses, use actual audio duration from response headers or parse MP3 frame headers instead of `byteLength/16000`.
 
-- Instruct the AI to write Darija in a **TTS-friendly phonetic style** — avoiding unusual letter combinations that confuse the model
-- Add explicit examples of words ElevenLabs mispronounces and their corrected spellings
-- Reduce sentence length further for Darija (max 6 words) to give TTS more breathing room
-- Add a post-processing validation step that checks for known mispronunciation triggers
+### 2. `generate-veo-video/index.ts` — B-roll support
 
-### Layer 4 — Voice Settings Tuning for Darija
-Adjust `voice_settings` specifically when dialect is Moroccan Darija:
+- Accept a `sceneType` parameter.
+- B-roll scenes: use text-to-video (no image-to-video with presenter face) with product-focused prompts.
+- B-roll scenes: do NOT pass `audioUrl` to the webhook (no lip-sync needed).
 
-- **Lower stability** (0.20 → from 0.30): allows more natural, expressive dialectal speech
-- **Higher similarity_boost** (0.90 → from 0.80): keeps the voice consistent
-- **Lower style** (0.35 → from 0.55): reduces the model's tendency to "perform" and makes it more conversational
-- **Speed 1.10** instead of 1.15: Darija is naturally spoken slightly slower than other Arabic dialects
+### 3. `fal-webhook/index.ts` — Skip lip-sync for B-roll
 
-### Layer 5 — Request Stitching for Multi-Scene Videos
-Use ElevenLabs' `previous_text` and `next_text` parameters when generating per-scene voiceovers, so prosody flows naturally across scene boundaries instead of each scene starting "cold."
+- Read `sceneType` from webhook URL params.
+- If `sceneType === "broll"`, skip the lip-sync step entirely — store raw video and continue pipeline.
+- A-roll scenes continue with lip-sync as before.
+
+### 4. `generate-video-scripts/index.ts` — Updated script structure
+
+- Instruct the AI to write narration in 3 clear segments: hook (A-roll), product demo (B-roll), and CTA (A-roll).
+- Add a `segments` array to the tool schema: `[{ type: "aroll"|"broll", text: "..." }]` so the split is AI-guided rather than heuristic.
+
+### 5. B-roll start frame generation
+
+- Add a new function `generateBrollStartFrame()` that generates a product-only image (close-up of hands using the product, no face needed).
+- Different prompt from A-roll: focus on product interaction, not presenter face.
+
+### 6. `merge-video-scenes/index.ts` — Audio overlay for B-roll
+
+- B-roll scenes have no audio baked in. The merge step must overlay the voiceover audio onto the B-roll segment.
+- Since current merge is simple binary concatenation (which doesn't handle audio overlay), we need to either:
+  - **Option A**: Pass audio to Wan for B-roll too (it plays in background, no lip-sync) — simplest approach.
+  - **Option B**: Use the existing merge function but rely on Wan's audio passthrough.
+- **Chosen approach**: Pass `audioUrl` to Wan for B-roll scenes too but skip lip-sync. Wan ignores audio, but the webhook will apply audio overlay using a simple audio-mix approach or just concatenate audio-bearing A-roll with silent B-roll and overlay the full voiceover at merge time.
+
+**Revised approach**: Generate a single full voiceover, upload it. For A-roll scenes, use per-segment audio for lip-sync. For B-roll, embed the segment audio directly into the video via the Wan pipeline (audio plays in background). This way each scene has its own audio track, and simple concatenation at merge time works.
+
+### 7. Preview — Show only final merged video
+
+**`ProjectPreview.tsx`**:
+- For video ads: only show the `VideoAdPlayer` when `serverMergedVideoUrl` is available.
+- While generating/merging, show a loading state with progress.
+- Remove per-scene playback logic — user only sees the final combined video.
+
+**`VideoAdPlayer.tsx`**:
+- Simplify: remove multi-scene sequential playback code.
+- Only play from `mergedVideoUrl` or single scene URL.
+- Keep download, fullscreen, progress bar, play/pause controls.
+
+### 8. Realtime status updates
+
+- Subscribe to project changes via Supabase Realtime to show generation progress (e.g., "Generating voiceover...", "Rendering scene 1/3...", "Merging...").
 
 ## Files Changed
 
 | File | Change |
 |------|--------|
-| `supabase/functions/generate-video-ad/index.ts` | Add `normalizeDarijaForTTS()`, update voice IDs, adjust voice_settings per dialect, add request stitching with `previous_text`/`next_text` |
-| `supabase/functions/generate-video-scripts/index.ts` | Update Darija prompt examples with TTS-friendly spellings, reduce max sentence length for Darija, add mispronunciation avoidance rules |
-
-## No Frontend Changes
-All fixes are backend-only. The user experience stays identical — just better-sounding voiceovers.
+| `supabase/functions/generate-video-ad/index.ts` | Single voiceover, 3-scene A-B-A split, B-roll prompts, audio segment splitting |
+| `supabase/functions/generate-video-scripts/index.ts` | AI returns 3 segments (A/B/A) in tool schema |
+| `supabase/functions/generate-veo-video/index.ts` | Accept `sceneType`, adjust prompts for B-roll |
+| `supabase/functions/fal-webhook/index.ts` | Skip lip-sync for B-roll scenes |
+| `supabase/functions/merge-video-scenes/index.ts` | No changes needed if each scene has its own audio |
+| `src/pages/ProjectPreview.tsx` | Show only merged video, add generation progress UI |
+| `src/components/VideoAdPlayer.tsx` | Simplify to single-video player (merged only) |
+| `src/hooks/useMergedVideo.ts` | Can be removed (no client-side merging needed) |
+| `src/lib/video-merge.ts` | Can be removed (no client-side FFmpeg merging) |
 
