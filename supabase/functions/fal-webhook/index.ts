@@ -101,7 +101,7 @@ async function fireNextScene(
 
   if (!nextSceneConfig) {
     console.log(`No config for scene ${nextSceneIndex}, finalizing`);
-    await finalizeProject(sb, projectId);
+    await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
     return;
   }
 
