@@ -21,6 +21,7 @@ interface VideoAdPlayerProps {
   scenes: VideoScene[];
   projectName: string;
   videoSize?: string;
+  serverMergedVideoUrl?: string | null;
 }
 
 /**
