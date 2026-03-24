@@ -491,43 +491,61 @@ serve(async (req) => {
     });
 
     // Split narration into parts for each scene so each gets its own voiceover for lip-sync
-    const narrationWords = fullNarration.split(/\s+/).filter(Boolean);
+    // ALWAYS split at sentence boundaries to avoid mid-sentence cuts
+    const splitAtSentenceBoundary = (text: string, parts: number): string[] => {
+      // Find all sentence boundaries
+      const endRe = /[.!?،؟]\s*/g;
+      const sentences: string[] = [];
+      let lastIdx = 0;
+      let m;
+      while ((m = endRe.exec(text)) !== null) {
+        const sent = text.substring(lastIdx, m.index + m[0].length).trim();
+        if (sent) sentences.push(sent);
+        lastIdx = m.index + m[0].length;
+      }
+      // Catch any trailing text after the last sentence-end marker
+      const trailing = text.substring(lastIdx).trim();
+      if (trailing) sentences.push(trailing);
+
+      // If we couldn't find sentence boundaries, fall back to the whole text
+      if (sentences.length <= 1) return [text];
+      // If fewer sentences than parts, reduce part count
+      const actualParts = Math.min(parts, sentences.length);
+
+      // Distribute sentences across parts as evenly as possible by character length
+      const totalLen = sentences.reduce((s, t) => s + t.length, 0);
+      const targetLen = totalLen / actualParts;
+      const result: string[] = [];
+      let current: string[] = [];
+      let currentLen = 0;
+
+      for (let i = 0; i < sentences.length; i++) {
+        current.push(sentences[i]);
+        currentLen += sentences[i].length;
+
+        const remainingParts = actualParts - result.length - 1;
+        const remainingSentences = sentences.length - i - 1;
+
+        // Move to next part if we've hit target length AND there are enough sentences left for remaining parts
+        if (remainingParts > 0 && currentLen >= targetLen && remainingSentences >= remainingParts) {
+          result.push(current.join(" "));
+          current = [];
+          currentLen = 0;
+        }
+      }
+      // Push the last accumulated part
+      if (current.length > 0) {
+        result.push(current.join(" "));
+      }
+
+      return result.filter(Boolean);
+    };
 
     if (is15s) {
-      // 15s = 10s scene + 5s scene.
-      // Split narration at a SENTENCE BOUNDARY near 67% so we don't cut mid-sentence.
-      const splitAtSentence = (text: string, ratio: number): [string, string] => {
-        const endRe = /[.!?،؟]\s*/g;
-        const bounds: number[] = [];
-        let m;
-        while ((m = endRe.exec(text)) !== null) bounds.push(m.index + m[0].length);
-
-        if (bounds.length === 0) {
-          const w = text.split(/\s+/);
-          const si = Math.ceil(w.length * ratio);
-          return [w.slice(0, si).join(" "), w.slice(si).join(" ")];
-        }
-
-        const target = Math.floor(text.length * ratio);
-        let best = bounds[0];
-        for (const b of bounds) { if (Math.abs(b - target) < Math.abs(best - target)) best = b; }
-
-        const lo = Math.floor(text.length * 0.30);
-        const hi = Math.floor(text.length * 0.85);
-        if (best < lo) best = bounds.find(b => b >= lo) || best;
-        if (best > hi) best = [...bounds].reverse().find(b => b <= hi) || best;
-
-        const p1 = text.substring(0, best).trim();
-        const p2 = text.substring(best).trim();
-        if (!p1 || !p2) {
-          const w = text.split(/\s+/);
-          const si = Math.ceil(w.length * ratio);
-          return [w.slice(0, si).join(" "), w.slice(si).join(" ")];
-        }
-        return [p1, p2];
-      };
-
-      const [narration0, narration1] = splitAtSentence(fullNarration, 0.67);
+      // 15s = 2 scenes. Split at sentence boundary near 67%.
+      const parts = splitAtSentenceBoundary(fullNarration, 2);
+      const narration0 = parts[0] || fullNarration;
+      const narration1 = parts.length > 1 ? parts.slice(1).join(" ") : "";
 
       sceneConfigs.push({
         prompt: basePrompt,
@@ -538,26 +556,27 @@ serve(async (req) => {
         durationMs: 10000,
         durationSeconds: 10,
       });
-      sceneConfigs.push({
-        prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, starting a new thought. Seamless visual match with the previous clip.",
-        timestamp: "0:10",
-        visual: description || "",
-        textOverlay: "",
-        narration: narration1,
-        durationMs: 5000,
-        durationSeconds: 5,
-      });
-    } else {
-      // For 30s/60s: split narration evenly across scenes
-      const wordsPerScene = Math.ceil(narrationWords.length / totalSceneCount);
-      for (let i = 0; i < totalSceneCount; i++) {
-        const sceneWords = narrationWords.slice(i * wordsPerScene, (i + 1) * wordsPerScene);
+      if (narration1) {
         sceneConfigs.push({
-          prompt: basePrompt,
+          prompt: basePrompt + " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, starting a new thought. Seamless visual match with the previous clip.",
+          timestamp: "0:10",
+          visual: description || "",
+          textOverlay: "",
+          narration: narration1,
+          durationMs: 5000,
+          durationSeconds: 5,
+        });
+      }
+    } else {
+      // For 30s/60s: split narration at sentence boundaries across scenes
+      const parts = splitAtSentenceBoundary(fullNarration, totalSceneCount);
+      for (let i = 0; i < parts.length; i++) {
+        sceneConfigs.push({
+          prompt: basePrompt + (i > 0 ? " CONTINUATION of the same shot — same presenter, same outfit, same location, same framing, same lighting. The presenter continues speaking naturally, starting a new thought. Seamless visual match with the previous clip." : ""),
           timestamp: `0:${(i * 10).toString().padStart(2, "0")}`,
           visual: description || "",
           textOverlay: "",
-          narration: sceneWords.join(" "),
+          narration: parts[i],
           durationMs: 10000,
           durationSeconds: 10,
         });
