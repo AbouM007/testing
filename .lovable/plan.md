@@ -1,35 +1,27 @@
 
-
-# OVI Pipeline — Continuous Voiceover Across All Scenes
+# Kie.ai Sora2 Pipeline — Single Video Generation
 
 ## Status: IMPLEMENTED ✅
 
 ## Architecture
 
-- **Non-Arabic languages**: Use OVI (`fal-ai/ovi`) — native speech via `<S>...<E>` tags, no external voiceover or lip-sync
-- **Arabic languages**: Fallback to Wan v2.1 + Darijat/ElevenLabs voiceover + lip-sync (unchanged)
-
 ```text
-Scene 0 (A-roll)       Scene 1 (B-roll)       Scene 2 (A-roll)
-┌─────────────────┐   ┌─────────────────┐   ┌─────────────────┐
-│ Presenter talks │   │ Product close-up │   │ Presenter talks │
-│ with lip-sync   │   │ + voice narrates │   │ with lip-sync   │
-│ <S>hook text<E> │   │ <S>demo text<E>  │   │ <S>CTA text<E>  │
-└─────────────────┘   └─────────────────┘   └─────────────────┘
-     Voice ──────────────────────────────────────────▶
+generate-video-ad → generate-veo-video (Kie.ai Sora2) → kie-webhook → done
 ```
+
+One single 15s video with built-in voiceover from prompt text. No TTS, no lip-sync, no scene splitting, no merging.
+
+## Cost
+
+~$0.175 per 15s video (vs ~$0.75-$1.55 before)
 
 ## Files Changed
 
 | File | Change |
 |------|--------|
-| `generate-veo-video/index.ts` | Wan models switched from preview to stable v2.1 (cheaper), OVI models + `<S>...<E>` speech tags |
-| `fal-webhook/index.ts` | B-roll audio overlay via lip-sync model, 2s delay for storage propagation, `pipelineModel` routing |
-| `generate-video-ad/index.ts` | Camera framing: medium shot waist-up, MP3 frame-aligned audio splitting, pass audioUrl for all scenes |
-
-## Cost (15s, 3 scenes)
-
-| Pipeline | Cost |
-|----------|------|
-| OVI (non-Arabic) | ~$0.70 |
-| Wan v2.1 (Arabic) | ~$0.95 |
+| `generate-veo-video/index.ts` | Replaced fal.ai Wan/OVI with Kie.ai Sora2 API |
+| `kie-webhook/index.ts` | New webhook to handle Kie.ai callbacks |
+| `generate-video-ad/index.ts` | Removed TTS, scene splitting, start frames; single prompt |
+| `generate-video-scripts/index.ts` | Removed A-B-A segments; single continuous narration |
+| `VideoAdPlayer.tsx` | Single video playback, removed multi-scene/merge logic |
+| `supabase/config.toml` | Added kie-webhook with verify_jwt=false |
