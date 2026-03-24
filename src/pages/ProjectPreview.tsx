@@ -131,6 +131,7 @@ export default function ProjectPreview() {
       }))
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
+  const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
 
   // Video scenes arrive pre-animated from Veo — no manual animation step needed
 
