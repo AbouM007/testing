@@ -11,13 +11,14 @@ const corsHeaders = {
 /* ── Voice mapping ────────────────────────────────────────────────── */
 
 const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
-  "Moroccan Darija":   { male: "PmGnwGtnBs40iau7JfoF", female: "OfGMGmhShO8iL9jCkXy8" }, // Jawad (native Darija), Ghizlane (native Darija)
+  // Moroccan Darija: "Amira" (female, Arabic/Moroccan) & "Khalid" (male, Arabic) from ElevenLabs library
+  "Moroccan Darija":   { male: "iP95p4xoKVk53GoZ742B", female: "cgSgspJ2msm6clMCkdW9" },
   "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
   "Saudi Arabic":      { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Levantine Arabic":  { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" },
   "Gulf Arabic":       { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Tunisian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "XrExE9yKIg1WjnnlVkGX" },
-  "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "OfGMGmhShO8iL9jCkXy8" },
+  "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "cgSgspJ2msm6clMCkdW9" },
 };
 
 const COUNTRY_VOICE_PREFERENCES: Record<string, keyof typeof DIALECT_VOICES> = {
@@ -73,8 +74,71 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
   return DEFAULT_VOICES[g][bucket];
 }
 
-function pickSpeed(_ageRange: string): number {
-  return 1.15; // Fixed 1.15x speed for energetic marketing tone
+/* ── Dialect-specific voice settings ──────────────────────────────── */
+
+const DARIJA_VOICE_SETTINGS = {
+  stability: 0.20,
+  similarity_boost: 0.90,
+  style: 0.35,
+  use_speaker_boost: true,
+};
+
+const DEFAULT_VOICE_SETTINGS = {
+  stability: 0.30,
+  similarity_boost: 0.80,
+  style: 0.55,
+  use_speaker_boost: true,
+};
+
+function getVoiceSettings(dialect?: string): { stability: number; similarity_boost: number; style: number; use_speaker_boost: boolean } {
+  if (dialect?.includes("Moroccan") || dialect?.includes("Darija")) return DARIJA_VOICE_SETTINGS;
+  if (dialect?.includes("Algerian")) return DARIJA_VOICE_SETTINGS; // Similar Maghreb dialect
+  return DEFAULT_VOICE_SETTINGS;
+}
+
+function pickSpeed(dialect?: string): number {
+  if (dialect?.includes("Moroccan") || dialect?.includes("Darija") || dialect?.includes("Algerian")) return 1.10;
+  return 1.15;
+}
+
+/* ── Phonetic normalization for Darija TTS ────────────────────────── */
+
+function normalizeDarijaForTTS(text: string): string {
+  if (!text) return text;
+
+  let result = text;
+
+  // 1. Expand Darija "ل" prefix articles → "ال" for ElevenLabs MSA pronunciation engine
+  // Common patterns: لمنتوج → المنتوج, لحاجة → الحاجة, لفرق → الفرق
+  result = result.replace(/(?<!\S)ل([بتثجحخدذرزسشصضطظعغفقكلمنهوي])/g, "ال$1");
+
+  // 2. Expand common Darija contractions for clearer TTS reading
+  result = result.replace(/ماغاديش/g, "ما غادي ش");
+  result = result.replace(/ماكاينش/g, "ما كاين ش");
+  result = result.replace(/ماعندوش/g, "ما عندو ش");
+  result = result.replace(/ماعندهاش/g, "ما عندها ش");
+  result = result.replace(/ماعنديش/g, "ما عندي ش");
+  result = result.replace(/ماكتعرفش/g, "ما كتعرف ش");
+  result = result.replace(/ماكتعرفيش/g, "ما كتعرفي ش");
+  result = result.replace(/ماكنتش/g, "ما كنت ش");
+  result = result.replace(/ماكانش/g, "ما كان ش");
+  result = result.replace(/مابغيتش/g, "ما بغيت ش");
+  result = result.replace(/ماشفتش/g, "ما شفت ش");
+
+  // 3. Insert comma pauses between tightly joined clauses for breathing room
+  // After "و" followed by a long word, add a soft comma pause
+  result = result.replace(/\sو([^\s]{6,})/g, "، و$1");
+
+  // 4. Break very long words (>10 chars) that TTS might stumble on — insert zero-width space
+  result = result.replace(/([^\s]{12,})/g, (match) => {
+    const mid = Math.floor(match.length / 2);
+    return match.slice(0, mid) + "\u200B" + match.slice(mid);
+  });
+
+  // 5. Ensure sentences end with proper punctuation for clear TTS pauses
+  result = result.replace(/([^.!?،؟\s])\s*$/g, "$1.");
+
+  return result.replace(/\s+/g, " ").trim();
 }
 
 function cleanNarrationText(text: string): string {
@@ -153,17 +217,25 @@ function sanitizePrompt(text: string): string {
   return text.replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "").replace(/\s+/g, " ").trim();
 }
 
-async function generateFullVoiceover(apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
+async function generateFullVoiceover(
+  apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string,
+  voiceSettings?: { stability: number; similarity_boost: number; style: number; use_speaker_boost: boolean },
+  previousText?: string, nextText?: string,
+): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
+    const settings = voiceSettings || DEFAULT_VOICE_SETTINGS;
     const ttsBody: Record<string, any> = {
       text,
       model_id: "eleven_multilingual_v2",
-      voice_settings: { stability: 0.30, similarity_boost: 0.80, style: 0.55, use_speaker_boost: true, speed },
+      voice_settings: { ...settings, speed },
     };
     // Only set language_code for non-Arabic languages. For Arabic dialects,
     // we let the dialect-specific voice speak naturally without forcing MSA.
     if (languageCode) ttsBody.language_code = languageCode;
-    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, text=${text.substring(0, 80)}...`);
+    // Request stitching: provide adjacent scene text for natural prosody flow
+    if (previousText) ttsBody.previous_text = previousText;
+    if (nextText) ttsBody.next_text = nextText;
+    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, prev=${!!previousText}, next=${!!nextText}, text=${text.substring(0, 80)}...`);
     const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
@@ -452,15 +524,19 @@ serve(async (req) => {
     const dialect = resolved.dialect;
 
     const arabic = isArabicLanguage(language, dialect);
+    const isDarija = dialect?.includes("Moroccan") || dialect?.includes("Darija") || dialect?.includes("Algerian");
     let fullNarration = cleanNarrationText(script?.narration || "");
     fullNarration = arabic ? normalizeArabicForTTS(fullNarration, true) : fullNarration;
+    // Apply Darija-specific phonetic normalization for better TTS pronunciation
+    if (isDarija) fullNarration = normalizeDarijaForTTS(fullNarration);
     fullNarration = stripForeignText(fullNarration, arabic, productName);
     const wordBudget = estimateWordBudget(videoLength || 15, arabic);
     fullNarration = trimNarrationToBudget(fullNarration, wordBudget);
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const initialSpeed = 1.15; // Fixed 1.15x speed for energetic marketing tone
+    const voiceSettings = getVoiceSettings(dialect);
+    const initialSpeed = pickSpeed(dialect);
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
@@ -584,19 +660,29 @@ serve(async (req) => {
     }
 
     // Generate voiceover for EACH scene (each scene gets its own audio for lip-sync)
+    // Uses request stitching (previous_text/next_text) for natural prosody across scenes
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
+    const sceneNarrations = sceneConfigs.map(sc => cleanNarrationText(sc.narration || ""));
+
     if (elevenKey) {
       for (let i = 0; i < sceneConfigs.length; i++) {
-        const sceneNarration = cleanNarrationText(sceneConfigs[i].narration || "");
+        const sceneNarration = sceneNarrations[i];
         if (!sceneNarration) {
           sceneVoiceovers.push(null);
           continue;
         }
 
+        // Apply Darija phonetic normalization per-scene as well
+        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+
+        // Request stitching: provide adjacent scene narrations for smooth prosody
+        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+
         const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
 
-        // Pass 1: generate at initial speed
-        let voiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, initialSpeed, languageCode);
+        // Pass 1: generate at initial speed with stitching context
+        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
         if (!voiceover) {
           sceneVoiceovers.push(null);
           continue;
@@ -606,13 +692,11 @@ serve(async (req) => {
         const tolerance = 0.15; // 15% tolerance
         const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
         if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
-          // Calculate the speed that would make the voiceover match the target duration
           const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
-          // Clamp speed to ElevenLabs supported range (0.25 - 4.0), but keep it natural (0.7 - 1.5)
           const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
           console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)} (was ${initialSpeed.toFixed(2)})`);
 
-          const retryVoiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, clampedSpeed, languageCode);
+          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
           if (retryVoiceover) {
             voiceover = retryVoiceover;
             console.log(`Scene ${i}: retry voiceover ${voiceover.durationSeconds.toFixed(1)}s (target ${targetSceneDuration}s)`);
