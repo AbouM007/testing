@@ -167,7 +167,7 @@ serve(async (req) => {
 
     const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
 
-    console.log(`[Wan] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${duration}s, 720p, image=${hasImage && !isBroll}, audio=${!!audioUrl})`);
+    console.log(`[Wan] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${duration}s, 720p, image=${hasImage}, audio=${!!audioUrl})`);
 
     const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
       method: "POST",
