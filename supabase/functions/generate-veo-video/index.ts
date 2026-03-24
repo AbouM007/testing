@@ -56,8 +56,8 @@ serve(async (req) => {
 
     // ── OVI Pipeline ──────────────────────────────────────
     if (useOvi) {
-      // A-roll: image-to-video with speech; B-roll: text-to-video with speech
-      const model = (hasImage && !isBroll) ? OVI_IMAGE_TO_VIDEO : OVI_TEXT_TO_VIDEO;
+      // Use image-to-video whenever we have an image (both A-roll and B-roll for product realism)
+      const model = hasImage ? OVI_IMAGE_TO_VIDEO : OVI_TEXT_TO_VIDEO;
       const resolution = getOviResolution(aspectRatio);
 
       // Embed narration as speech tags in prompt for continuous voiceover
@@ -77,8 +77,8 @@ serve(async (req) => {
         resolution,
       };
 
-      // Only pass image for A-roll scenes
-      if (hasImage && !isBroll) body.image_url = imageUrl;
+      // Pass image for both A-roll and B-roll (product photo makes B-roll realistic)
+      if (hasImage) body.image_url = imageUrl;
 
       // Build webhook URL
       const webhookParams = new URLSearchParams({
@@ -90,7 +90,7 @@ serve(async (req) => {
 
       const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
 
-      console.log(`[OVI] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${resolution}, image=${hasImage && !isBroll}, narration=${!!narrationText})`);
+      console.log(`[OVI] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${resolution}, image=${hasImage}, narration=${!!narrationText})`);
 
       const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
         method: "POST",
@@ -103,7 +103,7 @@ serve(async (req) => {
         console.error(`OVI submit failed [${resp.status}]:`, errText);
 
         // If image-to-video fails for A-roll, retry as text-only
-        if (hasImage && !isBroll) {
+        if (hasImage) {
           console.log(`[OVI] Retrying scene ${sceneIndex} without image`);
           delete body.image_url;
           const retryResp = await fetch(`${FAL_BASE}/${OVI_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
@@ -137,9 +137,8 @@ serve(async (req) => {
     // ── Wan 2.5 Pipeline (Arabic fallback) ──────────────────
     const duration = normalizeWanDuration(durationSeconds || 5);
 
-    const model = isBroll
-      ? WAN_TEXT_TO_VIDEO
-      : (hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO);
+    // Use image-to-video whenever we have an image (both A-roll and B-roll for product realism)
+    const model = hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO;
 
     let finalPrompt = prompt;
     if (finalPrompt.length > 780) {
@@ -156,7 +155,7 @@ serve(async (req) => {
       enable_prompt_expansion: false,
     };
 
-    if (hasImage && !isBroll) body.image_url = imageUrl;
+    if (hasImage) body.image_url = imageUrl;
 
     const webhookParams = new URLSearchParams({
       projectId, sceneIndex: String(sceneIndex),
@@ -168,7 +167,7 @@ serve(async (req) => {
 
     const webhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${webhookParams.toString()}`;
 
-    console.log(`[Wan] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${duration}s, 720p, image=${hasImage && !isBroll}, audio=${!!audioUrl})`);
+    console.log(`[Wan] Submitting scene ${sceneIndex} (${sceneType || "aroll"}) to ${model} (${duration}s, 720p, image=${hasImage}, audio=${!!audioUrl})`);
 
     const resp = await fetch(`${FAL_BASE}/${model}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
       method: "POST",
@@ -180,7 +179,7 @@ serve(async (req) => {
       const errText = await resp.text();
       console.error(`Wan 2.5 submit failed [${resp.status}]:`, errText);
 
-      if (hasImage && !isBroll) {
+      if (hasImage) {
         console.log(`Retrying scene ${sceneIndex} without image`);
         delete body.image_url;
         const retryResp = await fetch(`${FAL_BASE}/${WAN_TEXT_TO_VIDEO}?fal_webhook=${encodeURIComponent(webhookUrl)}`, {
