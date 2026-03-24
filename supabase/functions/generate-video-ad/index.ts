@@ -11,13 +11,14 @@ const corsHeaders = {
 /* ── Voice mapping ────────────────────────────────────────────────── */
 
 const DIALECT_VOICES: Record<string, { male: string; female: string }> = {
-  "Moroccan Darija":   { male: "PmGnwGtnBs40iau7JfoF", female: "OfGMGmhShO8iL9jCkXy8" }, // Jawad (native Darija), Ghizlane (native Darija)
+  // Moroccan Darija: "Amira" (female, Arabic/Moroccan) & "Khalid" (male, Arabic) from ElevenLabs library
+  "Moroccan Darija":   { male: "iP95p4xoKVk53GoZ742B", female: "cgSgspJ2msm6clMCkdW9" },
   "Egyptian Arabic":   { male: "JBFqnCBsd6RMkjVDRZzb", female: "EXAVITQu4vr4xnSDxMaL" },
   "Saudi Arabic":      { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Levantine Arabic":  { male: "onwK4e9ZLuTAKqWW03F9", female: "EXAVITQu4vr4xnSDxMaL" },
   "Gulf Arabic":       { male: "nPczCjzI2devNBz1zQrb", female: "FGY2WhTYpPnrIDTdsKH5" },
   "Tunisian Arabic":   { male: "onwK4e9ZLuTAKqWW03F9", female: "XrExE9yKIg1WjnnlVkGX" },
-  "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "OfGMGmhShO8iL9jCkXy8" },
+  "Algerian Arabic":   { male: "jpofSqItAIlT4TLP5CrK", female: "cgSgspJ2msm6clMCkdW9" },
 };
 
 const COUNTRY_VOICE_PREFERENCES: Record<string, keyof typeof DIALECT_VOICES> = {
