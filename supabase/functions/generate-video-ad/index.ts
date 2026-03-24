@@ -108,34 +108,11 @@ function normalizeDarijaForTTS(text: string): string {
 
   let result = text;
 
-  // 1. Expand Darija "ل" prefix articles → "ال" for ElevenLabs MSA pronunciation engine
-  // Common patterns: لمنتوج → المنتوج, لحاجة → الحاجة, لفرق → الفرق
+  // 1. Convert Darija "ل" prefix articles → "ال" so ElevenLabs' MSA engine reads them correctly
+  // لمنتوج → المنتوج, لحاجة → الحاجة (keeps words intact, no splitting)
   result = result.replace(/(?<!\S)ل([بتثجحخدذرزسشصضطظعغفقكلمنهوي])/g, "ال$1");
 
-  // 2. Expand common Darija contractions for clearer TTS reading
-  result = result.replace(/ماغاديش/g, "ما غادي ش");
-  result = result.replace(/ماكاينش/g, "ما كاين ش");
-  result = result.replace(/ماعندوش/g, "ما عندو ش");
-  result = result.replace(/ماعندهاش/g, "ما عندها ش");
-  result = result.replace(/ماعنديش/g, "ما عندي ش");
-  result = result.replace(/ماكتعرفش/g, "ما كتعرف ش");
-  result = result.replace(/ماكتعرفيش/g, "ما كتعرفي ش");
-  result = result.replace(/ماكنتش/g, "ما كنت ش");
-  result = result.replace(/ماكانش/g, "ما كان ش");
-  result = result.replace(/مابغيتش/g, "ما بغيت ش");
-  result = result.replace(/ماشفتش/g, "ما شفت ش");
-
-  // 3. Insert comma pauses between tightly joined clauses for breathing room
-  // After "و" followed by a long word, add a soft comma pause
-  result = result.replace(/\sو([^\s]{6,})/g, "، و$1");
-
-  // 4. Break very long words (>10 chars) that TTS might stumble on — insert zero-width space
-  result = result.replace(/([^\s]{12,})/g, (match) => {
-    const mid = Math.floor(match.length / 2);
-    return match.slice(0, mid) + "\u200B" + match.slice(mid);
-  });
-
-  // 5. Ensure sentences end with proper punctuation for clear TTS pauses
+  // 2. Ensure sentences end with proper punctuation for clear TTS pauses
   result = result.replace(/([^.!?،؟\s])\s*$/g, "$1.");
 
   return result.replace(/\s+/g, " ").trim();
