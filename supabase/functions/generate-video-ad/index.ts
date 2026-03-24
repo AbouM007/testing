@@ -217,17 +217,25 @@ function sanitizePrompt(text: string): string {
   return text.replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "").replace(/\s+/g, " ").trim();
 }
 
-async function generateFullVoiceover(apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
+async function generateFullVoiceover(
+  apiKey: string, text: string, voiceId: string, speed: number, languageCode?: string,
+  voiceSettings?: { stability: number; similarity_boost: number; style: number; use_speaker_boost: boolean },
+  previousText?: string, nextText?: string,
+): Promise<{ audioBuffer: ArrayBuffer; durationSeconds: number } | null> {
   try {
+    const settings = voiceSettings || DEFAULT_VOICE_SETTINGS;
     const ttsBody: Record<string, any> = {
       text,
       model_id: "eleven_multilingual_v2",
-      voice_settings: { stability: 0.30, similarity_boost: 0.80, style: 0.55, use_speaker_boost: true, speed },
+      voice_settings: { ...settings, speed },
     };
     // Only set language_code for non-Arabic languages. For Arabic dialects,
     // we let the dialect-specific voice speak naturally without forcing MSA.
     if (languageCode) ttsBody.language_code = languageCode;
-    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, text=${text.substring(0, 80)}...`);
+    // Request stitching: provide adjacent scene text for natural prosody flow
+    if (previousText) ttsBody.previous_text = previousText;
+    if (nextText) ttsBody.next_text = nextText;
+    console.log(`TTS request: voice=${voiceId}, speed=${speed}, lang=${languageCode || "auto"}, prev=${!!previousText}, next=${!!nextText}, text=${text.substring(0, 80)}...`);
     const resp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST",
       headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
