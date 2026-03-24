@@ -9,9 +9,9 @@ const corsHeaders = {
 
 const FAL_BASE = "https://queue.fal.run";
 
-// Wan 2.6 models (Arabic fallback — stable & cost-effective)
-const WAN_IMAGE_TO_VIDEO = "fal-ai/wan/v2.6/image-to-video";
-const WAN_TEXT_TO_VIDEO = "fal-ai/wan/v2.6/text-to-video";
+// Wan 2.5 models (Arabic fallback — cheapest at $0.05/s)
+const WAN_IMAGE_TO_VIDEO = "fal-ai/wan-25-preview/image-to-video";
+const WAN_TEXT_TO_VIDEO = "fal-ai/wan-25-preview/text-to-video";
 
 // OVI models (primary for non-Arabic)
 const OVI_IMAGE_TO_VIDEO = "fal-ai/ovi/image-to-video";
@@ -19,10 +19,8 @@ const OVI_TEXT_TO_VIDEO = "fal-ai/ovi";
 
 const NEGATIVE_PROMPT = "scene cuts, transitions, jump cuts, multiple camera angles, split screen, text overlay, subtitles, captions, watermarks, logos, CGI, 3D render, animation, cartoon, illustration, painting, drawing, unrealistic skin, plastic skin, mannequin, blurry face, distorted face, extra fingers, deformed hands, letterboxing, pillarboxing, black bars, phone mockup, browser frame, UI elements, jitter, bad hands, blur, distortion, hands touching face, product covering mouth";
 
-function normalizeWanDuration(seconds: number): "5" | "10" | "15" {
-  if (seconds > 12) return "15";
-  if (seconds > 7) return "10";
-  return "5";
+function normalizeWanDuration(seconds: number): "5" | "10" {
+  return seconds > 7 ? "10" : "5";
 }
 
 /** Map aspect ratio to OVI resolution */
@@ -136,7 +134,7 @@ serve(async (req) => {
       );
     }
 
-    // ── Wan 2.6 Pipeline (Arabic fallback) ──────────────────
+    // ── Wan 2.5 Pipeline (Arabic fallback) ──────────────────
     const duration = normalizeWanDuration(durationSeconds || 5);
 
     const model = isBroll
