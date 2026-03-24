@@ -137,7 +137,7 @@ async function submitLipsyncJob(
         video_url: videoUrl,
         audio_url: audioUrl,
         model: "lipsync-2",
-        sync_mode: "silence",
+        sync_mode: "cut_off",
       }),
     });
     if (!resp.ok) {

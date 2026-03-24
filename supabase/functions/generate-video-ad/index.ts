@@ -97,13 +97,13 @@ function stripForeignText(text: string, arabic: boolean, _brandName?: string): s
 }
 
 function estimateWordBudget(videoLength: number, arabic: boolean): number {
-  // Budget should fill ~90% of the video duration at normal 1.0x playback speed
-  const effectiveSeconds = videoLength * 0.90;
+  // Budget should fill ~95% of the video duration at normal 1.0x playback speed
+  const effectiveSeconds = videoLength * 0.95;
   const wordsPerSec = arabic ? 2.2 : 2.5;
   const raw = Math.floor(effectiveSeconds * wordsPerSec);
-  if (videoLength <= 15) return Math.min(raw, arabic ? 38 : 42);
-  if (videoLength <= 30) return Math.min(raw, arabic ? 65 : 75);
-  return Math.min(raw, arabic ? 120 : 140);
+  if (videoLength <= 15) return Math.min(raw, arabic ? 42 : 48);
+  if (videoLength <= 30) return Math.min(raw, arabic ? 75 : 85);
+  return Math.min(raw, arabic ? 130 : 150);
 }
 
 function trimNarrationToBudget(text: string, budget: number): string {
@@ -496,8 +496,7 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const baseSpeed = pickSpeed(ageRange || "25-35");
-    const speed = Math.min(baseSpeed * 1.15, 1.2);
+    const initialSpeed = Math.min(pickSpeed(ageRange || "25-35") * 1.15, 1.2);
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
@@ -610,20 +609,46 @@ serve(async (req) => {
           sceneVoiceovers.push(null);
           continue;
         }
-        const voiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, speed, languageCode);
-        if (voiceover) {
-          const voiceoverPath = `video-ads/${projectId}/voiceover-scene-${i}.mp3`;
-          await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
-            contentType: "audio/mpeg",
-            upsert: true,
-          });
-          const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
-          sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
-          voiceoverDurationSeconds += voiceover.durationSeconds;
-          console.log(`Scene ${i} voiceover: ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
-        } else {
+
+        const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
+
+        // Pass 1: generate at initial speed
+        let voiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, initialSpeed, languageCode);
+        if (!voiceover) {
           sceneVoiceovers.push(null);
+          continue;
         }
+
+        // Pass 2: if duration doesn't match target, recalculate speed and regenerate
+        const tolerance = 0.15; // 15% tolerance
+        const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
+        if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
+          // Calculate the speed that would make the voiceover match the target duration
+          const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
+          // Clamp speed to ElevenLabs supported range (0.25 - 4.0), but keep it natural (0.7 - 1.5)
+          const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
+          console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)} (was ${initialSpeed.toFixed(2)})`);
+
+          const retryVoiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, clampedSpeed, languageCode);
+          if (retryVoiceover) {
+            voiceover = retryVoiceover;
+            console.log(`Scene ${i}: retry voiceover ${voiceover.durationSeconds.toFixed(1)}s (target ${targetSceneDuration}s)`);
+          }
+        }
+
+        // Update the scene's actual duration to match the voiceover
+        sceneConfigs[i].durationSeconds = Math.ceil(voiceover.durationSeconds);
+        sceneConfigs[i].durationMs = Math.ceil(voiceover.durationSeconds * 1000);
+
+        const voiceoverPath = `video-ads/${projectId}/voiceover-scene-${i}.mp3`;
+        await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+        sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
+        voiceoverDurationSeconds += voiceover.durationSeconds;
+        console.log(`Scene ${i} voiceover FINAL: ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s, sceneDuration=${sceneConfigs[i].durationSeconds}s)`);
       }
     }
 
