@@ -144,11 +144,14 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const {
-      projectId, productName, description, price, brandColor,
+      projectId, productName, productDescription, description: descAlias, price, currency, brandColor,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoType, videoSize, videoLength, presenterGender, ageRange,
       script, conversionOverlay,
     } = body;
+
+    // Support both "description" and "productDescription" field names
+    const description = productDescription || descAlias || "";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
