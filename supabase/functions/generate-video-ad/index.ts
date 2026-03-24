@@ -737,50 +737,37 @@ serve(async (req) => {
     }
 
     // Generate voiceover for EACH scene (each scene gets its own audio for lip-sync)
-    // Uses request stitching (previous_text/next_text) for natural prosody across scenes
+    // Arabic dialects → Darijat TTS (native dialect voices)
+    // Non-Arabic languages → ElevenLabs (with request stitching)
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
     const sceneNarrations = sceneConfigs.map(sc => cleanNarrationText(sc.narration || ""));
+    const useDarijat = arabic && darijatKey && dialect && DARIJAT_VOICES[dialect];
 
-    if (elevenKey) {
+    if (useDarijat) {
+      // ── Darijat TTS path for Arabic dialects ──
+      const darijatVoiceName = pickDarijatVoice(presenterGender || "female", dialect!);
+      console.log(`Using Darijat TTS for ${dialect} (voice: ${darijatVoiceName})`);
+
       for (let i = 0; i < sceneConfigs.length; i++) {
         const sceneNarration = sceneNarrations[i];
-        if (!sceneNarration) {
-          sceneVoiceovers.push(null);
-          continue;
-        }
+        if (!sceneNarration) { sceneVoiceovers.push(null); continue; }
 
-        // Apply Darija phonetic normalization per-scene as well
-        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+        // Clean Arabic text (remove diacritics, foreign chars) but NO phonetic hacks needed — Darijat handles dialects natively
+        const cleanedNarration = stripForeignText(normalizeArabicForTTS(sceneNarration, true), true, productName);
 
-        // Request stitching: provide adjacent scene narrations for smooth prosody
-        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
-        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
-
-        const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
-
-        // Pass 1: generate at initial speed with stitching context
-        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
+        let voiceover = await generateDarijatVoiceover(darijatKey, cleanedNarration, darijatVoiceName, dialect!);
         if (!voiceover) {
-          sceneVoiceovers.push(null);
-          continue;
-        }
-
-        // Pass 2: if duration doesn't match target, recalculate speed and regenerate
-        const tolerance = 0.15; // 15% tolerance
-        const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
-        if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
-          const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
-          const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
-          console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)} (was ${initialSpeed.toFixed(2)})`);
-
-          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
-          if (retryVoiceover) {
-            voiceover = retryVoiceover;
-            console.log(`Scene ${i}: retry voiceover ${voiceover.durationSeconds.toFixed(1)}s (target ${targetSceneDuration}s)`);
+          // Fallback to ElevenLabs if Darijat fails
+          console.warn(`Darijat failed for scene ${i}, falling back to ElevenLabs`);
+          if (elevenKey) {
+            const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+            const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+            const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+            voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
           }
+          if (!voiceover) { sceneVoiceovers.push(null); continue; }
         }
 
-        // Update the scene's actual duration to match the voiceover
         sceneConfigs[i].durationSeconds = Math.ceil(voiceover.durationSeconds);
         sceneConfigs[i].durationMs = Math.ceil(voiceover.durationSeconds * 1000);
 
@@ -792,7 +779,47 @@ serve(async (req) => {
         const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
         sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
         voiceoverDurationSeconds += voiceover.durationSeconds;
-        console.log(`Scene ${i} voiceover FINAL: ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s, sceneDuration=${sceneConfigs[i].durationSeconds}s)`);
+        console.log(`Scene ${i} voiceover (Darijat): ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
+      }
+    } else if (elevenKey) {
+      // ── ElevenLabs path for non-Arabic languages ──
+      console.log(`Using ElevenLabs TTS for ${language} (voice: ${voiceId})`);
+
+      for (let i = 0; i < sceneConfigs.length; i++) {
+        const sceneNarration = sceneNarrations[i];
+        if (!sceneNarration) { sceneVoiceovers.push(null); continue; }
+
+        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+        const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
+
+        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
+        if (!voiceover) { sceneVoiceovers.push(null); continue; }
+
+        // Speed adjustment pass
+        const tolerance = 0.15;
+        const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
+        if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
+          const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
+          const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
+          console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)}`);
+          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
+          if (retryVoiceover) { voiceover = retryVoiceover; }
+        }
+
+        sceneConfigs[i].durationSeconds = Math.ceil(voiceover.durationSeconds);
+        sceneConfigs[i].durationMs = Math.ceil(voiceover.durationSeconds * 1000);
+
+        const voiceoverPath = `video-ads/${projectId}/voiceover-scene-${i}.mp3`;
+        await sb.storage.from("landing-images").upload(voiceoverPath, new Uint8Array(voiceover.audioBuffer), {
+          contentType: "audio/mpeg",
+          upsert: true,
+        });
+        const { data: voUrl } = sb.storage.from("landing-images").getPublicUrl(voiceoverPath);
+        sceneVoiceovers.push({ url: voUrl.publicUrl, durationSeconds: voiceover.durationSeconds });
+        voiceoverDurationSeconds += voiceover.durationSeconds;
+        console.log(`Scene ${i} voiceover (ElevenLabs): ${voUrl.publicUrl} (${voiceover.durationSeconds.toFixed(1)}s)`);
       }
     }
 
