@@ -470,7 +470,7 @@ NO FACE needed. Show hands interacting with the product naturally. Clean, well-l
 Framing: ${arDimensions} aspect ratio. Natural ambient lighting, authentic feel. NO text, NO watermarks. Photorealistic.`;
       } else {
         // A-roll: presenter facing camera
-        prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak.
+        prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak. Medium shot, waist-up framing, camera at arm's length distance.
 
 ANGLE/COMPOSITION FOR THIS FRAME: ${angleInstruction}
 
