@@ -9,9 +9,9 @@ const corsHeaders = {
 
 const FAL_BASE = "https://queue.fal.run";
 
-// Wan 2.1 models (Arabic fallback — stable & cheaper than preview)
-const WAN_IMAGE_TO_VIDEO = "fal-ai/wan/v2.1/image-to-video";
-const WAN_TEXT_TO_VIDEO = "fal-ai/wan/v2.1";
+// Wan 2.6 models (Arabic fallback — stable & cost-effective)
+const WAN_IMAGE_TO_VIDEO = "fal-ai/wan/v2.6/image-to-video";
+const WAN_TEXT_TO_VIDEO = "fal-ai/wan/v2.6/text-to-video";
 
 // OVI models (primary for non-Arabic)
 const OVI_IMAGE_TO_VIDEO = "fal-ai/ovi/image-to-video";
