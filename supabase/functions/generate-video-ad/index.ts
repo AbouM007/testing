@@ -236,13 +236,14 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Fire generate-veo-video (now Kie.ai Sora2)
+    // Fire generate-veo-video (now Kie.ai Sora2, with image-to-video when product image available)
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
     const veoBody = {
       projectId,
       prompt: videoPrompt,
       aspectRatio: veoAspectRatio,
       durationSeconds: effectiveVideoLength,
+      referenceImageUrl,
     };
 
     console.log(`[Sora2] Firing single video generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
