@@ -281,7 +281,7 @@ serve(async (req) => {
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
       } else {
-        await finalizeProject(sb, projectId);
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
