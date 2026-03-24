@@ -260,7 +260,7 @@ serve(async (req) => {
     if (isOvi) {
       lipSyncStatus = "not_needed"; // OVI bakes audio in natively
     } else if (sceneType === "broll") {
-      lipSyncStatus = "not_needed";
+      lipSyncStatus = "not_needed"; // B-roll skips lip-sync; audio overlaid during merge
     } else if (audioUrl) {
       lipSyncStatus = "processing";
     } else {
