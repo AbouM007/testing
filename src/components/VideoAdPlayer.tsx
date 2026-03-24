@@ -262,8 +262,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
   const handleDownload = async () => {
     if (downloading) return;
-    // Download from server merged URL if available, otherwise first scene
-    const downloadUrl = serverMergedVideoUrl || sceneUrls[0];
+    // Prefer server merge, then client merge, then first scene
+    const downloadUrl = serverMergedVideoUrl || clientMergedUrl || sceneUrls[0];
     if (!downloadUrl) return;
 
     setDownloading(true);
