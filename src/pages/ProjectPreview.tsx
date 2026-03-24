@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
 import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
@@ -114,24 +114,25 @@ export default function ProjectPreview() {
     ? (dbProject?.text_content as any)?.intake_inputs?.imageSize || '1:1'
     : '1:1';
 
-  // Extract video scenes as enriched objects for the player
-  const videoScenes = isVideoAd && Array.isArray(dbProject?.generated_images)
-    ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
-        url: img.url,
-        voiceoverUrl: img.voiceoverUrl || '',
-        videoUrl: img.videoUrl || '',
-        rawVideoUrl: img.rawVideoUrl || '',
-        lipSyncStatus: img.lipSyncStatus || '',
-        videoDurationSeconds: img.videoDurationSeconds || undefined,
-        sceneType: img.sceneType || 'aroll',
-        timestamp: img.timestamp || '',
-        visual: img.visual || '',
-        textOverlay: img.textOverlay || '',
-        narration: img.narration || '',
-        transition: img.transition || 'crossfade',
-        durationMs: img.durationMs || 3000,
-      }))
-    : [];
+  const videoScenes = useMemo(() => (
+    isVideoAd && Array.isArray(dbProject?.generated_images)
+      ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
+          url: img.url,
+          voiceoverUrl: img.voiceoverUrl || '',
+          videoUrl: img.videoUrl || '',
+          rawVideoUrl: img.rawVideoUrl || '',
+          lipSyncStatus: img.lipSyncStatus || '',
+          videoDurationSeconds: img.videoDurationSeconds || undefined,
+          sceneType: img.sceneType || 'aroll',
+          timestamp: img.timestamp || '',
+          visual: img.visual || '',
+          textOverlay: img.textOverlay || '',
+          narration: img.narration || '',
+          transition: img.transition || 'crossfade',
+          durationMs: img.durationMs || 3000,
+        }))
+      : []
+  ), [isVideoAd, dbProject?.generated_images]);
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
   const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
 
