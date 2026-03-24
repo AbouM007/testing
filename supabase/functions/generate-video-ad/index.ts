@@ -309,7 +309,7 @@ serve(async (req) => {
       referenceImageUrl: firstFrameUrl,
     };
 
-    console.log(`[Sora2] Firing ${referenceImageUrl ? "image-to-video" : "text-to-video"} generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
+    console.log(`[Sora2] Firing ${firstFrameUrl ? "image-to-video (with generated first frame)" : "text-to-video"} generation for project ${projectId} (${effectiveVideoLength}s, ${veoAspectRatio})`);
 
     EdgeRuntime.waitUntil(
       fetch(veoFunctionUrl, {
