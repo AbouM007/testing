@@ -459,7 +459,7 @@ export default function ProjectPreview() {
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={serverMergedVideoUrl} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />
