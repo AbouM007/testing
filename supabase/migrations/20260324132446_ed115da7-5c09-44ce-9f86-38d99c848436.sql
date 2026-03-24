@@ -1,0 +1,2 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id = '147b0559-fd79-4100-8a3e-62c43128444d' AND status = 'generating';
+SELECT add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 12, 'refund', 'Cancelled video generation - retry with Darijat voice', '0d8788a8-1521-4a95-8001-cca14e025d74'::uuid);
