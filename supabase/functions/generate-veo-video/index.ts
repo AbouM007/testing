@@ -155,7 +155,7 @@ serve(async (req) => {
       enable_prompt_expansion: false,
     };
 
-    if (hasImage && !isBroll) body.image_url = imageUrl;
+    if (hasImage) body.image_url = imageUrl;
 
     const webhookParams = new URLSearchParams({
       projectId, sceneIndex: String(sceneIndex),
