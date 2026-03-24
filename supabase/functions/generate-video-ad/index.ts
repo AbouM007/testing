@@ -104,17 +104,19 @@ function buildVideoPrompt(args: {
   brollVisual?: string;
   productInteraction?: string;
 }): string {
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const orient = aspectRatio === "16:9" ? "16:9 horizontal/landscape" : aspectRatio === "1:1" ? "1:1 square" : "9:16 vertical/portrait";
   const langLabel = dialect || language;
+  const priceTag = price && currency ? `\nPRICE: ${price} ${currency}` : "";
 
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 
 PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}.
 
 PRODUCT: "${sanitizePrompt(productName)}"
-${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}
+${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag}
 
 VIDEO STRUCTURE:
 - The presenter talks directly to the camera in a casual, authentic smartphone-selfie style.
