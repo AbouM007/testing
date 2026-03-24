@@ -1,8 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Download, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useMergedVideo } from '@/hooks/useMergedVideo';
-import { mergeSceneVideos } from '@/lib/video-merge';
 
 interface VideoScene {
   url: string;
@@ -23,16 +21,17 @@ interface VideoAdPlayerProps {
   scenes: VideoScene[];
   projectName: string;
   videoSize?: string;
+  serverMergedVideoUrl?: string | null;
 }
 
 /**
  * Multi-scene video player — plays scenes sequentially for seamless playback.
  * Uses two <video> elements to preload the next scene while current plays.
  */
-export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: VideoAdPlayerProps) {
+export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverMergedVideoUrl }: VideoAdPlayerProps) {
   const validScenes = scenes.filter(s => s.videoUrl || s.rawVideoUrl || s.url);
   const isSingleScene = validScenes.length <= 1;
-  const { mergedVideoUrl, isMerging } = useMergedVideo(validScenes);
+  const mergedVideoUrl = serverMergedVideoUrl || null;
   const usesMergedVideo = Boolean(mergedVideoUrl);
 
   const [playing, setPlaying] = useState(false);
@@ -49,7 +48,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const videoRef = useRef<HTMLVideoElement>(null);
   const nextVideoRef = useRef<HTMLVideoElement>(null);
   const sceneStartTimeRef = useRef(0);
-  const pendingDownloadRef = useRef(false);
+  
 
   const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const sceneVideoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
@@ -206,13 +205,6 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
-  // Auto-download when background merge finishes and user requested it
-  useEffect(() => {
-    if (mergedVideoUrl && pendingDownloadRef.current) {
-      pendingDownloadRef.current = false;
-      void handleDownload();
-    }
-  }, [mergedVideoUrl]);
 
   const togglePlay = useCallback(async () => {
     const video = videoRef.current;
@@ -334,19 +326,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         toast.info('Downloading video...');
         await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
-      } else if (isMerging) {
-        // Background merge is running — wait for it to finish
-        toast.info('Video is being merged, download will start automatically...');
-        pendingDownloadRef.current = true;
       } else {
-        // Merge failed or hasn't started — trigger it now
-        toast.info('Preparing video for download...');
-        const mergedUrl = await mergeSceneVideos(validScenes.map((scene) => ({
-          url: scene.videoUrl || scene.rawVideoUrl || scene.url,
-          targetDurationSeconds: scene.videoDurationSeconds || scene.durationMs / 1000,
-        })));
-        await downloadFile(mergedUrl, `${safeName}.mp4`);
-        if (mergedUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(mergedUrl), 3000);
+        // No merged video available yet — download the first scene as fallback
+        toast.info('Downloading video...');
+        await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
       }
     } finally {

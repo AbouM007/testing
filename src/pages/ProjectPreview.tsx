@@ -131,6 +131,7 @@ export default function ProjectPreview() {
       }))
     : [];
   const videoSize = isVideoAd ? (dbProject?.text_content as any)?.intake_inputs?.videoSize || '9:16' : '9:16';
+  const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
 
   // Video scenes arrive pre-animated from Veo — no manual animation step needed
 
@@ -458,7 +459,7 @@ export default function ProjectPreview() {
         {isVideoAd ? (
           <div className="flex flex-col items-center py-10 px-4 gap-6">
             {videoScenes.length > 0 ? (
-              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} />
+              <VideoAdPlayer scenes={videoScenes} projectName={project.name} videoSize={videoSize} serverMergedVideoUrl={serverMergedVideoUrl} />
             ) : (
               <div className="flex flex-col items-center gap-3 py-20 text-muted-foreground">
                 <Video className="w-12 h-12" />

@@ -29,7 +29,7 @@ async function downloadAndStoreVideo(
   return urlData.publicUrl;
 }
 
-async function finalizeProject(sb: any, projectId: string): Promise<void> {
+async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string, supabaseServiceKey?: string): Promise<void> {
   const { data: proj } = await sb.from("projects")
     .select("generated_images, user_id")
     .eq("id", projectId)
@@ -61,6 +61,27 @@ async function finalizeProject(sb: any, projectId: string): Promise<void> {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
     console.log(`Project ${projectId} finalized as READY (${validImages.length} scenes)`);
+
+    // Trigger server-side video merge in the background (non-blocking)
+    if (validImages.length > 1 && supabaseUrl && supabaseServiceKey) {
+      const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
+      console.log(`Triggering server-side merge for ${validImages.length} scenes`);
+      fetch(mergeUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${supabaseServiceKey}`,
+        },
+        body: JSON.stringify({ projectId }),
+      })
+        .then(async (resp) => {
+          const text = await resp.text();
+          console.log(`Merge response [${resp.status}]: ${text.substring(0, 200)}`);
+        })
+        .catch((err) => {
+          console.error("Server-side merge trigger failed:", err);
+        });
+    }
   }
 }
 
@@ -80,7 +101,7 @@ async function fireNextScene(
 
   if (!nextSceneConfig) {
     console.log(`No config for scene ${nextSceneIndex}, finalizing`);
-    await finalizeProject(sb, projectId);
+    await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
     return;
   }
 
@@ -201,7 +222,7 @@ serve(async (req) => {
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
       } else {
-        await finalizeProject(sb, projectId);
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -242,7 +263,7 @@ serve(async (req) => {
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
       } else {
-        await finalizeProject(sb, projectId);
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
 
       return new Response(
@@ -260,7 +281,7 @@ serve(async (req) => {
       if (sceneIndex + 1 < totalScenes) {
         await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
       } else {
-        await finalizeProject(sb, projectId);
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
       return new Response(JSON.stringify({ ok: true }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -321,7 +342,7 @@ serve(async (req) => {
     if (sceneIndex + 1 < totalScenes) {
       await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
     } else {
-      await finalizeProject(sb, projectId);
+      await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
     }
 
     return new Response(
