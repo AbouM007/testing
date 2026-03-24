@@ -494,7 +494,7 @@ serve(async (req) => {
 
     const voiceId = pickVoice(presenterGender || "female", ageRange || "25-35", language, dialect, targetCountry);
     const languageCode = getLanguageCode(language, dialect);
-    const initialSpeed = Math.min(pickSpeed(ageRange || "25-35") * 1.15, 1.2);
+    const initialSpeed = 1.1; // Fixed 1.1x speed as requested
 
     let referenceImageUrl: string | null = null;
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
