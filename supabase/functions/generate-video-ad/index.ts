@@ -92,6 +92,8 @@ function buildVideoPrompt(args: {
   productName: string;
   description: string;
   narration: string;
+  price?: string;
+  currency?: string;
   presenterGender: string;
   ageRange: string;
   language: string;
@@ -102,18 +104,19 @@ function buildVideoPrompt(args: {
   brollVisual?: string;
   productInteraction?: string;
 }): string {
-  const { productName, description, narration, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const orient = aspectRatio === "16:9" ? "16:9 horizontal/landscape" : aspectRatio === "1:1" ? "1:1 square" : "9:16 vertical/portrait";
   const langLabel = dialect || language;
+  const priceTag = price && currency ? `\nPRICE: ${price} ${currency}` : "";
 
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 
 PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}.
 
 PRODUCT: "${sanitizePrompt(productName)}"
-${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}
+${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag}
 
 VIDEO STRUCTURE:
 - The presenter talks directly to the camera in a casual, authentic smartphone-selfie style.
@@ -143,11 +146,14 @@ serve(async (req) => {
   try {
     const body = await req.json();
     const {
-      projectId, productName, description, price, brandColor,
+      projectId, productName, productDescription, description: descAlias, price, currency, brandColor,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoType, videoSize, videoLength, presenterGender, ageRange,
       script, conversionOverlay,
     } = body;
+
+    // Support both "description" and "productDescription" field names
+    const description = productDescription || descAlias || "";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -168,6 +174,8 @@ serve(async (req) => {
       productName,
       description,
       narration,
+      price,
+      currency,
       presenterGender: presenterGender || "female",
       ageRange: ageRange || "25-35",
       language,

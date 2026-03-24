@@ -93,6 +93,7 @@ export interface VideoScript {
   narration: string;
   sellingPoints: string[];
   productInteraction?: string;
+  brollVisual?: string;
 }
 
 export interface VideoTimelineEntry {
