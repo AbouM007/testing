@@ -467,7 +467,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
             >
               {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {downloading ? 'Downloading...' : isMerging ? 'Preparing...' : 'Download'}
+              {downloading ? 'Downloading...' : 'Download'}
             </button>
           </div>
         </div>
