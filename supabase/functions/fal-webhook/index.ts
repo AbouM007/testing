@@ -59,6 +59,7 @@ async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string,
 async function fireNextScene(
   sb: any, supabaseUrl: string, supabaseServiceKey: string,
   projectId: string, nextSceneIndex: number, totalScenes: number,
+  pipelineModel?: string,
 ): Promise<void> {
   const { data: proj } = await sb.from("projects").select("text_content").eq("id", projectId).single();
   const pipelineConfig = (proj?.text_content as any)?.pipeline;
@@ -73,6 +74,7 @@ async function fireNextScene(
   const sceneVoiceover = pipelineConfig?.sceneVoiceovers?.[nextSceneIndex];
   const sceneDuration = nextSceneConfig?.durationSeconds || 5;
   const sceneType = nextSceneConfig?.sceneType || "aroll";
+  const isOvi = (pipelineModel || pipelineConfig?.pipelineModel) === "ovi";
 
   const sceneImageUrls = pipelineConfig?.sceneImageUrls as (string | null)[] | undefined;
   // B-roll: don't use presenter image, allow text-to-video
@@ -81,24 +83,34 @@ async function fireNextScene(
     : (sceneImageUrls?.[nextSceneIndex] || pipelineConfig?.referenceImageUrl || undefined);
 
   const functionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneType}, ${sceneDuration}s, image=${!!sceneImageUrl})`);
+  console.log(`Pipeline: firing scene ${nextSceneIndex + 1}/${totalScenes} (${sceneType}, ${sceneDuration}s, image=${!!sceneImageUrl}, model=${isOvi ? "ovi" : "wan"})`);
 
   try {
+    const bodyPayload: Record<string, any> = {
+      projectId,
+      sceneIndex: nextSceneIndex,
+      prompt: nextSceneConfig.prompt,
+      aspectRatio: pipelineConfig.aspectRatio || "9:16",
+      durationSeconds: sceneDuration,
+      imageUrl: sceneImageUrl,
+      sceneType,
+      pipelineModel: isOvi ? "ovi" : "wan",
+      pipeline: true,
+      totalScenes,
+    };
+
+    if (isOvi) {
+      // OVI: pass narration text for speech embedding, no audioUrl
+      bodyPayload.narrationText = nextSceneConfig.narration || undefined;
+    } else {
+      // Wan: pass audioUrl for lip-sync
+      bodyPayload.audioUrl = sceneVoiceover?.url || undefined;
+    }
+
     const resp = await fetch(functionUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
-      body: JSON.stringify({
-        projectId,
-        sceneIndex: nextSceneIndex,
-        prompt: nextSceneConfig.prompt,
-        aspectRatio: pipelineConfig.aspectRatio || "9:16",
-        durationSeconds: sceneDuration,
-        imageUrl: sceneImageUrl,
-        audioUrl: sceneVoiceover?.url || undefined,
-        sceneType,
-        pipeline: true,
-        totalScenes,
-      }),
+      body: JSON.stringify(bodyPayload),
     });
     const text = await resp.text();
     console.log(`Scene ${nextSceneIndex} fire response: ${text.substring(0, 200)}`);
@@ -154,6 +166,9 @@ serve(async (req) => {
     const stage = url.searchParams.get("stage") || "wan";
     const audioUrl = url.searchParams.get("audioUrl") || null;
     const sceneType = url.searchParams.get("sceneType") || "aroll";
+    const pipelineModel = url.searchParams.get("pipelineModel") || "wan";
+
+    const isOvi = pipelineModel === "ovi";
 
     if (!projectId) {
       console.error("fal-webhook: missing projectId");
@@ -162,7 +177,7 @@ serve(async (req) => {
 
     // ─── ERROR HANDLING ───
     if (payload.status === "ERROR") {
-      console.error(`fal-webhook: ${stage} scene ${sceneIndex} (${sceneType}) failed:`, payload.error || payload.detail);
+      console.error(`fal-webhook: ${stage} scene ${sceneIndex} (${sceneType}, ${pipelineModel}) failed:`, payload.error || payload.detail);
 
       if (stage === "lipsync") {
         console.warn(`Lip-sync failed for scene ${sceneIndex}, keeping raw video`);
@@ -177,7 +192,7 @@ serve(async (req) => {
       }
 
       if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
       } else {
         await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
@@ -185,7 +200,7 @@ serve(async (req) => {
     }
 
     // ═══════════════════════════════════════════════════
-    // STAGE: LIP-SYNC COMPLETED (A-roll only)
+    // STAGE: LIP-SYNC COMPLETED (Wan A-roll only)
     // ═══════════════════════════════════════════════════
     if (stage === "lipsync") {
       const lipsyncVideoUrl = payload.payload?.video?.url || payload.video?.url;
@@ -210,7 +225,7 @@ serve(async (req) => {
       }
 
       if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
       } else {
         await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
@@ -222,13 +237,13 @@ serve(async (req) => {
     }
 
     // ═══════════════════════════════════════════════════
-    // STAGE: WAN VIDEO RECEIVED
+    // STAGE: VIDEO RECEIVED (Wan or OVI)
     // ═══════════════════════════════════════════════════
     const videoUrl = payload.payload?.video?.url || payload.video?.url;
     if (!videoUrl) {
       console.error(`fal-webhook: No video URL for scene ${sceneIndex}`, JSON.stringify(payload).substring(0, 500));
       if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
       } else {
         await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
@@ -239,25 +254,52 @@ serve(async (req) => {
     const storagePath = `video-ads/${projectId}/scene-${sceneIndex}-video.mp4`;
     const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
 
+    // Determine lip-sync status
+    let lipSyncStatus: string;
+    if (isOvi) {
+      lipSyncStatus = "not_needed"; // OVI bakes audio in natively
+    } else if (sceneType === "broll") {
+      lipSyncStatus = "not_needed";
+    } else if (audioUrl) {
+      lipSyncStatus = "processing";
+    } else {
+      lipSyncStatus = "no_audio";
+    }
+
     // Update project with raw video
     const { data: project } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
     if (project?.generated_images) {
       const images = project.generated_images as any[];
       if (images[sceneIndex]) {
         images[sceneIndex].videoUrl = publicVideoUrl;
-        images[sceneIndex].lipSyncStatus = sceneType === "broll" ? "not_needed" : (audioUrl ? "processing" : "no_audio");
+        images[sceneIndex].lipSyncStatus = lipSyncStatus;
         await sb.from("projects").update({ generated_images: images, updated_at: new Date().toISOString() }).eq("id", projectId);
       }
     }
 
-    await sb.from("generation_costs").insert({ project_id: projectId, model: "wan-2.5-preview", call_type: `wan_${sceneType}_scene`, block_index: sceneIndex });
-    console.log(`Scene ${sceneIndex} (${sceneType}) raw video stored: ${publicVideoUrl}`);
+    const costModel = isOvi ? "ovi" : "wan-2.5-preview";
+    await sb.from("generation_costs").insert({ project_id: projectId, model: costModel, call_type: `${costModel}_${sceneType}_scene`, block_index: sceneIndex });
+    console.log(`Scene ${sceneIndex} (${sceneType}, ${pipelineModel}) raw video stored: ${publicVideoUrl}`);
 
-    // ─── B-ROLL: Skip lip-sync, continue pipeline ───
+    // ─── OVI: Skip lip-sync entirely, audio is baked in ───
+    if (isOvi) {
+      console.log(`[OVI] Scene ${sceneIndex} complete — audio baked in, skipping lip-sync`);
+      if (sceneIndex + 1 < totalScenes) {
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
+      } else {
+        await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
+      }
+      return new Response(
+        JSON.stringify({ ok: true, videoUrl: publicVideoUrl, sceneIndex, pipelineModel: "ovi" }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    // ─── Wan B-ROLL: Skip lip-sync, continue pipeline ───
     if (sceneType === "broll") {
       console.log(`Scene ${sceneIndex} is B-roll — skipping lip-sync, continuing pipeline`);
       if (sceneIndex + 1 < totalScenes) {
-        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+        await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
       } else {
         await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
       }
@@ -267,12 +309,13 @@ serve(async (req) => {
       );
     }
 
-    // ─── A-ROLL: Apply lip-sync if audio available ───
+    // ─── Wan A-ROLL: Apply lip-sync if audio available ───
     if (audioUrl) {
       const lipsyncWebhookParams = new URLSearchParams({
         projectId, sceneIndex: String(sceneIndex),
         totalScenes: String(totalScenes), stage: "lipsync",
         sceneType: "aroll",
+        pipelineModel: "wan",
       });
       const lipsyncWebhookUrl = `${supabaseUrl}/functions/v1/fal-webhook?${lipsyncWebhookParams.toString()}`;
       const lipsyncRequestId = await submitLipsyncJob(publicVideoUrl, audioUrl, falKey, lipsyncWebhookUrl);
@@ -290,7 +333,7 @@ serve(async (req) => {
 
     // No audio or lip-sync failed — fire next scene or finalize
     if (sceneIndex + 1 < totalScenes) {
-      await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes);
+      await fireNextScene(sb, supabaseUrl, supabaseServiceKey, projectId, sceneIndex + 1, totalScenes, pipelineModel);
     } else {
       await finalizeProject(sb, projectId, supabaseUrl, supabaseServiceKey);
     }
