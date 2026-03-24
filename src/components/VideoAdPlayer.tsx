@@ -49,6 +49,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
   const videoRef = useRef<HTMLVideoElement>(null);
   const nextVideoRef = useRef<HTMLVideoElement>(null);
   const sceneStartTimeRef = useRef(0);
+  const pendingDownloadRef = useRef(false);
 
   const activeScene = validScenes[currentSceneIdx] || validScenes[0];
   const sceneVideoSrc = activeScene?.videoUrl || activeScene?.rawVideoUrl || activeScene?.url || '';
@@ -205,6 +206,13 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
     document.addEventListener('fullscreenchange', onChange);
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
+  // Auto-download when background merge finishes and user requested it
+  useEffect(() => {
+    if (mergedVideoUrl && pendingDownloadRef.current) {
+      pendingDownloadRef.current = false;
+      void handleDownload();
+    }
+  }, [mergedVideoUrl]);
 
   const togglePlay = useCallback(async () => {
     const video = videoRef.current;
@@ -326,20 +334,21 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16' }: Video
         toast.info('Downloading video...');
         await downloadFile(videoSrc, `${safeName}.mp4`);
         toast.success('Video downloaded');
+      } else if (isMerging) {
+        // Background merge is running — wait for it to finish
+        toast.info('Video is being merged, download will start automatically...');
+        pendingDownloadRef.current = true;
       } else {
-        toast.info('Preparing single video download...');
-        const mergedDownloadUrl = await mergeSceneVideos(validScenes.map((scene) => ({
+        // Merge failed or hasn't started — trigger it now
+        toast.info('Preparing video for download...');
+        const mergedUrl = await mergeSceneVideos(validScenes.map((scene) => ({
           url: scene.videoUrl || scene.rawVideoUrl || scene.url,
           targetDurationSeconds: scene.videoDurationSeconds || scene.durationMs / 1000,
         })));
-        await downloadFile(mergedDownloadUrl, `${safeName}.mp4`);
-        if (mergedDownloadUrl.startsWith('blob:')) {
-          setTimeout(() => URL.revokeObjectURL(mergedDownloadUrl), 3000);
-        }
+        await downloadFile(mergedUrl, `${safeName}.mp4`);
+        if (mergedUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(mergedUrl), 3000);
         toast.success('Video downloaded');
       }
-    } catch {
-      toast.error('Download failed');
     } finally {
       setDownloading(false);
     }
