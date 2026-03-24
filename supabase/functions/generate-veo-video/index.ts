@@ -137,9 +137,8 @@ serve(async (req) => {
     // ── Wan 2.5 Pipeline (Arabic fallback) ──────────────────
     const duration = normalizeWanDuration(durationSeconds || 5);
 
-    const model = isBroll
-      ? WAN_TEXT_TO_VIDEO
-      : (hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO);
+    // Use image-to-video whenever we have an image (both A-roll and B-roll for product realism)
+    const model = hasImage ? WAN_IMAGE_TO_VIDEO : WAN_TEXT_TO_VIDEO;
 
     let finalPrompt = prompt;
     if (finalPrompt.length > 780) {
