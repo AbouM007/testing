@@ -660,19 +660,29 @@ serve(async (req) => {
     }
 
     // Generate voiceover for EACH scene (each scene gets its own audio for lip-sync)
+    // Uses request stitching (previous_text/next_text) for natural prosody across scenes
     const sceneVoiceovers: Array<{ url: string; durationSeconds: number } | null> = [];
+    const sceneNarrations = sceneConfigs.map(sc => cleanNarrationText(sc.narration || ""));
+
     if (elevenKey) {
       for (let i = 0; i < sceneConfigs.length; i++) {
-        const sceneNarration = cleanNarrationText(sceneConfigs[i].narration || "");
+        const sceneNarration = sceneNarrations[i];
         if (!sceneNarration) {
           sceneVoiceovers.push(null);
           continue;
         }
 
+        // Apply Darija phonetic normalization per-scene as well
+        const normalizedNarration = isDarija ? normalizeDarijaForTTS(sceneNarration) : sceneNarration;
+
+        // Request stitching: provide adjacent scene narrations for smooth prosody
+        const prevText = i > 0 ? sceneNarrations[i - 1] : undefined;
+        const nxtText = i < sceneNarrations.length - 1 ? sceneNarrations[i + 1] : undefined;
+
         const targetSceneDuration = sceneConfigs[i].durationSeconds || 10;
 
-        // Pass 1: generate at initial speed
-        let voiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, initialSpeed, languageCode);
+        // Pass 1: generate at initial speed with stitching context
+        let voiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, initialSpeed, languageCode, voiceSettings, prevText, nxtText);
         if (!voiceover) {
           sceneVoiceovers.push(null);
           continue;
@@ -682,13 +692,11 @@ serve(async (req) => {
         const tolerance = 0.15; // 15% tolerance
         const durationDiff = Math.abs(voiceover.durationSeconds - targetSceneDuration);
         if (voiceover.durationSeconds > 0 && durationDiff > targetSceneDuration * tolerance) {
-          // Calculate the speed that would make the voiceover match the target duration
           const adjustedSpeed = initialSpeed * (voiceover.durationSeconds / targetSceneDuration);
-          // Clamp speed to ElevenLabs supported range (0.25 - 4.0), but keep it natural (0.7 - 1.5)
           const clampedSpeed = Math.max(0.7, Math.min(1.5, adjustedSpeed));
           console.log(`Scene ${i}: voiceover ${voiceover.durationSeconds.toFixed(1)}s vs target ${targetSceneDuration}s — regenerating at speed ${clampedSpeed.toFixed(2)} (was ${initialSpeed.toFixed(2)})`);
 
-          const retryVoiceover = await generateFullVoiceover(elevenKey, sceneNarration, voiceId, clampedSpeed, languageCode);
+          const retryVoiceover = await generateFullVoiceover(elevenKey, normalizedNarration, voiceId, clampedSpeed, languageCode, voiceSettings, prevText, nxtText);
           if (retryVoiceover) {
             voiceover = retryVoiceover;
             console.log(`Scene ${i}: retry voiceover ${voiceover.durationSeconds.toFixed(1)}s (target ${targetSceneDuration}s)`);
