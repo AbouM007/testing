@@ -1,66 +1,57 @@
 
 
-# Switch Video Generation from Veo 3.1 to Kling 3.0 via fal.ai
+# Fix Moroccan Darija Voiceover Quality (Current Provider)
 
-## Overview
+## Root Cause Analysis
 
-Replace the Veo 3.1 (Vertex AI) video generation backend with Kling 3.0 Pro via fal.ai's queue API. This cuts costs by ~50%, removes the 50/day quota limit, and uses a simpler REST-based queue pattern.
+The core problem is **two-fold**:
 
-## Prerequisites
+1. **Voice selection**: The current voice IDs (`PmGnwGtnBs40iau7JfoF`, `OfGMGmhShO8iL9jCkXy8`) mapped to "Moroccan Darija" may not actually be native Darija speakers. ElevenLabs' `eleven_multilingual_v2` model reads Arabic script but defaults to MSA (Modern Standard Arabic) pronunciation patterns regardless of the text being written in Darija.
 
-- **FAL_KEY secret**: You will need to create a fal.ai account, get an API key, and add it as a secret. The fal.ai API is pay-per-use with no hard daily caps.
+2. **Script preprocessing**: Even when the AI writes authentic Darija vocabulary, ElevenLabs pronounces it as formal Arabic because the TTS engine does not understand dialectal spelling conventions.
 
-## Changes
+## Solution: 3-Layer Pronunciation Fix
 
-### 1. Add FAL_KEY secret
-- Use the secrets tool to request a `FAL_KEY` from you (obtained from https://fal.ai/dashboard/keys)
+### Layer 1 — Verified Voice Selection
+- Search the ElevenLabs Voice Library API for voices tagged with Arabic/Moroccan labels and test them
+- Update `DIALECT_VOICES["Moroccan Darija"]` with verified native-sounding voice IDs
+- Add a comment with the voice names for future reference
 
-### 2. Rewrite `generate-veo-video/index.ts` → Kling 3.0 via fal.ai
+### Layer 2 — Phonetic Normalization for TTS
+Add a `normalizeDarijaForTTS()` function in `generate-video-ad/index.ts` that transforms common Darija patterns into forms ElevenLabs reads more naturally:
 
-Replace all Veo-specific logic with fal.ai queue-based calls:
+- Replace Darija-specific articles: `لمنتوج` → `المنتوج` (ElevenLabs handles standard `ال` better)
+- Expand common Darija contractions: `ماغاديش` → `ما غادي ش`
+- Insert zero-width spaces or periods between tightly joined words to force natural pauses
+- Remove ambiguous ligatures that TTS misreads
+- Add soft pronunciation hints via strategic comma placement
 
-- **Model**: `fal-ai/kling-video/v3/pro/image-to-video` (with image) or `fal-ai/kling-video/v3/pro/text-to-video` (text-only)
-- **API pattern**: Submit to `https://queue.fal.run/{model}`, poll `status_url` until completed, fetch result from `response_url`
-- **Duration**: Kling supports 5s and 10s clips (map current 4/6/8s → 5s or 10s)
-- **Aspect ratio**: Kling supports `16:9`, `9:16`, `1:1` — same as current usage
-- **Image input**: Pass `image_url` directly (Kling accepts URLs, no base64 conversion needed)
-- **Audio**: Kling 3.0 supports native audio generation like Veo 3.1
+### Layer 3 — Script Generation Improvements
+Update `generate-video-scripts/index.ts` prompts:
 
-Key function replacements:
-- `startVideoGeneration()` → POST to `queue.fal.run` with prompt, image_url, duration, aspect_ratio
-- `pollOperation()` → Poll the `status_url` until status is `COMPLETED`
-- `downloadAndStoreVideo()` → Download from result `video.url`, upload to storage (same as now)
-- Remove `imageUrlToBase64()` — Kling takes URLs directly
-- Remove `VeoError` class → simpler error handling
-- Keep all pipeline chaining logic (finalizeProject, scene sequencing) unchanged
+- Instruct the AI to write Darija in a **TTS-friendly phonetic style** — avoiding unusual letter combinations that confuse the model
+- Add explicit examples of words ElevenLabs mispronounces and their corrected spellings
+- Reduce sentence length further for Darija (max 6 words) to give TTS more breathing room
+- Add a post-processing validation step that checks for known mispronunciation triggers
 
-### 3. Update `generate-video-ad/index.ts` orchestrator
+### Layer 4 — Voice Settings Tuning for Darija
+Adjust `voice_settings` specifically when dialect is Moroccan Darija:
 
-- Update `veoFunctionUrl` variable name → `klingFunctionUrl` (still points to same edge function path)
-- Update `durationSeconds: 8` → `durationSeconds: 10` (Kling's max clip length)
-- Update aspect ratio map if needed (Kling supports same ratios)
-- Update cost logging model name from `google/veo-3.1` → `kling/v3-pro`
+- **Lower stability** (0.20 → from 0.30): allows more natural, expressive dialectal speech
+- **Higher similarity_boost** (0.90 → from 0.80): keeps the voice consistent
+- **Lower style** (0.35 → from 0.55): reduces the model's tendency to "perform" and makes it more conversational
+- **Speed 1.10** instead of 1.15: Darija is naturally spoken slightly slower than other Arabic dialects
 
-### 4. No frontend changes needed
-The frontend only interacts with `generate-video-ad` (the orchestrator). The Kling swap is entirely backend.
+### Layer 5 — Request Stitching for Multi-Scene Videos
+Use ElevenLabs' `previous_text` and `next_text` parameters when generating per-scene voiceovers, so prosody flows naturally across scene boundaries instead of each scene starting "cold."
 
-## Technical Details
+## Files Changed
 
-**fal.ai REST queue pattern** (no SDK needed in Deno):
-```
-POST https://queue.fal.run/fal-ai/kling-video/v3/pro/image-to-video
-Headers: Authorization: Key ${FAL_KEY}, Content-Type: application/json
-Body: { prompt, image_url, duration, aspect_ratio }
-Response: { request_id, status_url, response_url }
+| File | Change |
+|------|--------|
+| `supabase/functions/generate-video-ad/index.ts` | Add `normalizeDarijaForTTS()`, update voice IDs, adjust voice_settings per dialect, add request stitching with `previous_text`/`next_text` |
+| `supabase/functions/generate-video-scripts/index.ts` | Update Darija prompt examples with TTS-friendly spellings, reduce max sentence length for Darija, add mispronunciation avoidance rules |
 
-GET ${status_url}
-Response: { status: "IN_QUEUE" | "IN_PROGRESS" | "COMPLETED" }
-
-GET ${response_url}  (when COMPLETED)
-Response: { video: { url: "https://..." } }
-```
-
-**Duration mapping**: `4s → 5s`, `6s → 5s`, `8s → 10s`
-
-**Safety filters**: Kling has its own content moderation; retry logic with safe prompts is preserved.
+## No Frontend Changes
+All fixes are backend-only. The user experience stays identical — just better-sounding voiceovers.
 
