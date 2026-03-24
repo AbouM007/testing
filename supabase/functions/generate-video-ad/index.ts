@@ -774,6 +774,7 @@ serve(async (req) => {
       sceneVoiceovers: sceneVoiceovers.map(v => v ? { url: v.url, durationSeconds: v.durationSeconds } : null),
       voiceoverDurationSeconds,
       completedScenes: 0,
+      pipelineModel: pipelineModelName,
     };
 
     await sb.from("projects").update({
@@ -809,21 +810,28 @@ serve(async (req) => {
     // Fire scene 0
     const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
     const scene0 = sceneConfigs[0];
-    const scene0Body = {
+    const scene0Body: Record<string, any> = {
       projectId,
       sceneIndex: 0,
       prompt: scene0.prompt,
       aspectRatio: veoAspectRatio,
       durationSeconds: scene0.durationSeconds || 5,
       imageUrl: sceneImageUrls[0] || undefined,
-      // A-roll gets audio for lip-sync; B-roll gets audio for background playback
-      audioUrl: sceneVoiceovers[0]?.url || undefined,
       sceneType: scene0.sceneType,
+      pipelineModel: pipelineModelName,
       pipeline: true,
       totalScenes: sceneConfigs.length,
     };
 
-    console.log(`Pipeline: starting scene 0/${sceneConfigs.length} (${scene0.sceneType}) in background task`);
+    if (useOviPipeline) {
+      // OVI: pass narration text for speech embedding
+      scene0Body.narrationText = scene0.narration || undefined;
+    } else {
+      // Wan: pass audio URL for lip-sync
+      scene0Body.audioUrl = sceneVoiceovers[0]?.url || undefined;
+    }
+
+    console.log(`Pipeline (${pipelineModelName}): starting scene 0/${sceneConfigs.length} (${scene0.sceneType}) in background task`);
 
     EdgeRuntime.waitUntil(
       fetch(veoFunctionUrl, {
@@ -839,9 +847,9 @@ serve(async (req) => {
         .catch((err) => console.error("Scene 0 background start error:", err)),
     );
 
-    console.log(`Video ad orchestrator done. ${sceneConfigs.length} scenes (A-B-A) queued.`);
+    console.log(`Video ad orchestrator done. ${sceneConfigs.length} scenes (A-B-A, ${pipelineModelName}) queued.`);
 
-    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: sceneConfigs.length }), {
+    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: sceneConfigs.length, pipelineModel: pipelineModelName }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
