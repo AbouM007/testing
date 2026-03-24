@@ -590,6 +590,7 @@ serve(async (req) => {
     const { projectId, productName, description, price, brandColor, language: rawLanguage, targetCountry, dialect: rawDialect, videoType, videoSize, videoLength, presenterGender, ageRange, script, conversionOverlay } = body;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
+    const darijatKey = Deno.env.get("DARIJAT_API_KEY");
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
