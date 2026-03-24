@@ -73,10 +73,8 @@ function pickVoice(gender: string, ageRange: string, language?: string, dialect?
   return DEFAULT_VOICES[g][bucket];
 }
 
-function pickSpeed(ageRange: string): number {
-  if (ageRange?.startsWith("18")) return 1.10;
-  if (ageRange?.startsWith("45")) return 1.05;
-  return 1.08;
+function pickSpeed(_ageRange: string): number {
+  return 1.1; // Fixed 1.1x speed for all voiceovers
 }
 
 function cleanNarrationText(text: string): string {
