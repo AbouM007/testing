@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useMergedVideo } from '@/hooks/useMergedVideo';
 import { Play, Pause, Download, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -39,6 +40,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     () => validScenes.map(s => s.videoUrl || s.rawVideoUrl || s.url || ''),
     [validScenes]
   );
+
+  // Client-side merge for download when server merge isn't available
+  const { mergedVideoUrl: clientMergedUrl } = useMergedVideo(validScenes.length > 1 ? validScenes : []);
 
   // If server merged URL exists and there's only 1 scene, use it directly
   const useSingleSource = !!serverMergedVideoUrl && validScenes.length <= 1;
@@ -258,8 +262,8 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
   const handleDownload = async () => {
     if (downloading) return;
-    // Download from server merged URL if available, otherwise first scene
-    const downloadUrl = serverMergedVideoUrl || sceneUrls[0];
+    // Prefer server merge, then client merge, then first scene
+    const downloadUrl = serverMergedVideoUrl || clientMergedUrl || sceneUrls[0];
     if (!downloadUrl) return;
 
     setDownloading(true);
