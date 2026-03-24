@@ -424,7 +424,7 @@ function buildArollPrompt(args: any): string {
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const orient = aspectRatio === "9:16" ? "9:16 vertical" : aspectRatio === "16:9" ? "16:9 horizontal" : "1:1 square";
-  return `${orient} UGC video. Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}. Talking to camera about "${productName}" in ${appearance.setting}. Smartphone selfie style, natural lighting, medium close-up. Face fully visible, mouth moving, lips never covered. No text, no subtitles, no transitions, no extra people. Realistic premium product interaction.`;
+  return `${orient} UGC video. Real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}. Talking to camera about "${productName}" in ${appearance.setting}. Smartphone selfie style, natural lighting, medium shot waist-up framing, camera positioned at arm's length distance. Face fully visible, mouth moving, lips never covered. No text, no subtitles, no transitions, no extra people. Realistic premium product interaction.`;
 }
 
 function buildBrollPrompt(args: any): string {
@@ -470,7 +470,7 @@ NO FACE needed. Show hands interacting with the product naturally. Clean, well-l
 Framing: ${arDimensions} aspect ratio. Natural ambient lighting, authentic feel. NO text, NO watermarks. Photorealistic.`;
       } else {
         // A-roll: presenter facing camera
-        prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak.
+        prompt = `Generate a photorealistic smartphone-video frame of a real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. The presenter looks at the camera and is about to speak. Medium shot, waist-up framing, camera at arm's length distance.
 
 ANGLE/COMPOSITION FOR THIS FRAME: ${angleInstruction}
 
@@ -548,13 +548,37 @@ function splitAudioByTextRatios(audioBuffer: ArrayBuffer, textLengths: number[])
   const segments: ArrayBuffer[] = [];
   let offset = 0;
 
+  const data = new Uint8Array(audioBuffer);
+
+  // Find first MP3 frame to skip ID3/headers
+  let audioStart = 0;
+  for (let i = 0; i < Math.min(data.length, 8192); i++) {
+    if (data[i] === 0xFF && (data[i + 1] & 0xE0) === 0xE0) {
+      audioStart = i;
+      break;
+    }
+  }
+
   for (let i = 0; i < textLengths.length; i++) {
     const ratio = textLengths[i] / totalTextLen;
-    const segmentBytes = i === textLengths.length - 1
-      ? totalBytes - offset  // Last segment gets remaining bytes
-      : Math.round(totalBytes * ratio);
-    segments.push(audioBuffer.slice(offset, offset + segmentBytes));
-    offset += segmentBytes;
+    let endOffset: number;
+
+    if (i === textLengths.length - 1) {
+      endOffset = totalBytes;
+    } else {
+      const rawEnd = audioStart + Math.round((totalBytes - audioStart) * (textLengths.slice(0, i + 1).reduce((s, l) => s + l, 0) / totalTextLen));
+      // Align to next MP3 frame sync (0xFF 0xFB/0xF3/0xF2/0xE0+)
+      endOffset = rawEnd;
+      for (let j = rawEnd; j < Math.min(rawEnd + 2048, totalBytes - 1); j++) {
+        if (data[j] === 0xFF && (data[j + 1] & 0xE0) === 0xE0) {
+          endOffset = j;
+          break;
+        }
+      }
+    }
+
+    segments.push(audioBuffer.slice(offset, endOffset));
+    offset = endOffset;
   }
 
   return segments;
