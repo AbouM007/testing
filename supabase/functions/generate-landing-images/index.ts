@@ -2439,7 +2439,7 @@ ${isRTL ? `\nARABIC TEXT (CRITICAL): Connected letter forms. RTL layout. Premium
 ${socialProofTypography}
 - Center cards larger/overlapping. Floating ❤️👍⭐✨💯 in background.
 - Product thumbnail beside reviews for context.
-- "💬 Join ${tc.stats?.userCount || '50,000+'} happy customers" banner.
+- "${labels.joinCustomers} ${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" banner.
 - 🛒 CTA #3: Full-width gradient ${hex} pill.
 
 ▸ ZONE 5 — PREMIUM SPECIFICATIONS (33%-42%):
