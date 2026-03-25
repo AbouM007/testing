@@ -991,6 +991,10 @@ export default function NewProject() {
               </div>
             </div>
           )}
+
+          {creationType === 'video' && (
+            <VideoPreviewPanel isGenerating={generating} />
+          )}
         </div>
       </main>
     </div>
