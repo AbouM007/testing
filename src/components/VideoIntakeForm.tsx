@@ -182,9 +182,10 @@ interface VideoIntakeFormProps {
   isGenerating?: boolean;
   generationStep?: string;
   userCredits?: number;
+  retryMode?: boolean;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0 }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
