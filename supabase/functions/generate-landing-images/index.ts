@@ -1685,7 +1685,7 @@ SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
 
 This is ONE image that contains the ENTIRE landing page in a single ultra-tall composition.
 
-ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY (CRITICAL):
+ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY — WOW FACTOR (CRITICAL):
 - This image must look like a PACKED premium magazine spread — every millimeter designed. NO blank areas, NO breathing room, NO padding gaps.
 - Sections OVERLAP and BLEED into each other using layered glassmorphism panels, floating product shots, and atmospheric particles.
 - Background must be CONSTANTLY active: bokeh orbs, gradient mesh, smoke wisps, light streaks, floating micro-icons — NEVER a flat solid color for more than 50px.
@@ -1693,69 +1693,80 @@ ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY (CRITICAL):
 - Text blocks should have VISUAL BACKDROPS behind them (glassmorphism cards, gradient panels, blurred product shots).
 - Think INFORMATION OVERLOAD in the best way — like a premium product catalog page crammed with value.
 
+🎨 EMOJI & ICON DENSITY RULE (CRITICAL FOR WOW EFFECT):
+- SCATTER relevant emojis throughout ALL sections as floating decorative elements: 🔥 ⭐ ✨ 💎 🏆 ✅ 💯 🎯 ❤️ 👑 🚀 💪 🛡️ 📦 💰 🎁 ⚡ 🌟
+- Every section title MUST have 1-2 relevant emojis rendered as visible glowing elements beside the text.
+- Stars (⭐★✨🌟) should appear EVERYWHERE — not just in reviews. Scatter them as floating golden particles, in badges, beside prices, around the product.
+- Review sections must have OVERSIZED gold star ratings — big, bold, impossible to miss. 5 massive gold ★★★★★ stars per review card.
+- Use 3D-style rendered icons (not flat): delivery trucks 🚚, shields 🛡️, locks 🔒, checkmarks ✅, fire 🔥, crowns 👑, diamonds 💎, trophies 🏆.
+- Every badge/pill should have an emoji or icon prefix — NEVER plain text alone.
+- Create "emoji clouds" — clusters of 4-6 tiny floating emojis in empty corners/gaps as atmospheric decoration.
+- Price sections: surround with 💰🔥⚡ emojis. CTA sections: 🚀🔥⭐ energy.
+- Trust badges should have LARGE 3D rendered icons (2x normal size) with glow effects.
+
 SCENE COMPOSITION (top to bottom — OVERLAPPING, ULTRA-TIGHT):
 
 ▸ ZONE 1 — HERO IMPACT (0%-12%):
-- HEADLINE: MASSIVE movie-poster scale at top. Bold, compressed letter-spacing, text glow.
-- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" and "${tc.stats?.topRatedBadge || ''}" pills at top corners with micro-glow.
-- PRODUCT: Levitating on glossy obsidian surface with mirror reflection. DRAMATIC ${hex} backlight aura, volumetric god-rays, three-point cinematic lighting, floating ember particles.
-- 3 MACRO DETAIL INSETS: small rounded frames showing extreme close-ups of product texture/detail/label — scattered around the hero product.
-- PRICE BADGE: Large glassmorphism pill — ${hex} bold price with glow.
-${compareToPrice ? `- Original price with thick RED diagonal strikethrough next to it.` : ''}
-- SUBTITLE: Elegant line below product. Background: blurred gradient panel.
+- 🔥 HEADLINE: MASSIVE movie-poster scale at top. Bold, compressed letter-spacing, text glow. Flanked by ⭐✨ sparkle elements.
+- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ pills at top corners with micro-glow and emoji prefixes.
+- PRODUCT: Levitating on glossy obsidian surface with mirror reflection. DRAMATIC ${hex} backlight aura, volumetric god-rays, three-point cinematic lighting, floating ember particles + scattered ✨ sparkles.
+- 3 MACRO DETAIL INSETS: small rounded frames showing extreme close-ups — scattered around hero product with 🔍 magnifier icon accents.
+- 💰 PRICE BADGE: Large glassmorphism pill — ${hex} bold price with glow + 🔥 fire emoji beside it.
+${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌ emoji next to it.` : ''}
+- SUBTITLE: Elegant line below product with ✨ sparkle accents. Background: blurred gradient panel.
 
 ▸ ZONE 2 — STATS + MINI GALLERY (12%-20%):
-- 3 STATS COUNTERS in glassmorphism pills: user count, rating, satisfaction. Bold ${hex} numbers + labels.
-- BELOW STATS: 3 mini product photos in a horizontal strip — different angles (front, side, detail) in rounded glassmorphism frames with ${hex} border glow. Each ~80px tall.
-- Thin gradient divider with floating particles.
+- 3 STATS COUNTERS in glassmorphism pills with emoji prefixes: 👥 user count, ⭐ rating (with 5 gold ★★★★★), 💯 satisfaction. Bold ${hex} numbers + labels.
+- BELOW STATS: 3 mini product photos in horizontal strip — different angles in rounded glassmorphism frames with ${hex} border glow. Each ~80px tall.
+- Floating ✨🌟⭐ star particles scattered between stats and gallery.
 
 ▸ ZONE 3 — FEATURES SHOWCASE (20%-34%):
-- Section title: bold with ${hex} underline accent.
-- LEFT COLUMN: Product from a DIFFERENT dramatic angle, medium size, with cinematic lighting and shadow.
-- RIGHT: 4 FEATURE CARDS stacked in 2×2 grid — glassmorphism rectangles with ${hex} icon circles, bold title + description.
-- BETWEEN CARDS: Floating micro-badges with checkmarks, plus signs, or star icons.
-- BOTTOM: A thin horizontal "key specs" strip with 3-4 spec badges (weight, size, material, etc.) in small pills.
+- Section title: bold with ${hex} underline accent + 💎 emoji.
+- LEFT: Product from DIFFERENT dramatic angle with cinematic lighting. Floating ✨ particles.
+- RIGHT: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles (✅🎯💪🌟), bold title + description.
+- BETWEEN CARDS: Floating micro-badges with ✅ checkmarks, ⭐ stars, 💎 diamonds.
+- BOTTOM: Thin "key specs" strip with 3-4 spec badges in pills, each with an icon prefix.
 
 ▸ ZONE 4 — BEFORE/AFTER TRANSFORMATION (34%-44%):
-- Dramatic horizontal split: LEFT desaturated/cold "Before" with dark overlay + problem icon. RIGHT vibrant ${hex}-tinted "After" with product visible + success icon.
-- Diagonal gradient divider with ${hex} glow line.
-- Problem text left (in muted card), solution text right (in ${hex}-accent card).
-- BELOW: A comparison strip with 3 mini "vs" comparisons (old way vs new way) in tiny glassmorphism cards.
+- Dramatic horizontal split: LEFT desaturated "Before" ❌😞 with dark overlay. RIGHT vibrant ${hex}-tinted "After" ✅😍 with product visible + ✨ sparkles.
+- Diagonal gradient divider with ${hex} glow line + ⚡ bolt accent.
+- Problem text left (muted card + ❌), solution text right (${hex}-accent card + ✅).
+- BELOW: 3 mini "vs" comparisons in tiny glassmorphism cards with ❌→✅ iconography.
 
 ▸ ZONE 5 — SOCIAL PROOF WALL (44%-58%):
-- Reviews title with 3D gold star icons cluster.
-- 4 REVIEW CARDS (not 3) with slight stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border, customer name, 5 GOLD ★ stars, ${isRTL ? 'ultra-short review chip (2-4 words)' : 'short quote'}.
-- Center two cards slightly larger/overlapping.
-- AGGREGATE STRIP: Large glassmorphism bar showing overall rating (4.9/5) with star visualization + total review count + "verified" badge.
-- FLOATING ELEMENTS: Small heart icons, thumbs-up micro-badges scattered in background.
+- 🏆 Reviews title with CLUSTER of 3D gold ⭐⭐⭐⭐⭐ stars — OVERSIZED, impossible to miss.
+- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar, customer name, MASSIVE 5 GOLD ★★★★★ stars (bigger than normal), ${isRTL ? 'ultra-short review chip (2-4 words)' : 'short quote'}.
+- Center two cards larger/overlapping.
+- AGGREGATE STRIP: Large glassmorphism bar — "⭐ 4.9/5" with golden star visualization + total review count + "✅ Verified" badge.
+- FLOATING: ❤️ heart icons, 👍 thumbs-up, ⭐ stars, ✨ sparkles scattered everywhere in background.
 
 ▸ ZONE 6 — HOW TO USE + PRODUCT ANGLES (58%-70%):
-- Usage title with numbered-list icon, ${hex} accent.
-- 3 steps: LARGE circled number in ${hex}, bold title, instruction. Connected by gradient flow line.
-- EACH STEP has a small photorealistic vignette showing the action.
-- RIGHT SIDE / FLOATING: 2 additional cinematic product shots at unique angles (top-down, 45°) in glassmorphism frames — filling dead space.
-- BOTTOM: "Pro tip" glassmorphism card with lightbulb icon and a one-liner tip about the product.
+- 📋 Usage title with ${hex} accent + numbered-list icon.
+- 3 steps: LARGE circled number in ${hex} with glow, bold title, instruction. Connected by gradient flow line with ✨ particles along it.
+- EACH STEP: photorealistic vignette + relevant emoji (1️⃣📦 2️⃣✋ 3️⃣✨).
+- FLOATING: 2 additional cinematic product shots at unique angles in glassmorphism frames with 🔍 detail badges.
+- BOTTOM: "💡 Pro tip" glassmorphism card with lightbulb icon and tip text.
 
 ▸ ZONE 7 — SHIPPING & TRUST FORTRESS (70%-80%):
-- SHIPPING CARD: Large glassmorphism card with 3D delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
-- 4 TRUST BADGES (not 3) in horizontal row: glassmorphism cards with ${hex} icon circles (shield/truck/lock/guarantee), bold titles, micro-descriptions.
-- BACKGROUND: Subtle security-themed pattern (faint lock icons, shield outlines) in ${hex}10 opacity.
-- BOTTOM: "100% Satisfaction" banner strip with gradient background.
+- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time, 💵 Cash on Delivery badge.${deliveryPrompt}
+- 4 TRUST BADGES with OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure, ✅ guarantee — glassmorphism cards with ${hex} glow halos around icons.
+- BACKGROUND: Floating 🛡️🔒✅ micro-icons as security pattern in ${hex}10 opacity.
+- BOTTOM: "💯 100% Satisfaction" banner with ⭐⭐⭐⭐⭐ stars and gradient background.
 
 ▸ ZONE 8 — OFFER STACK + PRICE SHOWDOWN (80%-92%):
-- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles, larger than previous appearances.
-- 4 bonus cards (not 3) with ${hex} checkmarks — glassmorphism, stacked tightly.
-- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough + "was" label.
-- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with outer glow and sparkle effects. Dominates visual space.
-- SAVINGS BADGE (gold gradient) + URGENCY BADGE (dark with animated-look pulsing dot) + "LIMITED STOCK" pill.
-- FLOATING: countdown-style urgency element (boxes showing fake stock count).
+- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles + 🔥🔥🔥 fire effects around it.
+- 4 bonus cards with ✅ ${hex} checkmarks + 🎁 gift emoji prefix each — glassmorphism, stacked tight.
+- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough + ❌ emoji + "was" label.
+- 💰 FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with outer glow + sparkle ✨ effects + 🔥 fire flanking it. Dominates visual space.
+- 🏷️ SAVINGS BADGE (gold gradient) + ⏰ URGENCY BADGE (dark, pulsing dot) + "⚡ LIMITED STOCK" pill.
+- FLOATING: countdown-style urgency element + scattered 💰⚡🔥 emojis.
 
 ▸ ZONE 9 — MEGA CTA + FINAL PUSH (92%-100%):
-- CTA headline: BOLD, fills width, text glow, ${hex} accent.
-- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Layered ${hex} shadow beneath.
-- BELOW BUTTON: 4 micro-trust pills in a row (money-back, fast shipping, COD, secure).
-- Final urgency text with fire/lightning emoji energy.
-- BACKGROUND: Intensified gradient with product silhouette watermark.${offerPrompt}${variantsPrompt}
+- 🚀 CTA headline: BOLD, fills width, text glow with 🔥⚡ energy emojis flanking.
+- MASSIVE pill button in solid ${hex}, white bold text + 🛒 cart icon — the LARGEST element. Layered ${hex} shadow + ✨ sparkle burst beneath.
+- BELOW BUTTON: 4 micro-trust pills (🔄 money-back, 🚚 fast shipping, 💵 COD, 🔒 secure) — each with emoji prefix.
+- Final urgency text with 🔥⚡🚀 fire/lightning/rocket energy.
+- BACKGROUND: Intensified gradient with product silhouette + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
