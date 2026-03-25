@@ -225,6 +225,37 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   const stepLabels = [t('intake.productLink'), t('intake.marketAndPrice')];
 
+  const handleReviewApprove = (data: {
+    productName: string;
+    productDescription: string;
+    selectedImageUrls: string[];
+    uploadedFiles: File[];
+  }) => {
+    // Use the first uploaded file if any, else use the first selected URL
+    const firstUpload = data.uploadedFiles[0];
+    const firstSelectedUrl = data.selectedImageUrls[0] || '';
+
+    const updated: IntakeFormData = {
+      ...form,
+      productName: data.productName,
+      productDescription: data.productDescription,
+      imageFile: firstUpload || form.imageFile,
+      imageUrl: firstSelectedUrl || form.imageUrl,
+    };
+
+    // If user uploaded, use that as preview; else use selected URL
+    if (firstUpload) {
+      setPreviewUrl(URL.createObjectURL(firstUpload));
+    } else if (firstSelectedUrl) {
+      setPreviewUrl(firstSelectedUrl);
+    }
+
+    setForm(updated);
+    onChange?.(updated);
+    setReviewDialogOpen(false);
+    setStep(1);
+  };
+
   return (
     <div className="w-full max-w-lg mx-auto">
       {isGenerating && (
