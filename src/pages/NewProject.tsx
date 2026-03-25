@@ -858,7 +858,7 @@ export default function NewProject() {
         presenterGender: data.presenterGender, ageRange: data.ageRange,
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
-        brandColor: brandColors, price: data.price, currency: data.currency,
+        brandColor: brandColors,
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
