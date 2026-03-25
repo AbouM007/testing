@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
+import { ProductReviewDialog } from './ProductReviewDialog';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -30,6 +31,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
 
   const [form, setForm] = useState<IntakeFormData>({
     productUrl: '',
@@ -175,13 +178,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       setForm(updated);
       onChange?.(updated);
 
-      // Always show manual fields in review mode for user approval
-      setShowManual(true);
-      setReviewMode(true);
+      // Store all image URLs and open the review dialog
+      setFetchedAllImageUrls(data.allImageUrls || []);
+      setReviewDialogOpen(true);
 
       if (isBadName) {
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
-        setReviewMode(false);
       }
     } catch (err: any) {
       setFetchError(t('intake.fetchError'));
@@ -222,6 +224,37 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   };
 
   const stepLabels = [t('intake.productLink'), t('intake.marketAndPrice')];
+
+  const handleReviewApprove = (data: {
+    productName: string;
+    productDescription: string;
+    selectedImageUrls: string[];
+    uploadedFiles: File[];
+  }) => {
+    // Use the first uploaded file if any, else use the first selected URL
+    const firstUpload = data.uploadedFiles[0];
+    const firstSelectedUrl = data.selectedImageUrls[0] || '';
+
+    const updated: IntakeFormData = {
+      ...form,
+      productName: data.productName,
+      productDescription: data.productDescription,
+      imageFile: firstUpload || form.imageFile,
+      imageUrl: firstSelectedUrl || form.imageUrl,
+    };
+
+    // If user uploaded, use that as preview; else use selected URL
+    if (firstUpload) {
+      setPreviewUrl(URL.createObjectURL(firstUpload));
+    } else if (firstSelectedUrl) {
+      setPreviewUrl(firstSelectedUrl);
+    }
+
+    setForm(updated);
+    onChange?.(updated);
+    setReviewDialogOpen(false);
+    setStep(1);
+  };
 
   return (
     <div className="w-full max-w-lg mx-auto">
@@ -362,45 +395,13 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                             </div>
                           )}
                         </div>
-                        {reviewMode && (
-                          <div className="p-3 rounded-lg bg-primary/10 border border-primary/20 mb-2">
-                            <p className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                              <CheckCircle2 className="w-4 h-4 text-primary" />
-                              {t('intake.reviewExtracted')}
-                            </p>
-                          </div>
-                        )}
-
-                        {reviewMode ? (
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => {
-                                setReviewMode(false);
-                                setStep(1);
-                              }}
-                              className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all"
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                              {t('intake.approveProduct')}
-                            </button>
-                            <button
-                              onClick={() => {
-                                setReviewMode(false);
-                              }}
-                              className="px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
-                            >
-                              {t('intake.rejectProduct')}
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => setStep(1)}
-                            disabled={isGenerating || (!form.productName && !form.productDescription)}
-                            className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
-                          >
-                            {t('intake.skipToMarket')} <ArrowRight className="w-4 h-4" />
-                          </button>
-                        )}
+                        <button
+                          onClick={() => setStep(1)}
+                          disabled={isGenerating || (!form.productName && !form.productDescription)}
+                          className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40 transition-all"
+                        >
+                          {t('intake.skipToMarket')} <ArrowRight className="w-4 h-4" />
+                        </button>
                       </div>
                     </motion.div>
                   )}
@@ -638,6 +639,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
       {/* Spacer so floating WhatsApp button doesn't cover the generate button on mobile */}
       <div className="h-20 lg:h-0" />
+
+      {/* Product Review Dialog */}
+      <ProductReviewDialog
+        open={reviewDialogOpen}
+        onClose={() => setReviewDialogOpen(false)}
+        onApprove={handleReviewApprove}
+        productName={form.productName}
+        productDescription={form.productDescription}
+        allImageUrls={fetchedAllImageUrls}
+        bestImageBase64={form.productImageBase64}
+      />
     </div>
   );
 }
