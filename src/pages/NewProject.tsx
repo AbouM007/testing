@@ -974,7 +974,6 @@ export default function NewProject() {
                   )}
                 </motion.div>
               </div>
-            </div>
           </div>
 
           {creationType === 'lp' && (
