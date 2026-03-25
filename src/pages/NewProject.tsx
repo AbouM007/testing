@@ -578,6 +578,7 @@ export default function NewProject() {
         lpType: data.lpType || 'basic',
         offer: data.offer || '', delivery: data.delivery || '', variants: data.variants || '',
         compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
+        generationFlow: creationType === 'test_lp' ? 'test_lp' : undefined,
       },
     }).catch(err => {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
