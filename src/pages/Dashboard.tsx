@@ -352,6 +352,92 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
     </div>
   );
 }
+
+/* ── Category tab config ─────────────────────────── */
+
+const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
+  { key: 'landing_pages', label: 'Landing Pages', icon: <Layout className="w-4 h-4" />, emptyText: 'No landing pages yet', emptyDesc: 'Create your first landing page to start selling' },
+  { key: 'video_ads', label: 'Video Ads', icon: <Video className="w-4 h-4" />, emptyText: 'No video ads yet', emptyDesc: 'Generate AI-powered video ads for your products' },
+  { key: 'ad_images', label: 'Ad Images', icon: <Image className="w-4 h-4" />, emptyText: 'No ad images yet', emptyDesc: 'Create stunning ad creatives in seconds' },
+];
+
+export default function Dashboard() {
+  const { user, profile, refreshProfile } = useAuth();
+  const { t } = useLanguage();
+  const { flow: onboardingFlow } = useOnboardingFlow();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
+  const navigate = useNavigate();
+  const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
+  const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Redirect admin users to admin panel
+  useEffect(() => {
+    if (!adminLoading && isAdmin && !searchParams.has('from')) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isAdmin, adminLoading, navigate, searchParams]);
+
+  // Handle payment success
+  useEffect(() => {
+    const checkoutSuccess = searchParams.get('checkout') === 'success';
+    const paymentSuccess = searchParams.get('payment') === 'success';
+
+    if (!checkoutSuccess && !paymentSuccess) return;
+
+    const provider = searchParams.get('provider') || 'stripe';
+    if (provider !== 'whop') {
+      window.fbq?.('track', 'Purchase', { currency: 'USD' });
+      (window as any).ttq?.track('CompletePayment', { currency: 'USD' });
+    }
+
+    toast.success('Payment successful! Your balance is updating.');
+    refreshProfile();
+
+    const intervals = [1000, 2500, 5000, 10000];
+    intervals.forEach((delay) => {
+      setTimeout(() => { refreshProfile(); }, delay);
+    });
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('checkout');
+    nextParams.delete('payment');
+    nextParams.delete('provider');
+    setSearchParams(nextParams, { replace: true });
+  }, [refreshProfile, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const fetchProjects = async () => {
+      setLoading(true);
+
+      const [{ data: cleanupData, error: cleanupError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
+        supabase.functions.invoke('cleanup-stale-generations', {
+          body: { thresholdMinutes: 45 },
+        }),
+        supabase
+          .from('credit_transactions')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('description', 'Free first landing page bonus')
+          .limit(1),
+      ]);
+
+      if (cleanupError) {
+        console.error('Failed to clean up stale video generations', cleanupError);
+      } else if ((cleanupData?.cleanedCount ?? 0) > 0) {
+        await refreshProfile();
+        toast.warning(
+          `${cleanupData.cleanedCount} stuck video project${cleanupData.cleanedCount === 1 ? '' : 's'} ha${cleanupData.cleanedCount === 1 ? 's' : 've'} been marked failed and refunded.`
+        );
+      }
+
       const [{ data: projectsData, error: projectsError }] = await Promise.all([
         supabase
           .from('projects')
