@@ -155,6 +155,7 @@ export default function NewProject() {
   const navigate = useNavigate();
   const [creationType, setCreationType] = useState<CreationType>('lp');
   const [generating, setGenerating] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const pendingFormData = useRef<IntakeFormData | null>(null);
