@@ -266,7 +266,8 @@ ABSOLUTE RULES (VIOLATION = FAILURE):
 5. NO OVERLAYS: Zero text overlays, zero subtitles, zero watermarks, zero logos, zero graphics of any kind.
 6. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
 7. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
-8. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.`;
+8. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.
+9. AUDIO: The voiceover/narration must be the DOMINANT audio. If there is any background music, it must be VERY subtle and LOW volume (at most 10-15% of the voiceover volume). The viewer must be able to clearly hear every single word of the narration without any effort. Do NOT add loud or distracting background music.`;
 
   return prompt;
 }
