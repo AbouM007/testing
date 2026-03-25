@@ -12,7 +12,7 @@ import {
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Switch } from '@/components/ui/switch';
+
 
 /* ── Country → available dialects/languages ──────────────────────────── */
 // Each country gets its local dialects + English is always available
