@@ -78,7 +78,8 @@ Deno.serve(async (req) => {
         }
       }
     }
-    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest } = body;
+    const { productName, productDescription, targetCountry, price, currency, language, styleSeed, productImageBase64, productImageUrl, lpType, offer, delivery, variants, compareToPrice, specialRequest, generationFlow } = body;
+    const useKieAi = generationFlow === 'test_lp';
 
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
@@ -89,6 +90,7 @@ Deno.serve(async (req) => {
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
+    if (useKieAi) console.log('🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation');
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -1798,11 +1800,15 @@ ${productRef}`,
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
+      // ── Kie.ai Nano Banana 2 path (Test LP only) ──
+      if (useKieAi) {
+        return await generateOneKie(prompt, idx, styleReferenceUrl);
+      }
+
       const selectedModel = 'google/gemini-3.1-flash-image-preview';
       // Build content array: prompt text + product reference + optional style reference from Block 1
       const contentParts: any[] = [];
       if (styleReferenceUrl) {
-        // For blocks 2+, prepend a style-matching instruction with Block 1's image
         contentParts.push({
           type: 'text',
           text: `STYLE REFERENCE — MATCH THIS EXACTLY: The image below is Block 1 of this landing page. Your block MUST match its EXACT background style, color temperature, smoke density, lighting direction, gradient colors, and overall aesthetic. This is the SAME landing page — your block must look like it belongs in the same design. Match the exact background gradient, the exact smoke tint, the exact particle glow color, and the exact accent color usage.\n\n${prompt}`,
@@ -1811,7 +1817,6 @@ ${productRef}`,
       } else {
         contentParts.push({ type: 'text', text: prompt });
       }
-      // Add product reference image if available
       if (referenceImageUrl) {
         contentParts.push({ type: 'image_url', image_url: { url: referenceImageUrl } });
       }
@@ -1975,6 +1980,249 @@ ${productRef}`,
             continue;
           }
 
+          generationFailed = true;
+          return '';
+        }
+      }
+
+      generationFailed = true;
+      return '';
+    };
+
+    // ── Kie.ai Nano Banana 2 generator (Test LP only) ──
+    const generateOneKie = async (prompt: string, idx: number, styleReferenceUrl?: string): Promise<string> => {
+      if (generationFailed) return '';
+
+      const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
+      if (!KIE_API_KEY) {
+        console.error('[KieLP] KIE_API_KEY not configured');
+        lastBlockError = 'Kie.ai API key not configured';
+        generationFailed = true;
+        return '';
+      }
+
+      const kieModel = 'nano-banana-2';
+      const KIE_COST_USD = 0.02; // 4 Kie credits × $0.005/credit
+
+      // Build image_input array: product image + optional style reference
+      const imageInputs: string[] = [];
+      if (referenceImageUrl) {
+        // Kie needs URLs, not base64 — if it's base64, upload it first
+        if (referenceImageUrl.startsWith('data:')) {
+          // Upload product image to storage temporarily
+          const comma = referenceImageUrl.indexOf(',');
+          const b64 = referenceImageUrl.slice(comma + 1).replace(/[\s\r\n]/g, '');
+          const binaryStr = atob(b64);
+          const bytes = new Uint8Array(binaryStr.length);
+          for (let j = 0; j < binaryStr.length; j++) bytes[j] = binaryStr.charCodeAt(j);
+          const tempPath = `runs/${runId}/kie-product-ref.png`;
+          await storageClient.storage.from('landing-images').upload(tempPath, bytes.buffer, {
+            contentType: 'image/png', upsert: true,
+          });
+          const { data: tempUrl } = storageClient.storage.from('landing-images').getPublicUrl(tempPath);
+          imageInputs.push(tempUrl.publicUrl);
+        } else {
+          imageInputs.push(referenceImageUrl);
+        }
+      }
+      if (styleReferenceUrl && !styleReferenceUrl.startsWith('data:')) {
+        imageInputs.push(styleReferenceUrl);
+      }
+
+      // Combine system + style reference instruction into prompt for Kie (text-only prompt model)
+      let fullPrompt = `Brand primary color: ${hex}. Use ${hex} for ALL accents, glows, buttons, badges.\n\n`;
+      if (styleReferenceUrl) {
+        fullPrompt += `STYLE REFERENCE: Match the exact style of the first landing page block — same background, colors, lighting, smoke density.\n\n`;
+      }
+      fullPrompt += prompt;
+
+      for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
+        try {
+          if (generationFailed) return '';
+
+          console.log(`[KieLP] Block ${idx + 1} attempt ${attempt} — submitting to Kie.ai ${kieModel}...`);
+
+          const createResp = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${KIE_API_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              model: kieModel,
+              input: {
+                prompt: fullPrompt,
+                image_input: imageInputs.length > 0 ? imageInputs : undefined,
+                aspect_ratio: '9:30',
+                resolution: '1K',
+                output_format: 'png',
+              },
+            }),
+          });
+
+          if (!createResp.ok) {
+            const errText = await createResp.text().catch(() => '');
+            console.error(`[KieLP] Block ${idx + 1} createTask failed [${createResp.status}]: ${errText.slice(0, 300)}`);
+
+            if (createResp.status === 402) {
+              lastBlockError = 'Kie.ai credits exhausted. Please top up your Kie.ai account.';
+              failureStatus = 402;
+              shouldApplyCooldown = false;
+              shouldCountTowardFailureBlock = false;
+              generationFailed = true;
+              return '';
+            }
+            if (createResp.status === 429) {
+              lastBlockError = 'Kie.ai rate limited. Please try again shortly.';
+              failureStatus = 429;
+              shouldApplyCooldown = false;
+              shouldCountTowardFailureBlock = false;
+              if (attempt <= MAX_IMAGE_RETRIES) {
+                await sleep(getRetryDelay(attempt, 429));
+                continue;
+              }
+              generationFailed = true;
+              return '';
+            }
+
+            lastBlockError = `Kie.ai error ${createResp.status}: ${errText.slice(0, 150)}`;
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          const createData = await createResp.json();
+          const taskId = createData?.data?.taskId;
+          if (!taskId) {
+            console.error(`[KieLP] Block ${idx + 1} no taskId returned:`, JSON.stringify(createData).slice(0, 300));
+            lastBlockError = 'Kie.ai returned no task ID';
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
+
+          // Poll for completion (max ~180 seconds)
+          const MAX_POLLS = 60;
+          const POLL_INTERVAL_MS = 3000;
+          let resultImageUrl = '';
+
+          for (let p = 0; p < MAX_POLLS; p++) {
+            if (generationFailed) return '';
+            await sleep(POLL_INTERVAL_MS);
+
+            const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+              headers: { 'Authorization': `Bearer ${KIE_API_KEY}` },
+            });
+
+            if (!pollResp.ok) {
+              if (p % 5 === 0) console.warn(`[KieLP] Block ${idx + 1} poll failed [${pollResp.status}]`);
+              continue;
+            }
+
+            const pollData = await pollResp.json();
+            const state = pollData?.data?.state || pollData?.data?.status;
+
+            if (state === 'waiting' || state === 'processing' || state === 'running' || state === 'queued') {
+              if (p % 5 === 0) console.log(`[KieLP] Block ${idx + 1} task ${taskId} — ${state} (poll ${p + 1}/${MAX_POLLS})`);
+              continue;
+            }
+
+            if (state === 'fail' || state === 'failed' || state === 'error') {
+              console.error(`[KieLP] Block ${idx + 1} task ${taskId} failed:`, pollData?.data?.errorMsg || 'unknown');
+              lastBlockError = `Kie.ai generation failed: ${pollData?.data?.errorMsg || 'unknown'}`;
+              break;
+            }
+
+            if (state === 'success' || state === 'completed') {
+              // Extract image URL
+              const resultJsonStr = pollData?.data?.resultJson;
+              if (resultJsonStr) {
+                try {
+                  const resultJson = typeof resultJsonStr === 'string' ? JSON.parse(resultJsonStr) : resultJsonStr;
+                  resultImageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || '';
+                } catch { /* ignore */ }
+              }
+              if (!resultImageUrl) {
+                resultImageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || '';
+              }
+              break;
+            }
+
+            if (p % 5 === 0) console.log(`[KieLP] Block ${idx + 1} unknown state "${state}" (poll ${p + 1}/${MAX_POLLS})`);
+          }
+
+          if (!resultImageUrl) {
+            console.error(`[KieLP] Block ${idx + 1} — no image URL after polling`);
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          // Download image from Kie and upload to our storage
+          console.log(`[KieLP] Block ${idx + 1} downloading from Kie: ${resultImageUrl.slice(0, 100)}`);
+          const imgResp = await fetch(resultImageUrl);
+          if (!imgResp.ok) {
+            console.error(`[KieLP] Block ${idx + 1} download failed: ${imgResp.status}`);
+            if (attempt <= MAX_IMAGE_RETRIES) {
+              await sleep(getRetryDelay(attempt));
+              continue;
+            }
+            generationFailed = true;
+            return '';
+          }
+
+          let imageBytes = new Uint8Array(await imgResp.arrayBuffer());
+          imageBytes = await fixBlackBars(imageBytes, idx);
+
+          const storagePath = `runs/${runId}/section-${idx + 1}.png`;
+          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imageBytes.buffer, {
+            contentType: 'image/png', upsert: true, cacheControl: '3600',
+          });
+
+          if (uploadError) {
+            console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
+            generationFailed = true;
+            return '';
+          }
+
+          const { data: urlData } = storageClient.storage.from('landing-images').getPublicUrl(storagePath);
+          console.log(`[KieLP] Block ${idx + 1} success: ${urlData.publicUrl.slice(0, 80)}`);
+
+          // Log cost
+          if (projectId) {
+            storageClient.from('generation_costs').insert({
+              project_id: projectId,
+              call_type: 'image',
+              model: kieModel,
+              block_index: idx,
+              input_tokens: 0,
+              output_tokens: 0,
+              raw_usage: { provider: 'kie.ai', taskId },
+              cost_usd: KIE_COST_USD,
+            }).then(({ error }: any) => { if (error) console.error('Kie cost log error:', error); });
+          }
+
+          return urlData.publicUrl;
+        } catch (e: any) {
+          console.error(`[KieLP] Block ${idx + 1} attempt ${attempt} error:`, e);
+          const msg = e?.message || String(e);
+          if (!lastBlockError) lastBlockError = `Kie.ai error: ${msg.slice(0, 150)}`;
+
+          if (attempt <= MAX_IMAGE_RETRIES) {
+            await sleep(getRetryDelay(attempt));
+            continue;
+          }
           generationFailed = true;
           return '';
         }
