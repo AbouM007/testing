@@ -2483,7 +2483,7 @@ ${socialProofTypography}
 - 🚀 "${tc.cta?.headline || ''}" — MASSIVE ULTRA-BOLD, full width, ${hex} triple-glow + 🔥⚡ energy burst + floating ✨.
 - "${tc.cta?.urgency || ''}" — pulsing urgency with ⏰ icon.
 - 🛒 CTA #6 (THE LARGEST BUTTON ON THE PAGE): Enormous gradient ${hex} pill, white ULTRA-BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + sparkle explosion ✨💎. Must be UNMISSABLE.
-- 6 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure | ⭐ Top rated | ✅ Verified
+- 6 MICRO-TRUST PILLS: ${trustPills6}
 - FINAL HERO PRODUCT: Most dramatic angle, ${hex} halo + god-rays + mirror reflection + floating particles.
 
 ▸ ZONE 12 — PREMIUM FOOTER (93%-100%):
