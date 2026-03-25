@@ -90,6 +90,7 @@ Deno.serve(async (req) => {
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
+    if (useKieAi) console.log('🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation');
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
