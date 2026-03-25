@@ -42,8 +42,15 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 
 /** Strip ALL Arabic diacritics/tashkeel from text */
 function stripDiacritics(text: string): string {
-  // Arabic diacritical marks: U+0610-U+061A, U+064B-U+065F, U+0670, U+06D6-U+06DC, U+06DF-U+06E8, U+06EA-U+06ED
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "");
+}
+
+/** Check if text contains a significant amount of Arabic script characters */
+function isArabicText(text: string): boolean {
+  const arabicChars = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+  const latinChars = (text.match(/[a-zA-Z]/g) || []).length;
+  // Arabic text should have significantly more Arabic chars than Latin
+  return arabicChars > latinChars * 2;
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
