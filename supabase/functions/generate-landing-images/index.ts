@@ -1816,8 +1816,8 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // For Test LP Simple: use a single comprehensive 1:8 image
-    let imagePrompts = useKieAi && selectedType === 'simple'
+    // For Test LP Simple / Simple Pro: use a single comprehensive 1:8 image
+    let imagePrompts = useKieAi && (selectedType === 'simple' || selectedType === 'simple_pro')
       ? testLpSimplePrompt
       : selectedType === 'advanced' ? advancedPrompts
       : selectedType === 'detailed' ? detailedPrompts
