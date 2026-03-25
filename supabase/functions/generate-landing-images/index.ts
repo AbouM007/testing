@@ -2002,15 +2002,19 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP now uses same prompts as standard LP
-    const isTestLpDetailed = false;
-    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
+    // Test LP uses dedicated prompts: simple → 1 block 1:8, detailed → 3 blocks 9:16
+    const isTestLpSimple = useKieAi && selectedType === 'simple';
+    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
+    let imagePrompts = isTestLpSimple ? testLpSimplePrompt
+        : isTestLpDetailed ? testLpDetailedPrompt
+        : selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
     // Per-block Kie.ai config: aspect_ratio and resolution for each block
-    // Default: all blocks use 1:8 @ 2K (for single-block test LPs)
-    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpDetailed
+    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpSimple
+      ? [{ aspect_ratio: '1:8', resolution: '1K' }]
+      : isTestLpDetailed
       ? [
           { aspect_ratio: '9:16', resolution: '1K' },
           { aspect_ratio: '9:16', resolution: '1K' },
