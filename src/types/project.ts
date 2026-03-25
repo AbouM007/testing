@@ -49,7 +49,7 @@ export const AD_IMAGE_CREDIT_COST = 3;
 
 // Video Ad types
 export type VideoAdSize = '9:16' | '3:4' | '16:9';
-export type VideoAdLength = 15 | 30 | 60;
+export type VideoAdLength = 15 | 30;
 export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing';
 export type PresenterGender = 'male' | 'female';
 export type AgeRange = '18-25' | '25-35' | '35-45' | '45+';
