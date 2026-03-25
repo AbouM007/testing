@@ -2449,7 +2449,7 @@ ${socialProofTypography}
   🛡️ "${tc.guarantee?.title || ''}" — "${tc.guarantee?.line1 || ''}" / "${tc.guarantee?.line1desc || ''}"
   🚚 "${tc.guarantee?.line2 || ''}" — "${tc.guarantee?.line2desc || ''}"
   🔒 "${tc.guarantee?.line3 || ''}" — "${tc.guarantee?.line3desc || ''}"
-- "💯 100% Satisfaction Guaranteed" premium seal + ⭐⭐⭐⭐⭐.
+- "${trust.satisfaction}" premium seal + ⭐⭐⭐⭐⭐.
 - Product in premium packaging/unboxing shot with tissue paper and branded box.
 - 🛒 CTA #4: Full-width gradient ${hex} pill.
 
