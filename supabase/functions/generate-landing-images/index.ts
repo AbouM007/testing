@@ -960,11 +960,12 @@ ${JSON.stringify(visibleFields)}`;
 ${dialectExamples}
 ${JSON.stringify(visibleFields)}`;
             try {
-              const proRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              const proModel = 'gemini-2.5-pro';
+              const proRes = await fetch(`${KIE_TEXT_BASE}/${proModel}/v1/chat/completions`, {
                 method: 'POST',
-                headers: aiHeaders,
+                headers: kieTextHeaders,
                 body: JSON.stringify({
-                  model: 'google/gemini-2.5-pro',
+                  model: proModel,
                   messages: [{ role: 'user', content: proQaPrompt }],
                 }),
               });
