@@ -2378,6 +2378,7 @@ ${productRef}`,
 
       // ── BLOCK 2: PREMIUM FULL BODY (1:8 @ 4K) ──
       `You are the WORLD'S #1 e-commerce creative director. This is the PREMIUM BODY section — every zone EXCEEDS the detailed LP in richness, polish, and conversion power.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🏆 OUTPUT REQUIREMENTS — ULTRA-PREMIUM 4K
