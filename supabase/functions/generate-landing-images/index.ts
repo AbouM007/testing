@@ -2060,7 +2060,7 @@ ${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${localizedCurrency}" �
 
 ▸ ZONE 4 — HERO CTA (78%-100%):
 - 🛒 CTA BUTTON: Full-width ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒 icon. Heavy drop shadow + sparkle burst ✨.
-- 4 MICRO-TRUST PILLS below: 🔒 Secure | 🚚 Fast | 💵 COD | 🔄 Guarantee
+- 4 MICRO-TRUST PILLS below: ${trustPills4}
 - Gradient fade at bottom edge to dark (for seamless merge with Block 2).
 
 ═══════════════════════════════════════════════════════════
