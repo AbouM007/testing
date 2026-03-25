@@ -966,11 +966,11 @@ export default function NewProject() {
                   </p>
 
                   {creationType === 'lp' ? (
-                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
+                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
-                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   ) : (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   )}
                 </motion.div>
               </div>
