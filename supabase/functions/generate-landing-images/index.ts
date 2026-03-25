@@ -2477,8 +2477,8 @@ ${socialProofTypography}
 - Cards with premium hover-state visual hint (subtle glow border).
 
 ▸ ZONE 9 — BRAND STORY & VALUES (63%-72%):
-- "🌟 Our Promise" section — premium editorial layout.
-- Brand values in 3 premium cards: 🎯 Quality | 💚 Sustainability | 🤝 Customer First — each with lifestyle photography inset.
+- "${labels.ourPromise}" section — premium editorial layout.
+- Brand values in 3 premium cards: ${labels.qualityLabel} | ${labels.sustainLabel} | ${labels.customerFirst} — each with lifestyle photography inset.
 - Premium brand quote in elegant serif typography with ${hex} accent marks.
 - Cinematic lifestyle product shot showing the product in an aspirational context.
 
