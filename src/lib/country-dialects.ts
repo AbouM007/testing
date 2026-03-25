@@ -220,9 +220,10 @@ export function getDefaultDialect(country: string): string {
 // Each currency has all known display formats. First is the "default/native".
 export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
   MAD: [
-    { code: 'MAD', symbol: 'د.م', label: 'درهم مغربي (د.م)' },
-    { code: 'MAD', symbol: 'DH', label: 'Dirham (DH)' },
+    { code: 'MAD', symbol: 'درهم مغربي', label: 'درهم مغربي' },
+    { code: 'MAD', symbol: 'د.م', label: 'د.م' },
     { code: 'MAD', symbol: 'MAD', label: 'MAD' },
+    { code: 'MAD', symbol: 'DH', label: 'DH' },
   ],
   USD: [
     { code: 'USD', symbol: '$', label: 'Dollar ($)' },
@@ -237,95 +238,117 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
   GBP: [
     { code: 'GBP', symbol: '£', label: 'Pound (£)' },
     { code: 'GBP', symbol: 'GBP', label: 'GBP' },
-    { code: 'GBP', symbol: 'جنيه', label: 'جنيه إسترليني' },
+    { code: 'GBP', symbol: 'جنيه إسترليني', label: 'جنيه إسترليني' },
   ],
   EGP: [
-    { code: 'EGP', symbol: 'ج.م', label: 'جنيه مصري (ج.م)' },
+    { code: 'EGP', symbol: 'جنيه مصري', label: 'جنيه مصري' },
+    { code: 'EGP', symbol: 'ج.م', label: 'ج.م' },
     { code: 'EGP', symbol: 'EGP', label: 'EGP' },
-    { code: 'EGP', symbol: 'E£', label: 'Egyptian Pound (E£)' },
+    { code: 'EGP', symbol: 'E£', label: 'E£' },
   ],
   SAR: [
-    { code: 'SAR', symbol: 'ر.س', label: 'ريال سعودي (ر.س)' },
+    { code: 'SAR', symbol: 'ريال سعودي', label: 'ريال سعودي' },
+    { code: 'SAR', symbol: 'ر.س', label: 'ر.س' },
     { code: 'SAR', symbol: 'SAR', label: 'SAR' },
-    { code: 'SAR', symbol: 'SR', label: 'Saudi Riyal (SR)' },
+    { code: 'SAR', symbol: 'SR', label: 'SR' },
   ],
   AED: [
-    { code: 'AED', symbol: 'د.إ', label: 'درهم إماراتي (د.إ)' },
+    { code: 'AED', symbol: 'درهم إماراتي', label: 'درهم إماراتي' },
+    { code: 'AED', symbol: 'د.إ', label: 'د.إ' },
     { code: 'AED', symbol: 'AED', label: 'AED' },
   ],
   QAR: [
-    { code: 'QAR', symbol: 'ر.ق', label: 'ريال قطري (ر.ق)' },
+    { code: 'QAR', symbol: 'ريال قطري', label: 'ريال قطري' },
+    { code: 'QAR', symbol: 'ر.ق', label: 'ر.ق' },
     { code: 'QAR', symbol: 'QAR', label: 'QAR' },
   ],
   KWD: [
-    { code: 'KWD', symbol: 'د.ك', label: 'دينار كويتي (د.ك)' },
+    { code: 'KWD', symbol: 'دينار كويتي', label: 'دينار كويتي' },
+    { code: 'KWD', symbol: 'د.ك', label: 'د.ك' },
     { code: 'KWD', symbol: 'KWD', label: 'KWD' },
   ],
   BHD: [
-    { code: 'BHD', symbol: 'د.ب', label: 'دينار بحريني (د.ب)' },
+    { code: 'BHD', symbol: 'دينار بحريني', label: 'دينار بحريني' },
+    { code: 'BHD', symbol: 'د.ب', label: 'د.ب' },
     { code: 'BHD', symbol: 'BHD', label: 'BHD' },
   ],
   OMR: [
-    { code: 'OMR', symbol: 'ر.ع', label: 'ريال عُماني (ر.ع)' },
+    { code: 'OMR', symbol: 'ريال عُماني', label: 'ريال عُماني' },
+    { code: 'OMR', symbol: 'ر.ع', label: 'ر.ع' },
     { code: 'OMR', symbol: 'OMR', label: 'OMR' },
   ],
   JOD: [
-    { code: 'JOD', symbol: 'د.أ', label: 'دينار أردني (د.أ)' },
+    { code: 'JOD', symbol: 'دينار أردني', label: 'دينار أردني' },
+    { code: 'JOD', symbol: 'د.أ', label: 'د.أ' },
     { code: 'JOD', symbol: 'JOD', label: 'JOD' },
   ],
   LBP: [
-    { code: 'LBP', symbol: 'ل.ل', label: 'ليرة لبنانية (ل.ل)' },
+    { code: 'LBP', symbol: 'ليرة لبنانية', label: 'ليرة لبنانية' },
+    { code: 'LBP', symbol: 'ل.ل', label: 'ل.ل' },
     { code: 'LBP', symbol: 'LBP', label: 'LBP' },
   ],
   IQD: [
-    { code: 'IQD', symbol: 'د.ع', label: 'دينار عراقي (د.ع)' },
+    { code: 'IQD', symbol: 'دينار عراقي', label: 'دينار عراقي' },
+    { code: 'IQD', symbol: 'د.ع', label: 'د.ع' },
     { code: 'IQD', symbol: 'IQD', label: 'IQD' },
   ],
   SYP: [
-    { code: 'SYP', symbol: 'ل.س', label: 'ليرة سورية (ل.س)' },
+    { code: 'SYP', symbol: 'ليرة سورية', label: 'ليرة سورية' },
+    { code: 'SYP', symbol: 'ل.س', label: 'ل.س' },
     { code: 'SYP', symbol: 'SYP', label: 'SYP' },
   ],
   LYD: [
-    { code: 'LYD', symbol: 'د.ل', label: 'دينار ليبي (د.ل)' },
+    { code: 'LYD', symbol: 'دينار ليبي', label: 'دينار ليبي' },
+    { code: 'LYD', symbol: 'د.ل', label: 'د.ل' },
     { code: 'LYD', symbol: 'LYD', label: 'LYD' },
   ],
   SDG: [
-    { code: 'SDG', symbol: 'ج.س', label: 'جنيه سوداني (ج.س)' },
+    { code: 'SDG', symbol: 'جنيه سوداني', label: 'جنيه سوداني' },
+    { code: 'SDG', symbol: 'ج.س', label: 'ج.س' },
     { code: 'SDG', symbol: 'SDG', label: 'SDG' },
   ],
   YER: [
-    { code: 'YER', symbol: 'ر.ي', label: 'ريال يمني (ر.ي)' },
+    { code: 'YER', symbol: 'ريال يمني', label: 'ريال يمني' },
+    { code: 'YER', symbol: 'ر.ي', label: 'ر.ي' },
     { code: 'YER', symbol: 'YER', label: 'YER' },
   ],
   DZD: [
-    { code: 'DZD', symbol: 'د.ج', label: 'دينار جزائري (د.ج)' },
-    { code: 'DZD', symbol: 'DA', label: 'Dinar (DA)' },
+    { code: 'DZD', symbol: 'دينار جزائري', label: 'دينار جزائري' },
+    { code: 'DZD', symbol: 'د.ج', label: 'د.ج' },
+    { code: 'DZD', symbol: 'DA', label: 'DA' },
     { code: 'DZD', symbol: 'DZD', label: 'DZD' },
   ],
   TND: [
-    { code: 'TND', symbol: 'د.ت', label: 'دينار تونسي (د.ت)' },
-    { code: 'TND', symbol: 'DT', label: 'Dinar (DT)' },
+    { code: 'TND', symbol: 'دينار تونسي', label: 'دينار تونسي' },
+    { code: 'TND', symbol: 'د.ت', label: 'د.ت' },
+    { code: 'TND', symbol: 'DT', label: 'DT' },
     { code: 'TND', symbol: 'TND', label: 'TND' },
   ],
   MRU: [
-    { code: 'MRU', symbol: 'أ.م', label: 'أوقية موريتانية (أ.م)' },
+    { code: 'MRU', symbol: 'أوقية موريتانية', label: 'أوقية موريتانية' },
+    { code: 'MRU', symbol: 'أ.م', label: 'أ.م' },
     { code: 'MRU', symbol: 'MRU', label: 'MRU' },
   ],
+  ILS: [
+    { code: 'ILS', symbol: 'شيكل', label: 'شيكل' },
+    { code: 'ILS', symbol: '₪', label: '₪' },
+    { code: 'ILS', symbol: 'ILS', label: 'ILS' },
+  ],
   JPY: [
-    { code: 'JPY', symbol: '¥', label: 'Yen (¥)' },
-    { code: 'JPY', symbol: '円', label: '円 (Yen)' },
+    { code: 'JPY', symbol: '¥', label: '¥' },
+    { code: 'JPY', symbol: '円', label: '円' },
     { code: 'JPY', symbol: 'JPY', label: 'JPY' },
   ],
   CAD: [
-    { code: 'CAD', symbol: 'C$', label: 'Canadian Dollar (C$)' },
+    { code: 'CAD', symbol: 'C$', label: 'C$' },
     { code: 'CAD', symbol: 'CAD', label: 'CAD' },
   ],
   AUD: [
-    { code: 'AUD', symbol: 'A$', label: 'Australian Dollar (A$)' },
+    { code: 'AUD', symbol: 'A$', label: 'A$' },
     { code: 'AUD', symbol: 'AUD', label: 'AUD' },
   ],
   NZD: [
-    { code: 'NZD', symbol: 'NZ$', label: 'New Zealand Dollar (NZ$)' },
+    { code: 'NZD', symbol: 'NZ$', label: 'NZ$' },
     { code: 'NZD', symbol: 'NZD', label: 'NZD' },
   ],
   BRL: [
@@ -333,19 +356,23 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'BRL', symbol: 'BRL', label: 'BRL' },
   ],
   MXN: [
-    { code: 'MXN', symbol: '$', label: 'Peso Mexicano ($)' },
+    { code: 'MXN', symbol: 'Peso', label: 'Peso Mexicano' },
+    { code: 'MXN', symbol: '$', label: '$' },
     { code: 'MXN', symbol: 'MXN', label: 'MXN' },
   ],
   COP: [
-    { code: 'COP', symbol: '$', label: 'Peso Colombiano ($)' },
+    { code: 'COP', symbol: 'Peso', label: 'Peso Colombiano' },
+    { code: 'COP', symbol: '$', label: '$' },
     { code: 'COP', symbol: 'COP', label: 'COP' },
   ],
   ARS: [
-    { code: 'ARS', symbol: '$', label: 'Peso Argentino ($)' },
+    { code: 'ARS', symbol: 'Peso', label: 'Peso Argentino' },
+    { code: 'ARS', symbol: '$', label: '$' },
     { code: 'ARS', symbol: 'ARS', label: 'ARS' },
   ],
   CLP: [
-    { code: 'CLP', symbol: '$', label: 'Peso Chileno ($)' },
+    { code: 'CLP', symbol: 'Peso', label: 'Peso Chileno' },
+    { code: 'CLP', symbol: '$', label: '$' },
     { code: 'CLP', symbol: 'CLP', label: 'CLP' },
   ],
   PEN: [
@@ -353,17 +380,17 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'PEN', symbol: 'PEN', label: 'PEN' },
   ],
   INR: [
-    { code: 'INR', symbol: '₹', label: 'Rupee (₹)' },
-    { code: 'INR', symbol: 'INR', label: 'INR' },
+    { code: 'INR', symbol: '₹', label: '₹' },
     { code: 'INR', symbol: 'रु', label: 'रुपया (रु)' },
+    { code: 'INR', symbol: 'INR', label: 'INR' },
   ],
   PKR: [
-    { code: 'PKR', symbol: '₨', label: 'Rupee (₨)' },
-    { code: 'PKR', symbol: 'PKR', label: 'PKR' },
     { code: 'PKR', symbol: 'روپیہ', label: 'روپیہ' },
+    { code: 'PKR', symbol: '₨', label: '₨' },
+    { code: 'PKR', symbol: 'PKR', label: 'PKR' },
   ],
   BDT: [
-    { code: 'BDT', symbol: '৳', label: 'Taka (৳)' },
+    { code: 'BDT', symbol: '৳', label: 'টাকা (৳)' },
     { code: 'BDT', symbol: 'BDT', label: 'BDT' },
   ],
   TRY: [
@@ -372,20 +399,21 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'TRY', symbol: 'TRY', label: 'TRY' },
   ],
   KRW: [
-    { code: 'KRW', symbol: '₩', label: 'Won (₩)' },
+    { code: 'KRW', symbol: '₩', label: '₩' },
+    { code: 'KRW', symbol: '원', label: '원' },
     { code: 'KRW', symbol: 'KRW', label: 'KRW' },
   ],
   CNY: [
-    { code: 'CNY', symbol: '¥', label: 'Yuan (¥)' },
+    { code: 'CNY', symbol: '¥', label: '¥' },
     { code: 'CNY', symbol: '元', label: '人民币 (元)' },
     { code: 'CNY', symbol: 'CNY', label: 'CNY' },
   ],
   TWD: [
-    { code: 'TWD', symbol: 'NT$', label: 'New Taiwan Dollar (NT$)' },
+    { code: 'TWD', symbol: 'NT$', label: 'NT$' },
     { code: 'TWD', symbol: 'TWD', label: 'TWD' },
   ],
   THB: [
-    { code: 'THB', symbol: '฿', label: 'Baht (฿)' },
+    { code: 'THB', symbol: '฿', label: 'บาท (฿)' },
     { code: 'THB', symbol: 'THB', label: 'THB' },
   ],
   VND: [
@@ -405,15 +433,12 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'PHP', symbol: 'PHP', label: 'PHP' },
   ],
   SGD: [
-    { code: 'SGD', symbol: 'S$', label: 'Singapore Dollar (S$)' },
+    { code: 'SGD', symbol: 'S$', label: 'S$' },
     { code: 'SGD', symbol: 'SGD', label: 'SGD' },
   ],
-  ILS: [
-    { code: 'ILS', symbol: '₪', label: 'Shekel (₪)' },
-    { code: 'ILS', symbol: 'ILS', label: 'ILS' },
-  ],
   IRR: [
-    { code: 'IRR', symbol: 'ریال', label: 'ریال ایران' },
+    { code: 'IRR', symbol: 'ریال ایران', label: 'ریال ایران' },
+    { code: 'IRR', symbol: 'ریال', label: 'ریال' },
     { code: 'IRR', symbol: 'IRR', label: 'IRR' },
   ],
   NGN: [
@@ -433,7 +458,7 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'ZAR', symbol: 'ZAR', label: 'ZAR' },
   ],
   CHF: [
-    { code: 'CHF', symbol: 'CHF', label: 'Franc (CHF)' },
+    { code: 'CHF', symbol: 'CHF', label: 'CHF' },
     { code: 'CHF', symbol: 'Fr.', label: 'Franken (Fr.)' },
   ],
   SEK: [
@@ -473,7 +498,7 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
     { code: 'UAH', symbol: 'UAH', label: 'UAH' },
   ],
   XOF: [
-    { code: 'XOF', symbol: 'CFA', label: 'Franc CFA (CFA)' },
+    { code: 'XOF', symbol: 'CFA', label: 'Franc CFA' },
     { code: 'XOF', symbol: 'FCFA', label: 'FCFA' },
     { code: 'XOF', symbol: 'XOF', label: 'XOF' },
   ],
@@ -496,6 +521,291 @@ export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
   UGX: [
     { code: 'UGX', symbol: 'USh', label: 'Shilling (USh)' },
     { code: 'UGX', symbol: 'UGX', label: 'UGX' },
+  ],
+  // ── Additional currencies from country-data ──
+  AFN: [
+    { code: 'AFN', symbol: '؋', label: 'Afghani (؋)' },
+    { code: 'AFN', symbol: 'AFN', label: 'AFN' },
+  ],
+  ALL: [
+    { code: 'ALL', symbol: 'Lek', label: 'Lek' },
+    { code: 'ALL', symbol: 'ALL', label: 'ALL' },
+  ],
+  AOA: [
+    { code: 'AOA', symbol: 'Kz', label: 'Kwanza (Kz)' },
+    { code: 'AOA', symbol: 'AOA', label: 'AOA' },
+  ],
+  AMD: [
+    { code: 'AMD', symbol: '֏', label: 'Dram (֏)' },
+    { code: 'AMD', symbol: 'AMD', label: 'AMD' },
+  ],
+  AZN: [
+    { code: 'AZN', symbol: '₼', label: 'Manat (₼)' },
+    { code: 'AZN', symbol: 'AZN', label: 'AZN' },
+  ],
+  BSD: [
+    { code: 'BSD', symbol: 'B$', label: 'B$' },
+    { code: 'BSD', symbol: 'BSD', label: 'BSD' },
+  ],
+  BBD: [
+    { code: 'BBD', symbol: 'Bds$', label: 'Bds$' },
+    { code: 'BBD', symbol: 'BBD', label: 'BBD' },
+  ],
+  BYN: [
+    { code: 'BYN', symbol: 'Br', label: 'Рубль (Br)' },
+    { code: 'BYN', symbol: 'BYN', label: 'BYN' },
+  ],
+  BZD: [
+    { code: 'BZD', symbol: 'BZ$', label: 'BZ$' },
+    { code: 'BZD', symbol: 'BZD', label: 'BZD' },
+  ],
+  BTN: [
+    { code: 'BTN', symbol: 'Nu.', label: 'Ngultrum (Nu.)' },
+    { code: 'BTN', symbol: 'BTN', label: 'BTN' },
+  ],
+  BOB: [
+    { code: 'BOB', symbol: 'Bs.', label: 'Boliviano (Bs.)' },
+    { code: 'BOB', symbol: 'BOB', label: 'BOB' },
+  ],
+  BAM: [
+    { code: 'BAM', symbol: 'KM', label: 'Marka (KM)' },
+    { code: 'BAM', symbol: 'BAM', label: 'BAM' },
+  ],
+  BWP: [
+    { code: 'BWP', symbol: 'P', label: 'Pula (P)' },
+    { code: 'BWP', symbol: 'BWP', label: 'BWP' },
+  ],
+  BND: [
+    { code: 'BND', symbol: 'B$', label: 'B$' },
+    { code: 'BND', symbol: 'BND', label: 'BND' },
+  ],
+  BGN: [
+    { code: 'BGN', symbol: 'лв', label: 'Лев (лв)' },
+    { code: 'BGN', symbol: 'BGN', label: 'BGN' },
+  ],
+  BIF: [
+    { code: 'BIF', symbol: 'FBu', label: 'Franc (FBu)' },
+    { code: 'BIF', symbol: 'BIF', label: 'BIF' },
+  ],
+  KHR: [
+    { code: 'KHR', symbol: '៛', label: 'Riel (៛)' },
+    { code: 'KHR', symbol: 'KHR', label: 'KHR' },
+  ],
+  CVE: [
+    { code: 'CVE', symbol: 'Esc', label: 'Escudo (Esc)' },
+    { code: 'CVE', symbol: 'CVE', label: 'CVE' },
+  ],
+  CDF: [
+    { code: 'CDF', symbol: 'FC', label: 'Franc (FC)' },
+    { code: 'CDF', symbol: 'CDF', label: 'CDF' },
+  ],
+  CRC: [
+    { code: 'CRC', symbol: '₡', label: 'Colón (₡)' },
+    { code: 'CRC', symbol: 'CRC', label: 'CRC' },
+  ],
+  CUP: [
+    { code: 'CUP', symbol: '₱', label: 'Peso (₱)' },
+    { code: 'CUP', symbol: 'CUP', label: 'CUP' },
+  ],
+  DJF: [
+    { code: 'DJF', symbol: 'Fdj', label: 'Franc (Fdj)' },
+    { code: 'DJF', symbol: 'DJF', label: 'DJF' },
+  ],
+  DOP: [
+    { code: 'DOP', symbol: 'RD$', label: 'Peso (RD$)' },
+    { code: 'DOP', symbol: 'DOP', label: 'DOP' },
+  ],
+  ERN: [
+    { code: 'ERN', symbol: 'Nfk', label: 'Nakfa (Nfk)' },
+    { code: 'ERN', symbol: 'ERN', label: 'ERN' },
+  ],
+  SZL: [
+    { code: 'SZL', symbol: 'E', label: 'Lilangeni (E)' },
+    { code: 'SZL', symbol: 'SZL', label: 'SZL' },
+  ],
+  FJD: [
+    { code: 'FJD', symbol: 'FJ$', label: 'FJ$' },
+    { code: 'FJD', symbol: 'FJD', label: 'FJD' },
+  ],
+  GMD: [
+    { code: 'GMD', symbol: 'D', label: 'Dalasi (D)' },
+    { code: 'GMD', symbol: 'GMD', label: 'GMD' },
+  ],
+  GEL: [
+    { code: 'GEL', symbol: '₾', label: 'Lari (₾)' },
+    { code: 'GEL', symbol: 'GEL', label: 'GEL' },
+  ],
+  GTQ: [
+    { code: 'GTQ', symbol: 'Q', label: 'Quetzal (Q)' },
+    { code: 'GTQ', symbol: 'GTQ', label: 'GTQ' },
+  ],
+  GNF: [
+    { code: 'GNF', symbol: 'FG', label: 'Franc (FG)' },
+    { code: 'GNF', symbol: 'GNF', label: 'GNF' },
+  ],
+  GYD: [
+    { code: 'GYD', symbol: 'G$', label: 'G$' },
+    { code: 'GYD', symbol: 'GYD', label: 'GYD' },
+  ],
+  HTG: [
+    { code: 'HTG', symbol: 'G', label: 'Gourde (G)' },
+    { code: 'HTG', symbol: 'HTG', label: 'HTG' },
+  ],
+  HNL: [
+    { code: 'HNL', symbol: 'L', label: 'Lempira (L)' },
+    { code: 'HNL', symbol: 'HNL', label: 'HNL' },
+  ],
+  ISK: [
+    { code: 'ISK', symbol: 'kr', label: 'Króna (kr)' },
+    { code: 'ISK', symbol: 'ISK', label: 'ISK' },
+  ],
+  JMD: [
+    { code: 'JMD', symbol: 'J$', label: 'J$' },
+    { code: 'JMD', symbol: 'JMD', label: 'JMD' },
+  ],
+  KZT: [
+    { code: 'KZT', symbol: '₸', label: 'Тенге (₸)' },
+    { code: 'KZT', symbol: 'KZT', label: 'KZT' },
+  ],
+  KGS: [
+    { code: 'KGS', symbol: 'сом', label: 'Сом' },
+    { code: 'KGS', symbol: 'KGS', label: 'KGS' },
+  ],
+  LAK: [
+    { code: 'LAK', symbol: '₭', label: 'Kip (₭)' },
+    { code: 'LAK', symbol: 'LAK', label: 'LAK' },
+  ],
+  LSL: [
+    { code: 'LSL', symbol: 'L', label: 'Loti (L)' },
+    { code: 'LSL', symbol: 'LSL', label: 'LSL' },
+  ],
+  LRD: [
+    { code: 'LRD', symbol: 'L$', label: 'L$' },
+    { code: 'LRD', symbol: 'LRD', label: 'LRD' },
+  ],
+  MGA: [
+    { code: 'MGA', symbol: 'Ar', label: 'Ariary (Ar)' },
+    { code: 'MGA', symbol: 'MGA', label: 'MGA' },
+  ],
+  MWK: [
+    { code: 'MWK', symbol: 'MK', label: 'Kwacha (MK)' },
+    { code: 'MWK', symbol: 'MWK', label: 'MWK' },
+  ],
+  MVR: [
+    { code: 'MVR', symbol: 'Rf', label: 'Rufiyaa (Rf)' },
+    { code: 'MVR', symbol: 'MVR', label: 'MVR' },
+  ],
+  MUR: [
+    { code: 'MUR', symbol: '₨', label: 'Roupie (₨)' },
+    { code: 'MUR', symbol: 'MUR', label: 'MUR' },
+  ],
+  MDL: [
+    { code: 'MDL', symbol: 'L', label: 'Leu (L)' },
+    { code: 'MDL', symbol: 'MDL', label: 'MDL' },
+  ],
+  MNT: [
+    { code: 'MNT', symbol: '₮', label: 'Тугрик (₮)' },
+    { code: 'MNT', symbol: 'MNT', label: 'MNT' },
+  ],
+  MZN: [
+    { code: 'MZN', symbol: 'MT', label: 'Metical (MT)' },
+    { code: 'MZN', symbol: 'MZN', label: 'MZN' },
+  ],
+  MMK: [
+    { code: 'MMK', symbol: 'K', label: 'Kyat (K)' },
+    { code: 'MMK', symbol: 'MMK', label: 'MMK' },
+  ],
+  NAD: [
+    { code: 'NAD', symbol: 'N$', label: 'N$' },
+    { code: 'NAD', symbol: 'NAD', label: 'NAD' },
+  ],
+  NPR: [
+    { code: 'NPR', symbol: 'रु', label: 'रुपैयाँ (रु)' },
+    { code: 'NPR', symbol: 'NPR', label: 'NPR' },
+  ],
+  NIO: [
+    { code: 'NIO', symbol: 'C$', label: 'Córdoba (C$)' },
+    { code: 'NIO', symbol: 'NIO', label: 'NIO' },
+  ],
+  KPW: [
+    { code: 'KPW', symbol: '₩', label: '₩' },
+    { code: 'KPW', symbol: 'KPW', label: 'KPW' },
+  ],
+  MKD: [
+    { code: 'MKD', symbol: 'ден', label: 'Денар (ден)' },
+    { code: 'MKD', symbol: 'MKD', label: 'MKD' },
+  ],
+  PAB: [
+    { code: 'PAB', symbol: 'B/.', label: 'Balboa (B/.)' },
+    { code: 'PAB', symbol: 'PAB', label: 'PAB' },
+  ],
+  PGK: [
+    { code: 'PGK', symbol: 'K', label: 'Kina (K)' },
+    { code: 'PGK', symbol: 'PGK', label: 'PGK' },
+  ],
+  PYG: [
+    { code: 'PYG', symbol: '₲', label: 'Guaraní (₲)' },
+    { code: 'PYG', symbol: 'PYG', label: 'PYG' },
+  ],
+  RSD: [
+    { code: 'RSD', symbol: 'дин.', label: 'Динар (дин.)' },
+    { code: 'RSD', symbol: 'RSD', label: 'RSD' },
+  ],
+  SLE: [
+    { code: 'SLE', symbol: 'Le', label: 'Leone (Le)' },
+    { code: 'SLE', symbol: 'SLE', label: 'SLE' },
+  ],
+  LKR: [
+    { code: 'LKR', symbol: 'Rs', label: 'Rupee (Rs)' },
+    { code: 'LKR', symbol: 'LKR', label: 'LKR' },
+  ],
+  SSP: [
+    { code: 'SSP', symbol: '£', label: 'Pound (£)' },
+    { code: 'SSP', symbol: 'SSP', label: 'SSP' },
+  ],
+  SRD: [
+    { code: 'SRD', symbol: 'Sr$', label: 'Sr$' },
+    { code: 'SRD', symbol: 'SRD', label: 'SRD' },
+  ],
+  TJS: [
+    { code: 'TJS', symbol: 'SM', label: 'Somoni (SM)' },
+    { code: 'TJS', symbol: 'TJS', label: 'TJS' },
+  ],
+  TMT: [
+    { code: 'TMT', symbol: 'T', label: 'Manat (T)' },
+    { code: 'TMT', symbol: 'TMT', label: 'TMT' },
+  ],
+  TTD: [
+    { code: 'TTD', symbol: 'TT$', label: 'TT$' },
+    { code: 'TTD', symbol: 'TTD', label: 'TTD' },
+  ],
+  UYU: [
+    { code: 'UYU', symbol: '$U', label: 'Peso ($U)' },
+    { code: 'UYU', symbol: 'UYU', label: 'UYU' },
+  ],
+  UZS: [
+    { code: 'UZS', symbol: 'сўм', label: 'Сўм' },
+    { code: 'UZS', symbol: 'UZS', label: 'UZS' },
+  ],
+  VES: [
+    { code: 'VES', symbol: 'Bs.S', label: 'Bolívar (Bs.S)' },
+    { code: 'VES', symbol: 'VES', label: 'VES' },
+  ],
+  ZMW: [
+    { code: 'ZMW', symbol: 'ZK', label: 'Kwacha (ZK)' },
+    { code: 'ZMW', symbol: 'ZMW', label: 'ZMW' },
+  ],
+  ZWL: [
+    { code: 'ZWL', symbol: 'Z$', label: 'Z$' },
+    { code: 'ZWL', symbol: 'ZWL', label: 'ZWL' },
+  ],
+  KMF: [
+    { code: 'KMF', symbol: 'CF', label: 'Franc (CF)' },
+    { code: 'KMF', symbol: 'KMF', label: 'KMF' },
+  ],
+  RWF: [
+    { code: 'RWF', symbol: 'FRw', label: 'Franc (FRw)' },
+    { code: 'RWF', symbol: 'RWF', label: 'RWF' },
   ],
 };
 

@@ -43,7 +43,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     productDescription: '',
     targetCountry: 'Morocco',
     price: '',
-    currency: 'MAD',
+    currency: 'درهم مغربي',
     language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     lpType: 'simple',
@@ -54,12 +54,20 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   // Derived: available currencies and languages for selected country
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
   const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
-  // Build currency display options from all available currency codes
+  // Build ALL currency display variants for all available currency codes (flattened, deduplicated by symbol)
   const currencyDisplayOptions = useMemo(() => {
-    return availableCurrencies.map(code => {
+    const allVariants: { code: string; symbol: string; label: string }[] = [];
+    const seenSymbols = new Set<string>();
+    availableCurrencies.forEach(code => {
       const variants = getCurrencyVariants(code);
-      return variants[0] || { code, symbol: code, label: code };
+      variants.forEach(v => {
+        if (!seenSymbols.has(v.symbol)) {
+          seenSymbols.add(v.symbol);
+          allVariants.push(v);
+        }
+      });
     });
+    return allVariants;
   }, [availableCurrencies]);
 
   const update = (key: keyof IntakeFormData, value: any) => {
@@ -68,7 +76,9 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     // When country changes, auto-update currency and language
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      updated.currency = newCurrencies[0] || 'USD';
+      const firstCode = newCurrencies[0] || 'USD';
+      const firstVariants = getCurrencyVariants(firstCode);
+      updated.currency = firstVariants[0]?.symbol || firstCode;
       // Reset dialect to default for new country
       const newDialect = getDefaultDialect(value);
       updated.language = newDialect;
@@ -482,7 +492,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     onChange={e => update('currency', e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                   >
-                    {currencyDisplayOptions.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+                    {currencyDisplayOptions.map((c, i) => <option key={`${c.code}-${c.symbol}-${i}`} value={c.symbol}>{c.label}</option>)}
                   </select>
                 </div>
               </div>

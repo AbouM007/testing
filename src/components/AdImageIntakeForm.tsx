@@ -34,7 +34,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
     productDescription: '',
     targetCountry: 'Morocco',
     price: '',
-    currency: 'MAD',
+    currency: 'درهم مغربي',
     language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     imageSize: '1:1',
@@ -44,17 +44,27 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
   const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
   const currencyDisplayOptions = useMemo(() => {
-    return availableCurrencies.map(code => {
+    const allVariants: { code: string; symbol: string; label: string }[] = [];
+    const seenSymbols = new Set<string>();
+    availableCurrencies.forEach(code => {
       const variants = getCurrencyVariants(code);
-      return variants[0] || { code, symbol: code, label: code };
+      variants.forEach(v => {
+        if (!seenSymbols.has(v.symbol)) {
+          seenSymbols.add(v.symbol);
+          allVariants.push(v);
+        }
+      });
     });
+    return allVariants;
   }, [availableCurrencies]);
 
   const update = (key: keyof AdIntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      updated.currency = newCurrencies[0] || 'USD';
+      const firstCode = newCurrencies[0] || 'USD';
+      const firstVariants = getCurrencyVariants(firstCode);
+      updated.currency = firstVariants[0]?.symbol || firstCode;
       updated.language = getDefaultDialect(value);
     }
     setForm(updated);
@@ -308,7 +318,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground">{t('intake.currency')}</label>
                   <select value={form.currency} onChange={e => update('currency', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-                    {currencyDisplayOptions.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
+                    {currencyDisplayOptions.map((c, i) => <option key={`${c.code}-${c.symbol}-${i}`} value={c.symbol}>{c.label}</option>)}
                   </select>
                 </div>
               </div>
