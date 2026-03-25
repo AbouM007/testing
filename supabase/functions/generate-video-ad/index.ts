@@ -481,6 +481,15 @@ Return a JSON object:
       ? `A-ROLL(0-7s) waist-up presenter on camera→B-ROLL(7-15s) smooth zoom to product close-up with hands visible. Smooth zoom transition between segments.`
       : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
+  // For 30s scenes, add strict continuity directives
+  const continuityRules = is30sScene
+    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined):
+- Use the EXACT SAME voice: same pitch, same tone, same speed, same energy level, same accent throughout.
+- The narration provided is a COMPLETE segment — speak ALL of it clearly and end on the last word naturally.
+- Do NOT trail off, do NOT leave sentences unfinished, do NOT fade out mid-thought.
+- The narration starts a complete thought and ends a complete thought — deliver it fully.`
+    : "";
+
   const prompt = `${dialectDirective}
 NARRATION: "${sanitizePrompt(narration)}"
 
@@ -489,7 +498,7 @@ Product: "${sanitizePrompt(productName)}"${priceTag ? ` (${priceTag})` : ""}. ${
 ${cameraStyle}
 ${sceneLabel ? sceneLabel + ". " : ""}${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} talks to camera.
 
-RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
+RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. NO ambient music. NO soundtrack. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC.${continuityRules} ${dialectDirective}`;
 
   return prompt;
 }
@@ -859,8 +868,11 @@ serve(async (req) => {
         presenterGender: presenterGender || "female",
       });
 
-      const scene1Narration = scenePlan?.scene1Narration || narration.split(/(?<=[.!?。])\s+/).slice(0, Math.ceil(narration.split(/(?<=[.!?。])\s+/).length / 2)).join(" ");
-      const scene2Narration = scenePlan?.scene2Narration || narration.split(/(?<=[.!?。])\s+/).slice(Math.ceil(narration.split(/(?<=[.!?。])\s+/).length / 2)).join(" ");
+      // Fallback: split at sentence boundaries near the midpoint
+      const sentences = narration.split(/(?<=[.!?。])\s+/);
+      const midIdx = Math.ceil(sentences.length / 2);
+      const scene1Narration = scenePlan?.scene1Narration || sentences.slice(0, midIdx).join(" ");
+      const scene2Narration = scenePlan?.scene2Narration || sentences.slice(midIdx).join(" ");
 
       const scene1FrameDesc = scenePlan?.scene1FrameDesc || `${presenterGender === "female" ? "She" : "He"} is holding and presenting the product shown in the reference image near ${presenterGender === "female" ? "her" : "his"} face with a friendly, excited expression.`;
       const scene2FrameDesc = scenePlan?.scene2FrameDesc || `${presenterGender === "female" ? "She" : "He"} is actively using/applying the product — physically interacting with it, demonstrating how it works, with a focused and satisfied expression.`;
@@ -898,7 +910,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video)",
+          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
           sceneDirection: scene1Direction,
         }),
         buildScenePrompt({
@@ -907,7 +919,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video)",
+          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
           sceneDirection: scene2Direction,
         }),
       ]);
