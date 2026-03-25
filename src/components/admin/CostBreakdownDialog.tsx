@@ -24,6 +24,11 @@ const IMAGE_MODELS = new Set([
 ]);
 
 function estimateCost(entry: CostEntry): number {
+  // Kie.ai fixed-price models
+  if (entry.call_type === 'kie_nano_banana_first_frame') return 0.04;
+  if (entry.call_type === 'kie_sora2_video') return 0.175;
+  if (entry.call_type === 'kie_sora2_video_30s') return 0.35;
+
   if (entry.model === 'google/gemini-3.1-flash-image-preview') {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 0.10 + ((entry.output_tokens || 0) / 1_000_000) * 0.40;
     return tokenCost + 0.0315;
@@ -32,11 +37,9 @@ function estimateCost(entry: CostEntry): number {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
     return tokenCost + 0.0315;
   }
-  // Gemini 2.5 Pro (legacy proofreading) or Flash (current proofreading)
   if (entry.model === 'google/gemini-2.5-pro') {
     return ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
   }
-  // Firecrawl scrape (flat cost)
   if (entry.model === 'firecrawl/scrape') {
     return 0.0063;
   }
