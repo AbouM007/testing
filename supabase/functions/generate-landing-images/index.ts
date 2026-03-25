@@ -749,7 +749,10 @@ Return ONLY valid JSON (no markdown fences):
       headers: kieTextHeaders,
       body: JSON.stringify({
         model: textModel,
-        messages: [{ role: 'user', content: textPrompt }],
+        messages: [
+          { role: 'system', content: 'You are an expert e-commerce copywriter. You MUST return ONLY valid compact JSON with no markdown, no explanation, no extra text. Follow ALL instructions precisely — especially dialect, language, color palette, and pricing rules.' },
+          { role: 'user', content: textPrompt },
+        ],
         temperature: 0.7,
       }),
     });
