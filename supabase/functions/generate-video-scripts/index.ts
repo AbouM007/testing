@@ -234,6 +234,14 @@ Requirements:
 
     const parsed = JSON.parse(toolCall.function.arguments);
 
+    // Post-process: strip any diacritics the AI may have added despite instructions
+    if (arabic && parsed.scripts) {
+      for (const script of parsed.scripts) {
+        if (script.narration) script.narration = stripDiacritics(script.narration);
+        if (script.title) script.title = stripDiacritics(script.title);
+      }
+    }
+
     console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
 
     return new Response(JSON.stringify({ scripts: parsed.scripts }), {
