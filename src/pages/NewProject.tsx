@@ -779,6 +779,7 @@ export default function NewProject() {
       return;
     }
 
+    generationInProgress.current = true;
     setGenerating(true);
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
