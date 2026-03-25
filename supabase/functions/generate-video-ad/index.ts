@@ -86,7 +86,192 @@ function cleanNarrationText(text: string): string {
   return text.replace(/[•#*_~`]/g, " ").replace(/\[.*?\]/g, "").replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
-/* ── Build single comprehensive video prompt ──────────────── */
+/* ── Build hyper-detailed time-segmented video prompt ──────────────── */
+
+async function buildDetailedVideoPrompt(args: {
+  productName: string;
+  description: string;
+  narration: string;
+  price?: string;
+  currency?: string;
+  presenterGender: string;
+  ageRange: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  aspectRatio: string;
+  videoLength: number;
+  brollVisual?: string;
+  productInteraction?: string;
+}): Promise<string> {
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
+  const appearance = getPresenterAppearance(language, dialect, targetCountry);
+  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const pronoun = presenterGender?.toLowerCase() === "female" ? "she" : "he";
+  const possessive = presenterGender?.toLowerCase() === "female" ? "her" : "his";
+  const orient = aspectRatio === "16:9" ? "16:9 horizontal/landscape" : aspectRatio === "1:1" ? "1:1 square" : "9:16 vertical/portrait";
+  const langLabel = dialect || language;
+  const priceTag = price && currency ? `${price} ${currency}` : "";
+
+  // Use AI to break the narration into precise time-segmented choreography
+  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+  let choreography = "";
+
+  if (LOVABLE_API_KEY) {
+    try {
+      const choreographyPrompt = `You are a professional video director. Given a narration script and product details, create an EXTREMELY detailed second-by-second video direction.
+
+PRODUCT: "${sanitizePrompt(productName)}"
+PRODUCT DESCRIPTION: "${sanitizePrompt(description)}"
+PRODUCT INTERACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "presenter holds and shows the product"}
+PRODUCT CLOSE-UP DETAILS: ${brollVisual ? sanitizePrompt(brollVisual) : "product packaging, label, branding"}
+NARRATION SCRIPT: "${sanitizePrompt(narration)}"
+VIDEO LENGTH: ${videoLength} seconds
+PRESENTER: ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}
+
+Break the narration into 3 time segments and for EACH segment specify:
+1. The EXACT words being spoken during that segment
+2. The PRECISE physical actions of the presenter (hand movements, product positioning, facial expressions, body language)
+3. The EXACT product state (how it's held, what side faces camera, is it being opened/used/applied)
+4. Camera framing details
+
+RULES:
+- The product "${sanitizePrompt(productName)}" must be PHYSICALLY PRESENT and visible in EVERY segment
+- The presenter must be actively USING or DEMONSTRATING the product, not just holding it passively
+- Product interaction must match its type (skincare = apply on skin, drink = taste it, gadget = show screen, etc.)
+- After the last spoken word, the presenter must STOP talking, smile, and hold the product up
+- Single continuous shot, no cuts, no transitions
+- Medium shot waist-up framing throughout
+
+Return your response as a JSON object with this exact structure:
+{
+  "segments": [
+    {
+      "timeRange": "0-${Math.round(videoLength/3)}s",
+      "spokenWords": "exact words spoken during this segment",
+      "presenterAction": "detailed physical action description",
+      "productState": "exactly how the product is positioned/used",
+      "facialExpression": "specific expression",
+      "handPosition": "specific hand/arm positioning"
+    }
+  ],
+  "silentOutro": {
+    "timeRange": "Xs-${videoLength}s",
+    "presenterAction": "what happens after narration ends",
+    "productState": "final product position"
+  }
+}`;
+
+      const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "google/gemini-2.5-flash",
+          messages: [
+            { role: "system", content: "You are a meticulous video director. Return ONLY valid JSON, no markdown." },
+            { role: "user", content: choreographyPrompt },
+          ],
+        }),
+      });
+
+      if (aiResp.ok) {
+        const aiData = await aiResp.json();
+        const rawContent = aiData.choices?.[0]?.message?.content || "";
+        // Extract JSON from response
+        const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          const segments = parsed.segments || [];
+          const silentOutro = parsed.silentOutro;
+
+          choreography = "\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):\n";
+          for (const seg of segments) {
+            choreography += `\n[${seg.timeRange}]\n`;
+            choreography += `  SPOKEN: "${seg.spokenWords}"\n`;
+            choreography += `  ACTION: ${seg.presenterAction}\n`;
+            choreography += `  PRODUCT: ${seg.productState}\n`;
+            choreography += `  EXPRESSION: ${seg.facialExpression}\n`;
+            choreography += `  HANDS: ${seg.handPosition}\n`;
+          }
+          if (silentOutro) {
+            choreography += `\n[${silentOutro.timeRange}] — SILENT OUTRO (NO TALKING)\n`;
+            choreography += `  ACTION: ${silentOutro.presenterAction}\n`;
+            choreography += `  PRODUCT: ${silentOutro.productState}\n`;
+          }
+          console.log(`[Choreography] AI-generated detailed direction for project`);
+        }
+      } else {
+        console.warn(`[Choreography] AI call failed [${aiResp.status}], using fallback`);
+      }
+    } catch (choreoErr) {
+      console.warn("[Choreography] Error generating detailed direction, using fallback:", choreoErr);
+    }
+  }
+
+  // Fallback choreography if AI didn't produce one
+  if (!choreography) {
+    const seg1End = Math.round(videoLength / 3);
+    const seg2End = Math.round((videoLength * 2) / 3);
+    const narrationWords = narration.split(/\s+/);
+    const wordsPerSeg = Math.ceil(narrationWords.length / 3);
+    const seg1Words = narrationWords.slice(0, wordsPerSeg).join(" ");
+    const seg2Words = narrationWords.slice(wordsPerSeg, wordsPerSeg * 2).join(" ");
+    const seg3Words = narrationWords.slice(wordsPerSeg * 2).join(" ");
+
+    choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-${seg1End}s] — HOOK
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter picks up the product "${sanitizePrompt(productName)}" and holds it next to ${possessive} face, looking directly at camera with an excited/friendly expression. ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} tilts the product so the label/branding faces the camera.
+  PRODUCT: Held in one hand at chest/face level, label clearly visible and readable. Package front facing camera.
+  EXPRESSION: Friendly, enthusiastic, like sharing a secret with a friend.
+  HANDS: One hand holds product, other hand may gesture naturally while talking.
+
+[${seg1End}-${seg2End}s] — DEMO
+  SPOKEN: "${sanitizePrompt(seg2Words)}"
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : `The presenter actively demonstrates the product — opens it, uses it, shows how it works. Not just holding it passively, but physically interacting with it.`}
+  PRODUCT: Being actively used/applied/demonstrated. The viewer can see HOW the product works.
+  EXPRESSION: Focused and genuine, showing real satisfaction while using the product.
+  HANDS: Both hands interact with the product (opening, applying, pressing, turning, etc.).
+
+[${seg2End}-${videoLength}s] — CTA + SILENT OUTRO
+  SPOKEN: "${sanitizePrompt(seg3Words)}" — then STOP TALKING.
+  ACTION: The presenter holds the product up closer to camera for final showcase, delivers the CTA with confidence, then STOPS talking, smiles warmly, and holds the product still.
+  PRODUCT: Held closer to camera, filling ~30% of frame, label/branding clearly visible for the final 2 seconds.
+  EXPRESSION: Confident smile after CTA, warm genuine smile during silent outro.
+  HANDS: Both hands presenting the product forward toward the camera.`;
+  }
+
+  const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
+
+PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. Waist-up medium shot framing throughout the entire video.
+
+PRODUCT: "${sanitizePrompt(productName)}"
+${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? `\nPRICE: ${priceTag}` : ""}
+
+FILMING STYLE: Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up. The presenter talks directly to camera.
+
+VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}. The narration below is what ${pronoun} says:
+"${sanitizePrompt(narration)}"
+${choreography}
+
+ABSOLUTE RULES (VIOLATION = FAILURE):
+1. PRODUCT CONSISTENCY: The product from the first frame image must remain IDENTICAL throughout — same shape, color, size, packaging, branding. The product must NEVER change, morph, disappear, or be replaced.
+2. PRODUCT VISIBILITY: The product "${sanitizePrompt(productName)}" must be physically present and visible in the presenter's hands for ALL ${videoLength} seconds. It must NEVER leave the frame.
+3. FACE VISIBILITY: The presenter's face must be fully visible at all times. Mouth clearly moving in sync with the narration. Eyes looking at camera.
+4. SILENT OUTRO: After the LAST word of the narration, the presenter MUST STOP TALKING IMMEDIATELY. ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} closes ${possessive} mouth, smiles, and holds the product up silently. NO random mouth movements, NO gibberish, NO additional words.
+5. NO OVERLAYS: Zero text overlays, zero subtitles, zero watermarks, zero logos, zero graphics of any kind.
+6. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
+7. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
+8. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.`;
+
+  return prompt;
+}
+
+/* ── Sync fallback for buildVideoPrompt ──────────────── */
 
 function buildVideoPrompt(args: {
   productName: string;
@@ -104,58 +289,8 @@ function buildVideoPrompt(args: {
   brollVisual?: string;
   productInteraction?: string;
 }): string {
-  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction } = args;
-  const appearance = getPresenterAppearance(language, dialect, targetCountry);
-  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
-  const orient = aspectRatio === "16:9" ? "16:9 horizontal/landscape" : aspectRatio === "1:1" ? "1:1 square" : "9:16 vertical/portrait";
-  const langLabel = dialect || language;
-  const priceTag = price && currency ? `\nPRICE: ${price} ${currency}` : "";
-
-  // Build detailed time-segmented product usage choreography
-  const thirdSec = Math.round(videoLength / 3);
-  const seg1End = thirdSec;
-  const seg2End = thirdSec * 2;
-
-  const productInteractionBlock = productInteraction
-    ? `\nDETAILED PRODUCT CHOREOGRAPHY (follow this EXACTLY):
-- Seconds 0-${seg1End} (HOOK): The presenter holds the product "${sanitizePrompt(productName)}" in one hand, packaging clearly facing the camera. She/he looks at the camera and starts talking. The product label/branding must be readable.
-- Seconds ${seg1End}-${seg2End} (DEMO): ${sanitizePrompt(productInteraction)}. Show the product being ACTIVELY USED — not just held. The presenter's hands interact with the product (opening it, applying it, pressing buttons, turning it on, etc.). The camera stays on the presenter but the product usage is the visual focus.
-- Seconds ${seg2End}-${videoLength} (CTA): The presenter holds the product up closer to the camera for a final showcase, smiles confidently, and delivers the call-to-action. The product should fill ~30% of the frame.`
-    : `\nPRODUCT USAGE TIMELINE:
-- Seconds 0-${seg1End}: Presenter holds the product "${sanitizePrompt(productName)}" up, packaging/label facing camera, and starts talking.
-- Seconds ${seg1End}-${seg2End}: Presenter actively demonstrates/uses the product (opens, applies, activates, tests it). Not just holding — USING it.
-- Seconds ${seg2End}-${videoLength}: Presenter holds product closer to camera for final showcase and delivers CTA with a confident smile.`;
-
-  const brollBlock = brollVisual
-    ? `\nPRODUCT CLOSE-UP DETAILS: ${sanitizePrompt(brollVisual)}`
-    : "";
-
-  const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
-
-PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}.
-
-PRODUCT: "${sanitizePrompt(productName)}"
-${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag}
-
-VIDEO STRUCTURE:
-- Single continuous shot, smartphone-selfie style, medium shot (waist-up), natural lighting.
-- The presenter talks directly to the camera while demonstrating the product.
-- The product "${sanitizePrompt(productName)}" must be physically present and VISIBLE in the presenter's hands for the ENTIRE ${videoLength} seconds.
-${productInteractionBlock}
-${brollBlock}
-
-VOICEOVER SCRIPT (the presenter speaks this narration in ${langLabel}):
-"${sanitizePrompt(narration)}"
-
-CRITICAL RULES:
-- The product from the first frame image must remain IDENTICAL throughout — same shape, color, packaging, branding. Do NOT change or morph the product.
-- The presenter's face must be fully visible at all times, mouth clearly moving with the narration.
-- The presenter must STOP talking when the narration ends. After the last word, she/he smiles silently and holds the product up.
-- No text overlays, no subtitles, no watermarks, no logos.
-- No scene cuts or transitions — single continuous shot.
-- Photorealistic, authentic UGC feel. Not polished corporate advertising.`;
-
-  return prompt;
+  // This is only used as a type reference; actual calls use buildDetailedVideoPrompt
+  return "";
 }
 
 /* ── Main orchestrator ──────────────────────────────── */
@@ -189,8 +324,8 @@ serve(async (req) => {
     const veoAspectRatio = videoSize || "9:16";
     const effectiveVideoLength = videoLength || 15;
 
-    // Build the single comprehensive prompt
-    const videoPrompt = buildVideoPrompt({
+    // Build the detailed prompt using AI-powered choreography
+    const videoPrompt = await buildDetailedVideoPrompt({
       productName,
       description,
       narration,
