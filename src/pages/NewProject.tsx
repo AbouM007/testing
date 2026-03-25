@@ -847,6 +847,7 @@ export default function NewProject() {
     if (insertError || !insertedProject) {
       toast.error(t('gen.startError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
