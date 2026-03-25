@@ -176,7 +176,7 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
 
             {/* Pricing reference */}
             <div className="rounded-lg border border-border bg-muted/20 p-3 mb-3">
-              <p className="text-xs font-semibold text-muted-foreground mb-2">Google Gemini Pricing Used:</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Pricing Reference:</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                 {Object.entries(PRICING_TABLE).map(([model, rates]) => (
                   <div key={model} className="space-y-0.5">
