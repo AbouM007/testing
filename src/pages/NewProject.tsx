@@ -975,7 +975,7 @@ export default function NewProject() {
               </div>
           </div>
 
-          {creationType === 'lp' && (
+          {(creationType === 'lp' || creationType === 'test_lp') && (
             <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
               <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
