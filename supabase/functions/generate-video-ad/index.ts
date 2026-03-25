@@ -57,7 +57,7 @@ const COUNTRY_NAME_ETHNICITY: Record<string, string> = {
   lebanon: "Levantine Arabic", syria: "Levantine Arabic", palestine: "Levantine Arabic",
 };
 
-function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): { ethnicity: string; clothing: string; setting: string } {
+function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): { ethnicity: string; clothing: string } {
   if (dialect && COUNTRY_ETHNICITY[dialect]) return COUNTRY_ETHNICITY[dialect];
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && COUNTRY_NAME_ETHNICITY[country]) {
@@ -66,9 +66,28 @@ function getPresenterAppearance(language: string, dialect?: string, targetCountr
   }
   const l = (language || "").toLowerCase();
   if (l.includes("arabic") || l.includes("darija")) return COUNTRY_ETHNICITY["Egyptian Arabic"];
-  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern French casual", setting: "Parisian-style interior" };
-  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern Turkish casual", setting: "modern Turkish home" };
-  return { ethnicity: "", clothing: "modern casual clothing", setting: "modern clean interior" };
+  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern casual clothing" };
+  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern casual clothing" };
+  return { ethnicity: "", clothing: "modern casual clothing" };
+}
+
+/** Determine the best setting/background based on the product type */
+function getProductSetting(productName: string, description: string): string {
+  const text = `${productName} ${description}`.toLowerCase();
+  if (/kitchen|cook|bak|food|blender|mixer|oven|pan|pot|spice|oil|knife|cutting|apron/.test(text)) return "a modern clean kitchen with countertops and natural lighting";
+  if (/outdoor|garden|camp|hik|fish|bbq|grill|tent|backpack|sunscreen|pool|beach/.test(text)) return "a bright outdoor setting with natural sunlight";
+  if (/car|auto|vehicle|tire|engine|steering|dashboard|motor/.test(text)) return "near a car in a garage or driveway, natural daylight";
+  if (/gym|fitness|workout|yoga|sport|protein|supplement|exercise|weight/.test(text)) return "a modern home gym or workout area with good lighting";
+  if (/baby|kid|child|toy|diaper|stroller|nursery/.test(text)) return "a bright, clean nursery or family living room";
+  if (/pet|dog|cat|animal|collar|leash/.test(text)) return "a cozy living room with warm lighting";
+  if (/office|desk|laptop|computer|keyboard|mouse|monitor|work|study|pen|notebook/.test(text)) return "a clean modern home office or desk setup";
+  if (/bathroom|shower|bath|soap|shampoo|toothbrush|mirror/.test(text)) return "a clean modern bathroom with good lighting";
+  if (/skincare|cream|serum|lotion|mask|moistur|beauty|makeup|cosmetic|lipstick|foundation/.test(text)) return "a clean, well-lit vanity or bathroom counter with a mirror";
+  if (/phone|tablet|earbuds|headphone|speaker|charger|cable|tech|gadget|camera|watch/.test(text)) return "a modern minimalist desk or table with clean background";
+  if (/cloth|shirt|dress|jacket|shoe|sneaker|fashion|wear|jeans|hoodie/.test(text)) return "a stylish bedroom or walk-in closet area";
+  if (/coffee|tea|drink|beverage|juice|water|bottle|cup|mug/.test(text)) return "a cozy kitchen counter or cafe-style table";
+  if (/clean|detergent|mop|vacuum|broom|laundry|wash/.test(text)) return "a bright, tidy home interior — living room or laundry area";
+  return "a modern, clean, well-lit interior room with a neutral background";
 }
 
 // Words that trigger OpenAI/Sora content policy rejections
