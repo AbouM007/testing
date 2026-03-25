@@ -17,9 +17,10 @@ interface IntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   userPlan?: string;
+  retryMode?: boolean;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free' }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
   const [step, setStep] = useState(0);
