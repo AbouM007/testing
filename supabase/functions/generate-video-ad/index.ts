@@ -821,6 +821,7 @@ function fireVeoJob(args: {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let _projectId: string | null = null;
   try {
     const body = await req.json();
     const {
