@@ -954,7 +954,7 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : t('new.badge')}
+                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : creationType === 'test_lp' ? '🧪 Test LP Generator' : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
