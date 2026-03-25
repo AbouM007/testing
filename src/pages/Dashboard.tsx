@@ -326,12 +326,12 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-1">
           {(isReady ? [
-            { label: 'Impress.', value: metrics.impressions, color: 'text-sky-600 dark:text-sky-400' },
+            { label: 'Stop Rate', value: `${metrics.stopRate}%`, color: 'text-sky-600 dark:text-sky-400' },
             { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
             { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
             { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
           ] : [
-            { label: 'Impress.', value: '0', color: 'text-muted-foreground' },
+            { label: 'Stop Rate', value: '0%', color: 'text-muted-foreground' },
             { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
             { label: 'CPC', value: '$0', color: 'text-muted-foreground' },
             { label: 'Engage', value: '0%', color: 'text-muted-foreground' },
