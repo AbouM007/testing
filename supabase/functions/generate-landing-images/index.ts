@@ -2326,12 +2326,18 @@ ${productRef}`,
           }
 
           // Stream the body directly to storage to avoid holding the full 4K image in memory
-          const imgBlob = await imgResp.blob();
+          const imgBody = imgResp.body;
+          if (!imgBody) {
+            console.error(`[KieLP] Block ${idx + 1} no response body`);
+            generationFailed = true;
+            return '';
+          }
 
           const storagePath = `runs/${runId}/section-${idx + 1}.png`;
-          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBlob, {
-            contentType: imgBlob.type || 'image/png', upsert: true, cacheControl: '3600',
-          });
+          const contentType = imgResp.headers.get('content-type') || 'image/png';
+          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBody, {
+            contentType, upsert: true, cacheControl: '3600', duplex: 'half',
+          } as any);
 
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
@@ -2385,9 +2391,9 @@ ${productRef}`,
 
     if (!generatedImages[0] || generationFailed) {
       console.error('Block 1 (style anchor) failed — cannot continue');
-    } else {
+    } else if (TOTAL_BLOCKS > 1) {
       // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
-      // Block 1 was uploaded to storage — download it back as base64 for the reference
+      // Only needed when there are additional blocks to generate
       try {
         const block1StorageUrl = generatedImages[0];
         console.log('Downloading Block 1 as style reference...');
@@ -2417,6 +2423,8 @@ ${productRef}`,
           }
         })
       );
+    } else {
+      console.log('Single-block LP — skipping style reference download (saves memory)');
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);

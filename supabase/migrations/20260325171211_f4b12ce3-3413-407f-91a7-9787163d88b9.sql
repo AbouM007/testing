@@ -1,0 +1,1 @@
+UPDATE projects SET status = 'failed' WHERE id = '931e3495-ed22-4e53-9bc5-c2985ca82699' AND status = 'generating';
