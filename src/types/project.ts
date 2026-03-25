@@ -65,7 +65,6 @@ export const VIDEO_SIZES: { value: VideoAdSize; label: string; description: stri
 export const VIDEO_LENGTHS: { value: VideoAdLength; label: string; description: string }[] = [
   { value: 15, label: '15s', description: 'Quick hook ad' },
   { value: 30, label: '30s', description: 'Standard ad' },
-  { value: 60, label: '60s', description: 'Detailed ad' },
 ];
 
 export const VIDEO_TYPES: { value: VideoAdType; label: string; description: string; icon: string }[] = [
