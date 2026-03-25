@@ -1080,7 +1080,9 @@ serve(async (req) => {
         if (proj.data) {
           await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed — refund" });
         }
-        await sb.from("projects").update({ status: "failed" }).eq("id", _projectId);
+        const textContent = (await sb.from("projects").select("text_content").eq("id", _projectId).single())?.data?.text_content || {};
+        (textContent as any).failureReason = "Something went wrong during video generation. Please try again in a few minutes.";
+        await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", _projectId);
         await sb.from("generation_failures").insert({ project_id: _projectId, user_id: proj.data?.user_id || "", error_summary: `Orchestrator error: ${err instanceof Error ? err.message : String(err)}` });
       }
     } catch (cleanupErr) {
