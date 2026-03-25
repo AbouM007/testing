@@ -2306,7 +2306,7 @@ ${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${localizedCurrency}" — ele
 
 ▸ ZONE 4 — PREMIUM CTA (72%-88%):
 - 🛒 CTA BUTTON: Full-width ${hex} gradient pill (lighter ${hex} → deeper ${hex}), white ULTRA-BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + sparkle burst ✨ + subtle pulse animation hint.
-- 5 MICRO-TRUST PILLS: 🔒 Secure | 🚚 Fast | 💵 COD | 🔄 Guarantee | ⭐ Top Rated — each in premium mini glassmorphism.
+- 5 MICRO-TRUST PILLS: ${trustPills5} — each in premium mini glassmorphism.
 
 ▸ ZONE 5 — FEATURE TEASER (88%-100%):
 - 3 FEATURE PREVIEW CARDS: premium glassmorphism, ${hex} icon, bold title only:
