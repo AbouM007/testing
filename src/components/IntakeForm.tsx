@@ -76,7 +76,9 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     // When country changes, auto-update currency and language
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      updated.currency = newCurrencies[0] || 'USD';
+      const firstCode = newCurrencies[0] || 'USD';
+      const firstVariants = getCurrencyVariants(firstCode);
+      updated.currency = firstVariants[0]?.symbol || firstCode;
       // Reset dialect to default for new country
       const newDialect = getDefaultDialect(value);
       updated.language = newDialect;
