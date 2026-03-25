@@ -858,6 +858,7 @@ serve(async (req) => {
       language, dialect, targetCountry, aspectRatio: veoAspectRatio,
       videoLength: effectiveVideoLength,
       brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
+      conversionOverlay: conversionOverlay ?? false,
     });
 
     let firstFrameUrl: string | null = null;
