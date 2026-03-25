@@ -2348,7 +2348,9 @@ ${productRef}`,
 
       const blockConfig = kieBlockConfigs[idx] || { aspect_ratio: '1:8', resolution: '2K' };
       const kieModel = 'nano-banana-2';
-      const KIE_COST_USD = 0.02;
+      // Kie.ai pricing: 1K=$0.04, 2K=$0.06, 4K=$0.09
+      const kieResolution = blockConfig.resolution;
+      const KIE_COST_USD = kieResolution === '4K' ? 0.09 : kieResolution === '2K' ? 0.06 : 0.04;
 
       // Build image_input array: product image + optional style reference
       const imageInputs: string[] = [];
