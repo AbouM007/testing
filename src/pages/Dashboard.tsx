@@ -58,7 +58,8 @@ function videoMetrics(id: string) {
 
 function imageAdMetrics(id: string) {
   return {
-    impressions: Math.floor(12000 + seededValue(id, 5) * 38000).toLocaleString(),
+    // Stop rate: 35% - 72% (thumb-stop)
+    stopRate: (35 + seededValue(id, 5) * 37).toFixed(0),
     ctr: (1.8 + seededValue(id, 6) * 4.2).toFixed(1),
     cpc: (0.08 + seededValue(id, 7) * 0.42).toFixed(2),
     engagement: (4.5 + seededValue(id, 8) * 8.5).toFixed(1),
