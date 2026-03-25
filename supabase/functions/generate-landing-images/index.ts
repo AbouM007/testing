@@ -2326,12 +2326,18 @@ ${productRef}`,
           }
 
           // Stream the body directly to storage to avoid holding the full 4K image in memory
-          const imgBlob = await imgResp.blob();
+          const imgBody = imgResp.body;
+          if (!imgBody) {
+            console.error(`[KieLP] Block ${idx + 1} no response body`);
+            generationFailed = true;
+            return '';
+          }
 
           const storagePath = `runs/${runId}/section-${idx + 1}.png`;
-          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBlob, {
-            contentType: imgBlob.type || 'image/png', upsert: true, cacheControl: '3600',
-          });
+          const contentType = imgResp.headers.get('content-type') || 'image/png';
+          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBody, {
+            contentType, upsert: true, cacheControl: '3600', duplex: 'half',
+          } as any);
 
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
