@@ -2037,7 +2037,7 @@ ${productRef}`,
 
     // Per-block Kie.ai config: aspect_ratio and resolution for each block
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpSimple
-      ? [{ aspect_ratio: '1:8', resolution: '1K' }]
+      ? [{ aspect_ratio: '1:8', resolution: '2K' }]
       : isTestLpDetailed
       ? [
           { aspect_ratio: '9:16', resolution: '1K' },
