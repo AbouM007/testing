@@ -251,7 +251,7 @@ ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? 
 
 FILMING STYLE: Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up. The presenter talks directly to camera.
 
-VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}${dialect ? ` (${dialect} dialect — the speech must sound authentically ${dialect}, not formal/standard Arabic)` : ""}. The narration below is what ${pronoun} says:
+VOICEOVER LANGUAGE & DIALECT (CRITICAL — MUST FOLLOW EXACTLY): The presenter speaks ONLY in ${langLabel}${dialect ? `. The dialect is ${dialect} — the voiceover MUST sound like a NATIVE ${dialect} speaker. Every word, intonation, and accent must be authentically ${dialect}. Do NOT use Modern Standard Arabic (فصحى) or any other dialect. The viewer must immediately recognize this as ${dialect} speech` : ""}. The narration below is what ${pronoun} says:
 "${sanitizePrompt(narration)}"
 ${choreography}
 

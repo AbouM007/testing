@@ -113,7 +113,7 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - ALL narration MUST be written 100% in Arabic script. ZERO Latin characters — even the brand name "${productName}" must be transliterated into Arabic script.
 - Write in the EXACT spoken dialect, NOT in Modern Standard Arabic. The text must sound like a REAL person talking in ${effectiveDialect || effectiveLanguage}.
 - ${dialectExample}
-- Write in Arabic script WITH full diacritics/تشكيل (e.g., كُولْشِي not كلشي, بْزَّافْ not بزاف, دَابَا not دابا). Every word MUST have diacritical marks for proper TTS pronunciation.
+- Write in Arabic script WITHOUT diacritics/تشكيل — write plain, natural text exactly as people type in casual messaging (e.g., كلشي not كُولْشِي, بزاف not بْزَّافْ). NO diacritical marks at all — they confuse the AI voice engine.
 - Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend.`
