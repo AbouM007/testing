@@ -458,8 +458,10 @@ Deno.serve(async (req) => {
       if (l.includes('ukrainian')) return 'uk';
       return 'en';
     })();
+    // Currency is now passed as the user's chosen display symbol (e.g. "د.م", "DH", "$", "€")
+    // so use it directly — no need to localize
     const localizedCurrency = CURRENCY_LOCALIZED[currency]?.[langKey] || CURRENCY_LOCALIZED[currency]?.default || currency;
-    console.log(`Currency localized: ${currency} → ${localizedCurrency} (lang: ${langKey}, dialect: ${language})`);
+    console.log(`Currency display: ${currency} (localizedCurrency fallback: ${localizedCurrency}, lang: ${langKey}, dialect: ${language})`);
 
     // ── Localized micro-trust labels (for image prompts) ──
     const MICRO_TRUST: Record<string, { moneyBack: string; fastShip: string; cod: string; secure: string; topRated: string; verified: string; satisfaction: string }> = {
