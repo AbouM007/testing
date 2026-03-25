@@ -1020,7 +1020,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
+          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). A-roll(0-7s) then B-roll(7-11s) then A-roll CTA(11-15s). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
           sceneDirection: scene2Direction,
         }),
       ]);
