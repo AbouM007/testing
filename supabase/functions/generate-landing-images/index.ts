@@ -974,7 +974,10 @@ ${JSON.stringify(visibleFields)}`;
                 headers: kieTextHeaders,
                 body: JSON.stringify({
                   model: proModel,
-                  messages: [{ role: 'user', content: proQaPrompt }],
+                  messages: [
+                    { role: 'system', content: 'You are an Arabic language expert. Fix ALL English leakage in Arabic e-commerce copy. Return ONLY corrected compact JSON, no markdown.' },
+                    { role: 'user', content: proQaPrompt },
+                  ],
                   temperature: 0.2,
                 }),
               });
