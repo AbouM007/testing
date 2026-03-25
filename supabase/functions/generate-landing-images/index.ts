@@ -358,28 +358,83 @@ Deno.serve(async (req) => {
       return data.publicUrl;
     };
 
-    const isRTL = language.toLowerCase().includes('arabic') || language.toLowerCase().includes('darija');
+    const isRTL = (() => {
+      const l = language.toLowerCase();
+      return l.includes('arabic') || l.includes('darija') || l.includes('hebrew') 
+        || l.includes('persian') || l.includes('farsi') || l.includes('dari') 
+        || l.includes('urdu') || l.includes('pashto');
+    })();
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
     const fakeOriginal = compareToPrice ? Number(compareToPrice) : Math.round(Number(price) * 1.8);
 
     // ── Localized currency display ──
     const CURRENCY_LOCALIZED: Record<string, Record<string, string>> = {
-      MAD: { ar: 'د.م', fr: 'DH', en: 'MAD', es: 'MAD', de: 'MAD', default: 'د.م' },
+      MAD: { ar: 'د.م', fr: 'DH', en: 'MAD', default: 'د.م' },
       USD: { ar: 'دولار', fr: '$', en: '$', es: '$', de: '$', default: '$' },
       EUR: { ar: 'يورو', fr: '€', en: '€', es: '€', de: '€', default: '€' },
-      GBP: { ar: 'جنيه', fr: '£', en: '£', es: '£', de: '£', default: '£' },
+      GBP: { ar: 'جنيه', fr: '£', en: '£', default: '£' },
       JPY: { ar: 'ين', ja: '円', en: '¥', default: '¥' },
-      CAD: { ar: 'دولار كندي', fr: '$ CA', en: 'CAD', default: 'CAD' },
-      AUD: { ar: 'دولار أسترالي', en: 'AUD', default: 'AUD' },
-      BRL: { ar: 'ريال', pt: 'R$', en: 'BRL', default: 'R$' },
+      CAD: { ar: 'دولار كندي', fr: '$ CA', en: 'C$', default: 'C$' },
+      AUD: { ar: 'دولار أسترالي', en: 'A$', default: 'A$' },
+      NZD: { en: 'NZ$', default: 'NZ$' },
+      BRL: { ar: 'ريال', pt: 'R$', en: 'R$', default: 'R$' },
       INR: { ar: 'روبية', hi: '₹', en: '₹', default: '₹' },
+      PKR: { ar: 'روپیہ', ur: '₨', en: '₨', default: '₨' },
+      BDT: { en: '৳', default: '৳' },
       MXN: { ar: 'بيسو', es: '$', en: 'MXN', default: 'MXN' },
+      COP: { es: '$', en: 'COP', default: '$' },
+      ARS: { es: '$', en: 'ARS', default: '$' },
+      CLP: { es: '$', en: 'CLP', default: '$' },
+      PEN: { es: 'S/', en: 'S/', default: 'S/' },
       SAR: { ar: 'ر.س', en: 'SAR', default: 'ر.س' },
       AED: { ar: 'د.إ', en: 'AED', default: 'د.إ' },
-      TRY: { ar: 'ليرة', tr: '₺', en: 'TRY', default: '₺' },
+      QAR: { ar: 'ر.ق', en: 'QAR', default: 'ر.ق' },
+      KWD: { ar: 'د.ك', en: 'KWD', default: 'د.ك' },
+      BHD: { ar: 'د.ب', en: 'BHD', default: 'د.ب' },
+      OMR: { ar: 'ر.ع', en: 'OMR', default: 'ر.ع' },
+      JOD: { ar: 'د.أ', en: 'JOD', default: 'د.أ' },
+      LBP: { ar: 'ل.ل', en: 'LBP', default: 'ل.ل' },
+      IQD: { ar: 'د.ع', en: 'IQD', default: 'د.ع' },
+      SYP: { ar: 'ل.س', en: 'SYP', default: 'ل.س' },
+      LYD: { ar: 'د.ل', en: 'LYD', default: 'د.ل' },
+      SDG: { ar: 'ج.س', en: 'SDG', default: 'ج.س' },
+      YER: { ar: 'ر.ي', en: 'YER', default: 'ر.ي' },
+      EGP: { ar: 'ج.م', en: 'E£', default: 'ج.م' },
+      TRY: { ar: 'ليرة', tr: '₺', en: '₺', default: '₺' },
       KRW: { ar: 'وون', ko: '₩', en: '₩', default: '₩' },
       DZD: { ar: 'د.ج', fr: 'DA', en: 'DZD', default: 'د.ج' },
       TND: { ar: 'د.ت', fr: 'DT', en: 'TND', default: 'د.ت' },
+      MRU: { ar: 'أ.م', fr: 'MRU', en: 'MRU', default: 'أ.م' },
+      CNY: { en: '¥', zh: '元', default: '¥' },
+      TWD: { en: 'NT$', zh: 'NT$', default: 'NT$' },
+      THB: { en: '฿', default: '฿' },
+      VND: { en: '₫', default: '₫' },
+      IDR: { en: 'Rp', default: 'Rp' },
+      MYR: { en: 'RM', default: 'RM' },
+      PHP: { en: '₱', default: '₱' },
+      SGD: { en: 'S$', default: 'S$' },
+      ILS: { ar: '₪', he: '₪', en: '₪', default: '₪' },
+      IRR: { fa: 'ریال', ar: 'ریال', en: 'IRR', default: 'ریال' },
+      NGN: { en: '₦', default: '₦' },
+      GHS: { en: 'GH₵', default: 'GH₵' },
+      KES: { en: 'KSh', default: 'KSh' },
+      ZAR: { en: 'R', default: 'R' },
+      CHF: { fr: 'CHF', de: 'Fr.', en: 'CHF', default: 'CHF' },
+      SEK: { en: 'kr', default: 'kr' },
+      NOK: { en: 'kr', default: 'kr' },
+      DKK: { en: 'kr', default: 'kr' },
+      PLN: { en: 'zł', default: 'zł' },
+      CZK: { en: 'Kč', default: 'Kč' },
+      HUF: { en: 'Ft', default: 'Ft' },
+      RON: { en: 'lei', default: 'lei' },
+      RUB: { ru: '₽', en: '₽', default: '₽' },
+      UAH: { uk: '₴', en: '₴', default: '₴' },
+      XOF: { fr: 'CFA', en: 'CFA', default: 'CFA' },
+      XAF: { fr: 'FCFA', en: 'FCFA', default: 'FCFA' },
+      SOS: { en: 'Sh', default: 'Sh' },
+      ETB: { en: 'Br', default: 'Br' },
+      TZS: { en: 'TSh', default: 'TSh' },
+      UGX: { en: 'USh', default: 'USh' },
     };
     const langKey = (() => {
       const l = language.toLowerCase();
@@ -387,7 +442,7 @@ Deno.serve(async (req) => {
       if (l.includes('french')) return 'fr';
       if (l.includes('english')) return 'en';
       if (l.includes('spanish')) return 'es';
-      if (l.includes('german')) return 'de';
+      if (l.includes('german') || l.includes('deutsch') || l.includes('schweizer')) return 'de';
       if (l.includes('japanese')) return 'ja';
       if (l.includes('portuguese')) return 'pt';
       if (l.includes('hindi')) return 'hi';
@@ -395,10 +450,16 @@ Deno.serve(async (req) => {
       if (l.includes('turkish')) return 'tr';
       if (l.includes('italian')) return 'it';
       if (l.includes('dutch')) return 'nl';
+      if (l.includes('persian') || l.includes('farsi') || l.includes('dari')) return 'fa';
+      if (l.includes('hebrew')) return 'he';
+      if (l.includes('urdu')) return 'ur';
+      if (l.includes('russian')) return 'ru';
+      if (l.includes('chinese') || l.includes('mandarin')) return 'zh';
+      if (l.includes('ukrainian')) return 'uk';
       return 'en';
     })();
     const localizedCurrency = CURRENCY_LOCALIZED[currency]?.[langKey] || CURRENCY_LOCALIZED[currency]?.default || currency;
-    console.log(`Currency localized: ${currency} → ${localizedCurrency} (lang: ${langKey})`);
+    console.log(`Currency localized: ${currency} → ${localizedCurrency} (lang: ${langKey}, dialect: ${language})`);
 
     // ── Localized micro-trust labels (for image prompts) ──
     const MICRO_TRUST: Record<string, { moneyBack: string; fastShip: string; cod: string; secure: string; topRated: string; verified: string; satisfaction: string }> = {
