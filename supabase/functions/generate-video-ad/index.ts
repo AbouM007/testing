@@ -998,8 +998,6 @@ serve(async (req) => {
     });
 
     let firstFrameUrl: string | null = null;
-
-    let firstFrameUrl: string | null = null;
     if (productImageUrl) {
       firstFrameUrl = await generateFirstFrame({
         projectId,
