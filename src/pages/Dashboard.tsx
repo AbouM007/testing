@@ -67,10 +67,15 @@ function imageAdMetrics(id: string) {
 
 function lpMetrics(id: string) {
   return {
-    bounceRate: (18 + seededValue(id, 9) * 22).toFixed(0),
-    avgTime: (45 + Math.floor(seededValue(id, 10) * 135)).toString(),
-    conversionRate: (3.5 + seededValue(id, 11) * 8.5).toFixed(1),
-    orders: Math.floor(8 + seededValue(id, 12) * 92).toString(),
+    // CVR: 3.5% - 12%
+    cvr: (3.5 + seededValue(id, 11) * 8.5).toFixed(1),
+    // Session duration: 1:20 - 4:30 min
+    sessionMin: Math.floor(1 + seededValue(id, 9) * 3),
+    sessionSec: Math.floor(20 + seededValue(id, 10) * 40),
+    // Add-to-cart rate: 8% - 25%
+    addToCart: (8 + seededValue(id, 12) * 17).toFixed(1),
+    // Trust score: 82 - 97
+    trustScore: Math.floor(82 + seededValue(id, 13) * 15),
   };
 }
 
