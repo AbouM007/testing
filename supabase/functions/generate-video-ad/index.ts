@@ -830,6 +830,7 @@ serve(async (req) => {
       videoType, videoSize, videoLength, presenterGender, ageRange,
       script,
     } = body;
+    _projectId = projectId;
 
     const description = productDescription || descAlias || "";
 
