@@ -618,7 +618,7 @@ IMAGE-RENDERING FRIENDLY WRITING:
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
-- Is every phrase natural in ${language}?${dialectExamples ? '\n- Does every phrase sound like Moroccan Darija (NOT MSA)?' : ''}
+- Is every phrase natural in ${language}?${dialectExamples ? `\n- Does every phrase sound like authentic ${language} (NOT MSA/Fusha)?` : ''}
 - Are price, currency, offer, delivery, variants, and product facts respected exactly?
 - Does the copy feel premium and publishable?
 If any answer is no, rewrite before returning.
