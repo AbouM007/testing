@@ -922,7 +922,6 @@ serve(async (req) => {
             timestamp: "0:00", visual: description || "", textOverlay: "",
             narration: scene1Narration, transition: "none",
             durationMs: 15000, videoDurationSeconds: 15,
-            voiceoverUrl,
           },
           {
             url: firstFrame2Url || productImageUrl || "", videoUrl: null,
