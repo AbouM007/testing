@@ -639,6 +639,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
       {/* Spacer so floating WhatsApp button doesn't cover the generate button on mobile */}
       <div className="h-20 lg:h-0" />
+
+      {/* Product Review Dialog */}
+      <ProductReviewDialog
+        open={reviewDialogOpen}
+        onClose={() => setReviewDialogOpen(false)}
+        onApprove={handleReviewApprove}
+        productName={form.productName}
+        productDescription={form.productDescription}
+        allImageUrls={fetchedAllImageUrls}
+        bestImageBase64={form.productImageBase64}
+      />
     </div>
   );
 }
