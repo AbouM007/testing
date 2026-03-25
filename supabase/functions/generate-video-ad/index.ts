@@ -71,8 +71,33 @@ function getPresenterAppearance(language: string, dialect?: string, targetCountr
   return { ethnicity: "", clothing: "modern casual clothing", setting: "modern clean interior" };
 }
 
+// Words that trigger OpenAI/Sora content policy rejections
+const BLOCKED_WORDS = [
+  // violence & weapons
+  "steal", "theft", "thief", "pickpocket", "rob", "attack", "violence", "weapon",
+  "knife", "gun", "blood", "kill", "murder", "assault", "fight", "danger", "crime",
+  "criminal", "hurt", "pain", "scream", "explode", "bomb", "drug", "naked", "nude",
+  // surveillance & spy — triggers "hidden camera" policy
+  "hidden", "spy", "spying", "surveillance", "covert", "secret", "stealth",
+  "camcorder", "recording device", "body cam", "bodycam", "nanny cam",
+  // adult / inappropriate
+  "sexy", "seductive", "provocative", "lingerie", "underwear", "bikini",
+  // medical claims that get flagged
+  "cure", "miracle", "heal", "treatment", "medical", "prescription",
+  // other flagged terms
+  "counterfeit", "fake", "replica", "knockoff", "illegal", "hack", "hacking",
+  "exploit", "vulnerable", "underage", "child", "minor",
+];
+
 function sanitizePrompt(text: string): string {
-  return text.replace(/\b(steal|theft|thief|pickpocket|rob|attack|violence|weapon|knife|gun|blood|kill|murder|assault|fight|danger|crime|criminal|hurt|pain|scream|explode|bomb|drug|naked|nude)\b/gi, "").replace(/\s+/g, " ").trim();
+  let cleaned = text;
+  for (const word of BLOCKED_WORDS) {
+    const regex = new RegExp(`\\b${word}\\b`, "gi");
+    cleaned = cleaned.replace(regex, "");
+  }
+  // Also strip "hidden" from compound product names like "Hidden Camera" → "Camera"
+  cleaned = cleaned.replace(/\bhidden\s+/gi, "").replace(/\s+/g, " ").trim();
+  return cleaned;
 }
 
 function cleanNarrationText(text: string): string {
