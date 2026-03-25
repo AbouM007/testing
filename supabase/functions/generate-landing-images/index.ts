@@ -1819,9 +1819,9 @@ ${productRef}`,
     ];
 
     // ══════════════════════════════════════════════
-    //  TEST LP DETAILED — 3 BLOCKS (all 9:21 @ 1K, Kie.ai only)
+    //  TEST LP DETAILED — 3 BLOCKS (all 9:16 @ 1K, Kie.ai only)
     // ══════════════════════════════════════════════
-    const testLpDetailedAspect = '9:21';
+    const testLpDetailedAspect = '9:16';
 
     const detailedSharedPreamble = `You are a world-class e-commerce creative director producing a premium landing page image.
 
