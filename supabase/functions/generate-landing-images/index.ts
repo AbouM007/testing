@@ -740,13 +740,13 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use Kie.ai Gemini 2.5 Flash for text generation
-    const textModel = 'gemini-2.5-flash';
-    const textModelCostIn = 0.09;  // Kie.ai pricing: $0.09/1M input tokens
-    const textModelCostOut = 0.75; // Kie.ai pricing: $0.75/1M output tokens
-    const textRes = await fetch(`${KIE_TEXT_BASE}/${textModel}/v1/chat/completions`, {
+    // Use Lovable AI Gateway for text generation (same model, better quality routing)
+    const textModel = 'google/gemini-2.5-flash';
+    const textModelCostIn = 0.15;  // Lovable AI Gateway pricing per 1M input tokens
+    const textModelCostOut = 0.60; // Lovable AI Gateway pricing per 1M output tokens
+    const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
-      headers: kieTextHeaders,
+      headers: aiHeaders,
       body: JSON.stringify({
         model: textModel,
         messages: [{ role: 'user', content: textPrompt }],
