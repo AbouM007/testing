@@ -675,7 +675,13 @@ export default function Dashboard() {
                       price: project.price,
                       currency: project.currency,
                       language: project.language,
-                      imageUrl: project.image_url || undefined,
+                      imageUrl: (() => {
+                        const imgs = project.generated_images as any;
+                        if (Array.isArray(imgs) && imgs.length > 0) {
+                          return typeof imgs[0] === 'string' ? imgs[0] : imgs[0]?.url || project.image_url || undefined;
+                        }
+                        return project.image_url || undefined;
+                      })(),
                       styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
                       sections: [],
                       status: project.status as any,
