@@ -1,0 +1,1 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id IN ('88ad2548-6596-468d-9a1f-ab1b519ca9b9', '09ff0b0c-3cec-4544-9913-eb711dae8b99') AND status = 'generating';
