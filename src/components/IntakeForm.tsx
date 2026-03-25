@@ -652,12 +652,14 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       {/* Product Review Dialog */}
       <ProductReviewDialog
         open={reviewDialogOpen}
-        onClose={() => setReviewDialogOpen(false)}
+        loading={reviewDialogLoading}
+        onClose={() => { setReviewDialogOpen(false); setReviewDialogLoading(false); }}
         onApprove={handleReviewApprove}
         productName={form.productName}
         productDescription={form.productDescription}
         allImageUrls={fetchedAllImageUrls}
         bestImageBase64={form.productImageBase64}
+        fetchError={reviewFetchError}
       />
     </div>
   );
