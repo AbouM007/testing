@@ -740,13 +740,13 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use flash for initial draft (cheap), pro only for QA pass (quality)
-    const textModel = 'google/gemini-2.5-flash';
+    // Use Kie.ai Gemini 2.5 Flash for text generation
+    const textModel = 'gemini-2.5-flash';
     const textModelCostIn = 0.15;
     const textModelCostOut = 0.60;
-    const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const textRes = await fetch(`${KIE_TEXT_BASE}/${textModel}/v1/chat/completions`, {
       method: 'POST',
-      headers: aiHeaders,
+      headers: kieTextHeaders,
       body: JSON.stringify({
         model: textModel,
         messages: [{ role: 'user', content: textPrompt }],
