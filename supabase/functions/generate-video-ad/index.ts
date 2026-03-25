@@ -1012,7 +1012,6 @@ serve(async (req) => {
         timestamp: "0:00", visual: description || "", textOverlay: "",
         narration, transition: "none",
         durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
-        voiceoverUrl,
       }],
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
