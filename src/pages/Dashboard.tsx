@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 interface ProjectRow {
   id: string;
@@ -25,7 +26,209 @@ interface ProjectRow {
   slug: string | null;
   created_at: string;
   updated_at: string;
+  generation_flow: string | null;
+  generated_images: any;
 }
+
+type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
+
+function getCategory(flow: string | null): ProjectCategory {
+  if (flow === 'video_ad') return 'video_ads';
+  if (flow === 'ad_image') return 'ad_images';
+  return 'landing_pages';
+}
+
+/* ── Video Ad Card ─────────────────────────────── */
+
+function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
+  const { t } = useLanguage();
+
+  // Extract video URL from generated_images
+  const images = project.generated_images as any[] | null;
+  const videoUrl = images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
+  const thumbnailUrl = images?.[0]?.url || project.image_url;
+  const intake = (() => {
+    try {
+      const tc = project.generated_images ? undefined : undefined;
+      return null;
+    } catch { return null; }
+  })();
+
+  const isGenerating = project.status === 'generating' || project.status === 'merging';
+  const isFailed = project.status === 'failed';
+  const isReady = project.status === 'ready';
+
+  const handleDelete = async () => {
+    if (!confirm(t('card.deleteConfirm'))) return;
+    try {
+      const { error } = await supabase.from('projects').delete().eq('id', project.id);
+      if (error) throw error;
+      onDelete(project.id);
+      toast.success(t('card.projectDeleted'));
+    } catch {
+      toast.error(t('card.deleteFailed'));
+    }
+  };
+
+  return (
+    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
+      {/* Thumbnail / Video preview area */}
+      <Link to={`/project/${project.id}`} className="block relative aspect-[9/14] bg-muted overflow-hidden">
+        {thumbnailUrl ? (
+          <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+            <Video className="w-10 h-10 text-muted-foreground/40" />
+          </div>
+        )}
+        {/* Status overlay */}
+        {isGenerating && (
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <span className="text-xs font-semibold text-primary">Generating...</span>
+          </div>
+        )}
+        {isFailed && (
+          <div className="absolute top-2 start-2">
+            <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-destructive/15 text-destructive">Failed</span>
+          </div>
+        )}
+        {isReady && videoUrl && (
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+            <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+              <Play className="w-5 h-5 text-foreground ms-0.5" fill="currentColor" />
+            </div>
+          </div>
+        )}
+      </Link>
+
+      {/* Info */}
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-sm text-foreground truncate">{project.name}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="p-1 rounded-md hover:bg-secondary transition-colors text-muted-foreground shrink-0">
+                <MoreVertical className="w-3.5 h-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                <Trash2 className="w-3.5 h-3.5" /> {t('card.deleteProject')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Ad Image Card ─────────────────────────────── */
+
+function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
+  const { t } = useLanguage();
+  const images = project.generated_images as any[] | null;
+  const imageUrl = (typeof images?.[0] === 'string' ? images[0] : images?.[0]?.url) || project.image_url;
+
+  const isGenerating = project.status === 'generating';
+  const isFailed = project.status === 'failed';
+
+  const handleDelete = async () => {
+    if (!confirm(t('card.deleteConfirm'))) return;
+    try {
+      const { error } = await supabase.from('projects').delete().eq('id', project.id);
+      if (error) throw error;
+      onDelete(project.id);
+      toast.success(t('card.projectDeleted'));
+    } catch {
+      toast.error(t('card.deleteFailed'));
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!imageUrl) return;
+    try {
+      const resp = await fetch(imageUrl);
+      const blob = await resp.blob();
+      const link = document.createElement('a');
+      link.download = `${project.name}.png`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      toast.success('Image downloaded');
+    } catch {
+      toast.error('Download failed');
+    }
+  };
+
+  return (
+    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
+      {/* Image preview */}
+      <Link to={`/project/${project.id}`} className="block relative aspect-square bg-muted overflow-hidden">
+        {imageUrl ? (
+          <img src={imageUrl} alt={project.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+            <Image className="w-10 h-10 text-muted-foreground/40" />
+          </div>
+        )}
+        {isGenerating && (
+          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+            <span className="text-xs font-semibold text-primary">Generating...</span>
+          </div>
+        )}
+        {isFailed && (
+          <div className="absolute top-2 start-2">
+            <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-destructive/15 text-destructive">Failed</span>
+          </div>
+        )}
+        {/* Hover overlay with quick actions */}
+        {!isGenerating && imageUrl && (
+          <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
+            <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleDownload(); }} className="p-2.5 rounded-full bg-white/90 text-foreground hover:bg-white shadow-lg transition-colors">
+              <Download className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </Link>
+
+      {/* Info */}
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-sm text-foreground truncate">{project.name}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
+          </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="p-1 rounded-md hover:bg-secondary transition-colors text-muted-foreground shrink-0">
+                <MoreVertical className="w-3.5 h-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                <Trash2 className="w-3.5 h-3.5" /> {t('card.deleteProject')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ── Category tab config ─────────────────────────── */
+
+const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
+  { key: 'landing_pages', label: 'Landing Pages', icon: <Layout className="w-4 h-4" />, emptyText: 'No landing pages yet', emptyDesc: 'Create your first landing page to start selling' },
+  { key: 'video_ads', label: 'Video Ads', icon: <Video className="w-4 h-4" />, emptyText: 'No video ads yet', emptyDesc: 'Generate AI-powered video ads for your products' },
+  { key: 'ad_images', label: 'Ad Images', icon: <Image className="w-4 h-4" />, emptyText: 'No ad images yet', emptyDesc: 'Create stunning ad creatives in seconds' },
+];
 
 export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
@@ -38,27 +241,26 @@ export default function Dashboard() {
   const [query, setQuery] = useState('');
   const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
 
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Redirect admin users to admin panel (unless explicitly coming from admin)
+  // Redirect admin users to admin panel
   useEffect(() => {
     if (!adminLoading && isAdmin && !searchParams.has('from')) {
       navigate('/admin', { replace: true });
     }
   }, [isAdmin, adminLoading, navigate, searchParams]);
 
-  // Handle payment success from all providers and refresh profile to get updated credits/plan
+  // Handle payment success
   useEffect(() => {
     const checkoutSuccess = searchParams.get('checkout') === 'success';
     const paymentSuccess = searchParams.get('payment') === 'success';
 
     if (!checkoutSuccess && !paymentSuccess) return;
 
-    // Fire Purchase / CompletePayment tracking events (Stripe & Paddle redirects)
     const provider = searchParams.get('provider') || 'stripe';
     if (provider !== 'whop') {
-      // Whop fires Purchase in its own onComplete callback; avoid double-firing
       window.fbq?.('track', 'Purchase', { currency: 'USD' });
       (window as any).ttq?.track('CompletePayment', { currency: 'USD' });
     }
@@ -68,9 +270,7 @@ export default function Dashboard() {
 
     const intervals = [1000, 2500, 5000, 10000];
     intervals.forEach((delay) => {
-      setTimeout(() => {
-        refreshProfile();
-      }, delay);
+      setTimeout(() => { refreshProfile(); }, delay);
     });
 
     const nextParams = new URLSearchParams(searchParams);
@@ -110,7 +310,7 @@ export default function Dashboard() {
       const [{ data: projectsData, error: projectsError }] = await Promise.all([
         supabase
           .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -132,7 +332,6 @@ export default function Dashboard() {
 
     fetchProjects();
 
-    // Realtime subscription for project status changes
     const channel = supabase
       .channel('dashboard-projects')
       .on(
@@ -142,7 +341,7 @@ export default function Dashboard() {
           const updated = payload.new as any;
           setProjects(prev => prev.map(p =>
             p.id === updated.id
-              ? { ...p, status: updated.status, slug: updated.slug, updated_at: updated.updated_at }
+              ? { ...p, status: updated.status, slug: updated.slug, updated_at: updated.updated_at, generated_images: updated.generated_images }
               : p
           ));
         }
@@ -154,17 +353,11 @@ export default function Dashboard() {
 
   const handleStartFreeLp = async (projectId: string) => {
     if (!user || activatingProjectId) return;
-
     setActivatingProjectId(projectId);
-
     try {
-      const { data, error } = await supabase.functions.invoke('activate-free-lp', {
-        body: { projectId },
-      });
-
+      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
-
       setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
       setHasUsedFreeLp(true);
       await refreshProfile();
@@ -176,11 +369,38 @@ export default function Dashboard() {
     }
   };
 
+  // Filter and categorize
   const filtered = projects.filter(
-    p =>
-      p.name.toLowerCase().includes(query.toLowerCase()) ||
-      p.description.toLowerCase().includes(query.toLowerCase())
+    p => p.name.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase())
   );
+
+  const categorized = useMemo(() => ({
+    landing_pages: filtered.filter(p => getCategory(p.generation_flow) === 'landing_pages'),
+    video_ads: filtered.filter(p => getCategory(p.generation_flow) === 'video_ads'),
+    ad_images: filtered.filter(p => getCategory(p.generation_flow) === 'ad_images'),
+  }), [filtered]);
+
+  // Category counts
+  const counts = useMemo(() => ({
+    landing_pages: projects.filter(p => getCategory(p.generation_flow) === 'landing_pages').length,
+    video_ads: projects.filter(p => getCategory(p.generation_flow) === 'video_ads').length,
+    ad_images: projects.filter(p => getCategory(p.generation_flow) === 'ad_images').length,
+  }), [projects]);
+
+  // Auto-select tab with content on first load
+  useEffect(() => {
+    if (!loading && projects.length > 0) {
+      if (counts.landing_pages === 0 && counts.video_ads > 0) setActiveTab('video_ads');
+      else if (counts.landing_pages === 0 && counts.ad_images > 0) setActiveTab('ad_images');
+    }
+  }, [loading, projects.length]);
+
+  const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
+  const activeProjects = categorized[activeTab];
+
+  const handleDeleteProject = (id: string) => {
+    setProjects(prev => prev.filter(p => p.id !== id));
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -207,7 +427,8 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
             <p className="text-muted-foreground mt-1">{projects.length} {t('dashboard.landingPagesGenerated')}</p>
@@ -220,6 +441,36 @@ export default function Dashboard() {
           </Link>
         </div>
 
+        {/* Category tabs */}
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-secondary/50 border border-border mb-6 overflow-x-auto">
+          {CATEGORIES.map(cat => {
+            const isActive = activeTab === cat.key;
+            const count = counts[cat.key];
+            return (
+              <button
+                key={cat.key}
+                onClick={() => setActiveTab(cat.key)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
+                  isActive
+                    ? 'bg-background text-foreground shadow-sm border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
+                }`}
+              >
+                {cat.icon}
+                {cat.label}
+                {count > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                  }`}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search */}
         <div className="relative max-w-md mb-8">
           <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
@@ -230,15 +481,18 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Project grid */}
         {loading ? (
           <div className="flex items-center justify-center py-32">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
-        ) : filtered.length === 0 ? (
+        ) : activeProjects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <Sparkles className="w-12 h-12 text-muted-foreground/30 mb-4" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">{t('dashboard.noProjectsYet')}</h3>
-            <p className="text-muted-foreground mb-6 text-sm">{t('dashboard.getStarted')}</p>
+            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+              {activeCategory.icon}
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">{activeCategory.emptyText}</h3>
+            <p className="text-muted-foreground mb-6 text-sm max-w-sm">{activeCategory.emptyDesc}</p>
             <Link
               to="/new"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
@@ -246,11 +500,25 @@ export default function Dashboard() {
               <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
             </Link>
           </div>
+        ) : activeTab === 'video_ads' ? (
+          /* Video grid — taller cards in a responsive grid */
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+            {activeProjects.map(project => (
+              <VideoAdCard key={project.id} project={project} onDelete={handleDeleteProject} />
+            ))}
+          </div>
+        ) : activeTab === 'ad_images' ? (
+          /* Ad images grid — square cards, image-focused */
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {activeProjects.map(project => (
+              <AdImageCard key={project.id} project={project} onDelete={handleDeleteProject} />
+            ))}
+          </div>
         ) : (
+          /* Landing pages — original full-featured cards */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {filtered.map(project => {
+            {activeProjects.map(project => {
               const isPending = project.status === 'pending_payment';
-              // In watermark flow, allow activating pending projects (e.g. created before flow switch)
               const canStartFreeLpWatermark = onboardingFlow === 'watermark' && isPending;
               const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
               const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
@@ -283,9 +551,7 @@ export default function Dashboard() {
                     onStatusChange={(id, status) => {
                       setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
                     }}
-                    onDelete={(id) => {
-                      setProjects(prev => prev.filter(p => p.id !== id));
-                    }}
+                    onDelete={handleDeleteProject}
                   />
                   {canStartFreeLp && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center px-4 pointer-events-none">
