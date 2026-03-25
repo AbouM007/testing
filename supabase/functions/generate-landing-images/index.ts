@@ -2505,7 +2505,7 @@ ${socialProofTypography}
 
 ▸ ZONE 12 — PREMIUM FOOTER (93%-100%):
 - Elegant dark glassmorphism footer with brand ${hex} accent line.
-- "✅ Trusted by ${tc.stats?.userCount || '50,000+'} customers" — centered, elegant.
+- "${labels.trustedBy} ${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" — centered, elegant.
 - 5 payment method icons + security badges.
 - Clean professional finish — the last impression matters.${offerPrompt}${variantsPrompt}
 
