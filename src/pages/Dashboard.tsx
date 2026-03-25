@@ -85,7 +85,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   const isFailed = project.status === 'failed';
   const isReady = project.status === 'ready';
 
-  const metrics = useMemo(() => generateMetrics(project.id), [project.id]);
+  const metrics = useMemo(() => videoMetrics(project.id), [project.id]);
 
   const handleDelete = async () => {
     if (!confirm(t('card.deleteConfirm'))) return;
