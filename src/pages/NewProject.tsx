@@ -893,11 +893,6 @@ export default function NewProject() {
           await refreshProfile();
           const reason = (project.text_content as any)?.failureReason;
           toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
-        } else if (!didShowLongWaitNotice) {
-          didShowLongWaitNotice = true;
-          window.setTimeout(() => {
-            toast.info('Video generation is taking longer than usual, but we will keep this screen active until it finishes.');
-          }, 45000);
         }
       } catch {}
     }, 3000);
