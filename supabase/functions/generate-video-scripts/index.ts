@@ -40,6 +40,12 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
   return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
 }
 
+/** Strip ALL Arabic diacritics/tashkeel from text */
+function stripDiacritics(text: string): string {
+  // Arabic diacritical marks: U+0610-U+061A, U+064B-U+065F, U+0670, U+06D6-U+06DC, U+06DF-U+06E8, U+06EA-U+06ED
+  return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "");
+}
+
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
   // Word counts calibrated so narration fills 90-95% of video duration
   // Voice is sped up 10%, so we can fit ~10% more words than natural pace
@@ -227,6 +233,14 @@ Requirements:
     if (!toolCall) throw new Error("No tool call in response");
 
     const parsed = JSON.parse(toolCall.function.arguments);
+
+    // Post-process: strip any diacritics the AI may have added despite instructions
+    if (arabic && parsed.scripts) {
+      for (const script of parsed.scripts) {
+        if (script.narration) script.narration = stripDiacritics(script.narration);
+        if (script.title) script.title = stripDiacritics(script.title);
+      }
+    }
 
     console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
 

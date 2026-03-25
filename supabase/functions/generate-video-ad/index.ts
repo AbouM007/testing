@@ -40,14 +40,14 @@ function resolveDialectFromCountry(targetCountry?: string, dialect?: string, lan
 
 /* ── Presenter appearance ──────────────────────────────── */
 
-const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string; setting: string }> = {
-  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern Moroccan casual clothing", setting: "typical Moroccan home or riad-style interior" },
-  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern Algerian casual clothing", setting: "typical North African home interior" },
-  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/Mediterranean skin, dark eyes", clothing: "modern Tunisian casual clothing", setting: "Mediterranean-style interior" },
-  "Egyptian Arabic": { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern Egyptian casual clothing", setting: "typical Egyptian urban home" },
-  "Saudi Arabic": { ethnicity: "Saudi Arabian Gulf, light brown skin, dark eyes, dark hair", clothing: "modern Saudi casual (no thobe unless specified)", setting: "modern Saudi home interior" },
-  "Gulf Arabic": { ethnicity: "Gulf Arab Emirati/Khaliji, light brown skin, dark eyes", clothing: "modern Gulf casual clothing", setting: "modern Gulf-style home" },
-  "Levantine Arabic": { ethnicity: "Levantine Arab (Syrian/Lebanese/Jordanian), fair to olive skin, dark eyes", clothing: "modern Levantine casual clothing", setting: "modern Middle-Eastern home" },
+const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing" },
+  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/Mediterranean skin, dark eyes", clothing: "modern casual clothing" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Saudi Arabic": { ethnicity: "Saudi Arabian Gulf, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab Emirati/Khaliji, light brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab (Syrian/Lebanese/Jordanian), fair to olive skin, dark eyes", clothing: "modern casual clothing" },
 };
 
 const COUNTRY_NAME_ETHNICITY: Record<string, string> = {
@@ -57,7 +57,7 @@ const COUNTRY_NAME_ETHNICITY: Record<string, string> = {
   lebanon: "Levantine Arabic", syria: "Levantine Arabic", palestine: "Levantine Arabic",
 };
 
-function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): { ethnicity: string; clothing: string; setting: string } {
+function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): { ethnicity: string; clothing: string } {
   if (dialect && COUNTRY_ETHNICITY[dialect]) return COUNTRY_ETHNICITY[dialect];
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && COUNTRY_NAME_ETHNICITY[country]) {
@@ -66,9 +66,28 @@ function getPresenterAppearance(language: string, dialect?: string, targetCountr
   }
   const l = (language || "").toLowerCase();
   if (l.includes("arabic") || l.includes("darija")) return COUNTRY_ETHNICITY["Egyptian Arabic"];
-  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern French casual", setting: "Parisian-style interior" };
-  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern Turkish casual", setting: "modern Turkish home" };
-  return { ethnicity: "", clothing: "modern casual clothing", setting: "modern clean interior" };
+  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern casual clothing" };
+  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern casual clothing" };
+  return { ethnicity: "", clothing: "modern casual clothing" };
+}
+
+/** Determine the best setting/background based on the product type */
+function getProductSetting(productName: string, description: string): string {
+  const text = `${productName} ${description}`.toLowerCase();
+  if (/kitchen|cook|bak|food|blender|mixer|oven|pan|pot|spice|oil|knife|cutting|apron/.test(text)) return "a modern clean kitchen with countertops and natural lighting";
+  if (/outdoor|garden|camp|hik|fish|bbq|grill|tent|backpack|sunscreen|pool|beach/.test(text)) return "a bright outdoor setting with natural sunlight";
+  if (/car|auto|vehicle|tire|engine|steering|dashboard|motor/.test(text)) return "near a car in a garage or driveway, natural daylight";
+  if (/gym|fitness|workout|yoga|sport|protein|supplement|exercise|weight/.test(text)) return "a modern home gym or workout area with good lighting";
+  if (/baby|kid|child|toy|diaper|stroller|nursery/.test(text)) return "a bright, clean nursery or family living room";
+  if (/pet|dog|cat|animal|collar|leash/.test(text)) return "a cozy living room with warm lighting";
+  if (/office|desk|laptop|computer|keyboard|mouse|monitor|work|study|pen|notebook/.test(text)) return "a clean modern home office or desk setup";
+  if (/bathroom|shower|bath|soap|shampoo|toothbrush|mirror/.test(text)) return "a clean modern bathroom with good lighting";
+  if (/skincare|cream|serum|lotion|mask|moistur|beauty|makeup|cosmetic|lipstick|foundation/.test(text)) return "a clean, well-lit vanity or bathroom counter with a mirror";
+  if (/phone|tablet|earbuds|headphone|speaker|charger|cable|tech|gadget|camera|watch/.test(text)) return "a modern minimalist desk or table with clean background";
+  if (/cloth|shirt|dress|jacket|shoe|sneaker|fashion|wear|jeans|hoodie/.test(text)) return "a stylish bedroom or walk-in closet area";
+  if (/coffee|tea|drink|beverage|juice|water|bottle|cup|mug/.test(text)) return "a cozy kitchen counter or cafe-style table";
+  if (/clean|detergent|mop|vacuum|broom|laundry|wash/.test(text)) return "a bright, tidy home interior — living room or laundry area";
+  return "a modern, clean, well-lit interior room with a neutral background";
 }
 
 // Words that trigger OpenAI/Sora content policy rejections
@@ -102,7 +121,10 @@ function sanitizePrompt(text: string): string {
 
 function cleanNarrationText(text: string): string {
   if (!text) return "";
-  return text.replace(/[•#*_~`]/g, " ").replace(/\[.*?\]/g, "").replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  let cleaned = text.replace(/[•#*_~`]/g, " ").replace(/\[.*?\]/g, "").replace(/[\u{1F600}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+  // Strip Arabic diacritics
+  cleaned = cleaned.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "");
+  return cleaned;
 }
 
 /* ── Build hyper-detailed time-segmented video prompt ──────────────── */
@@ -127,6 +149,7 @@ async function buildScenePrompt(args: {
 }): Promise<string> {
   const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
+  const setting = getProductSetting(productName, description);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const pronoun = presenterGender?.toLowerCase() === "female" ? "she" : "he";
   const possessive = presenterGender?.toLowerCase() === "female" ? "her" : "his";
@@ -269,7 +292,7 @@ Return your response as a JSON object with this exact structure:
 
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 ${sceneLabel ? `\n${sceneLabel}\n` : ""}
-PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. Waist-up medium shot framing throughout the entire video.
+PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, in ${setting}. Waist-up medium shot framing throughout the entire video.
 
 PRODUCT: "${sanitizePrompt(productName)}"
 ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? `\nPRICE: ${priceTag}` : ""}
@@ -300,6 +323,8 @@ ABSOLUTE RULES (VIOLATION = FAILURE):
 async function generateFirstFrame(args: {
   projectId: string;
   productImageUrl: string;
+  productName: string;
+  productDescription: string;
   presenterGender: string;
   ageRange: string;
   language: string;
@@ -311,12 +336,13 @@ async function generateFirstFrame(args: {
   referenceFrameUrl?: string; // Pass scene 1's frame for character consistency in scene 2
   sb: any;
 }): Promise<string | null> {
-  const { projectId, productImageUrl, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
+  const { projectId, productImageUrl, productName, productDescription, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) return null;
 
   try {
     const appearance = getPresenterAppearance(language, dialect, targetCountry);
+    const setting = getProductSetting(productName, productDescription);
     const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
     const orient = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
@@ -324,7 +350,7 @@ async function generateFirstFrame(args: {
       ? `CRITICAL CHARACTER CONSISTENCY: The presenter must be the EXACT SAME person as in the reference image — same face, same skin tone, same hair style, same clothing, same body type. Only the POSE and PRODUCT INTERACTION should change.`
       : "";
 
-    const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, standing inside ${appearance.setting}. ${frameDescription} The product must look EXACTLY like the product reference image — same shape, color, packaging, branding, and details. Medium shot, waist-up framing, natural lighting, the ${genderLabel} is looking at the camera. UGC selfie-style, authentic feel. No text overlays, no watermarks. ${characterConsistencyNote}`;
+    const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. ${frameDescription} The product must look EXACTLY like the product reference image — same shape, color, packaging, branding, and details. Medium shot, waist-up framing, natural lighting, the ${genderLabel} is looking at the camera. UGC selfie-style, authentic feel. No text overlays, no watermarks. ${characterConsistencyNote}`;
 
     console.log(`[FirstFrame] Generating ${storageSuffix} for project ${projectId}`);
 
@@ -561,6 +587,7 @@ serve(async (req) => {
         firstFrame1Url = await generateFirstFrame({
           projectId,
           productImageUrl,
+          productName, productDescription: description,
           presenterGender: presenterGender || "female",
           ageRange: ageRange || "25-35",
           language, dialect, targetCountry,
@@ -577,13 +604,14 @@ serve(async (req) => {
         firstFrame2Url = await generateFirstFrame({
           projectId,
           productImageUrl,
+          productName, productDescription: description,
           presenterGender: presenterGender || "female",
           ageRange: ageRange || "25-35",
           language, dialect, targetCountry,
           aspectRatio: veoAspectRatio,
           frameDescription: scene2FrameDesc,
           storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined, // character consistency
+          referenceFrameUrl: firstFrame1Url || undefined,
           sb,
         });
       }
@@ -695,6 +723,7 @@ serve(async (req) => {
       firstFrameUrl = await generateFirstFrame({
         projectId,
         productImageUrl,
+        productName, productDescription: description,
         presenterGender: presenterGender || "female",
         ageRange: ageRange || "25-35",
         language, dialect, targetCountry,
