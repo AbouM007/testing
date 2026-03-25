@@ -362,6 +362,64 @@ Deno.serve(async (req) => {
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
     const fakeOriginal = compareToPrice ? Number(compareToPrice) : Math.round(Number(price) * 1.8);
 
+    // ── Localized currency display ──
+    const CURRENCY_LOCALIZED: Record<string, Record<string, string>> = {
+      MAD: { ar: 'د.م', fr: 'DH', en: 'MAD', es: 'MAD', de: 'MAD', default: 'د.م' },
+      USD: { ar: 'دولار', fr: '$', en: '$', es: '$', de: '$', default: '$' },
+      EUR: { ar: 'يورو', fr: '€', en: '€', es: '€', de: '€', default: '€' },
+      GBP: { ar: 'جنيه', fr: '£', en: '£', es: '£', de: '£', default: '£' },
+      JPY: { ar: 'ين', ja: '円', en: '¥', default: '¥' },
+      CAD: { ar: 'دولار كندي', fr: '$ CA', en: 'CAD', default: 'CAD' },
+      AUD: { ar: 'دولار أسترالي', en: 'AUD', default: 'AUD' },
+      BRL: { ar: 'ريال', pt: 'R$', en: 'BRL', default: 'R$' },
+      INR: { ar: 'روبية', hi: '₹', en: '₹', default: '₹' },
+      MXN: { ar: 'بيسو', es: '$', en: 'MXN', default: 'MXN' },
+      SAR: { ar: 'ر.س', en: 'SAR', default: 'ر.س' },
+      AED: { ar: 'د.إ', en: 'AED', default: 'د.إ' },
+      TRY: { ar: 'ليرة', tr: '₺', en: 'TRY', default: '₺' },
+      KRW: { ar: 'وون', ko: '₩', en: '₩', default: '₩' },
+      DZD: { ar: 'د.ج', fr: 'DA', en: 'DZD', default: 'د.ج' },
+      TND: { ar: 'د.ت', fr: 'DT', en: 'TND', default: 'د.ت' },
+    };
+    const langKey = (() => {
+      const l = language.toLowerCase();
+      if (l.includes('arabic') || l.includes('darija')) return 'ar';
+      if (l.includes('french')) return 'fr';
+      if (l.includes('english')) return 'en';
+      if (l.includes('spanish')) return 'es';
+      if (l.includes('german')) return 'de';
+      if (l.includes('japanese')) return 'ja';
+      if (l.includes('portuguese')) return 'pt';
+      if (l.includes('hindi')) return 'hi';
+      if (l.includes('korean')) return 'ko';
+      if (l.includes('turkish')) return 'tr';
+      if (l.includes('italian')) return 'it';
+      if (l.includes('dutch')) return 'nl';
+      return 'en';
+    })();
+    const localizedCurrency = CURRENCY_LOCALIZED[currency]?.[langKey] || CURRENCY_LOCALIZED[currency]?.default || currency;
+    console.log(`Currency localized: ${currency} → ${localizedCurrency} (lang: ${langKey})`);
+
+    // ── Localized micro-trust labels (for image prompts) ──
+    const MICRO_TRUST: Record<string, { moneyBack: string; fastShip: string; cod: string; secure: string; topRated: string; verified: string; satisfaction: string }> = {
+      ar: { moneyBack: '🔄 استرجاع مضمون', fastShip: '🚚 توصيل سريع', cod: '💵 الدفع عند الاستلام', secure: '🔒 دفع آمن', topRated: '⭐ الأعلى تقييماً', verified: '✅ موثّق', satisfaction: '💯 رضا تام' },
+      fr: { moneyBack: '🔄 Satisfait ou remboursé', fastShip: '🚚 Livraison rapide', cod: '💵 Paiement à la livraison', secure: '🔒 Paiement sécurisé', topRated: '⭐ Mieux noté', verified: '✅ Vérifié', satisfaction: '💯 Satisfaction garantie' },
+      es: { moneyBack: '🔄 Devolución garantizada', fastShip: '🚚 Envío rápido', cod: '💵 Pago contra entrega', secure: '🔒 Pago seguro', topRated: '⭐ Mejor valorado', verified: '✅ Verificado', satisfaction: '💯 Satisfacción garantizada' },
+      de: { moneyBack: '🔄 Geld-zurück-Garantie', fastShip: '🚚 Schneller Versand', cod: '💵 Nachnahme', secure: '🔒 Sichere Zahlung', topRated: '⭐ Bestbewertet', verified: '✅ Verifiziert', satisfaction: '💯 Zufriedenheitsgarantie' },
+      ja: { moneyBack: '🔄 返金保証', fastShip: '🚚 迅速配送', cod: '💵 代引き可', secure: '🔒 安全決済', topRated: '⭐ 最高評価', verified: '✅ 認証済み', satisfaction: '💯 満足保証' },
+      pt: { moneyBack: '🔄 Garantia de devolução', fastShip: '🚚 Entrega rápida', cod: '💵 Pagamento na entrega', secure: '🔒 Pagamento seguro', topRated: '⭐ Mais bem avaliado', verified: '✅ Verificado', satisfaction: '💯 Satisfação garantida' },
+      ko: { moneyBack: '🔄 환불 보장', fastShip: '🚚 빠른 배송', cod: '💵 착불 가능', secure: '🔒 안전 결제', topRated: '⭐ 최고 평점', verified: '✅ 인증됨', satisfaction: '💯 만족 보장' },
+      hi: { moneyBack: '🔄 वापसी गारंटी', fastShip: '🚚 तेज़ डिलीवरी', cod: '💵 कैश ऑन डिलीवरी', secure: '🔒 सुरक्षित भुगतान', topRated: '⭐ सर्वोच्च रेटिंग', verified: '✅ सत्यापित', satisfaction: '💯 संतुष्टि गारंटी' },
+      tr: { moneyBack: '🔄 Para iade garantisi', fastShip: '🚚 Hızlı kargo', cod: '💵 Kapıda ödeme', secure: '🔒 Güvenli ödeme', topRated: '⭐ En çok beğenilen', verified: '✅ Onaylı', satisfaction: '💯 Memnuniyet garantisi' },
+      it: { moneyBack: '🔄 Reso garantito', fastShip: '🚚 Spedizione rapida', cod: '💵 Pagamento alla consegna', secure: '🔒 Pagamento sicuro', topRated: '⭐ Il più votato', verified: '✅ Verificato', satisfaction: '💯 Soddisfazione garantita' },
+      nl: { moneyBack: '🔄 Geld-terug-garantie', fastShip: '🚚 Snelle verzending', cod: '💵 Betaling bij levering', secure: '🔒 Veilige betaling', topRated: '⭐ Best beoordeeld', verified: '✅ Geverifieerd', satisfaction: '💯 Tevredenheidsgarantie' },
+      en: { moneyBack: '🔄 Money-back guarantee', fastShip: '🚚 Fast shipping', cod: '💵 Cash on delivery', secure: '🔒 Secure payment', topRated: '⭐ Top rated', verified: '✅ Verified', satisfaction: '💯 100% Satisfaction' },
+    };
+    const trust = MICRO_TRUST[langKey] || MICRO_TRUST.en;
+    const trustPills4 = `${trust.moneyBack} | ${trust.fastShip} | ${trust.cod} | ${trust.secure}`;
+    const trustPills5 = `${trustPills4} | ${trust.topRated}`;
+    const trustPills6 = `${trustPills5} | ${trust.verified}`;
+
     // Build advanced context string for prompts
     const advancedContext = [
       offer ? `offer_value: ${offer}` : '',
