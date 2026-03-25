@@ -1685,7 +1685,20 @@ ${productRef}`,
 
 SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
 
-This is ONE image that contains the ENTIRE landing page in a single ultra-tall composition.
+This is ONE image that contains the ENTIRE landing page in a single ultra-tall 1:8 composition.
+
+TEXT-HEAVY CONTENT RULE (ABSOLUTE PRIORITY — THIS IS THE MOST IMPORTANT RULE):
+- This landing page MUST be TEXT-RICH and INFORMATION-DENSE. Every zone must contain MULTIPLE lines of rendered text.
+- Headlines, subtitles, descriptions, feature details, review quotes, step descriptions, shipping details, guarantee details, bonus descriptions — ALL must be rendered as visible text.
+- DO NOT leave any zone with just an icon or a single word. Every zone must have a HEADLINE + SUBTITLE + DESCRIPTION at minimum.
+- Render ALL Typography strings provided below — not a subset. Every single text string must appear in the image.
+- Text fills space. If a zone looks empty, ADD MORE TEXT from the Typography section. Repeat price, add more feature detail lines, show step descriptions.
+- Think of this as a SALES LETTER rendered as a beautiful image — it should be READABLE and INFORMATIVE, not just pretty.
+- Feature cards MUST show both the feature title AND the feature description text.
+- Review cards MUST show the customer name, stars, AND the full review quote text.
+- Usage steps MUST show the step number, step title, AND the step description text.
+- Trust badges MUST show the trust title AND the trust description text.
+- The goal is a DETAILED, INFORMATIVE, PROFESSIONAL landing page — not a minimalist poster.
 
 ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY — WOW FACTOR (CRITICAL):
 - This image must look like a PACKED premium magazine spread — every millimeter designed. NO blank areas, NO breathing room, NO padding gaps.
@@ -1725,9 +1738,10 @@ ${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌
 ▸ ZONE 3 — FEATURES SHOWCASE (20%-34%):
 - Section title: bold with ${hex} underline accent + 💎 emoji.
 - LEFT: Product from DIFFERENT dramatic angle with cinematic lighting. Floating ✨ particles.
-- RIGHT: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles (✅🎯💪🌟), bold title + description.
+- RIGHT: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles (✅🎯💪🌟).
+  Each card MUST show TWO lines of text: BOLD feature title on top + description text below in lighter weight. Both lines are MANDATORY — do not show title alone.
 - BETWEEN CARDS: Floating micro-badges with ✅ checkmarks, ⭐ stars, 💎 diamonds.
-- BOTTOM: Thin "key specs" strip with 3-4 spec badges in pills, each with an icon prefix.
+- BOTTOM: Thin "key specs" strip with 3-4 spec badges in pills, each with an icon prefix: "${tc.specs?.s1 || ''}", "${tc.specs?.s2 || ''}", "${tc.specs?.s3 || ''}".
 
 ▸ ZONE 4 — BEFORE/AFTER TRANSFORMATION (34%-44%):
 - Dramatic horizontal split: LEFT desaturated "Before" ❌😞 with dark overlay. RIGHT vibrant ${hex}-tinted "After" ✅😍 with product visible + ✨ sparkles.
@@ -1737,21 +1751,22 @@ ${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌
 
 ▸ ZONE 5 — SOCIAL PROOF WALL (44%-58%):
 - 🏆 Reviews title with CLUSTER of 3D gold ⭐⭐⭐⭐⭐ stars — OVERSIZED, impossible to miss.
-- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar, customer name, MASSIVE 5 GOLD ★★★★★ stars (bigger than normal), ${isRTL ? 'ultra-short review chip (2-4 words)' : 'short quote'}.
+- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar, customer name, MASSIVE 5 GOLD ★★★★★ stars (bigger than normal).
+  Each card MUST render the FULL review quote text from Typography below — not just stars and name. The quote is the most important part of the review card.
 - Center two cards larger/overlapping.
 - AGGREGATE STRIP: Large glassmorphism bar — "⭐ 4.9/5" with golden star visualization + total review count + "✅ Verified" badge.
 - FLOATING: ❤️ heart icons, 👍 thumbs-up, ⭐ stars, ✨ sparkles scattered everywhere in background.
 
 ▸ ZONE 6 — HOW TO USE + PRODUCT ANGLES (58%-70%):
 - 📋 Usage title with ${hex} accent + numbered-list icon.
-- 3 steps: LARGE circled number in ${hex} with glow, bold title, instruction. Connected by gradient flow line with ✨ particles along it.
+- 3 steps: LARGE circled number in ${hex} with glow. Each step MUST show TWO text lines: bold step TITLE + step DESCRIPTION below in lighter weight. Both are MANDATORY.
+- Connected by gradient flow line with ✨ particles along it.
 - EACH STEP: photorealistic vignette + relevant emoji (1️⃣📦 2️⃣✋ 3️⃣✨).
 - FLOATING: 2 additional cinematic product shots at unique angles in glassmorphism frames with 🔍 detail badges.
-- BOTTOM: "💡 Pro tip" glassmorphism card with lightbulb icon and tip text.
 
 ▸ ZONE 7 — SHIPPING & TRUST FORTRESS (70%-80%):
-- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time, 💵 Cash on Delivery badge.${deliveryPrompt}
-- 4 TRUST BADGES with OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure, ✅ guarantee — glassmorphism cards with ${hex} glow halos around icons.
+- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time line, AND payment method line — ALL THREE text lines visible.${deliveryPrompt}
+- 3 TRUST BADGES: each MUST show the trust TITLE + trust DESCRIPTION text (two lines per badge). OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure — glassmorphism cards with ${hex} glow halos.
 - BACKGROUND: Floating 🛡️🔒✅ micro-icons as security pattern in ${hex}10 opacity.
 - BOTTOM: "💯 100% Satisfaction" banner with ⭐⭐⭐⭐⭐ stars and gradient background.
 
@@ -1789,19 +1804,28 @@ ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
+- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
+- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Payment: "${tc.shipping?.line2 || ''}"
+- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
+- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 - Offer headline: "${tc.offerStack?.headline || ''}"
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
@@ -2002,15 +2026,19 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP now uses same prompts as standard LP
-    const isTestLpDetailed = false;
-    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
+    // Test LP uses dedicated prompts: simple → 1 block 1:8, detailed → 3 blocks 9:16
+    const isTestLpSimple = useKieAi && selectedType === 'simple';
+    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
+    let imagePrompts = isTestLpSimple ? testLpSimplePrompt
+        : isTestLpDetailed ? testLpDetailedPrompt
+        : selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
     // Per-block Kie.ai config: aspect_ratio and resolution for each block
-    // Default: all blocks use 1:8 @ 2K (for single-block test LPs)
-    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpDetailed
+    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpSimple
+      ? [{ aspect_ratio: '1:8', resolution: '1K' }]
+      : isTestLpDetailed
       ? [
           { aspect_ratio: '9:16', resolution: '1K' },
           { aspect_ratio: '9:16', resolution: '1K' },
