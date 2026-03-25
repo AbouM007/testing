@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
+import { VideoGeneratingOverlay } from '@/components/VideoGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
@@ -857,7 +858,7 @@ export default function NewProject() {
         presenterGender: data.presenterGender, ageRange: data.ageRange,
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
-        brandColor: brandColors, price: data.price, currency: data.currency,
+        brandColor: brandColors,
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
@@ -904,7 +905,7 @@ export default function NewProject() {
       <AnimatePresence>
         {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
-            <GeneratingOverlay />
+            {creationType === 'video' ? <VideoGeneratingOverlay /> : <GeneratingOverlay />}
           </motion.div>
         )}
         {postAuthProcessing && !generating && (

@@ -140,7 +140,7 @@ serve(async (req) => {
   try {
     const {
       productName, productDescription, targetCountry, language, dialect,
-      videoType, videoLength, presenterGender, ageRange, price, currency,
+      videoType, videoLength, presenterGender, ageRange,
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
@@ -207,7 +207,6 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
-PRICE: ${price} ${currency}
 TARGET MARKET: ${targetCountry}
 LANGUAGE: ${effectiveLanguage}${dialectNote}
 VIDEO TYPE: UGC (user-generated content style — casual, authentic, like talking to a friend)
