@@ -32,6 +32,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
   const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewDialogLoading, setReviewDialogLoading] = useState(false);
+  const [reviewFetchError, setReviewFetchError] = useState('');
   const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
 
   const [form, setForm] = useState<IntakeFormData>({
