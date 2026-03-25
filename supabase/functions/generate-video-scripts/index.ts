@@ -140,7 +140,7 @@ serve(async (req) => {
   try {
     const {
       productName, productDescription, targetCountry, language, dialect,
-      videoType, videoLength, presenterGender, ageRange, price, currency,
+      videoType, videoLength, presenterGender, ageRange,
     } = await req.json();
 
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
