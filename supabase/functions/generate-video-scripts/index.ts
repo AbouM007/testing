@@ -100,7 +100,9 @@ function resolveDialect(targetCountry?: string, dialect?: string, language?: str
 }
 
 function isArabicLanguage(language?: string, dialect?: string): boolean {
-  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  return l.includes("arabic") || l.includes("darija") || d.includes("arabic") || d.includes("darija");
 }
 
 /** Strip ALL Arabic diacritics/tashkeel from text */
