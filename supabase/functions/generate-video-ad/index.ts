@@ -1087,7 +1087,7 @@ serve(async (req) => {
       console.error("Cleanup after orchestrator error failed:", cleanupErr);
     }
 
-    return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), {
+    return new Response(JSON.stringify({ error: "Video generation failed. Please try again later." }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
