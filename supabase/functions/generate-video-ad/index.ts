@@ -821,6 +821,7 @@ function fireVeoJob(args: {
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let _projectId: string | null = null;
   try {
     const body = await req.json();
     const {
@@ -829,6 +830,7 @@ serve(async (req) => {
       videoType, videoSize, videoLength, presenterGender, ageRange,
       script,
     } = body;
+    _projectId = projectId;
 
     const description = productDescription || descAlias || "";
 
@@ -1067,18 +1069,16 @@ serve(async (req) => {
   } catch (err) {
     console.error("generate-video-ad error:", err);
     try {
-      const body = await req.clone().json().catch(() => ({}));
-      const projectId = body?.projectId;
-      if (projectId) {
+      if (_projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
         const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
         const sb = createClient(supabaseUrl, supabaseServiceKey);
-        const proj = await sb.from("projects").select("user_id").eq("id", projectId).single();
+        const proj = await sb.from("projects").select("user_id").eq("id", _projectId).single();
         if (proj.data) {
           await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed — refund" });
         }
-        await sb.from("projects").update({ status: "failed" }).eq("id", projectId);
-        await sb.from("generation_failures").insert({ project_id: projectId, user_id: proj.data?.user_id || "", error_summary: `Orchestrator error: ${err instanceof Error ? err.message : String(err)}` });
+        await sb.from("projects").update({ status: "failed" }).eq("id", _projectId);
+        await sb.from("generation_failures").insert({ project_id: _projectId, user_id: proj.data?.user_id || "", error_summary: `Orchestrator error: ${err instanceof Error ? err.message : String(err)}` });
       }
     } catch (cleanupErr) {
       console.error("Cleanup after orchestrator error failed:", cleanupErr);

@@ -1,0 +1,2 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id IN ('37a4cba2-0b3f-4552-8748-e8cb01aa3578', '1b8fbf13-b216-43b4-aab8-101dc3ad5bb3') AND status = 'generating';
+SELECT add_credits('0d8788a8-1521-4a95-8001-cca14e025d74'::uuid, 24, 'refund', 'Refund for 2 stuck video generations due to deploy bug');
