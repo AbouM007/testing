@@ -515,11 +515,13 @@ async function generateFirstFrame(args: {
       },
       body: JSON.stringify({
         model: "nano-banana-2",
-        prompt: framePrompt,
-        image_input: imageInputs,
-        aspect_ratio: kieAspectRatio,
-        resolution: "1K",
-        output_format: "png",
+        input: {
+          prompt: framePrompt,
+          image_input: imageInputs,
+          aspect_ratio: kieAspectRatio,
+          resolution: "1K",
+          output_format: "png",
+        },
       }),
     });
 
