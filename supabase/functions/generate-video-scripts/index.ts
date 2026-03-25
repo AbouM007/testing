@@ -81,6 +81,7 @@ serve(async (req) => {
 - "هاد المنتوج بزاف مزيان"
 TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - Write words EXACTLY as they are spoken in casual Darija, NOT literary Arabic
+- Do NOT add diacritics/تشكيل — write plain text as people type in messages
 - Use "ال" prefix for definite articles — the TTS engine reads "ال" more naturally
 - Keep negation words JOINED as one word: "ماغاديش", "ماكاينش"
 - Write SHORT sentences: maximum 6 words per sentence. End each with a period.
