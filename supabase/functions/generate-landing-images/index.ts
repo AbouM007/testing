@@ -595,8 +595,8 @@ NON-NEGOTIABLE RULES:
 LANGUAGE QUALITY:
 1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
 2. Use the version of ${language} that sounds native in ${targetCountry}.
-3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational. See DIALECT LOCK above.
-4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
+3. Write in the EXACT dialect specified: ${language}. If it's a spoken dialect (Darija, Masri, Khaliji, etc.), write authentically in that dialect — NOT in Modern Standard Arabic (MSA/Fusha). See DIALECT LOCK above.
+4. For Modern Standard Arabic: write correct formal Arabic with proper spelling, hamza, and natural phrasing.
 5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
 6. Use culturally appropriate testimonial names for ${targetCountry}.
 7. If the selected language is Arabic in any form, EVERY visible string must be 100% correct Arabic for that variant. If a phrase feels uncertain, overly fancy, or error-prone, rewrite it into shorter, simpler, fully correct Arabic.
@@ -618,7 +618,7 @@ IMAGE-RENDERING FRIENDLY WRITING:
 
 FINAL SELF-CHECK BEFORE RETURNING JSON:
 - Does every field clearly belong to "${productName}"?
-- Is every phrase natural in ${language}?${dialectExamples ? '\n- Does every phrase sound like Moroccan Darija (NOT MSA)?' : ''}
+- Is every phrase natural in ${language}?${dialectExamples ? `\n- Does every phrase sound like authentic ${language} (NOT MSA/Fusha)?` : ''}
 - Are price, currency, offer, delivery, variants, and product facts respected exactly?
 - Does the copy feel premium and publishable?
 If any answer is no, rewrite before returning.
@@ -852,7 +852,7 @@ JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording in ${language}.
 ${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
-- For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
+- For dialects (Darija, Masri, Khaliji, etc.): write in the EXACT dialect "${language}" — not MSA. Use dialect-specific vocabulary only.
 - Every string must be 100% correct Arabic. If broken, rewrite naturally.
 - Use common, high-frequency Arabic words. Replace literary or uncommon words with simpler synonyms.
 - Write natural-length phrases — no artificial truncation. Quality and correctness over brevity.
@@ -1860,7 +1860,7 @@ YOU ARE AN AWARD-WINNING CINEMATIC E-COMMERCE DESIGNER. Create a SINGLE ultra-ta
 - ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
 - Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
 - Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
-- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- If ${language} is a dialect (e.g., Moroccan Darija, Saudi/Gulf Khaliji, Egyptian Masri), write in THAT EXACT DIALECT — not formal/standard Arabic.
 - Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
 
 THIS IS NOT A BASIC DESIGN. This is a $50,000 premium brand campaign. Think Apple product launches + Nike editorial + luxury fashion magazines. Every pixel must scream PREMIUM QUALITY.
@@ -2075,7 +2075,7 @@ ${productRef}`,
 - ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
 - Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
 - Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
-- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- If ${language} is a dialect (e.g., Moroccan Darija, Saudi/Gulf Khaliji, Egyptian Masri), write in THAT EXACT DIALECT — not formal/standard Arabic.
 - Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
 `;
 
