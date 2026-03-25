@@ -958,8 +958,6 @@ serve(async (req) => {
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
       // Step 2: Generate first frame for Scene 1
-
-      // Step 3: Generate first frame for Scene 1
       let firstFrame1Url: string | null = null;
       if (productImageUrl) {
         firstFrame1Url = await generateFirstFrame({
@@ -975,12 +973,31 @@ serve(async (req) => {
           sb,
         });
         if (!firstFrame1Url) {
-          console.warn(`[Orchestrator] First frame failed for 30s project ${projectId}, falling back to product image`);
+          console.warn(`[Orchestrator] First frame 1 failed for 30s project ${projectId}, falling back to product image`);
         }
       }
 
-      // Scene 2 uses the same first frame as Scene 1 for character consistency
-      const firstFrame2Url = firstFrame1Url;
+      // Step 3: Generate second first frame for Scene 2 (same person, different angle/interaction)
+      let firstFrame2Url: string | null = null;
+      if (productImageUrl) {
+        firstFrame2Url = await generateFirstFrame({
+          projectId,
+          productImageUrl,
+          productName, productDescription: description,
+          presenterGender: presenterGender || "female",
+          ageRange: ageRange || "25-35",
+          language, dialect, targetCountry,
+          aspectRatio: veoAspectRatio,
+          frameDescription: scene2FrameDesc,
+          storageSuffix: "first-frame-scene2.png",
+          referenceFrameUrl: firstFrame1Url || undefined, // Pass scene 1 frame for character consistency
+          sb,
+        });
+        if (!firstFrame2Url) {
+          console.warn(`[Orchestrator] First frame 2 failed for 30s project ${projectId}, falling back to scene 1 frame`);
+          firstFrame2Url = firstFrame1Url; // Fallback to scene 1 frame
+        }
+      }
 
       // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([
