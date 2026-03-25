@@ -779,12 +779,14 @@ export default function NewProject() {
       return;
     }
 
+    generationInProgress.current = true;
     setGenerating(true);
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
       toast.error(t('gen.authError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
@@ -845,6 +847,7 @@ export default function NewProject() {
     if (insertError || !insertedProject) {
       toast.error(t('gen.startError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
@@ -858,6 +861,7 @@ export default function NewProject() {
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error(t('gen.creditError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
     await refreshProfile();
