@@ -2002,11 +2002,9 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP: detailed = 3 blocks (Kie.ai); simple/simple_pro now uses standard Gemini flow
-    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
-    let imagePrompts = isTestLpDetailed
-        ? testLpDetailedPrompt
-        : selectedType === 'advanced' ? advancedPrompts
+    // Test LP now uses same prompts as standard LP
+    const isTestLpDetailed = false;
+    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
