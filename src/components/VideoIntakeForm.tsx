@@ -524,21 +524,6 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 })}
               </div>
 
-              {/* Conversion Overlay Toggle */}
-              <div className="p-4 rounded-xl border border-border bg-secondary/30">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <Zap className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">Conversion Overlay</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Adds a short ad copy with emoji on the video to increase CTR.
-                      </p>
-                    </div>
-                  </div>
-                  <Switch checked={conversionOverlay} onCheckedChange={setConversionOverlay} />
-                </div>
-              </div>
 
               <div className="flex gap-2">
                 <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
