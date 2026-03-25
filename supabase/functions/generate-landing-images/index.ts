@@ -1819,9 +1819,9 @@ ${productRef}`,
     ];
 
     // ══════════════════════════════════════════════
-    //  TEST LP DETAILED — 3 BLOCKS (all 9:21 @ 1K, Kie.ai only)
+    //  TEST LP DETAILED — 3 BLOCKS (all 9:16 @ 1K, Kie.ai only)
     // ══════════════════════════════════════════════
-    const testLpDetailedAspect = '9:21';
+    const testLpDetailedAspect = '9:16';
 
     const detailedSharedPreamble = `You are a world-class e-commerce creative director producing a premium landing page image.
 
@@ -2018,9 +2018,9 @@ ${productRef}`,
     // Default: all blocks use 1:8 @ 2K (for single-block test LPs)
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpDetailed
       ? [
-          { aspect_ratio: '9:21', resolution: '1K' },
-          { aspect_ratio: '9:21', resolution: '1K' },
-          { aspect_ratio: '9:21', resolution: '1K' },
+          { aspect_ratio: '9:16', resolution: '1K' },
+          { aspect_ratio: '9:16', resolution: '1K' },
+          { aspect_ratio: '9:16', resolution: '1K' },
         ]
       : imagePrompts.map(() => ({ aspect_ratio: '1:8', resolution: '2K' }));
 
