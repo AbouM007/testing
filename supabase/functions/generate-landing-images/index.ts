@@ -1683,157 +1683,152 @@ ${productRef}`,
     const testLpSimplePrompt = [
       `${vStitch}
 
-SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
+YOU ARE AN AWARD-WINNING CINEMATIC E-COMMERCE DESIGNER. Create a SINGLE ultra-tall 1:8 landing page image for "${productName}" at 2K resolution.
 
-This is ONE image that contains the ENTIRE landing page in a single ultra-tall 1:8 composition (2K resolution).
+THIS IS NOT A BASIC DESIGN. This is a $50,000 premium brand campaign. Think Apple product launches + Nike editorial + luxury fashion magazines. Every pixel must scream PREMIUM QUALITY.
 
 ═══════════════════════════════════════════════════════════
-MASTER RULES (READ THESE FIRST — THEY OVERRIDE EVERYTHING)
+🎬 CINEMATIC DESIGN SYSTEM (NON-NEGOTIABLE)
 ═══════════════════════════════════════════════════════════
 
-🔴 RULE #1 — TEXT ACCURACY (ANTI-HALLUCINATION):
-- You MUST render ONLY the exact text strings provided in the "Typography" section below.
-- DO NOT invent, paraphrase, translate differently, or make up ANY text.
-- Labels before colons (e.g., "Headline:", "Feature 1:") are INSTRUCTIONS — NEVER render them.
-- If you cannot render a string perfectly, use a visual element instead — NEVER show garbled/invented text.
-- Every single Typography string must appear EXACTLY as written. Missing text = FAILED.
+🎨 VISUAL AESTHETIC:
+- DARK LUXURY THEME: Deep black/charcoal (#0a0a0f to #1a1a2e) base with rich ${hex} accent lighting
+- GLASSMORPHISM EVERYWHERE: Every card, badge, and panel uses frosted glass (rgba blur + border glow + inner light)
+- DEPTH & LAYERS: Minimum 4-5 visual depth layers — background particles → mid-ground glows → cards → product → floating elements
+- CINEMATIC LIGHTING: Three-point lighting on EVERY product shot. ${hex} rim light + cool fill + warm key. Volumetric god-rays piercing through composition
+- REFLECTIONS: Glossy obsidian surfaces with mirror reflections under products. Wet-floor effect.
+- PARTICLE SYSTEMS: Constant floating elements — bokeh orbs, ember particles, light dust, sparkle trails in ${hex} tones
+- GRADIENT MESH: Complex multi-stop gradients as backgrounds — NOT flat solid colors. Use radial + linear combos.
 
-🔴 RULE #2 — ZERO EMPTY SPACE:
-- Every single pixel must be designed. NO blank areas, NO solid color patches larger than 30px, NO breathing room.
-- If you see ANY gap: fill it with a product macro shot, a stat counter, a trust badge, a floating emoji cluster, or a decorative ${hex} element.
-- Sections OVERLAP and BLEED into each other — layered glassmorphism panels, floating product shots, atmospheric particles.
-- Background is CONSTANTLY active: bokeh orbs, gradient mesh, smoke wisps, ${hex} light streaks, floating micro-icons.
+🔤 TYPOGRAPHY RULES (CRITICAL — THIS IS THE #1 PRIORITY):
+- HEADLINES: Extremely BOLD, THICK, HEAVY weight. Condensed tracking. MASSIVE size — headlines should dominate their zone. Use UPPERCASE for impact.
+- FONT CONTRAST: Headlines must be 4-5x larger than body text. Create dramatic size hierarchy.
+- TEXT EFFECTS: Headlines get ${hex} text glow/shadow. Important text gets subtle outer glow.
+- BODY TEXT: Clean, readable, medium weight. Always WHITE or near-white on dark backgrounds.
+- NUMBERS & STATS: Extra-bold, oversized, ${hex} colored with glow. Numbers are visual anchors.
+- EVERY text string from Typography section MUST be rendered — LARGE and READABLE. No tiny unreadable text.
+- If text is in Arabic/RTL: use proper RTL rendering, thick Arabic display fonts, right-aligned.
 
-🔴 RULE #3 — MAXIMUM PRODUCT PHOTOGRAPHY:
-- Include AT LEAST 8-10 different cinematic product shots throughout the entire page.
-- Show the product from EVERY angle: front, back, side, 45°, top-down, extreme macro close-up, in-use context, lifestyle shot.
-- Every product shot must have: three-point cinematic lighting, ${hex} rim glow, reflective surface, volumetric light rays.
-- Product shots should be SCATTERED throughout ALL zones — not just in the hero. Every zone should have at least 1 product image.
+📐 LAYOUT DENSITY:
+- ZERO empty space. Not 5% empty. Not 1% empty. ZERO. Every pixel is designed.
+- Sections OVERLAP with 30-50px bleed zones using gradient transitions
+- Fill ALL gaps with: product macro shots, floating 3D emojis, stat counters, trust badges, particle effects, glassmorphism decorative strips
+- Background is NEVER just a flat color — always gradient mesh + bokeh + particles + light streaks
+- Cards sit on TOP of product photos. Elements LAYER and INTERLEAVE for maximum density.
 
-🔴 RULE #4 — CTA BUTTONS EVERYWHERE:
-- Include AT LEAST 4 CTA buttons spread throughout the page (not just at the end).
-- Place a CTA button after: Hero zone, Features zone, Reviews zone, and Final zone.
-- Each CTA button: LARGE pill shape, solid ${hex} background, white bold text, 🛒 cart icon, drop shadow + glow.
-- CTA text from Typography: "${tc.cta?.buttonText || ''}" — render this EXACT text on every button.
-
-🔴 RULE #5 — EMOJI & ICON SATURATION:
-- Scatter emojis EVERYWHERE as floating 3D-rendered decorative elements: 🔥 ⭐ ✨ 💎 🏆 ✅ 💯 🎯 ❤️ 👑 🚀 💪 🛡️ 📦 💰 🎁 ⚡ 🌟
-- Every section title MUST have 1-2 emojis beside it as glowing accents.
-- Create "emoji clouds" in any remaining gaps — clusters of 4-6 tiny floating emojis.
-- All badges/pills MUST have emoji prefixes — never plain text alone.
-- Stars ⭐★✨🌟 scattered as golden particles throughout the ENTIRE page.
-
-🔴 RULE #6 — STATISTICS & NUMBERS:
-- Show quantitative data PROMINENTLY: user counts, ratings, satisfaction %, delivery times, guarantee days.
-- Numbers should be LARGE, bold, in ${hex} — they catch the eye and build trust.
-- Add counter-style stat displays wherever possible.
+📸 PRODUCT PHOTOGRAPHY (MINIMUM 10 SHOTS):
+- HERO: Massive levitating product with ${hex} backlight halo + mirror reflection + volumetric rays
+- MACRO CLOSE-UPS: 3-4 extreme detail shots in rounded frames showing texture, quality, craftsmanship
+- ANGLE VARIETY: Front, back, 45°, side profile, top-down flat-lay, in-hand/in-use lifestyle
+- CONTEXT SHOTS: Product being used, product in packaging, product with accessories
+- EVERY zone must contain at least 1 product image — product is OMNIPRESENT
 
 ${colorPalettePrompt}
 
 ═══════════════════════════════════════════════════════════
-SCENE COMPOSITION (top to bottom — OVERLAPPING, ULTRA-DENSE)
+🔴 CONTENT INTEGRITY RULES
 ═══════════════════════════════════════════════════════════
 
-▸ ZONE 1 — HERO IMPACT (0%-10%):
-- 🔥 HEADLINE: MASSIVE movie-poster scale. Bold, compressed letter-spacing, ${hex} text glow. Flanked by ⭐✨ sparkles.
-- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ — glassmorphism pills with emoji prefixes + micro-glow.
-- PRODUCT: HERO SHOT — large, levitating on glossy obsidian surface with mirror reflection. DRAMATIC ${hex} backlight aura, volumetric god-rays, three-point cinematic lighting, floating ember particles + ✨ sparkles.
-- 3 MACRO DETAIL INSETS: small rounded frames showing extreme close-ups of product details — scattered around hero with 🔍 magnifier accents.
-- 💰 PRICE BADGE: Large glassmorphism pill — bold ${hex} price with glow + 🔥 fire emoji.
-${compareToPrice ? `- Original price "${compareToPrice} ${currency}" with thick RED diagonal strikethrough + ❌ emoji.` : ''}
-- SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant line below with ✨ sparkles. Background: blurred gradient panel.
-- 🛒 CTA BUTTON #1: Full-width pill, solid ${hex}, white bold text: "${tc.cta?.buttonText || ''}" + 🛒 icon. Large shadow.
+RULE #1 — ANTI-HALLUCINATION: Render ONLY exact text from Typography section. Labels before colons are instructions — NEVER render them. If you can't render text perfectly, use a visual element instead.
 
-▸ ZONE 2 — STATS DASHBOARD (10%-17%):
-- 4 STATS COUNTERS in uniform glassmorphism cards — BIG bold ${hex} numbers:
+RULE #2 — CTA SATURATION: Place 5 CTA buttons throughout the page. Each: LARGE pill shape, solid ${hex}, white BOLD text, 🛒 icon, heavy drop shadow + glow aura. Text: "${tc.cta?.buttonText || ''}"
+
+RULE #3 — EMOJI DENSITY: Scatter 3D-rendered emojis EVERYWHERE as floating decorative accents: 🔥⭐✨💎🏆✅💯🎯❤️👑🚀💪🛡️📦💰🎁⚡🌟. Every section title has 1-2 emoji accents. Create emoji clouds in transitions between zones.
+
+═══════════════════════════════════════════════════════════
+🏗️ SCENE COMPOSITION (9 OVERLAPPING ZONES — TOP TO BOTTOM)
+═══════════════════════════════════════════════════════════
+
+▸ ZONE 1 — CINEMATIC HERO (0%-12%):
+- 🔥 HEADLINE: "${tc.hero?.headline || ''}" — MASSIVE BOLD UPPERCASE, ${hex} text shadow, takes up 60% of zone width. Flanked by ⭐✨ floating sparkles.
+- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ — glassmorphism pills with glow borders.
+- HERO PRODUCT: GIANT levitating product — glossy obsidian surface, mirror reflection, dramatic ${hex} backlight aura, volumetric god-rays, floating ember particles.
+- 3 MACRO INSETS: Rounded glassmorphism frames with extreme close-up product details + 🔍 magnifier accents.
+- 💰 PRICE: "${price} ${currency}" — HUGE ${hex} bold with outer glow. ${compareToPrice ? `Original "${compareToPrice} ${currency}" with thick RED strikethrough ❌.` : ''}
+- SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant, readable, below headline with ✨ accents.
+- 🛒 CTA #1: Full-width ${hex} pill button, white bold: "${tc.cta?.buttonText || ''}" + 🛒. Heavy shadow.
+
+▸ ZONE 2 — STATS DASHBOARD (10%-18%):
+- 4 STAT CARDS in glassmorphism grid — each with LARGE BOLD ${hex} number + label:
   👥 "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
-  ⭐ "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}" with OVERSIZED 5 gold ★★★★★
+  ⭐ "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}" + OVERSIZED 5 gold ★★★★★
   💯 "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
   🏆 "${tc.stats?.topRatedBadge || ''}"
-- MINI PRODUCT GALLERY: 3 horizontal product photos — different angles in rounded glassmorphism frames with ${hex} border glow. Each showing a UNIQUE angle of the product.
-- Floating ✨🌟⭐ golden particles scattered between stats and gallery.
+- MINI PRODUCT GALLERY: 3 product photos from different angles in rounded glassmorphism frames with ${hex} border glow.
+- Golden ✨🌟⭐ particles floating between elements.
 
 ▸ ZONE 3 — FEATURES SHOWCASE (17%-30%):
-- Section title: "${tc.features?.title || ''}" — bold with ${hex} underline + 💎 emoji.
-- LEFT COLUMN: Product from a DIFFERENT dramatic angle — cinematic side/45° shot with ${hex} rim lighting + floating ✨ particles.
-- RIGHT COLUMN: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles:
+- TITLE: "${tc.features?.title || ''}" — BOLD UPPERCASE with ${hex} underline accent + 💎 emoji.
+- SPLIT LAYOUT: Left = dramatic product angle shot with ${hex} rim lighting. Right = features grid.
+- 4 FEATURE CARDS (2×2 glassmorphism grid), each with LARGE 3D ${hex} icon + BOLD title + description:
   ✅ "${tc.features?.f1 || ''}" — "${tc.features?.f1desc || ''}"
   🎯 "${tc.features?.f2 || ''}" — "${tc.features?.f2desc || ''}"
   💪 "${tc.features?.f3 || ''}" — "${tc.features?.f3desc || ''}"
   🌟 "${tc.features?.f4 || ''}" — "${tc.features?.f4desc || ''}"
-  Each card: BOLD title on top + description text below. BOTH lines MANDATORY.
-- BELOW: Thin "key specs" strip with 3-4 spec badges: "${tc.specs?.s1 || ''}", "${tc.specs?.s2 || ''}", "${tc.specs?.s3 || ''}" — each with icon prefix.
-- 🛒 CTA BUTTON #2: Full-width pill after features — "${tc.cta?.buttonText || ''}" in ${hex}.
+- SPECS STRIP: Thin bar with "${tc.specs?.s1 || ''}", "${tc.specs?.s2 || ''}", "${tc.specs?.s3 || ''}" — icon badges.
+- 🛒 CTA #2: Full-width ${hex} pill.
 
-▸ ZONE 4 — BEFORE/AFTER TRANSFORMATION (30%-38%):
-- Dramatic horizontal split: LEFT desaturated "Before" ❌😞 (dark overlay, muted) | RIGHT vibrant ${hex}-tinted "After" ✅😍 (product visible + ✨ sparkles).
-- Diagonal gradient divider with ${hex} glow line + ⚡ bolt accent.
-- Problem text: "${tc.beforeAfter?.problemLine || ''}" (muted card + ❌). "${tc.beforeAfter?.problemDetail || ''}"
-- Solution text: "${tc.beforeAfter?.solutionLine || ''}" (${hex}-accent card + ✅). "${tc.beforeAfter?.solutionDetail || ''}"
-- BELOW: 3 mini "vs" comparison cards with ❌→✅ iconography.
-- PRODUCT SHOT: Product shown in "solution" context — lifestyle usage shot with warm ${hex} lighting.
+▸ ZONE 4 — BEFORE/AFTER (28%-38%):
+- DRAMATIC SPLIT: Left = desaturated "Before" ❌😞 (dark, muted) | Right = vibrant ${hex} "After" ✅😍 (product + sparkles).
+- ${hex} diagonal glow divider with ⚡ bolt accent.
+- Problem: "${tc.beforeAfter?.problemLine || ''}" ❌ — "${tc.beforeAfter?.problemDetail || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}" ✅ — "${tc.beforeAfter?.solutionDetail || ''}"
+- 3 mini comparison cards with ❌→✅ iconography.
+- LIFESTYLE PRODUCT SHOT: Product in use with warm ${hex} lighting.
 
-▸ ZONE 5 — HOW TO USE GUIDE (38%-50%):
-- 📋 Section title: "${tc.howToUse?.title || ''}" — bold with ${hex} accent + numbered-list icon.
-- 3 STEPS with LARGE circled numbers in ${hex} with glow, connected by gradient flow line with ✨ particles:
-  1️⃣ "${tc.howToUse?.step1 || ''}" — "${tc.howToUse?.step1desc || ''}"
-  2️⃣ "${tc.howToUse?.step2 || ''}" — "${tc.howToUse?.step2desc || ''}"
-  3️⃣ "${tc.howToUse?.step3 || ''}" — "${tc.howToUse?.step3desc || ''}"
-  Each step: BOLD title + description below. BOTH MANDATORY. Each with a photorealistic product vignette showing the step in action.
-- 2 ADDITIONAL PRODUCT SHOTS: Unique angles (top-down, extreme macro) in glassmorphism frames with 🔍 detail badges.
-- Product being USED/HELD — lifestyle context shot showing real-world usage.
+▸ ZONE 5 — HOW TO USE (36%-48%):
+- TITLE: "${tc.howToUse?.title || ''}" — BOLD with 📋 icon + ${hex} accent.
+- 3 LARGE STEPS with circled ${hex} numbers connected by gradient flow line + ✨ particles:
+  1️⃣ "${tc.howToUse?.step1 || ''}" — "${tc.howToUse?.step1desc || ''}" + product vignette
+  2️⃣ "${tc.howToUse?.step2 || ''}" — "${tc.howToUse?.step2desc || ''}" + product vignette
+  3️⃣ "${tc.howToUse?.step3 || ''}" — "${tc.howToUse?.step3desc || ''}" + product vignette
+- 2 ADDITIONAL product shots: top-down + extreme macro in glassmorphism frames.
+- 🛒 CTA #3: Full-width ${hex} pill.
 
-▸ ZONE 6 — SOCIAL PROOF WALL (50%-65%):
-- 🏆 Section title with CLUSTER of 3D gold ⭐⭐⭐⭐⭐ stars — OVERSIZED, impossible to miss.
-- AGGREGATE STATS BAR: Large glassmorphism bar — "⭐ 4.9/5" with golden star visualization + total review count + "✅ Verified Buyers" badge.
-- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar:
+▸ ZONE 6 — SOCIAL PROOF WALL (46%-62%):
+- OVERSIZED 3D gold ⭐⭐⭐⭐⭐ stars header — impossible to miss.
+- AGGREGATE BAR: "⭐ 4.9/5" + total reviews + "✅ Verified" badge — glassmorphism.
+- 4 REVIEW CARDS (staggered, slightly rotated for depth). Each: avatar with ${hex} border, 👑 crown on top, ★★★★★, FULL review text:
 ${socialProofTypography}
-  Each card: customer name + MASSIVE 5 gold ★★★★★ stars + FULL review quote text. The quote is the MOST IMPORTANT part.
-- Center two cards larger/overlapping for depth.
-- FLOATING: ❤️ hearts, 👍 thumbs-up, ⭐ stars, ✨ sparkles scattered in background.
-- PRODUCT SHOT: Small product image beside reviews showing "what they bought."
-- 🛒 CTA BUTTON #3: Full-width pill after reviews — "${tc.cta?.buttonText || ''}" in ${hex}.
+- Center cards larger/overlapping. Floating ❤️👍⭐✨ in background.
+- Product thumbnail beside reviews.
 
-▸ ZONE 7 — SHIPPING & TRUST FORTRESS (65%-75%):
-- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}:
+▸ ZONE 7 — SHIPPING & TRUST (60%-72%):
+- 📦 SHIPPING CARD: Large glassmorphism with 3D 🚚 truck in ${hex}:
   Title: "${tc.shipping?.title || ''}"
-  Delivery: "${delivery || tc.shipping?.line1 || ''}"
-  Payment: "${tc.shipping?.line2 || ''}"
-  Detail: "${tc.shipping?.detail || ''}"
-  ALL FOUR text lines must be visible.${deliveryPrompt}
-- 3 TRUST BADGES — OVERSIZED 3D icons with ${hex} glow halos. Each MUST show TITLE + DESCRIPTION (two lines per badge):
+  "${delivery || tc.shipping?.line1 || ''}"
+  "${tc.shipping?.line2 || ''}"
+  "${tc.shipping?.detail || ''}"${deliveryPrompt}
+- 3 TRUST BADGES — OVERSIZED 3D icons with ${hex} glow:
   🛡️ "${tc.guarantee?.title || ''}" — "${tc.guarantee?.line1 || ''}" / "${tc.guarantee?.line1desc || ''}"
   🚚 "${tc.guarantee?.line2 || ''}" — "${tc.guarantee?.line2desc || ''}"
   🔒 "${tc.guarantee?.line3 || ''}" — "${tc.guarantee?.line3desc || ''}"
-- BACKGROUND: Floating 🛡️🔒✅ micro-icons as security pattern.
-- "💯 100% Satisfaction" banner with ⭐⭐⭐⭐⭐ stars.
-- PRODUCT SHOT: Product in packaging/unboxing context.
+- "💯 100% Satisfaction" banner + ⭐⭐⭐⭐⭐.
+- Product in packaging/unboxing context shot.
 
-▸ ZONE 8 — OFFER STACK + PRICE SHOWDOWN (75%-88%):
-- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles + 🔥🔥🔥 fire effects.
-- 4 BONUS CARDS with ✅ ${hex} checkmarks + 🎁 gift emoji prefix each — glassmorphism, stacked tight:
+▸ ZONE 8 — OFFER STACK (70%-86%):
+- PEAK DRAMA product: intensified ${hex} backlight, god-rays, fire particles 🔥🔥🔥.
+- 4 BONUS CARDS with ✅ checkmarks + 🎁:
   🎁 "${tc.offerStack?.bonus1 || ''}"
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-- ORIGINAL PRICE: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — Large with thick DIAGONAL RED strikethrough + ❌.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 3-4x BIGGER, BOLD ${hex} with outer glow + ✨ sparkles + 🔥 fire flanking.
-- 🏷️ SAVINGS: "${tc.offerStack?.savings || ''}" (gold gradient badge).
-- ⏰ URGENCY: "${tc.offerStack?.limitedStock || ''}" (dark badge, pulsing dot) + "⚡ LIMITED" pill.
-- Countdown-style urgency element + scattered 💰⚡🔥 emojis.
-- 2 MORE PRODUCT SHOTS: Close-up detail + product with accessories/packaging.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough ❌.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
+- 🏷️ "${tc.offerStack?.savings || ''}" (gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (pulsing dot).
+- 2 more product shots: detail close-up + with packaging.
+- 🛒 CTA #4: Full-width ${hex} pill.
 
-▸ ZONE 9 — MEGA CTA + FINAL PUSH (88%-100%):
-- 🚀 CTA HEADLINE: "${tc.cta?.headline || ''}" — BOLD, fills width, text glow with 🔥⚡ energy emojis.
-- URGENCY TEXT: "${tc.cta?.urgency || ''}" — pulsing animation feel.
-- 🛒 CTA BUTTON #4 (MASSIVE): The LARGEST element on the entire page. Solid ${hex} pill, white bold text: "${tc.cta?.buttonText || ''}" + 🛒 cart icon. Layered ${hex} shadow + ✨ sparkle burst beneath.
-- BELOW BUTTON: 4 micro-trust pills in a row: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure — each with emoji prefix.
-- FINAL PRODUCT SHOT: Hero product one last time — dramatic angle, ${hex} backlight halo.
-- Final urgency text with 🔥⚡🚀 energy emojis.
-- BACKGROUND: Intensified gradient with product silhouette + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
+▸ ZONE 9 — MEGA CTA FINALE (84%-100%):
+- 🚀 "${tc.cta?.headline || ''}" — MASSIVE BOLD, full width, ${hex} text glow + 🔥⚡ energy.
+- "${tc.cta?.urgency || ''}" — pulsing urgency feel.
+- 🛒 CTA #5 (THE LARGEST BUTTON ON THE PAGE): Enormous ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + ✨ sparkle burst.
+- 4 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure
+- FINAL HERO PRODUCT: Dramatic angle, ${hex} halo backlight.
+- Intensified gradient background + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
 
 ═══════════════════════════════════════════════════════════
-TYPOGRAPHY (RENDER EVERY STRING EXACTLY — NO CHANGES)
+📝 TYPOGRAPHY (RENDER EVERY STRING — EXACT MATCH — NO CHANGES)
 ═══════════════════════════════════════════════════════════
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
@@ -1881,6 +1876,15 @@ ${socialProofTypography}
 - CTA headline: "${tc.cta?.headline || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
+
+═══════════════════════════════════════════════════════════
+⚠️ FINAL QUALITY CHECK — BEFORE OUTPUTTING:
+═══════════════════════════════════════════════════════════
+1. Is there ANY empty/blank space? → Fill it with product shots, emojis, particles, or glassmorphism elements.
+2. Are ALL headlines MASSIVE and BOLD? → If not, increase size 2x.
+3. Are there at least 10 product photos? → Add more if needed.
+4. Are there 5 CTA buttons? → Count them.
+5. Does it look like a $50,000 brand campaign? → If it looks "basic", add more depth layers, glow effects, and glassmorphism.
 ${productRef}`,
     ];
 
