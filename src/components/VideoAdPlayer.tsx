@@ -41,7 +41,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  
   const [ready, setReady] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -125,43 +125,18 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     }
   };
 
-  const handleDownload = async () => {
-    if (downloading || !videoSrc) return;
-    setDownloading(true);
+  const handleDownload = () => {
+    if (!videoSrc) return;
     const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-
-    try {
-      toast.info('Downloading video...');
-      try {
-        const resp = await fetch(videoSrc, { mode: 'cors' });
-        if (resp.ok) {
-          const blob = await resp.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = `${safeName}.mp4`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-          toast.success('Video downloaded');
-          return;
-        }
-      } catch {
-        // CORS blocked
-      }
-      const link = document.createElement('a');
-      link.href = videoSrc;
-      link.download = `${safeName}.mp4`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success('Video downloaded');
-    } finally {
-      setDownloading(false);
-    }
+    const link = document.createElement('a');
+    link.href = videoSrc;
+    link.download = `${safeName}.mp4`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Download started');
   };
 
   const aspectClass = videoSize === '16:9' ? 'aspect-video'
@@ -248,11 +223,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
             </button>
             <button
               onClick={() => void handleDownload()}
-              disabled={downloading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
             >
-              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {downloading ? 'Downloading...' : 'Download'}
+              <Download className="w-3.5 h-3.5" />
+              Download
             </button>
           </div>
         </div>
