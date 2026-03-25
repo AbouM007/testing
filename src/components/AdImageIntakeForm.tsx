@@ -42,7 +42,13 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
 
   const dropRef = useRef<HTMLDivElement>(null);
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
-  const availableLanguages = useMemo(() => getLanguagesForCountry(form.targetCountry), [form.targetCountry]);
+  const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
+  const currencyDisplayOptions = useMemo(() => {
+    return availableCurrencies.map(code => {
+      const variants = getCurrencyVariants(code);
+      return variants[0] || { code, symbol: code, label: code };
+    });
+  }, [availableCurrencies]);
 
   const update = (key: keyof AdIntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
