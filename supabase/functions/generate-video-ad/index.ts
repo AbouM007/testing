@@ -942,7 +942,7 @@ serve(async (req) => {
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt2, aspectRatio: veoAspectRatio, durationSeconds: 15,
-            referenceImageUrl: firstFrame2Url, sceneIndex: 1, totalScenes: 2,
+            referenceImageUrl: firstFrame2Url || firstFrame1Url || productImageUrl, sceneIndex: 1, totalScenes: 2,
           }),
         ])
       );
