@@ -1975,7 +1975,17 @@ ${productRef}`,
     //  TEST LP DETAILED — 2 BLOCKS: Block 1 = 9:16 Hero @ 2K, Block 2 = 1:8 Body @ 2K (Kie.ai only)
     // ══════════════════════════════════════════════════════════
 
+    const langEnforcementBlock = `
+⚠️ LANGUAGE & DIRECTION (ABSOLUTE — NON-NEGOTIABLE):
+- ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
+- Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
+- Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
+- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
+`;
+
     const detailedHeroPreamble = `You are an ELITE e-commerce creative director producing a CINEMATIC HERO IMAGE for a premium landing page.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🎬 OUTPUT REQUIREMENTS
