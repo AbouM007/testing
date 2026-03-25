@@ -478,7 +478,9 @@ Return a JSON object:
 
   const cameraStyle = useABA
     ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
-    : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
+    : is30sScene
+      ? `A-ROLL(0-7s) waist-up presenter on camera→B-ROLL(7-15s) smooth zoom to product close-up with hands visible. Smooth zoom transition between segments.`
+      : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
   const prompt = `${dialectDirective}
 NARRATION: "${sanitizePrompt(narration)}"
