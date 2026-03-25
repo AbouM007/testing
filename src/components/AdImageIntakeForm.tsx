@@ -34,7 +34,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
     productDescription: '',
     targetCountry: 'Morocco',
     price: '',
-    currency: 'MAD',
+    currency: 'درهم مغربي',
     language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     imageSize: '1:1',
