@@ -809,7 +809,19 @@ serve(async (req) => {
       const scene1Direction = scenePlan?.scene1Direction || "Presenter introduces and shows the product enthusiastically";
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
-      // Step 2: Generate first frame for Scene 1
+      // Step 2: Generate voiceover for the full narration
+      const voiceoverUrl = await generateVoiceover({
+        narration,
+        dialect, language,
+        gender: presenterGender || "female",
+        projectId,
+        storageSuffix: "voiceover-full.mp3",
+        sb,
+        speed: 1.1,
+      });
+      console.log(`[Orchestrator] Voiceover generated: ${voiceoverUrl ? "yes" : "no"}`);
+
+      // Step 3: Generate first frame for Scene 1
       let firstFrame1Url: string | null = null;
       if (productImageUrl) {
         firstFrame1Url = await generateFirstFrame({
@@ -826,7 +838,7 @@ serve(async (req) => {
         });
       }
 
-      // Step 3: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
+      // Step 4: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
       let firstFrame2Url: string | null = null;
       if (productImageUrl) {
         firstFrame2Url = await generateFirstFrame({
@@ -844,7 +856,7 @@ serve(async (req) => {
         });
       }
 
-      // Step 4: Build detailed prompts for each scene
+      // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([
         buildScenePrompt({
           productName, description, narration: scene1Narration, price, currency,
@@ -868,7 +880,7 @@ serve(async (req) => {
         }),
       ]);
 
-      // Step 5: Save pipeline config with 2 scenes
+      // Step 6: Save pipeline config with 2 scenes
       const sceneConfigs = [
         {
           prompt: prompt1, sceneType: "hook", timestamp: "0:00",
@@ -896,6 +908,7 @@ serve(async (req) => {
             aspectRatio: veoAspectRatio,
             pipelineModel: "sora2",
             completedScenes: 0,
+            voiceoverUrl,
           },
         },
         generated_images: [
@@ -905,6 +918,7 @@ serve(async (req) => {
             timestamp: "0:00", visual: description || "", textOverlay: "",
             narration: scene1Narration, transition: "none",
             durationMs: 15000, videoDurationSeconds: 15,
+            voiceoverUrl,
           },
           {
             url: firstFrame2Url || productImageUrl || "", videoUrl: null,
