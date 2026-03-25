@@ -112,6 +112,15 @@ Deno.serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
+    // Kie.ai headers for text/copy generation
+    const KIE_TEXT_KEY = Deno.env.get('KIE_API_KEY');
+    if (!KIE_TEXT_KEY) throw new Error('KIE_API_KEY is not configured');
+    const kieTextHeaders = {
+      Authorization: `Bearer ${KIE_TEXT_KEY}`,
+      'Content-Type': 'application/json',
+    };
+    const KIE_TEXT_BASE = 'https://api.kie.ai';
+
     storageClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
     // Verify the caller owns this project or is an admin
@@ -731,13 +740,13 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use flash for initial draft (cheap), pro only for QA pass (quality)
-    const textModel = 'google/gemini-2.5-flash';
+    // Use Kie.ai Gemini 2.5 Flash for text generation
+    const textModel = 'gemini-2.5-flash';
     const textModelCostIn = 0.15;
     const textModelCostOut = 0.60;
-    const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    const textRes = await fetch(`${KIE_TEXT_BASE}/${textModel}/v1/chat/completions`, {
       method: 'POST',
-      headers: aiHeaders,
+      headers: kieTextHeaders,
       body: JSON.stringify({
         model: textModel,
         messages: [{ role: 'user', content: textPrompt }],
@@ -870,8 +879,8 @@ JOB 3 — CLEANUP:
 
 ${JSON.stringify(visibleFields)}`;
 
-    // Use Flash for QA by default — cheap and fast
-    const qaModel = 'google/gemini-2.5-flash';
+    // Use Kie.ai Gemini 2.5 Flash for QA
+    const qaModel = 'gemini-2.5-flash';
     const qaModelCostIn = 0.15;
     const qaModelCostOut = 0.60;
 
@@ -882,9 +891,9 @@ ${JSON.stringify(visibleFields)}`;
     };
 
     try {
-      const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const qaRes = await fetch(`${KIE_TEXT_BASE}/${qaModel}/v1/chat/completions`, {
         method: 'POST',
-        headers: aiHeaders,
+        headers: kieTextHeaders,
         body: JSON.stringify({
           model: qaModel,
           messages: [{ role: 'user', content: combinedQaPrompt }],
@@ -951,11 +960,12 @@ ${JSON.stringify(visibleFields)}`;
 ${dialectExamples}
 ${JSON.stringify(visibleFields)}`;
             try {
-              const proRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              const proModel = 'gemini-2.5-pro';
+              const proRes = await fetch(`${KIE_TEXT_BASE}/${proModel}/v1/chat/completions`, {
                 method: 'POST',
-                headers: aiHeaders,
+                headers: kieTextHeaders,
                 body: JSON.stringify({
-                  model: 'google/gemini-2.5-pro',
+                  model: proModel,
                   messages: [{ role: 'user', content: proQaPrompt }],
                 }),
               });
@@ -980,7 +990,7 @@ ${JSON.stringify(visibleFields)}`;
                   storageClient.from('generation_costs').insert({
                     project_id: projectId,
                     call_type: 'pro_escalation_qa',
-                    model: 'google/gemini-2.5-pro',
+                    model: 'kie/gemini-2.5-pro',
                     block_index: null,
                     input_tokens: inputT,
                     output_tokens: outputT,
