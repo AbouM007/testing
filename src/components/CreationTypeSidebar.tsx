@@ -56,7 +56,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   return (
     <div className="w-56 shrink-0 border-e border-border bg-card/50 p-4 space-y-2">
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Create</p>
-      {items.map((item) => {
+      {visibleItems.map((item) => {
         const active = value === item.type;
         const isLocked = item.locked && !isAdmin;
         return (
