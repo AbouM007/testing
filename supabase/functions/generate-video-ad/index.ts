@@ -278,19 +278,48 @@ SEGMENT 3 — A-ROLL CTA (10-15 seconds):
 - The presenter delivers the final call-to-action directly to camera
 - Ends with a confident smile holding the product up`
         : is30sScene
-          ? `This is a 2-SEGMENT video with A-roll and B-roll:
+          ? (() => {
+              // Determine scene-specific structure from sceneLabel
+              const isScene2 = sceneLabel?.includes("SCENE 2");
+              if (isScene2) {
+                // Scene 2: 7s A-roll + 4s B-roll + 4s A-roll CTA
+                return `This is a 3-SEGMENT video with A-roll, B-roll, and A-roll CTA:
 
 SEGMENT 1 — A-ROLL (0-7 seconds):
 - Medium shot, waist-up of the presenter facing camera
-- The presenter holds the product and talks about it excitedly
+- The presenter holds the product and continues demonstrating it with confidence
+- Same energy and tone as the previous scene — this is a continuation
 - UGC selfie-style, natural feel, looking at camera
 
-SEGMENT 2 — B-ROLL (7-15 seconds):
+SEGMENT 2 — B-ROLL PRODUCT DEMO (7-11 seconds):
 - Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
 - The presenter's HANDS are visible actively using the product
 - The voiceover CONTINUES — the presenter keeps talking but camera focuses on the product
 - ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, features and details"}
-- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}`
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}
+
+SEGMENT 3 — A-ROLL CTA (11-15 seconds):
+- Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
+- The presenter delivers the final call-to-action directly to camera
+- After last word, the presenter smiles confidently holding the product up`;
+              } else {
+                // Scene 1: 60% A-roll (0-9s) + 40% B-roll (9-15s)
+                return `This is a 2-SEGMENT video with A-roll and B-roll:
+
+SEGMENT 1 — A-ROLL (0-9 seconds):
+- Medium shot, waist-up of the presenter facing camera
+- The presenter picks up the product and talks about it excitedly
+- This is the HOOK — energetic, attention-grabbing, draw the viewer in
+- UGC selfie-style, natural feel, looking at camera
+
+SEGMENT 2 — B-ROLL (9-15 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
+- The presenter's HANDS are visible actively using the product
+- The voiceover CONTINUES — the presenter keeps talking but camera focuses on the product
+- ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, features and details"}
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}`;
+              }
+            })()
           : `Break the narration into 3 time segments for a single continuous shot:
 - Segment 1: Hook — presenter introduces the product
 - Segment 2: Demo — presenter demonstrates/uses the product
