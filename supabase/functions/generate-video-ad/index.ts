@@ -278,19 +278,48 @@ SEGMENT 3 — A-ROLL CTA (10-15 seconds):
 - The presenter delivers the final call-to-action directly to camera
 - Ends with a confident smile holding the product up`
         : is30sScene
-          ? `This is a 2-SEGMENT video with A-roll and B-roll:
+          ? (() => {
+              // Determine scene-specific structure from sceneLabel
+              const isScene2 = sceneLabel?.includes("SCENE 2");
+              if (isScene2) {
+                // Scene 2: 7s A-roll + 4s B-roll + 4s A-roll CTA
+                return `This is a 3-SEGMENT video with A-roll, B-roll, and A-roll CTA:
 
 SEGMENT 1 — A-ROLL (0-7 seconds):
 - Medium shot, waist-up of the presenter facing camera
-- The presenter holds the product and talks about it excitedly
+- The presenter holds the product and continues demonstrating it with confidence
+- Same energy and tone as the previous scene — this is a continuation
 - UGC selfie-style, natural feel, looking at camera
 
-SEGMENT 2 — B-ROLL (7-15 seconds):
+SEGMENT 2 — B-ROLL PRODUCT DEMO (7-11 seconds):
 - Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
 - The presenter's HANDS are visible actively using the product
 - The voiceover CONTINUES — the presenter keeps talking but camera focuses on the product
 - ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, features and details"}
-- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}`
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}
+
+SEGMENT 3 — A-ROLL CTA (11-15 seconds):
+- Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
+- The presenter delivers the final call-to-action directly to camera
+- After last word, the presenter smiles confidently holding the product up`;
+              } else {
+                // Scene 1: 60% A-roll (0-9s) + 40% B-roll (9-15s)
+                return `This is a 2-SEGMENT video with A-roll and B-roll:
+
+SEGMENT 1 — A-ROLL (0-9 seconds):
+- Medium shot, waist-up of the presenter facing camera
+- The presenter picks up the product and talks about it excitedly
+- This is the HOOK — energetic, attention-grabbing, draw the viewer in
+- UGC selfie-style, natural feel, looking at camera
+
+SEGMENT 2 — B-ROLL (9-15 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
+- The presenter's HANDS are visible actively using the product
+- The voiceover CONTINUES — the presenter keeps talking but camera focuses on the product
+- ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, features and details"}
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}`;
+              }
+            })()
           : `Break the narration into 3 time segments for a single continuous shot:
 - Segment 1: Hook — presenter introduces the product
 - Segment 2: Demo — presenter demonstrates/uses the product
@@ -417,26 +446,56 @@ Return a JSON object:
   PRODUCT: Held up toward camera, label/branding clearly visible.
   EXPRESSION: Confident, warm smile after last word.`;
     } else if (is30sScene) {
-      // 2-segment A-roll + B-roll for 30s scene parts
-      const halfIdx = Math.ceil(narrationWords.length / 2);
-      const seg1Words = narrationWords.slice(0, halfIdx).join(" ");
-      const seg2Words = narrationWords.slice(halfIdx).join(" ");
+      const isScene2Fallback = sceneLabel?.includes("SCENE 2");
+      if (isScene2Fallback) {
+        // Scene 2 fallback: 7s A-roll + 4s B-roll + 4s A-roll CTA
+        const seg1Words = narrationWords.slice(0, Math.ceil(narrationWords.length * 0.47)).join(" ");
+        const seg2Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.47), Math.ceil(narrationWords.length * 0.73)).join(" ");
+        const seg3Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.73)).join(" ");
 
-      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+        choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
 
 [0-7s] — A-ROLL (PRESENTER ON CAMERA)
   CAMERA: Medium shot, waist-up, UGC selfie angle
   SPOKEN: "${sanitizePrompt(seg1Words)}"
-  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" near ${possessive} face/chest, talking to camera with enthusiasm.
+  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" and continues presenting it with confidence, same energy as before.
+  PRODUCT: Held in one hand, label visible, near face level.
+  EXPRESSION: Confident, enthusiastic, sharing genuine experience.
+
+[7-11s] — B-ROLL (PRODUCT CLOSE-UP)
+  CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
+  SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
+  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  EXPRESSION: Focused hands at work.
+
+[11-15s] — A-ROLL CTA (PRESENTER ON CAMERA)
+  CAMERA: Smooth transition back to medium shot, waist-up.
+  SPOKEN: "${sanitizePrompt(seg3Words)}" — then smile.
+  ACTION: The presenter holds the product up toward camera and delivers final CTA. After last word, smiles confidently.
+  PRODUCT: Held up toward camera, label/branding clearly visible.
+  EXPRESSION: Confident, warm smile after last word.`;
+      } else {
+        // Scene 1 fallback: 60% A-roll (0-9s) + 40% B-roll (9-15s)
+        const seg1Words = narrationWords.slice(0, Math.ceil(narrationWords.length * 0.6)).join(" ");
+        const seg2Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.6)).join(" ");
+
+        choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-9s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Medium shot, waist-up, UGC selfie angle
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter picks up the product "${sanitizePrompt(productName)}" and holds it near ${possessive} face/chest, talking to camera with excitement and energy.
   PRODUCT: Held in one hand, label visible, near face level.
   EXPRESSION: Friendly, excited, sharing a discovery.
 
-[7-15s] — B-ROLL (PRODUCT CLOSE-UP)
+[9-15s] — B-ROLL (PRODUCT CLOSE-UP)
   CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
   SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
   ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
   PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
   EXPRESSION: Focused hands at work.`;
+      }
     } else {
       // Standard 3-segment for other cases
       const wordsPerSeg = Math.ceil(narrationWords.length / 3);
@@ -478,15 +537,24 @@ Return a JSON object:
   const cameraStyle = useABA
     ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
     : is30sScene
-      ? `A-ROLL(0-7s) waist-up presenter on camera→B-ROLL(7-15s) smooth zoom to product close-up with hands visible. Smooth zoom transition between segments.`
+      ? (() => {
+          const isS2 = sceneLabel?.includes("SCENE 2");
+          return isS2
+            ? `A-ROLL(0-7s) waist-up presenter→B-ROLL(7-11s) product close-up→A-ROLL(11-15s) CTA. Smooth zoom transitions between all segments.`
+            : `A-ROLL(0-9s) waist-up presenter on camera, energetic hook→B-ROLL(9-15s) smooth zoom to product close-up with hands visible. Smooth transition.`;
+        })()
       : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
   // For 30s scenes, add strict continuity directives
   const continuityRules = is30sScene
-    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined):
-- Use the EXACT SAME voice: same pitch, same tone, same speed, same energy level, same accent throughout.
+    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined seamlessly):
+- Use the EXACT SAME voice throughout: same pitch, same tone, same speed, same energy level, same accent, same timbre.
+- The presenter is the EXACT SAME person: same face, same body, same clothing, same hair, same skin tone.
+- The setting/background must remain IDENTICAL — same room, same lighting, same props.
 - The narration provided is a COMPLETE segment — speak ALL of it clearly and end on the last word naturally.
 - Do NOT trail off, do NOT leave sentences unfinished, do NOT fade out mid-thought.
+- Do NOT change the speaking pace or energy level at the start or end — maintain CONSTANT delivery throughout.
+- ZERO background music. NO music track. The audio track must contain ONLY the presenter's voice and natural sounds.
 - The narration starts a complete thought and ends a complete thought — deliver it fully.`
     : "";
 
@@ -894,8 +962,6 @@ serve(async (req) => {
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
       // Step 2: Generate first frame for Scene 1
-
-      // Step 3: Generate first frame for Scene 1
       let firstFrame1Url: string | null = null;
       if (productImageUrl) {
         firstFrame1Url = await generateFirstFrame({
@@ -911,12 +977,31 @@ serve(async (req) => {
           sb,
         });
         if (!firstFrame1Url) {
-          console.warn(`[Orchestrator] First frame failed for 30s project ${projectId}, falling back to product image`);
+          console.warn(`[Orchestrator] First frame 1 failed for 30s project ${projectId}, falling back to product image`);
         }
       }
 
-      // Scene 2 uses the same first frame as Scene 1 for character consistency
-      const firstFrame2Url = firstFrame1Url;
+      // Step 3: Generate second first frame for Scene 2 (same person, different angle/interaction)
+      let firstFrame2Url: string | null = null;
+      if (productImageUrl) {
+        firstFrame2Url = await generateFirstFrame({
+          projectId,
+          productImageUrl,
+          productName, productDescription: description,
+          presenterGender: presenterGender || "female",
+          ageRange: ageRange || "25-35",
+          language, dialect, targetCountry,
+          aspectRatio: veoAspectRatio,
+          frameDescription: scene2FrameDesc,
+          storageSuffix: "first-frame-scene2.png",
+          referenceFrameUrl: firstFrame1Url || undefined, // Pass scene 1 frame for character consistency
+          sb,
+        });
+        if (!firstFrame2Url) {
+          console.warn(`[Orchestrator] First frame 2 failed for 30s project ${projectId}, falling back to scene 1 frame`);
+          firstFrame2Url = firstFrame1Url; // Fallback to scene 1 frame
+        }
+      }
 
       // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([
@@ -926,7 +1011,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
+          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). 60% A-roll (0-9s) then 40% B-roll (9-15s). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
           sceneDirection: scene1Direction,
         }),
         buildScenePrompt({
@@ -935,7 +1020,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
+          sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). A-roll(0-7s) then B-roll(7-11s) then A-roll CTA(11-15s). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
           sceneDirection: scene2Direction,
         }),
       ]);
