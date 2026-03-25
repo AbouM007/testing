@@ -490,7 +490,7 @@ Product: "${sanitizePrompt(productName)}"${priceTag ? ` (${priceTag})` : ""}. ${
 ${cameraStyle}
 ${sceneLabel ? sceneLabel + ". " : ""}${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} talks to camera.
 
-RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ${conversionOverlay ? `Add ONE short text overlay: a single punchy selling point (max 8 words) with white background strip, black bold text, and one relevant emoji. Show it during the B-roll/demo segment for 3-4 seconds.` : `ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text.`} ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
+RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
 
   return prompt;
 }
