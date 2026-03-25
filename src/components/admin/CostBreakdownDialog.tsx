@@ -83,6 +83,8 @@ const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: 
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
   'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
   'firecrawl/scrape': { input: 'flat', output: '$0.0063/scrape' },
+  'nano-banana-2': { input: 'flat', output: '$0.04/image (8 Kie credits)' },
+  'sora-2': { input: 'flat', output: '$0.175/15s video (35 Kie credits)' },
 };
 
 interface Props {
