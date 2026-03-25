@@ -626,6 +626,94 @@ Return a JSON object:
   return null;
 }
 
+/* ── ElevenLabs TTS voiceover generation ──────────────── */
+
+const ELEVENLABS_VOICE_MAP: Record<string, { male: string; female: string }> = {
+  // Arabic voices
+  "Moroccan Darija": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Egyptian Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Saudi Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Gulf Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Levantine Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // English voices
+  "American English": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "British English": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // French voices
+  "Metropolitan French": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // Spanish voices
+  "Castilian Spanish": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Mexican Spanish": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+};
+
+function getVoiceId(dialect?: string, language?: string, gender?: string): string {
+  const g = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  if (dialect && ELEVENLABS_VOICE_MAP[dialect]) return ELEVENLABS_VOICE_MAP[dialect][g];
+  // Default multilingual voices (Adam = male, Bella = female)
+  return g === "male" ? "pNInz6obpgDQGcFmaJgB" : "EXAVITQu4vr4xnSDxMaL";
+}
+
+async function generateVoiceover(args: {
+  narration: string;
+  dialect?: string;
+  language: string;
+  gender: string;
+  projectId: string;
+  storageSuffix: string;
+  sb: any;
+  speed?: number;
+}): Promise<string | null> {
+  const { narration, dialect, language, gender, projectId, storageSuffix, sb, speed } = args;
+  const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
+  if (!ELEVENLABS_API_KEY) {
+    console.warn("[Voiceover] ELEVENLABS_API_KEY not configured, skipping TTS");
+    return null;
+  }
+
+  try {
+    const voiceId = getVoiceId(dialect, language, gender);
+    console.log(`[Voiceover] Generating TTS for project ${projectId} (voice=${voiceId}, lang=${dialect || language})`);
+
+    const ttsResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+      method: "POST",
+      headers: {
+        "xi-api-key": ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: narration,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          stability: 0.4,
+          similarity_boost: 0.75,
+          style: 0.6,
+          use_speaker_boost: true,
+          speed: speed || 1.1,
+        },
+      }),
+    });
+
+    if (!ttsResp.ok) {
+      const errText = await ttsResp.text();
+      console.error(`[Voiceover] ElevenLabs error [${ttsResp.status}]: ${errText.substring(0, 300)}`);
+      return null;
+    }
+
+    const audioBuffer = await ttsResp.arrayBuffer();
+    const storagePath = `video-ads/${projectId}/${storageSuffix}`;
+    await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(audioBuffer), {
+      contentType: "audio/mpeg",
+      upsert: true,
+    });
+
+    const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+    console.log(`[Voiceover] Generated and stored: ${urlData.publicUrl}`);
+    return urlData.publicUrl;
+  } catch (err) {
+    console.error("[Voiceover] Error:", err);
+    return null;
+  }
+}
+
 /* ── Fire a single Kie.ai video job ──────────────────── */
 
 function fireVeoJob(args: {
