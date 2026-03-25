@@ -656,6 +656,16 @@ async function generateFirstFrame(args: {
 
         const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
         console.log(`[FirstFrame] Generated and stored: ${urlData.publicUrl}`);
+
+        // Log Nano Banana 2 cost: 8 Kie credits = $0.04
+        await sb.from("generation_costs").insert({
+          project_id: projectId,
+          model: "nano-banana-2",
+          call_type: "kie_nano_banana_first_frame",
+          block_index: 0,
+          cost_usd: 0.04,
+        });
+
         return urlData.publicUrl;
       }
 

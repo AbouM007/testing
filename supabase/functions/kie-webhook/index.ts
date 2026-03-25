@@ -200,12 +200,13 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", projectId);
 
-        // Log cost
+        // Log cost: 1x Sora2 15s = 35 Kie credits = $0.175
         await sb.from("generation_costs").insert({
           project_id: projectId,
           model: "sora-2",
           call_type: "kie_sora2_video",
           block_index: 0,
+          cost_usd: 0.175,
         });
 
         console.log(`Project ${projectId} finalized as READY`);
