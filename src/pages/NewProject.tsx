@@ -915,7 +915,7 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-        {generating && creationType !== 'video' && (
+          {generating && creationType !== 'video' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <GeneratingOverlay />
           </motion.div>
@@ -954,17 +954,17 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : t('new.badge')}
+                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : creationType === 'test_lp' ? '🧪 Test LP Generator' : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : t('new.title')}
+                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : creationType === 'test_lp' ? '🧪 Test Landing Page' : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : t('new.desc')}
+                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : creationType === 'test_lp' ? 'Test the full LP generation flow without affecting production.' : t('new.desc')}
                   </p>
 
-                  {creationType === 'lp' ? (
+                  {(creationType === 'lp' || creationType === 'test_lp') ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
                     <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
@@ -975,7 +975,7 @@ export default function NewProject() {
               </div>
           </div>
 
-          {creationType === 'lp' && (
+          {(creationType === 'lp' || creationType === 'test_lp') && (
             <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
               <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>
