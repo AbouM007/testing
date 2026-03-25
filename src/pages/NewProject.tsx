@@ -861,6 +861,7 @@ export default function NewProject() {
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error(t('gen.creditError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
     await refreshProfile();
