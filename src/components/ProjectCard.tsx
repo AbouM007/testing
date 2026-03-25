@@ -353,73 +353,37 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </div>
           )}
 
-          {/* Action buttons — 2 rows */}
-          <div className="space-y-1.5">
-            {/* Primary row */}
-            <div className="grid grid-cols-2 gap-1.5">
-              <Link
-                to={`/project/${project.id}`}
-                className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm active:scale-[0.98]"
-              >
-                <ExternalLink className="w-4 h-4" /> {t('card.view')}
-              </Link>
+          {/* Action buttons */}
+          <div className="grid grid-cols-2 gap-2">
+            <Link
+              to={`/project/${project.id}`}
+              className="flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border bg-secondary/40 text-foreground text-xs font-bold hover:bg-secondary/70 transition-all active:scale-[0.98]"
+            >
+              <ExternalLink className="w-4 h-4" /> {t('card.view')}
+            </Link>
 
+            {canDl ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild disabled={downloadingFormat}>
+                  <button className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]">
+                    {downloadingFormat ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                    {t('card.save')}
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center">
+                  {dlFormats.map(fmt => (
+                    <DropdownMenuItem key={fmt} onClick={() => handleDownload(fmt)}>{fmt.toUpperCase()}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
               <button
-                onClick={() => {
-                  if (!canPub) { toast.error(t('card.publishProToast')); return; }
-                  if (project.status === 'published') { setShowPublishDialog(true); } else { handlePublish(); }
-                }}
-                disabled={publishing}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all active:scale-[0.98] ${
-                  project.status === 'published'
-                    ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25 border border-emerald-500/20'
-                    : !canPub
-                      ? 'bg-secondary text-muted-foreground hover:bg-secondary/80'
-                      : 'bg-foreground text-background hover:opacity-90 shadow-sm'
-                }`}
+                onClick={() => toast.error(t('card.downloadStarterToast'))}
+                className="flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary/40 text-primary-foreground/60 text-xs font-bold cursor-not-allowed"
               >
-                {publishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Globe className="w-4 h-4" />}
-                {project.status === 'published' ? t('card.live') : t('card.publish')}
+                <Download className="w-4 h-4" /> {t('card.save')}
               </button>
-            </div>
-
-            {/* Secondary row */}
-            <div className="grid grid-cols-2 gap-1.5">
-              {canDl ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild disabled={downloadingFormat}>
-                    <button className="flex items-center justify-center gap-2 py-2 rounded-xl border border-border bg-secondary/40 text-foreground text-xs font-medium hover:bg-secondary/70 transition-all active:scale-[0.98]">
-                      {downloadingFormat ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                      {t('card.save')}
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="center">
-                    {dlFormats.map(fmt => (
-                      <DropdownMenuItem key={fmt} onClick={() => handleDownload(fmt)}>{fmt.toUpperCase()}</DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <button
-                  onClick={() => toast.error(t('card.downloadStarterToast'))}
-                  className="flex items-center justify-center gap-2 py-2 rounded-xl border border-border/50 text-muted-foreground/50 text-xs font-medium cursor-not-allowed"
-                >
-                  <Download className="w-3.5 h-3.5" /> {t('card.save')}
-                </button>
-              )}
-
-              <Link
-                to={canEdit ? `/project/${project.id}?edit=true` : `/project/${project.id}`}
-                aria-disabled={!canEdit}
-                className={`flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] ${
-                  canEdit
-                    ? 'border-border bg-secondary/40 text-foreground hover:bg-secondary/70'
-                    : 'border-border/50 text-muted-foreground/50 cursor-not-allowed pointer-events-none'
-                }`}
-              >
-                <Pencil className="w-3.5 h-3.5" /> {t('card.edit')}
-              </Link>
-            </div>
+            )}
           </div>
         </div>
       </div>
