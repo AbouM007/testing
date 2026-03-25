@@ -642,16 +642,18 @@ export default function Dashboard() {
             ))}
           </div>
         ) : (
-          /* Landing pages — original full-featured cards */
+          /* Landing pages — original full-featured cards with metrics */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {activeProjects.map(project => {
               const isPending = project.status === 'pending_payment';
               const canStartFreeLpWatermark = onboardingFlow === 'watermark' && isPending;
               const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
               const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
+              const isReady = project.status === 'ready' || project.status === 'published';
+              const mets = lpMetrics(project.id);
 
               return (
-                <div key={project.id} className="relative">
+                <div key={project.id} className="relative space-y-2">
                   {isPending && (
                     <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
                       <Clock className="w-3 h-3" />
@@ -680,6 +682,34 @@ export default function Dashboard() {
                     }}
                     onDelete={handleDeleteProject}
                   />
+
+                  {/* LP estimated metrics */}
+                  {isReady && (
+                    <div className="rounded-xl border border-border bg-card p-3 space-y-2">
+                      <div className="grid grid-cols-4 gap-1.5">
+                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-teal-500/10">
+                          <span className="text-[10px] font-medium text-muted-foreground">Bounce</span>
+                          <span className="text-xs font-bold text-teal-600 dark:text-teal-400">{mets.bounceRate}%</span>
+                        </div>
+                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-indigo-500/10">
+                          <span className="text-[10px] font-medium text-muted-foreground">Avg Time</span>
+                          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{mets.avgTime}s</span>
+                        </div>
+                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
+                          <span className="text-[10px] font-medium text-muted-foreground">CVR</span>
+                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{mets.conversionRate}%</span>
+                        </div>
+                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-amber-500/10">
+                          <span className="text-[10px] font-medium text-muted-foreground">Orders</span>
+                          <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{mets.orders}</span>
+                        </div>
+                      </div>
+                      <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
+                        *Estimated potential — results depend on traffic source & offer quality
+                      </p>
+                    </div>
+                  )}
+
                   {canStartFreeLp && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center px-4 pointer-events-none">
                       <button
