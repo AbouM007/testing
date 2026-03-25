@@ -1004,7 +1004,6 @@ serve(async (req) => {
           sceneConfigs: [sceneConfig],
           aspectRatio: veoAspectRatio,
           pipelineModel: "sora2",
-          voiceoverUrl,
         },
       },
       generated_images: [{
