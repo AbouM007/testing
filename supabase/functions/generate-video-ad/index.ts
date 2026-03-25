@@ -547,10 +547,14 @@ Return a JSON object:
 
   // For 30s scenes, add strict continuity directives
   const continuityRules = is30sScene
-    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined):
-- Use the EXACT SAME voice: same pitch, same tone, same speed, same energy level, same accent throughout.
+    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined seamlessly):
+- Use the EXACT SAME voice throughout: same pitch, same tone, same speed, same energy level, same accent, same timbre.
+- The presenter is the EXACT SAME person: same face, same body, same clothing, same hair, same skin tone.
+- The setting/background must remain IDENTICAL — same room, same lighting, same props.
 - The narration provided is a COMPLETE segment — speak ALL of it clearly and end on the last word naturally.
 - Do NOT trail off, do NOT leave sentences unfinished, do NOT fade out mid-thought.
+- Do NOT change the speaking pace or energy level at the start or end — maintain CONSTANT delivery throughout.
+- ZERO background music. NO music track. The audio track must contain ONLY the presenter's voice and natural sounds.
 - The narration starts a complete thought and ends a complete thought — deliver it fully.`
     : "";
 
