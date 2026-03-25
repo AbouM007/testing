@@ -278,7 +278,21 @@ SEGMENT 3 — A-ROLL CTA (10-15 seconds):
 - Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
 - The presenter delivers the final call-to-action directly to camera
 - Ends with a confident smile holding the product up`
-        : `Break the narration into 3 time segments for a single continuous shot:
+        : is30sScene
+          ? `This is a 2-SEGMENT video with A-roll and B-roll:
+
+SEGMENT 1 — A-ROLL (0-7 seconds):
+- Medium shot, waist-up of the presenter facing camera
+- The presenter holds the product and talks about it excitedly
+- UGC selfie-style, natural feel, looking at camera
+
+SEGMENT 2 — B-ROLL (7-15 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
+- The presenter's HANDS are visible actively using the product
+- The voiceover CONTINUES — the presenter keeps talking but camera focuses on the product
+- ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, features and details"}
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}`
+          : `Break the narration into 3 time segments for a single continuous shot:
 - Segment 1: Hook — presenter introduces the product
 - Segment 2: Demo — presenter demonstrates/uses the product
 - Segment 3: CTA — presenter delivers call to action`;
@@ -403,8 +417,29 @@ Return a JSON object:
   ACTION: The presenter holds the product up toward camera and delivers final CTA. After last word, smiles confidently.
   PRODUCT: Held up toward camera, label/branding clearly visible.
   EXPRESSION: Confident, warm smile after last word.`;
+    } else if (is30sScene) {
+      // 2-segment A-roll + B-roll for 30s scene parts
+      const halfIdx = Math.ceil(narrationWords.length / 2);
+      const seg1Words = narrationWords.slice(0, halfIdx).join(" ");
+      const seg2Words = narrationWords.slice(halfIdx).join(" ");
+
+      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-7s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Medium shot, waist-up, UGC selfie angle
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" near ${possessive} face/chest, talking to camera with enthusiasm.
+  PRODUCT: Held in one hand, label visible, near face level.
+  EXPRESSION: Friendly, excited, sharing a discovery.
+
+[7-15s] — B-ROLL (PRODUCT CLOSE-UP)
+  CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
+  SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
+  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  EXPRESSION: Focused hands at work.`;
     } else {
-      // Standard 3-segment for 30s scenes
+      // Standard 3-segment for other cases
       const wordsPerSeg = Math.ceil(narrationWords.length / 3);
       const seg1Words = narrationWords.slice(0, wordsPerSeg).join(" ");
       const seg2Words = narrationWords.slice(wordsPerSeg, wordsPerSeg * 2).join(" ");
@@ -918,23 +953,8 @@ serve(async (req) => {
         });
       }
 
-      // Step 4: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
-      let firstFrame2Url: string | null = null;
-      if (productImageUrl) {
-        firstFrame2Url = await generateFirstFrame({
-          projectId,
-          productImageUrl,
-          productName, productDescription: description,
-          presenterGender: presenterGender || "female",
-          ageRange: ageRange || "25-35",
-          language, dialect, targetCountry,
-          aspectRatio: veoAspectRatio,
-          frameDescription: scene2FrameDesc,
-          storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined,
-          sb,
-        });
-      }
+      // Scene 2 uses the same first frame as Scene 1 for character consistency
+      const firstFrame2Url = firstFrame1Url;
 
       // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([
