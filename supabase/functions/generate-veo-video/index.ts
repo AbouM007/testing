@@ -15,7 +15,7 @@ serve(async (req) => {
   let reqBody: any = {};
   try {
     reqBody = await req.json();
-    const { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl } = reqBody;
+    const { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes } = reqBody;
 
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
@@ -30,8 +30,14 @@ serve(async (req) => {
     // Duration: "10" or "15"
     const kieDuration = (durationSeconds || 15) >= 15 ? "15" : "10";
 
-    // Build webhook URL
+    // Build webhook URL with sceneIndex and totalScenes
     const webhookParams = new URLSearchParams({ projectId });
+    if (sceneIndex !== undefined && sceneIndex !== null) {
+      webhookParams.set("sceneIndex", String(sceneIndex));
+    }
+    if (totalScenes !== undefined && totalScenes !== null) {
+      webhookParams.set("totalScenes", String(totalScenes));
+    }
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
     // Decide model: image-to-video if we have a product image, otherwise text-to-video
@@ -57,7 +63,7 @@ serve(async (req) => {
       input,
     };
 
-    console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}`);
+    console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
     console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
     console.log(`[Kie/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
@@ -81,13 +87,13 @@ serve(async (req) => {
     console.log(`[Kie/${model}] Task submitted: ${taskId}`);
 
     return new Response(
-      JSON.stringify({ success: true, taskId, mode: "webhook", model }),
+      JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
     console.error("generate-veo-video error:", err);
 
-    // Cleanup: refund credits and mark project failed
+    // Cleanup: refund credits and mark project failed (only for single-scene or if this is a critical failure)
     try {
       if (reqBody?.projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
