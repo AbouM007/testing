@@ -862,11 +862,9 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
-    // Poll for completion — video ads take 4-8 minutes (multiple Veo scenes)
-    const maxPolls = 200;
-    let polls = 0;
+    // Poll for completion — stay on the generation screen until the video is actually ready
+    let didShowLongWaitNotice = false;
     const pollInterval = setInterval(async () => {
-      polls++;
       try {
         const { data: project } = await supabase.from('projects').select('status').eq('id', projectId).single();
         if (!project) return;
@@ -879,12 +877,11 @@ export default function NewProject() {
           setGenerating(false);
           await refreshProfile();
           toast.error('Video ad generation failed. Credits have been refunded.');
-        } else if (polls >= maxPolls) {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          // Navigate to project page — generation may still finish in the background
-          navigate(`/project/${projectId}`);
-          toast.info('Video is still generating. It will appear when ready — please refresh the page in a few minutes.');
+        } else if (!didShowLongWaitNotice) {
+          didShowLongWaitNotice = true;
+          window.setTimeout(() => {
+            toast.info('Video generation is taking longer than usual, but we will keep this screen active until it finishes.');
+          }, 45000);
         }
       } catch {}
     }, 3000);
