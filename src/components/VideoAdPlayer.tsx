@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Pause, Download, Maximize2, Volume2, VolumeX, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { mergeSceneVideos } from '@/lib/video-merge';
 
 interface VideoScene {
   url: string;
@@ -26,51 +27,84 @@ interface VideoAdPlayerProps {
 }
 
 export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverMergedVideoUrl }: VideoAdPlayerProps) {
-  // Get the single video URL (first scene with a videoUrl)
-  const videoSrc = (() => {
-    if (serverMergedVideoUrl) return serverMergedVideoUrl;
-    for (const s of scenes) {
-      const url = s.videoUrl || s.rawVideoUrl;
-      if (url) return url;
-    }
-    return scenes[0]?.url || '';
-  })();
+  // Collect all playable scene URLs (in order)
+  const sceneUrls = scenes
+    .map((s) => s.videoUrl || s.rawVideoUrl || s.url)
+    .filter(Boolean) as string[];
+
+  // If we have a valid server-merged URL AND only 1 scene URL, use it directly
+  // Otherwise use playlist mode for multi-scene
+  const usePlaylist = !serverMergedVideoUrl && sceneUrls.length > 1;
+  const singleUrl = serverMergedVideoUrl || sceneUrls[0] || '';
 
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
-  
   const [ready, setReady] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  // Playlist state
+  const [currentSceneIdx, setCurrentSceneIdx] = useState(0);
+  const sceneDurations = useRef<number[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  const currentUrl = usePlaylist ? sceneUrls[currentSceneIdx] || '' : singleUrl;
+
+  // Load video source
   useEffect(() => {
-    if (!videoRef.current || !videoSrc) return;
+    if (!videoRef.current || !currentUrl) return;
     const video = videoRef.current;
     setReady(false);
-    setCurrentTime(0);
 
     const onLoaded = () => {
-      setDuration(video.duration || 0);
+      const dur = video.duration || 0;
+      if (usePlaylist) {
+        sceneDurations.current[currentSceneIdx] = dur;
+        // Total duration = sum of known scene durations
+        const total = sceneDurations.current.reduce((s, d) => s + (d || 0), 0);
+        setDuration(total);
+      } else {
+        setDuration(dur);
+      }
       setReady(true);
     };
 
-    video.src = videoSrc;
+    video.src = currentUrl;
     video.muted = muted;
     video.load();
     video.addEventListener('loadedmetadata', onLoaded);
     return () => video.removeEventListener('loadedmetadata', onLoaded);
-  }, [videoSrc]);
+  }, [currentUrl, currentSceneIdx]);
 
+  // Time updates + scene transitions
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    const onTimeUpdate = () => setCurrentTime(video.currentTime);
-    const onEnded = () => setPlaying(false);
+    const onTimeUpdate = () => {
+      if (usePlaylist) {
+        // Cumulative time = sum of previous scene durations + current scene time
+        const prev = sceneDurations.current
+          .slice(0, currentSceneIdx)
+          .reduce((s, d) => s + (d || 0), 0);
+        setCurrentTime(prev + video.currentTime);
+      } else {
+        setCurrentTime(video.currentTime);
+      }
+    };
+
+    const onEnded = () => {
+      if (usePlaylist && currentSceneIdx < sceneUrls.length - 1) {
+        // Move to next scene
+        setCurrentSceneIdx((i) => i + 1);
+      } else {
+        setPlaying(false);
+      }
+    };
 
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('ended', onEnded);
@@ -78,7 +112,14 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('ended', onEnded);
     };
-  }, []);
+  }, [usePlaylist, currentSceneIdx, sceneUrls.length]);
+
+  // Auto-play when transitioning to next scene
+  useEffect(() => {
+    if (usePlaylist && currentSceneIdx > 0 && playing && videoRef.current) {
+      videoRef.current.play().catch(() => undefined);
+    }
+  }, [currentSceneIdx]);
 
   useEffect(() => {
     if (videoRef.current) videoRef.current.muted = muted;
@@ -99,6 +140,13 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       setPlaying(false);
     } else {
       if (video.ended) {
+        if (usePlaylist) {
+          setCurrentSceneIdx(0);
+          setCurrentTime(0);
+          // Will auto-play after scene change effect
+          setPlaying(true);
+          return;
+        }
         video.currentTime = 0;
         setCurrentTime(0);
       }
@@ -106,14 +154,37 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
       await video.play().catch(() => undefined);
       setPlaying(true);
     }
-  }, [playing, muted]);
+  }, [playing, muted, usePlaylist]);
 
   const handleProgressClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!duration || !videoRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    videoRef.current.currentTime = ratio * duration;
-    setCurrentTime(ratio * duration);
+    const targetTime = ratio * duration;
+
+    if (usePlaylist) {
+      // Find which scene this falls in
+      let cumulative = 0;
+      for (let i = 0; i < sceneUrls.length; i++) {
+        const sceneDur = sceneDurations.current[i] || 0;
+        if (targetTime <= cumulative + sceneDur || i === sceneUrls.length - 1) {
+          if (i !== currentSceneIdx) {
+            setCurrentSceneIdx(i);
+          }
+          const seekInScene = Math.max(0, targetTime - cumulative);
+          // Seek after scene loads
+          setTimeout(() => {
+            if (videoRef.current) videoRef.current.currentTime = seekInScene;
+          }, 100);
+          setCurrentTime(targetTime);
+          break;
+        }
+        cumulative += sceneDur;
+      }
+    } else {
+      videoRef.current.currentTime = targetTime;
+      setCurrentTime(targetTime);
+    }
   };
 
   const toggleFullscreen = async () => {
@@ -125,18 +196,53 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     }
   };
 
-  const handleDownload = () => {
-    if (!videoSrc) return;
-    const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-    const link = document.createElement('a');
-    link.href = videoSrc;
-    link.download = `${safeName}.mp4`;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    toast.success('Download started');
+  const handleDownload = async () => {
+    if (downloading) return;
+
+    // Single video: direct download
+    if (!usePlaylist && singleUrl) {
+      const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+      const link = document.createElement('a');
+      link.href = singleUrl;
+      link.download = `${safeName}.mp4`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('Download started');
+      return;
+    }
+
+    // Multi-scene: merge client-side then download
+    setDownloading(true);
+    toast.info('Merging scenes for download…');
+    try {
+      const mergedUrl = await mergeSceneVideos(sceneUrls.map((url) => ({ url })));
+      const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+      const link = document.createElement('a');
+      link.href = mergedUrl;
+      link.download = `${safeName}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      toast.success('Download started');
+      // Revoke after a delay
+      setTimeout(() => URL.revokeObjectURL(mergedUrl), 60000);
+    } catch (err) {
+      console.error('Merge for download failed:', err);
+      toast.error('Failed to merge video. Downloading individual scenes instead.');
+      // Fallback: download first scene
+      const link = document.createElement('a');
+      link.href = sceneUrls[0];
+      link.download = `${projectName || 'video'}-scene-1.mp4`;
+      link.target = '_blank';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const aspectClass = videoSize === '16:9' ? 'aspect-video'
@@ -150,7 +256,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   const progressPct = duration > 0 ? (currentTime / duration) * 100 : 0;
   const formatTime = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
 
-  if (!videoSrc) {
+  if (!currentUrl) {
     return (
       <div className={`flex items-center justify-center ${maxWidthClass} mx-auto`}>
         <div className="flex flex-col items-center gap-3 py-10 text-muted-foreground">
@@ -223,10 +329,11 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
             </button>
             <button
               onClick={() => void handleDownload()}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
+              disabled={downloading}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-60"
             >
-              <Download className="w-3.5 h-3.5" />
-              Download
+              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+              {downloading ? 'Merging…' : 'Download'}
             </button>
           </div>
         </div>

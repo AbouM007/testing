@@ -132,66 +132,32 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", projectId);
 
-        // If all scenes are done, trigger merge
+        // If all scenes are done, mark project ready (client handles sequential playback)
         if (completedScenes >= totalScenes) {
-          console.log(`All ${totalScenes} scenes complete for project ${projectId}. Triggering merge...`);
+          console.log(`All ${totalScenes} scenes complete for project ${projectId}. Marking ready.`);
 
-          // Call merge-video-scenes
-          const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
-          try {
-            const mergeResp = await fetch(mergeUrl, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${supabaseServiceKey}`,
-              },
-              body: JSON.stringify({ projectId }),
-            });
+          // Store all scene video URLs in text_content for easy access
+          const sceneVideoUrls = images
+            .filter((img: any) => img?.videoUrl)
+            .map((img: any) => img.videoUrl);
+          textContent.sceneVideoUrls = sceneVideoUrls;
 
-            if (mergeResp.ok) {
-              const mergeData = await mergeResp.json();
-              console.log(`Merge complete: ${mergeData.mergedVideoUrl}`);
+          await sb.from("projects").update({
+            status: "ready",
+            generated_images: images,
+            text_content: textContent,
+            updated_at: new Date().toISOString(),
+          }).eq("id", projectId);
 
-              // Mark project as ready with merged video
-              const { data: updatedProject } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-              const updatedImages = (updatedProject?.generated_images as any[]) || [];
+          // Log cost
+          await sb.from("generation_costs").insert({
+            project_id: projectId,
+            model: "sora-2",
+            call_type: "kie_sora2_video_30s",
+            block_index: 0,
+          });
 
-              // Set the first scene's videoUrl to the merged video for display
-              if (updatedImages.length > 0) {
-                updatedImages[0].videoUrl = mergeData.mergedVideoUrl;
-              }
-
-              await sb.from("projects").update({
-                status: "ready",
-                generated_images: updatedImages,
-                updated_at: new Date().toISOString(),
-              }).eq("id", projectId);
-
-              // Log cost
-              await sb.from("generation_costs").insert({
-                project_id: projectId,
-                model: "sora-2",
-                call_type: "kie_sora2_video_30s",
-                block_index: 0,
-              });
-
-              console.log(`Project ${projectId} finalized as READY (merged ${totalScenes} scenes)`);
-            } else {
-              const mergeErr = await mergeResp.text();
-              console.error(`Merge failed: ${mergeErr}`);
-              // Still mark ready with individual scenes
-              await sb.from("projects").update({
-                status: "ready",
-                updated_at: new Date().toISOString(),
-              }).eq("id", projectId);
-            }
-          } catch (mergeErr) {
-            console.error("Merge call error:", mergeErr);
-            await sb.from("projects").update({
-              status: "ready",
-              updated_at: new Date().toISOString(),
-            }).eq("id", projectId);
-          }
+          console.log(`Project ${projectId} finalized as READY (${totalScenes} scenes, playlist mode)`);
         }
       } else {
         // Single scene: original logic
