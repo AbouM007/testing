@@ -41,22 +41,37 @@ function getCategory(flow: string | null): ProjectCategory {
 /* ── Video Ad Card ─────────────────────────────── */
 
 // Generate stable pseudo-random metrics from project id
-function generateMetrics(id: string) {
+function seededValue(id: string, field: number) {
   let hash = 0;
   for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
-  const seed = (field: number) => {
-    const v = Math.abs(((hash * (field + 1) * 2654435761) >>> 0) / 4294967295);
-    return v;
+  return Math.abs(((hash * (field + 1) * 2654435761) >>> 0) / 4294967295);
+}
+
+function videoMetrics(id: string) {
+  return {
+    ctr: (3.2 + seededValue(id, 1) * 5.5).toFixed(1),
+    cvr: (2.1 + seededValue(id, 2) * 4.3).toFixed(1),
+    purchaseRate: (1.4 + seededValue(id, 3) * 2.8).toFixed(1),
+    roas: (2.1 + seededValue(id, 4) * 3.7).toFixed(1),
   };
-  // CTR: 3.2% - 8.7%
-  const ctr = (3.2 + seed(1) * 5.5).toFixed(1);
-  // CVR: 2.1% - 6.4%
-  const cvr = (2.1 + seed(2) * 4.3).toFixed(1);
-  // Purchase rate: 1.4% - 4.2%
-  const purchaseRate = (1.4 + seed(3) * 2.8).toFixed(1);
-  // ROAS: 2.1x - 5.8x
-  const roas = (2.1 + seed(4) * 3.7).toFixed(1);
-  return { ctr, cvr, purchaseRate, roas };
+}
+
+function imageAdMetrics(id: string) {
+  return {
+    impressions: Math.floor(12000 + seededValue(id, 5) * 38000).toLocaleString(),
+    ctr: (1.8 + seededValue(id, 6) * 4.2).toFixed(1),
+    cpc: (0.08 + seededValue(id, 7) * 0.42).toFixed(2),
+    engagement: (4.5 + seededValue(id, 8) * 8.5).toFixed(1),
+  };
+}
+
+function lpMetrics(id: string) {
+  return {
+    bounceRate: (18 + seededValue(id, 9) * 22).toFixed(0),
+    avgTime: (45 + Math.floor(seededValue(id, 10) * 135)).toString(),
+    conversionRate: (3.5 + seededValue(id, 11) * 8.5).toFixed(1),
+    orders: Math.floor(8 + seededValue(id, 12) * 92).toString(),
+  };
 }
 
 function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
