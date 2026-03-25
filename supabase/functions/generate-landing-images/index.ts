@@ -2351,9 +2351,9 @@ ${productRef}`,
         return '';
       }
 
-      const isSimplePro = (lpType || 'simple') === 'simple_pro';
-      const kieModel = 'nano-banana-2'; // Always use Nano Banana 2 (supports 1:8 aspect ratio)
-      const KIE_COST_USD = 0.02; // 4 Kie credits × $0.005/credit
+      const blockConfig = kieBlockConfigs[idx] || { aspect_ratio: '1:8', resolution: '2K' };
+      const kieModel = 'nano-banana-2';
+      const KIE_COST_USD = 0.02;
 
       // Build image_input array: product image + optional style reference
       const imageInputs: string[] = [];
