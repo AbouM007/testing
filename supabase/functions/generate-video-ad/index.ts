@@ -932,7 +932,6 @@ serve(async (req) => {
             dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
             presenterGender, ageRange,
             selectedScript: { ...script, narration },
-            conversionOverlay: conversionOverlay ?? false,
           },
           pipeline: {
             totalScenes: 2,
