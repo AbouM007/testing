@@ -891,11 +891,11 @@ ${JSON.stringify(visibleFields)}`;
     };
 
     try {
-      const qaRes = await fetch(`${KIE_TEXT_BASE}/${qaModel}/v1/chat/completions`, {
+      const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
         method: 'POST',
-        headers: kieTextHeaders,
+        headers: aiHeaders,
         body: JSON.stringify({
-          model: qaModel,
+          model: `google/${qaModel}`,
           messages: [{ role: 'user', content: combinedQaPrompt }],
         }),
       });
