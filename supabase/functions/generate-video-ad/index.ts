@@ -289,7 +289,7 @@ Return your response as a JSON object with this exact structure:
 
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 ${sceneLabel ? `\n${sceneLabel}\n` : ""}
-PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}. Waist-up medium shot framing throughout the entire video.
+PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, in ${setting}. Waist-up medium shot framing throughout the entire video.
 
 PRODUCT: "${sanitizePrompt(productName)}"
 ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? `\nPRICE: ${priceTag}` : ""}
