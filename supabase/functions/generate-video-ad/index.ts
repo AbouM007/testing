@@ -8,9 +8,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-/* ── Country → Dialect mapping ──────────────────────────── */
+/* ── Country → Language + Dialect/Accent mapping ──────────────────────────── */
 
 const ORCHESTRATOR_COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
+  // Arabic countries
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
   tunisia: { language: "Arabic", dialect: "Tunisian Arabic" },
@@ -27,20 +28,76 @@ const ORCHESTRATOR_COUNTRY_DIALECT: Record<string, { language: string; dialect: 
   syria: { language: "Arabic", dialect: "Levantine Arabic" },
   palestine: { language: "Arabic", dialect: "Levantine Arabic" },
   iraq: { language: "Arabic", dialect: "Gulf Arabic" },
-  libya: { language: "Arabic", dialect: "Egyptian Arabic" },
-  sudan: { language: "Arabic", dialect: "Egyptian Arabic" },
+  libya: { language: "Arabic", dialect: "Libyan Arabic" },
+  sudan: { language: "Arabic", dialect: "Sudanese Arabic" },
+  // English countries
+  "united states": { language: "English", dialect: "American English" },
+  "united kingdom": { language: "English", dialect: "British English" },
+  canada: { language: "English", dialect: "Canadian English" },
+  australia: { language: "English", dialect: "Australian English" },
+  "new zealand": { language: "English", dialect: "New Zealand English" },
+  ireland: { language: "English", dialect: "Irish English" },
+  "south africa": { language: "English", dialect: "South African English" },
+  nigeria: { language: "English", dialect: "Nigerian English" },
+  ghana: { language: "English", dialect: "Ghanaian English" },
+  kenya: { language: "English", dialect: "Kenyan English" },
+  india: { language: "English", dialect: "Indian English" },
+  pakistan: { language: "English", dialect: "Pakistani English" },
+  philippines: { language: "English", dialect: "Filipino English" },
+  singapore: { language: "English", dialect: "Singaporean English" },
+  // French countries
+  france: { language: "French", dialect: "Metropolitan French" },
+  belgium: { language: "French", dialect: "Belgian French" },
+  switzerland: { language: "French", dialect: "Swiss French" },
+  senegal: { language: "French", dialect: "Senegalese French" },
+  cameroon: { language: "French", dialect: "Cameroonian French" },
+  "congo (drc)": { language: "French", dialect: "Congolese French" },
+  mali: { language: "French", dialect: "Malian French" },
+  haiti: { language: "French", dialect: "Haitian French" },
+  madagascar: { language: "French", dialect: "Malagasy French" },
+  // Spanish countries
+  spain: { language: "Spanish", dialect: "Castilian Spanish" },
+  mexico: { language: "Spanish", dialect: "Mexican Spanish" },
+  colombia: { language: "Spanish", dialect: "Colombian Spanish" },
+  argentina: { language: "Spanish", dialect: "Argentine Spanish" },
+  chile: { language: "Spanish", dialect: "Chilean Spanish" },
+  peru: { language: "Spanish", dialect: "Peruvian Spanish" },
+  venezuela: { language: "Spanish", dialect: "Venezuelan Spanish" },
+  cuba: { language: "Spanish", dialect: "Cuban Spanish" },
+  // Portuguese countries
+  portugal: { language: "Portuguese", dialect: "European Portuguese" },
+  brazil: { language: "Portuguese", dialect: "Brazilian Portuguese" },
+  angola: { language: "Portuguese", dialect: "Angolan Portuguese" },
+  // German countries
+  germany: { language: "German", dialect: "Standard German" },
+  austria: { language: "German", dialect: "Austrian German" },
+  // Others
+  turkey: { language: "Turkish", dialect: "Turkish" },
+  italy: { language: "Italian", dialect: "Italian" },
+  netherlands: { language: "Dutch", dialect: "Dutch" },
+  russia: { language: "Russian", dialect: "Russian" },
+  japan: { language: "Japanese", dialect: "Japanese" },
+  "south korea": { language: "Korean", dialect: "Korean" },
+  thailand: { language: "Thai", dialect: "Thai" },
+  vietnam: { language: "Vietnamese", dialect: "Vietnamese" },
+  indonesia: { language: "Indonesian", dialect: "Indonesian" },
+  poland: { language: "Polish", dialect: "Polish" },
+  romania: { language: "Romanian", dialect: "Romanian" },
+  greece: { language: "Greek", dialect: "Greek" },
 };
 
 function resolveDialectFromCountry(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
-  if (dialect) return { language: language || "Arabic", dialect };
+  if (dialect) return { language: language || dialect.split(" ")[0], dialect };
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && ORCHESTRATOR_COUNTRY_DIALECT[country]) return ORCHESTRATOR_COUNTRY_DIALECT[country];
-  return { language: language || "English", dialect: undefined };
+  if (language) return { language, dialect: undefined };
+  return { language: "English", dialect: "American English" };
 }
 
 /* ── Presenter appearance ──────────────────────────────── */
 
 const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
+  // Arabic
   "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing" },
   "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing" },
   "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/Mediterranean skin, dark eyes", clothing: "modern casual clothing" },
@@ -48,26 +105,60 @@ const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }>
   "Saudi Arabic": { ethnicity: "Saudi Arabian Gulf, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
   "Gulf Arabic": { ethnicity: "Gulf Arab Emirati/Khaliji, light brown skin, dark eyes", clothing: "modern casual clothing" },
   "Levantine Arabic": { ethnicity: "Levantine Arab (Syrian/Lebanese/Jordanian), fair to olive skin, dark eyes", clothing: "modern casual clothing" },
-};
-
-const COUNTRY_NAME_ETHNICITY: Record<string, string> = {
-  morocco: "Moroccan Darija", algeria: "Algerian Arabic", tunisia: "Tunisian Arabic", egypt: "Egyptian Arabic",
-  "saudi arabia": "Saudi Arabic", uae: "Gulf Arabic", "united arab emirates": "Gulf Arabic", qatar: "Gulf Arabic",
-  kuwait: "Gulf Arabic", bahrain: "Gulf Arabic", oman: "Gulf Arabic", jordan: "Levantine Arabic",
-  lebanon: "Levantine Arabic", syria: "Levantine Arabic", palestine: "Levantine Arabic",
+  "Libyan Arabic": { ethnicity: "Libyan North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Sudanese Arabic": { ethnicity: "Sudanese, dark brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  // English
+  "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
+  "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
+  "Canadian English": { ethnicity: "Canadian, diverse appearance", clothing: "modern casual clothing" },
+  "Australian English": { ethnicity: "Australian, fair/tan skin", clothing: "modern casual clothing" },
+  "South African English": { ethnicity: "South African, diverse appearance", clothing: "modern casual clothing" },
+  "Nigerian English": { ethnicity: "Nigerian, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Ghanaian English": { ethnicity: "Ghanaian, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Kenyan English": { ethnicity: "Kenyan, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Indian English": { ethnicity: "Indian, brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Pakistani English": { ethnicity: "Pakistani, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Filipino English": { ethnicity: "Filipino, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  // French
+  "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual clothing" },
+  "Senegalese French": { ethnicity: "Senegalese, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Cameroonian French": { ethnicity: "Cameroonian, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Congolese French": { ethnicity: "Congolese, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Haitian French": { ethnicity: "Haitian, dark brown skin, dark eyes", clothing: "modern casual clothing" },
+  // Spanish
+  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
+  "Mexican Spanish": { ethnicity: "Mexican, tan/olive skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Colombian Spanish": { ethnicity: "Colombian, diverse appearance, tan skin", clothing: "modern casual clothing" },
+  "Argentine Spanish": { ethnicity: "Argentine, fair/olive skin", clothing: "modern casual clothing" },
+  // Portuguese
+  "Brazilian Portuguese": { ethnicity: "Brazilian, diverse appearance, tan skin", clothing: "modern casual clothing" },
+  "European Portuguese": { ethnicity: "Portuguese European, fair/olive skin", clothing: "modern casual clothing" },
+  // Others
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+  "Standard German": { ethnicity: "German, fair skin, light eyes", clothing: "modern casual clothing" },
+  "Italian": { ethnicity: "Italian, olive/fair skin, dark hair", clothing: "modern casual clothing" },
+  "Japanese": { ethnicity: "Japanese, East Asian features, fair skin", clothing: "modern casual clothing" },
+  "Korean": { ethnicity: "Korean, East Asian features, fair skin", clothing: "modern casual clothing" },
+  "Thai": { ethnicity: "Thai, Southeast Asian, tan skin, dark hair", clothing: "modern casual clothing" },
+  "Vietnamese": { ethnicity: "Vietnamese, East/Southeast Asian, fair skin", clothing: "modern casual clothing" },
+  "Indonesian": { ethnicity: "Indonesian, Southeast Asian, tan skin, dark hair", clothing: "modern casual clothing" },
+  "Russian": { ethnicity: "Russian, fair skin, light eyes", clothing: "modern casual clothing" },
 };
 
 function getPresenterAppearance(language: string, dialect?: string, targetCountry?: string): { ethnicity: string; clothing: string } {
   if (dialect && COUNTRY_ETHNICITY[dialect]) return COUNTRY_ETHNICITY[dialect];
   const country = (targetCountry || "").trim().toLowerCase();
-  if (country && COUNTRY_NAME_ETHNICITY[country]) {
-    const key = COUNTRY_NAME_ETHNICITY[country];
+  // Try to find via the orchestrator dialect map
+  if (country && ORCHESTRATOR_COUNTRY_DIALECT[country]) {
+    const key = ORCHESTRATOR_COUNTRY_DIALECT[country].dialect;
     if (COUNTRY_ETHNICITY[key]) return COUNTRY_ETHNICITY[key];
   }
   const l = (language || "").toLowerCase();
   if (l.includes("arabic") || l.includes("darija")) return COUNTRY_ETHNICITY["Egyptian Arabic"];
-  if (l.includes("french")) return { ethnicity: "French European, fair skin", clothing: "modern casual clothing" };
-  if (l.includes("turkish")) return { ethnicity: "Turkish, olive skin, dark hair", clothing: "modern casual clothing" };
+  if (l.includes("french")) return COUNTRY_ETHNICITY["Metropolitan French"];
+  if (l.includes("spanish")) return COUNTRY_ETHNICITY["Castilian Spanish"];
+  if (l.includes("portuguese")) return COUNTRY_ETHNICITY["Brazilian Portuguese"];
+  if (l.includes("turkish")) return COUNTRY_ETHNICITY["Turkish"];
   return { ethnicity: "", clothing: "modern casual clothing" };
 }
 

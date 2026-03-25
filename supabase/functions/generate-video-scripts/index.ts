@@ -6,9 +6,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-/* ── Country → Dialect auto-mapping ──────────────────────────── */
+/* ── Country → Language + Dialect/Accent auto-mapping ──────────────────────────── */
 
 const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
+  // Arabic countries
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
   tunisia: { language: "Arabic", dialect: "Tunisian Arabic" },
@@ -25,19 +26,83 @@ const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }>
   syria: { language: "Arabic", dialect: "Levantine Arabic" },
   palestine: { language: "Arabic", dialect: "Levantine Arabic" },
   iraq: { language: "Arabic", dialect: "Gulf Arabic" },
-  libya: { language: "Arabic", dialect: "Egyptian Arabic" },
-  sudan: { language: "Arabic", dialect: "Egyptian Arabic" },
+  libya: { language: "Arabic", dialect: "Libyan Arabic" },
+  sudan: { language: "Arabic", dialect: "Sudanese Arabic" },
+  // English countries with accents
+  "united states": { language: "English", dialect: "American English" },
+  "united kingdom": { language: "English", dialect: "British English" },
+  canada: { language: "English", dialect: "Canadian English" },
+  australia: { language: "English", dialect: "Australian English" },
+  "new zealand": { language: "English", dialect: "New Zealand English" },
+  ireland: { language: "English", dialect: "Irish English" },
+  "south africa": { language: "English", dialect: "South African English" },
+  nigeria: { language: "English", dialect: "Nigerian English" },
+  ghana: { language: "English", dialect: "Ghanaian English" },
+  kenya: { language: "English", dialect: "Kenyan English" },
+  india: { language: "English", dialect: "Indian English" },
+  pakistan: { language: "English", dialect: "Pakistani English" },
+  philippines: { language: "English", dialect: "Filipino English" },
+  singapore: { language: "English", dialect: "Singaporean English" },
+  jamaica: { language: "English", dialect: "Jamaican English" },
+  // French countries
+  france: { language: "French", dialect: "Metropolitan French" },
+  belgium: { language: "French", dialect: "Belgian French" },
+  switzerland: { language: "French", dialect: "Swiss French" },
+  senegal: { language: "French", dialect: "Senegalese French" },
+  "côte d'ivoire": { language: "French", dialect: "Ivorian French" },
+  cameroon: { language: "French", dialect: "Cameroonian French" },
+  "congo (drc)": { language: "French", dialect: "Congolese French" },
+  mali: { language: "French", dialect: "Malian French" },
+  "burkina faso": { language: "French", dialect: "Burkinabé French" },
+  niger: { language: "French", dialect: "Nigerien French" },
+  guinea: { language: "French", dialect: "Guinean French" },
+  haiti: { language: "French", dialect: "Haitian French" },
+  madagascar: { language: "French", dialect: "Malagasy French" },
+  // Spanish countries
+  spain: { language: "Spanish", dialect: "Castilian Spanish" },
+  mexico: { language: "Spanish", dialect: "Mexican Spanish" },
+  colombia: { language: "Spanish", dialect: "Colombian Spanish" },
+  argentina: { language: "Spanish", dialect: "Argentine Spanish" },
+  chile: { language: "Spanish", dialect: "Chilean Spanish" },
+  peru: { language: "Spanish", dialect: "Peruvian Spanish" },
+  venezuela: { language: "Spanish", dialect: "Venezuelan Spanish" },
+  cuba: { language: "Spanish", dialect: "Cuban Spanish" },
+  "dominican republic": { language: "Spanish", dialect: "Dominican Spanish" },
+  // Portuguese countries
+  portugal: { language: "Portuguese", dialect: "European Portuguese" },
+  brazil: { language: "Portuguese", dialect: "Brazilian Portuguese" },
+  angola: { language: "Portuguese", dialect: "Angolan Portuguese" },
+  // German countries
+  germany: { language: "German", dialect: "Standard German" },
+  austria: { language: "German", dialect: "Austrian German" },
+  // Others
+  turkey: { language: "Turkish", dialect: "Turkish" },
+  italy: { language: "Italian", dialect: "Italian" },
+  netherlands: { language: "Dutch", dialect: "Dutch" },
+  russia: { language: "Russian", dialect: "Russian" },
+  japan: { language: "Japanese", dialect: "Japanese" },
+  "south korea": { language: "Korean", dialect: "Korean" },
+  thailand: { language: "Thai", dialect: "Thai" },
+  vietnam: { language: "Vietnamese", dialect: "Vietnamese" },
+  indonesia: { language: "Indonesian", dialect: "Indonesian" },
+  poland: { language: "Polish", dialect: "Polish" },
+  romania: { language: "Romanian", dialect: "Romanian" },
+  greece: { language: "Greek", dialect: "Greek" },
 };
 
 function resolveDialect(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
-  if (dialect) return { language: language || "Arabic", dialect };
+  if (dialect) return { language: language || dialect.split(" ")[0], dialect };
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && COUNTRY_DIALECT_MAP[country]) return COUNTRY_DIALECT_MAP[country];
-  return { language: language || "English", dialect: undefined };
+  // If language was provided but no dialect, use language as-is
+  if (language) return { language, dialect: undefined };
+  return { language: "English", dialect: "American English" };
 }
 
 function isArabicLanguage(language?: string, dialect?: string): boolean {
-  return Boolean(dialect) || language?.toLowerCase().includes("arabic") || language?.toLowerCase().includes("darija") || false;
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  return l.includes("arabic") || l.includes("darija") || d.includes("arabic") || d.includes("darija");
 }
 
 /** Strip ALL Arabic diacritics/tashkeel from text */
@@ -131,10 +196,12 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend.`
-      : `\n\nFORMATTING RULES:
-- Return plain spoken narration only.
-- No emojis, no bullet points, no hashtags, no brackets with directions.
-- Write the ENTIRE script in ${effectiveLanguage} only. Do not mix languages.`;
+      : `\n\nCRITICAL LANGUAGE & ACCENT RULES:
+- Write the ENTIRE script in ${effectiveLanguage} ONLY. Do not mix languages.
+- The script MUST sound like a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.${effectiveDialect ? `\n- Use ${effectiveDialect} accent, vocabulary, expressions, and slang that are natural to ${targetCountry}.` : ""}
+- Use casual, conversational tone — like talking to a friend on camera.
+- Return plain spoken narration only: no emojis, no bullet points, no hashtags, no brackets with directions.
+- The viewer must immediately recognize the speaker as someone from ${targetCountry}.`;
 
     const prompt = `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}. Generate exactly 3 different marketing strategy options for a ${videoLength}-second UGC video ad.
 
