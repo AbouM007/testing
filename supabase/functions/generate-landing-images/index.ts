@@ -517,20 +517,52 @@ Deno.serve(async (req) => {
 DIALECT LOCK — MOROCCAN DARIJA (CRITICAL):
 You MUST write in authentic Moroccan Darija — NOT Modern Standard Arabic (MSA/Fusha), NOT Gulf Arabic, NOT Egyptian Arabic, NOT Levantine Arabic.
 Darija vocabulary examples (USE THESE, not MSA equivalents):
-- "بزاف" NOT "كثيراً" (a lot)
-- "مزيان" NOT "جيد" or "ممتاز" (good/great)
-- "شري" NOT "اشتري" (buy)
-- "خدام" NOT "يعمل" (works/functions)
-- "كيعجبني" NOT "يعجبني" (I like)
-- "فلوس" NOT "أموال" or "مال" (money)
-- "غادي توصلك" NOT "ستصلك" (will reach you)
-- "ماشي" NOT "ليس" (not)
-- "واخا" NOT "حسناً" (okay)
-- "ديال" NOT "الخاص بـ" (of/belonging to)
-- "بلا" NOT "بدون" (without)
-- "هاد" NOT "هذا" (this)
-Sentence structure: casual, modern, conversational Moroccan. Think how a young Moroccan influencer on Instagram writes — not a news anchor.
-If ANY phrase sounds like it belongs in a news broadcast or a formal letter, rewrite it in Darija.`;
+- "بزاف" NOT "كثيراً" (a lot) | "مزيان" NOT "جيد" (good) | "شري" NOT "اشتري" (buy) | "خدام" NOT "يعمل" (works)
+- "كيعجبني" NOT "يعجبني" (I like) | "فلوس" NOT "أموال" (money) | "غادي توصلك" NOT "ستصلك" (will reach you)
+- "ماشي" NOT "ليس" (not) | "واخا" NOT "حسناً" (okay) | "ديال" NOT "الخاص بـ" (of) | "هاد" NOT "هذا" (this)
+Sentence structure: casual, modern, conversational Moroccan. Think how a young Moroccan influencer writes — not a news anchor.`;
+      }
+      if (l.includes('egyptian')) {
+        return `
+DIALECT LOCK — EGYPTIAN ARABIC (MASRI):
+Write in authentic Egyptian Arabic — NOT MSA, NOT Gulf, NOT Levantine.
+Examples: "كويس" NOT "جيد" | "عايز" NOT "أريد" | "حاجة" NOT "شيء" | "كتير" NOT "كثيراً" | "دلوقتي" NOT "الآن" | "إيه" NOT "ماذا" | "ليه" NOT "لماذا" | "بتاع" NOT "الخاص بـ"
+Tone: conversational, warm, relatable Egyptian.`;
+      }
+      if (l.includes('saudi') || l.includes('khaliji') || l.includes('gulf')) {
+        return `
+DIALECT LOCK — GULF/KHALIJI ARABIC:
+Write in Gulf Arabic dialect. Examples: "وايد" NOT "كثيراً" | "زين" NOT "جيد" | "أبي/أبغى" NOT "أريد" | "شلون" NOT "كيف" | "يمكن" for maybe | "حلو" for nice
+Tone: confident, modern Gulf style.`;
+      }
+      if (l.includes('levantine')) {
+        return `
+DIALECT LOCK — LEVANTINE ARABIC:
+Write in Levantine Arabic. Examples: "كتير" NOT "كثيراً" | "منيح" NOT "جيد" | "بدي" NOT "أريد" | "شو" NOT "ماذا" | "هلق/هلأ" NOT "الآن" | "كيف" for how
+Tone: warm, approachable Levantine.`;
+      }
+      if (l.includes('algerian')) {
+        return `
+DIALECT LOCK — ALGERIAN ARABIC:
+Write in Algerian Derja. Mix Arabic + French naturally as Algerians do. "بزاف" for a lot | "واش" for what | "كاين" for there is | "نتاع" for of
+Tone: casual, modern Algerian.`;
+      }
+      if (l.includes('tunisian')) {
+        return `
+DIALECT LOCK — TUNISIAN ARABIC:
+Write in Tunisian Derja. "برشا" for a lot | "باهي" for good | "شنوة" for what | "فما" for there is | Mix Arabic + French naturally.
+Tone: casual, modern Tunisian.`;
+      }
+      if (l.includes('iraqi')) {
+        return `
+DIALECT LOCK — IRAQI ARABIC:
+Write in Iraqi Arabic. "هواية" for a lot | "زين" for good | "شلون" for how | "أريد" is OK | "شكو ماكو" for what's up
+Tone: direct, confident Iraqi.`;
+      }
+      if (l.includes('modern standard arabic')) {
+        return `
+LANGUAGE LOCK — MODERN STANDARD ARABIC (FUSHA):
+Write in formal, correct Modern Standard Arabic. Proper grammar, hamza, tashkeel optional but accuracy mandatory. No dialect mixing.`;
       }
       return '';
     })();
