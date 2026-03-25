@@ -42,8 +42,15 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 
 /** Strip ALL Arabic diacritics/tashkeel from text */
 function stripDiacritics(text: string): string {
-  // Arabic diacritical marks: U+0610-U+061A, U+064B-U+065F, U+0670, U+06D6-U+06DC, U+06DF-U+06E8, U+06EA-U+06ED
   return text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "");
+}
+
+/** Check if text contains a significant amount of Arabic script characters */
+function isArabicText(text: string): boolean {
+  const arabicChars = (text.match(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g) || []).length;
+  const latinChars = (text.match(/[a-zA-Z]/g) || []).length;
+  // Arabic text should have significantly more Arabic chars than Latin
+  return arabicChars > latinChars * 2;
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
@@ -175,7 +182,9 @@ Requirements:
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
         messages: [
-          { role: "system", content: "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
+          { role: "system", content: arabic
+            ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
+            : "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
           { role: "user", content: prompt },
         ],
         tools: [{
@@ -191,9 +200,9 @@ Requirements:
                   items: {
                     type: "object",
                     properties: {
-                      title: { type: "string", description: "Marketing strategy title" },
+                      title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
                       tone: { type: "string", description: "Brief tone description" },
-                      narration: { type: "string", description: "Full continuous narration text. Single paragraph, ready for voiceover." },
+                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : "Full continuous narration text. Single paragraph, ready for voiceover." },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                       productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
                       brollVisual: { type: "string", description: "What product close-up shots should show" },
@@ -228,11 +237,88 @@ Requirements:
       throw new Error("AI generation failed");
     }
 
-    const data = await response.json();
-    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+    let data = await response.json();
+    let toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
     if (!toolCall) throw new Error("No tool call in response");
 
-    const parsed = JSON.parse(toolCall.function.arguments);
+    let parsed = JSON.parse(toolCall.function.arguments);
+
+    // Validate: if Arabic was requested but narration came back in Latin/English, retry once
+    if (arabic && parsed.scripts?.length > 0) {
+      const firstNarration = parsed.scripts[0].narration || "";
+      if (!isArabicText(firstNarration)) {
+        console.warn(`[RETRY] Scripts came back in wrong language (Latin text detected). Retrying with stronger enforcement...`);
+
+        const retryPrompt = `CRITICAL ERROR: You wrote the scripts in English/Latin. This is WRONG. 
+The scripts MUST be written ENTIRELY in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية).
+ZERO English words. ZERO Latin characters. Every single word must be in Arabic script.
+
+${prompt}
+
+REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
+
+        const retryResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: "google/gemini-2.5-flash",
+            messages: [
+              { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
+              { role: "user", content: retryPrompt },
+            ],
+            tools: [{
+              type: "function",
+              function: {
+                name: "return_scripts",
+                description: `Return 3 UGC video scripts. ALL narration MUST be in ${effectiveDialect || effectiveLanguage} Arabic script.`,
+                parameters: {
+                  type: "object",
+                  properties: {
+                    scripts: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          title: { type: "string" },
+                          tone: { type: "string" },
+                          narration: { type: "string" },
+                          sellingPoints: { type: "array", items: { type: "string" } },
+                          productInteraction: { type: "string" },
+                          brollVisual: { type: "string" },
+                        },
+                        required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
+                        additionalProperties: false,
+                      },
+                    },
+                  },
+                  required: ["scripts"],
+                  additionalProperties: false,
+                },
+              },
+            }],
+            tool_choice: { type: "function", function: { name: "return_scripts" } },
+          }),
+        });
+
+        if (retryResp.ok) {
+          const retryData = await retryResp.json();
+          const retryToolCall = retryData.choices?.[0]?.message?.tool_calls?.[0];
+          if (retryToolCall) {
+            const retryParsed = JSON.parse(retryToolCall.function.arguments);
+            const retryNarration = retryParsed.scripts?.[0]?.narration || "";
+            if (isArabicText(retryNarration)) {
+              parsed = retryParsed;
+              console.log(`[RETRY] Successfully got Arabic scripts on retry`);
+            } else {
+              console.warn(`[RETRY] Still got non-Arabic text on retry, using original`);
+            }
+          }
+        }
+      }
+    }
 
     // Post-process: strip any diacritics the AI may have added despite instructions
     if (arabic && parsed.scripts) {
