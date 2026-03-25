@@ -1761,6 +1761,13 @@ ${productRef}`,
 
 YOU ARE AN AWARD-WINNING CINEMATIC E-COMMERCE DESIGNER. Create a SINGLE ultra-tall 1:8 landing page image for "${productName}" at 2K resolution.
 
+⚠️ LANGUAGE & DIRECTION (ABSOLUTE — NON-NEGOTIABLE):
+- ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
+- Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
+- Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
+- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
+
 THIS IS NOT A BASIC DESIGN. This is a $50,000 premium brand campaign. Think Apple product launches + Nike editorial + luxury fashion magazines. Every pixel must scream PREMIUM QUALITY.
 
 ═══════════════════════════════════════════════════════════
