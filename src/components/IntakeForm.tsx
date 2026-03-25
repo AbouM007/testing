@@ -17,9 +17,10 @@ interface IntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   userPlan?: string;
+  retryMode?: boolean;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free' }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
   const [step, setStep] = useState(0);
@@ -613,10 +614,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                  aria-busy={isGenerating}
                >
                  {isGenerating ? (
-                   <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
-                 ) : (
-                   <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
-                 )}
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
+                  ) : retryMode ? (
+                    <><Sparkles className="w-4 h-4" /> Try Again</>
+                  ) : (
+                    <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
+                  )}
                </button>
              </div>
           )}

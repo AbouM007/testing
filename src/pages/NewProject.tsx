@@ -155,6 +155,7 @@ export default function NewProject() {
   const navigate = useNavigate();
   const [creationType, setCreationType] = useState<CreationType>('lp');
   const [generating, setGenerating] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
   const [generationStep, setGenerationStep] = useState('');
   const [showAuthModal, setShowAuthModal] = useState(false);
   const pendingFormData = useRef<IntakeFormData | null>(null);
@@ -283,6 +284,7 @@ export default function NewProject() {
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       pendingFormData.current = data;
       const { imageFile, productImageBase64, ...serializableData } = data;
@@ -600,11 +602,16 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           await refreshProfile();
-          toast.error(t('gen.failed'));
+          const reason = (project.text_content as any)?.failureReason;
+          toast.error(reason || t('gen.failed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           toast.error(t('gen.tooLong'));
         }
       } catch {}
@@ -612,6 +619,7 @@ export default function NewProject() {
   };
 
   const handleAdSubmit = async (data: AdIntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingAdGenerationData', JSON.stringify(serializableData));
@@ -735,11 +743,15 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           await refreshProfile();
           toast.error('Ad image generation failed. Credits have been refunded.');
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           toast.error(t('gen.tooLong'));
         }
       } catch {}
@@ -747,6 +759,7 @@ export default function NewProject() {
   };
 
   const handleVideoSubmit = async (data: VideoIntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingVideoGenerationData', JSON.stringify(serializableData));
@@ -875,6 +888,8 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           await refreshProfile();
           const reason = (project.text_content as any)?.failureReason;
           toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
@@ -929,11 +944,11 @@ export default function NewProject() {
               <CreationTypeSidebar value={creationType} onChange={setCreationType} />
             </div>
 
-            {/* Show generation steps when video is generating, otherwise show the form */}
-            {creationType === 'video' && generating ? (
+            {/* Show generation steps when video is generating */}
+            {creationType === 'video' && generating && (
               <VideoGeneratingSteps />
-            ) : (
-              <div className="p-8 lg:p-12">
+            )}
+            <div className="p-8 lg:p-12" style={{ display: (creationType === 'video' && generating) ? 'none' : undefined }}>
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -951,15 +966,14 @@ export default function NewProject() {
                   </p>
 
                   {creationType === 'lp' ? (
-                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
+                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
-                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   ) : (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   )}
                 </motion.div>
               </div>
-            )}
           </div>
 
           {creationType === 'lp' && (
