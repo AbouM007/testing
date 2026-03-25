@@ -417,8 +417,29 @@ Return a JSON object:
   ACTION: The presenter holds the product up toward camera and delivers final CTA. After last word, smiles confidently.
   PRODUCT: Held up toward camera, label/branding clearly visible.
   EXPRESSION: Confident, warm smile after last word.`;
+    } else if (is30sScene) {
+      // 2-segment A-roll + B-roll for 30s scene parts
+      const halfIdx = Math.ceil(narrationWords.length / 2);
+      const seg1Words = narrationWords.slice(0, halfIdx).join(" ");
+      const seg2Words = narrationWords.slice(halfIdx).join(" ");
+
+      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-7s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Medium shot, waist-up, UGC selfie angle
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" near ${possessive} face/chest, talking to camera with enthusiasm.
+  PRODUCT: Held in one hand, label visible, near face level.
+  EXPRESSION: Friendly, excited, sharing a discovery.
+
+[7-15s] — B-ROLL (PRODUCT CLOSE-UP)
+  CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
+  SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
+  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  EXPRESSION: Focused hands at work.`;
     } else {
-      // Standard 3-segment for 30s scenes
+      // Standard 3-segment for other cases
       const wordsPerSeg = Math.ceil(narrationWords.length / 3);
       const seg1Words = narrationWords.slice(0, wordsPerSeg).join(" ");
       const seg2Words = narrationWords.slice(wordsPerSeg, wordsPerSeg * 2).join(" ");
