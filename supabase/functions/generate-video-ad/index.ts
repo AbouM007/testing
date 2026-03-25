@@ -584,6 +584,7 @@ serve(async (req) => {
         firstFrame1Url = await generateFirstFrame({
           projectId,
           productImageUrl,
+          productName, productDescription: description,
           presenterGender: presenterGender || "female",
           ageRange: ageRange || "25-35",
           language, dialect, targetCountry,
