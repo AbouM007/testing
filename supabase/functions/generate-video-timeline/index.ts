@@ -41,7 +41,7 @@ serve(async (req) => {
 - Write in the EXACT spoken dialect, like a real person talking. NOT formal Arabic.
 - Do NOT mix languages. Every word must be in ${dialect || language}. No English words.
 - ONLY brand name "${productName}" may stay in original script.
-- Write Arabic script WITH full diacritics/تشكيل (e.g., كُولْشِي not كلشي). Every word MUST have diacritical marks.
+- Write Arabic script WITHOUT diacritics/تشكيل — plain natural text as people type casually (e.g., كلشي not كُولْشِي). NO diacritical marks — they confuse the AI voice.
 - Keep text overlays short and readable in Arabic.`
       : "\n\nCRITICAL: Keep narration and overlays clean, short, and natural. Write entirely in " + language + ". Do not mix languages.";
 
