@@ -2145,8 +2145,9 @@ ${productRef}`,
         return '';
       }
 
-      const kieModel = 'nano-banana-2';
-      const KIE_COST_USD = 0.02; // 4 Kie credits × $0.005/credit
+      const isSimplePro = (lpType || 'simple') === 'simple_pro';
+      const kieModel = isSimplePro ? 'nano-banana-pro' : 'nano-banana-2';
+      const KIE_COST_USD = isSimplePro ? 0.04 : 0.02; // Pro: 8 credits, Standard: 4 credits
 
       // Build image_input array: product image + optional style reference
       const imageInputs: string[] = [];
