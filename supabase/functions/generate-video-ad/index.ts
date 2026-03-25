@@ -8,9 +8,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-/* ── Country → Dialect mapping ──────────────────────────── */
+/* ── Country → Language + Dialect/Accent mapping ──────────────────────────── */
 
 const ORCHESTRATOR_COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
+  // Arabic countries
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
   tunisia: { language: "Arabic", dialect: "Tunisian Arabic" },
@@ -27,15 +28,70 @@ const ORCHESTRATOR_COUNTRY_DIALECT: Record<string, { language: string; dialect: 
   syria: { language: "Arabic", dialect: "Levantine Arabic" },
   palestine: { language: "Arabic", dialect: "Levantine Arabic" },
   iraq: { language: "Arabic", dialect: "Gulf Arabic" },
-  libya: { language: "Arabic", dialect: "Egyptian Arabic" },
-  sudan: { language: "Arabic", dialect: "Egyptian Arabic" },
+  libya: { language: "Arabic", dialect: "Libyan Arabic" },
+  sudan: { language: "Arabic", dialect: "Sudanese Arabic" },
+  // English countries
+  "united states": { language: "English", dialect: "American English" },
+  "united kingdom": { language: "English", dialect: "British English" },
+  canada: { language: "English", dialect: "Canadian English" },
+  australia: { language: "English", dialect: "Australian English" },
+  "new zealand": { language: "English", dialect: "New Zealand English" },
+  ireland: { language: "English", dialect: "Irish English" },
+  "south africa": { language: "English", dialect: "South African English" },
+  nigeria: { language: "English", dialect: "Nigerian English" },
+  ghana: { language: "English", dialect: "Ghanaian English" },
+  kenya: { language: "English", dialect: "Kenyan English" },
+  india: { language: "English", dialect: "Indian English" },
+  pakistan: { language: "English", dialect: "Pakistani English" },
+  philippines: { language: "English", dialect: "Filipino English" },
+  singapore: { language: "English", dialect: "Singaporean English" },
+  // French countries
+  france: { language: "French", dialect: "Metropolitan French" },
+  belgium: { language: "French", dialect: "Belgian French" },
+  switzerland: { language: "French", dialect: "Swiss French" },
+  senegal: { language: "French", dialect: "Senegalese French" },
+  cameroon: { language: "French", dialect: "Cameroonian French" },
+  "congo (drc)": { language: "French", dialect: "Congolese French" },
+  mali: { language: "French", dialect: "Malian French" },
+  haiti: { language: "French", dialect: "Haitian French" },
+  madagascar: { language: "French", dialect: "Malagasy French" },
+  // Spanish countries
+  spain: { language: "Spanish", dialect: "Castilian Spanish" },
+  mexico: { language: "Spanish", dialect: "Mexican Spanish" },
+  colombia: { language: "Spanish", dialect: "Colombian Spanish" },
+  argentina: { language: "Spanish", dialect: "Argentine Spanish" },
+  chile: { language: "Spanish", dialect: "Chilean Spanish" },
+  peru: { language: "Spanish", dialect: "Peruvian Spanish" },
+  venezuela: { language: "Spanish", dialect: "Venezuelan Spanish" },
+  cuba: { language: "Spanish", dialect: "Cuban Spanish" },
+  // Portuguese countries
+  portugal: { language: "Portuguese", dialect: "European Portuguese" },
+  brazil: { language: "Portuguese", dialect: "Brazilian Portuguese" },
+  angola: { language: "Portuguese", dialect: "Angolan Portuguese" },
+  // German countries
+  germany: { language: "German", dialect: "Standard German" },
+  austria: { language: "German", dialect: "Austrian German" },
+  // Others
+  turkey: { language: "Turkish", dialect: "Turkish" },
+  italy: { language: "Italian", dialect: "Italian" },
+  netherlands: { language: "Dutch", dialect: "Dutch" },
+  russia: { language: "Russian", dialect: "Russian" },
+  japan: { language: "Japanese", dialect: "Japanese" },
+  "south korea": { language: "Korean", dialect: "Korean" },
+  thailand: { language: "Thai", dialect: "Thai" },
+  vietnam: { language: "Vietnamese", dialect: "Vietnamese" },
+  indonesia: { language: "Indonesian", dialect: "Indonesian" },
+  poland: { language: "Polish", dialect: "Polish" },
+  romania: { language: "Romanian", dialect: "Romanian" },
+  greece: { language: "Greek", dialect: "Greek" },
 };
 
 function resolveDialectFromCountry(targetCountry?: string, dialect?: string, language?: string): { language: string; dialect?: string } {
-  if (dialect) return { language: language || "Arabic", dialect };
+  if (dialect) return { language: language || dialect.split(" ")[0], dialect };
   const country = (targetCountry || "").trim().toLowerCase();
   if (country && ORCHESTRATOR_COUNTRY_DIALECT[country]) return ORCHESTRATOR_COUNTRY_DIALECT[country];
-  return { language: language || "English", dialect: undefined };
+  if (language) return { language, dialect: undefined };
+  return { language: "English", dialect: "American English" };
 }
 
 /* ── Presenter appearance ──────────────────────────────── */
