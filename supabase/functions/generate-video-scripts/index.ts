@@ -41,18 +41,19 @@ function isArabicLanguage(language?: string, dialect?: string): boolean {
 }
 
 function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
-  // Word counts calibrated so the narration fills ~90% of video duration
-  // Arabic speech rate: ~2.5-3 words/sec; English: ~2.5 words/sec
-  if (videoLength <= 10) return { speakingSec: 9, wordsEn: [22, 28], wordsAr: [22, 28] };
-  if (videoLength <= 15) return { speakingSec: 14, wordsEn: [35, 42], wordsAr: [35, 42] };
-  if (videoLength <= 30) return { speakingSec: 27, wordsEn: [65, 75], wordsAr: [60, 70] };
-  return { speakingSec: 55, wordsEn: [130, 150], wordsAr: [120, 140] };
+  // Word counts calibrated so narration fills 90-95% of video duration
+  // Voice is sped up 10%, so we can fit ~10% more words than natural pace
+  // Arabic speech rate: ~2.8-3.3 words/sec (with 10% speedup); English: ~2.8 words/sec (with 10% speedup)
+  if (videoLength <= 10) return { speakingSec: 9, wordsEn: [25, 30], wordsAr: [25, 30] };
+  if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
+  if (videoLength <= 30) return { speakingSec: 28, wordsEn: [75, 85], wordsAr: [70, 80] };
+  return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean): string {
   const t = getVoiceoverTarget(videoLength);
   const [lo, hi] = arabic ? t.wordsAr : t.wordsEn;
-  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover MUST last approximately ${t.speakingSec} seconds (85-90% of video). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. A voiceover that is too short (leaving silence) or too long (getting cut off) is UNACCEPTABLE. End with a clear CTA.`;
+  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover will be sped up by 10%, so write MORE words to fill the time. The voiceover MUST fill 90-95% of the video — almost NO silence. Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must flow CONTINUOUSLY with minimal pauses. A voiceover that leaves dead silence is UNACCEPTABLE. End with a clear CTA.`;
 }
 
 serve(async (req) => {
