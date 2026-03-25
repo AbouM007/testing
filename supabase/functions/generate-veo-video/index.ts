@@ -111,14 +111,14 @@ serve(async (req) => {
           await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed — refund" });
         }
         await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
-        await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Kie.ai error: ${err.message}` });
+        await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video provider error: ${err.message}` });
       }
     } catch (cleanupErr) {
       console.error("Cleanup error:", cleanupErr);
     }
 
     return new Response(
-      JSON.stringify({ error: err.message, code: "kie_error" }),
+      JSON.stringify({ error: "Video generation failed. Please try again later.", code: "generation_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
