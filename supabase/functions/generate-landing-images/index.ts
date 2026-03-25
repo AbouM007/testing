@@ -2489,7 +2489,7 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-  🎁 "Premium Package Included"
+  🎁 "${labels.premiumPackage}"
 - PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough with slash animation.
 - 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 5x BIGGER, ULTRA-BOLD ${hex}, metallic sheen, triple-glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (holographic gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (urgent red pulse).
