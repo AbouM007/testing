@@ -742,8 +742,8 @@ Return ONLY valid JSON (no markdown fences):
 
     // Use Kie.ai Gemini 2.5 Flash for text generation
     const textModel = 'gemini-2.5-flash';
-    const textModelCostIn = 0.15;
-    const textModelCostOut = 0.60;
+    const textModelCostIn = 0.09;  // Kie.ai pricing: $0.09/1M input tokens
+    const textModelCostOut = 0.75; // Kie.ai pricing: $0.75/1M output tokens
     const textRes = await fetch(`${KIE_TEXT_BASE}/${textModel}/v1/chat/completions`, {
       method: 'POST',
       headers: kieTextHeaders,
