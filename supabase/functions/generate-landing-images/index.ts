@@ -852,7 +852,7 @@ JOB 1 — PROOFREAD (${language}):
 ${dialectExamples}
 - Fix ALL spelling, grammar, awkward wording in ${language}.
 ${isRTL ? `- If unnatural or has grammar errors, REWRITE completely in natural ${language}.
-- For Darija: authentic spoken Moroccan Arabic, not MSA. Darija vocabulary only.
+- For dialects (Darija, Masri, Khaliji, etc.): write in the EXACT dialect "${language}" — not MSA. Use dialect-specific vocabulary only.
 - Every string must be 100% correct Arabic. If broken, rewrite naturally.
 - Use common, high-frequency Arabic words. Replace literary or uncommon words with simpler synonyms.
 - Write natural-length phrases — no artificial truncation. Quality and correctness over brevity.
