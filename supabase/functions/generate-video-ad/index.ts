@@ -833,6 +833,14 @@ serve(async (req) => {
     const dialect = resolved.dialect;
 
     let narration = cleanNarrationText(script?.narration || "");
+    // Preserve || split marker through cleaning — re-insert if it was in the original
+    if ((script?.narration || "").includes("||") && !narration.includes("||")) {
+      // The cleanNarrationText may have collapsed || — find the original split and re-insert
+      const originalParts = (script?.narration || "").split("||");
+      if (originalParts.length === 2) {
+        narration = cleanNarrationText(originalParts[0]) + " || " + cleanNarrationText(originalParts[1]);
+      }
+    }
     const veoAspectRatio = videoSize || "9:16";
     const effectiveVideoLength = videoLength || 15;
 

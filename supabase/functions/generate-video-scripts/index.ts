@@ -279,7 +279,7 @@ Requirements:
                     properties: {
                       title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
                       tone: { type: "string", description: "Brief tone description" },
-                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : "Full continuous narration text. Single paragraph, ready for voiceover." },
+                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` : `Full continuous narration text. Single paragraph, ready for voiceover.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                       productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
                       brollVisual: { type: "string", description: "What product close-up shots should show" },
