@@ -2004,11 +2004,9 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP: simple/simple_pro = 1 block, detailed = 3 blocks (Kie.ai)
+    // Test LP: detailed = 3 blocks (Kie.ai); simple/simple_pro now uses standard Gemini flow
     const isTestLpDetailed = useKieAi && selectedType === 'detailed';
-    let imagePrompts = useKieAi && (selectedType === 'simple' || selectedType === 'simple_pro')
-      ? testLpSimplePrompt
-      : isTestLpDetailed
+    let imagePrompts = isTestLpDetailed
         ? testLpDetailedPrompt
         : selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
@@ -2145,8 +2143,8 @@ ${productRef}`,
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
-      // ── Kie.ai Nano Banana 2 path (Test LP only) ──
-      if (useKieAi) {
+      // ── Kie.ai Nano Banana 2 path (Test LP Detailed only) ──
+      if (isTestLpDetailed) {
         return await generateOneKie(prompt, idx, styleReferenceUrl);
       }
 
