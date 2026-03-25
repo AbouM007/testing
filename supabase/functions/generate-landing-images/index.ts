@@ -1428,8 +1428,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1591,8 +1591,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1739,8 +1739,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1889,8 +1889,8 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough ❌.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough ❌.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (pulsing dot).
 - 2 more product shots: detail close-up + with packaging.
 - 🛒 CTA #4: Full-width ${hex} pill.
@@ -1945,8 +1945,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -2188,8 +2188,8 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough ❌.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough ❌.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (pulsing dot).
 - 2 more product shots: detail close-up + with packaging.
 - 🛒 CTA #4: Full-width ${hex} pill.
@@ -2243,8 +2243,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -2490,8 +2490,8 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
   🎁 "${labels.premiumPackage}"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough with slash animation.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 5x BIGGER, ULTRA-BOLD ${hex}, metallic sheen, triple-glow, ✨🔥 flanking.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough with slash animation.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 5x BIGGER, ULTRA-BOLD ${hex}, metallic sheen, triple-glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (holographic gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (urgent red pulse).
 - 3 more product shots: macro + packaging + lifestyle.
 - 🛒 CTA #5: Full-width gradient ${hex} pill.
@@ -2550,8 +2550,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
