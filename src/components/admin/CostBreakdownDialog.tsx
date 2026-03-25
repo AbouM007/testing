@@ -62,6 +62,9 @@ function callTypeLabel(type: string): string {
     case 'image_refine': return '🔄 Image Refine';
     case 'combined_qa': return '🔍 QA Pass';
     case 'pro_escalation_qa': return '⚡ QA Pro Escalation';
+    case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana)';
+    case 'kie_sora2_video': return '🎬 Video 15s (Sora 2)';
+    case 'kie_sora2_video_30s': return '🎬 Video 30s (Sora 2)';
     default: return type;
   }
 }
