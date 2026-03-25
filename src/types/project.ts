@@ -34,7 +34,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export type LandingPageType = 'simple' | 'detailed' | 'advanced';
+export type LandingPageType = 'simple' | 'simple_pro' | 'detailed' | 'advanced';
 
 export type AdImageSize = '1:1' | '3:4' | '4:5' | '9:16';
 
