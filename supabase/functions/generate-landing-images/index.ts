@@ -2615,46 +2615,55 @@ ${productRef}`,
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let block1ReferenceUrl = '';
 
-    // ── STEP 1: Generate Block 1 first as the style anchor ──
-    console.log('Generating Block 1 (style anchor)...');
-    generatedImages[0] = await generateOne(imagePrompts[0], 0);
-
-    if (!generatedImages[0] || generationFailed) {
-      console.error('Block 1 (style anchor) failed — cannot continue');
-    } else if (TOTAL_BLOCKS > 1) {
-      // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
-      // Only needed when there are additional blocks to generate
-      try {
-        const block1StorageUrl = generatedImages[0];
-        console.log('Downloading Block 1 as style reference...');
-        const b1Res = await fetch(block1StorageUrl);
-        if (b1Res.ok) {
-          const b1Buffer = await b1Res.arrayBuffer();
-          const b1Bytes = new Uint8Array(b1Buffer);
-          let b1Binary = '';
-          for (let i = 0; i < b1Bytes.length; i++) {
-            b1Binary += String.fromCharCode(b1Bytes[i]);
-          }
-          block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
-          console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
-        }
-      } catch (e) {
-        console.warn('Could not download Block 1 for style reference, continuing without:', e);
-      }
-
-      // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
-      let nextIndex = 1;
+    // ── Test LP Detailed: launch ALL blocks in parallel (no style reference needed) ──
+    if (isTestLpDetailed) {
+      console.log(`Generating all ${TOTAL_BLOCKS} blocks in parallel (Test LP Detailed)...`);
       await Promise.all(
-        Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
-            const i = nextIndex++;
-            const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
-            generatedImages[i] = result;
-          }
+        imagePrompts.map(async (prompt, i) => {
+          generatedImages[i] = await generateOne(prompt, i);
         })
       );
     } else {
-      console.log('Single-block LP — skipping style reference download (saves memory)');
+      // ── Standard flow: Block 1 first as style anchor, then remaining blocks ──
+      console.log('Generating Block 1 (style anchor)...');
+      generatedImages[0] = await generateOne(imagePrompts[0], 0);
+
+      if (!generatedImages[0] || generationFailed) {
+        console.error('Block 1 (style anchor) failed — cannot continue');
+      } else if (TOTAL_BLOCKS > 1) {
+        // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
+        try {
+          const block1StorageUrl = generatedImages[0];
+          console.log('Downloading Block 1 as style reference...');
+          const b1Res = await fetch(block1StorageUrl);
+          if (b1Res.ok) {
+            const b1Buffer = await b1Res.arrayBuffer();
+            const b1Bytes = new Uint8Array(b1Buffer);
+            let b1Binary = '';
+            for (let i = 0; i < b1Bytes.length; i++) {
+              b1Binary += String.fromCharCode(b1Bytes[i]);
+            }
+            block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
+            console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
+          }
+        } catch (e) {
+          console.warn('Could not download Block 1 for style reference, continuing without:', e);
+        }
+
+        // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
+        let nextIndex = 1;
+        await Promise.all(
+          Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
+            while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+              const i = nextIndex++;
+              const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
+              generatedImages[i] = result;
+            }
+          })
+        );
+      } else {
+        console.log('Single-block LP — skipping style reference download (saves memory)');
+      }
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
