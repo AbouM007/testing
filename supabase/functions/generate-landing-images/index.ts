@@ -425,7 +425,7 @@ Deno.serve(async (req) => {
       offer ? `offer_value: ${offer}` : '',
       delivery ? `delivery_value: ${delivery}` : '',
       variants ? `variants_value: ${variants}` : '',
-      compareToPrice ? `compare_to_price: ${compareToPrice} ${currency}` : '',
+      compareToPrice ? `compare_to_price: ${compareToPrice} ${localizedCurrency}` : '',
       specialRequest ? `special_request: ${specialRequest}` : '',
     ].filter(Boolean).join('\n');
     const advancedPromptBlock = advancedContext ? `\n\nINTERNAL INPUT DATA (never render field names as text; use values only):\n${advancedContext}` : '';
@@ -673,8 +673,8 @@ Return ONLY valid JSON (no markdown fences):
         howToUse: { title: '', step1: '', step1desc: '', step2: '', step2desc: '', step3: '', step3desc: '' },
         shipping: { title: '', line1: '', line2: '', detail: '' },
         specs: { title: '', s1: '', s2: '', s3: '' },
-        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '', limitedStock: '' },
-        cta: { headline: '', subtitle: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
+        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
+        cta: { headline: '', subtitle: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
       };
     }
 
@@ -1212,7 +1212,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -1452,7 +1452,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
@@ -1624,7 +1624,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -1803,7 +1803,7 @@ RULE #3 — EMOJI DENSITY: Scatter 3D-rendered emojis EVERYWHERE as floating dec
 - FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ — glassmorphism pills with glow borders.
 - HERO PRODUCT: GIANT levitating product — glossy obsidian surface, mirror reflection, dramatic ${hex} backlight aura, volumetric god-rays, floating ember particles.
 - 3 MACRO INSETS: Rounded glassmorphism frames with extreme close-up product details + 🔍 magnifier accents.
-- 💰 PRICE: "${price} ${currency}" — HUGE ${hex} bold with outer glow. ${compareToPrice ? `Original "${compareToPrice} ${currency}" with thick RED strikethrough ❌.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — HUGE ${hex} bold with outer glow. ${compareToPrice ? `Original "${compareToPrice} ${localizedCurrency}" with thick RED strikethrough ❌.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant, readable, below headline with ✨ accents.
 - 🛒 CTA #1: Full-width ${hex} pill button, white bold: "${tc.cta?.buttonText || ''}" + 🛒. Heavy shadow.
 
@@ -1893,7 +1893,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2051,8 +2051,8 @@ ARABIC TEXT (CRITICAL):
 - SUBTLE PRODUCT LABEL: "${productTextLabel || ''}" — elegant glassmorphism tag.
 
 ▸ ZONE 3 — PRICE + VALUE (55%-78%):
-- 💰 PRICE: "${price} ${currency}" — HUGE ${hex} bold with outer glow, dominates the zone.
-${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${currency}" — thick RED strikethrough ❌, positioned above/beside final price.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — HUGE ${hex} bold with outer glow, dominates the zone.
+${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${localizedCurrency}" — thick RED strikethrough ❌, positioned above/beside final price.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant, readable, below price.
 - TAGLINE: "${tc.hero?.tagline || ''}" — smaller, italicized, adds emotional punch.
 - 4 STATS in glassmorphism bar:
@@ -2070,7 +2070,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2192,7 +2192,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2297,8 +2297,8 @@ ${isRTL ? `\nARABIC TEXT (CRITICAL): Connected letter forms. RTL layout. Premium
 - PRODUCT LABEL: "${productTextLabel || ''}" — elegant metallic glassmorphism tag.
 
 ▸ ZONE 3 — PREMIUM PRICE STAGE (50%-72%):
-- 💰 PRICE: "${price} ${currency}" — ENORMOUS ${hex} with metallic sheen, triple-layer glow, dominates zone.
-${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${currency}" — elegant strikethrough with ❌ in muted tone.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — ENORMOUS ${hex} with metallic sheen, triple-layer glow, dominates zone.
+${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${localizedCurrency}" — elegant strikethrough with ❌ in muted tone.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — thin elegant weight, generous spacing.
 - TAGLINE: "${tc.hero?.tagline || ''}" — italicized accent.
 - 5 STATS in premium glassmorphism bar with holographic borders:
@@ -2320,7 +2320,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2499,7 +2499,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
