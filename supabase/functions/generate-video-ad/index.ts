@@ -937,12 +937,12 @@ serve(async (req) => {
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt1, aspectRatio: veoAspectRatio, durationSeconds: 15,
-            referenceImageUrl: firstFrame1Url, sceneIndex: 0, totalScenes: 2,
+            referenceImageUrl: firstFrame1Url || productImageUrl, sceneIndex: 0, totalScenes: 2,
           }),
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt2, aspectRatio: veoAspectRatio, durationSeconds: 15,
-            referenceImageUrl: firstFrame2Url, sceneIndex: 1, totalScenes: 2,
+            referenceImageUrl: firstFrame2Url || firstFrame1Url || productImageUrl, sceneIndex: 1, totalScenes: 2,
           }),
         ])
       );
@@ -989,6 +989,7 @@ serve(async (req) => {
         storageSuffix: "first-frame.png",
         sb,
       });
+      console.log(`[Orchestrator] 15s first frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
     }
 
     const sceneConfig = {
@@ -1028,7 +1029,7 @@ serve(async (req) => {
       fireVeoJob({
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,
-        referenceImageUrl: firstFrameUrl, sceneIndex: 0, totalScenes: 1,
+        referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
       })
     );
 
