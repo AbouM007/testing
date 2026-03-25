@@ -885,6 +885,8 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           await refreshProfile();
           const reason = (project.text_content as any)?.failureReason;
           toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
