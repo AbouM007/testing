@@ -112,8 +112,14 @@ Deno.serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
-    // KIE_API_KEY is used later for image generation in test LP mode
-    // Text/copy generation uses Lovable AI Gateway (aiHeaders above)
+    // Kie.ai headers for text/copy generation
+    const KIE_TEXT_KEY = Deno.env.get('KIE_API_KEY');
+    if (!KIE_TEXT_KEY) throw new Error('KIE_API_KEY is not configured');
+    const kieTextHeaders = {
+      Authorization: `Bearer ${KIE_TEXT_KEY}`,
+      'Content-Type': 'application/json',
+    };
+    const KIE_TEXT_BASE = 'https://api.kie.ai';
 
     storageClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
@@ -734,16 +740,20 @@ Return ONLY valid JSON (no markdown fences):
   }
 }`;
 
-    // Use Lovable AI Gateway for text generation (same model, better quality routing)
-    const textModel = 'google/gemini-2.5-flash';
-    const textModelCostIn = 0.15;  // Lovable AI Gateway pricing per 1M input tokens
-    const textModelCostOut = 0.60; // Lovable AI Gateway pricing per 1M output tokens
-    const textRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    // Use Kie.ai Gemini 2.5 Flash for text generation
+    const textModel = 'gemini-2.5-flash';
+    const textModelCostIn = 0.09;  // Kie.ai pricing: $0.09/1M input tokens
+    const textModelCostOut = 0.75; // Kie.ai pricing: $0.75/1M output tokens
+    const textRes = await fetch(`${KIE_TEXT_BASE}/${textModel}/v1/chat/completions`, {
       method: 'POST',
-      headers: aiHeaders,
+      headers: kieTextHeaders,
       body: JSON.stringify({
         model: textModel,
-        messages: [{ role: 'user', content: textPrompt }],
+        messages: [
+          { role: 'system', content: 'You are an expert e-commerce copywriter. You MUST return ONLY valid compact JSON with no markdown, no explanation, no extra text. Follow ALL instructions precisely — especially dialect, language, color palette, and pricing rules.' },
+          { role: 'user', content: textPrompt },
+        ],
+        temperature: 0.7,
       }),
     });
 
@@ -885,12 +895,16 @@ ${JSON.stringify(visibleFields)}`;
     };
 
     try {
-      const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const qaRes = await fetch(`${KIE_TEXT_BASE}/${qaModel}/v1/chat/completions`, {
         method: 'POST',
-        headers: aiHeaders,
+        headers: kieTextHeaders,
         body: JSON.stringify({
-          model: `google/${qaModel}`,
-          messages: [{ role: 'user', content: combinedQaPrompt }],
+          model: qaModel,
+          messages: [
+            { role: 'system', content: 'You are a strict QA editor for e-commerce landing page copy. Return ONLY corrected compact JSON. Fix grammar, dialect consistency, and language leaks. Never change prices or currency values.' },
+            { role: 'user', content: combinedQaPrompt },
+          ],
+          temperature: 0.3,
         }),
       });
 
@@ -954,13 +968,17 @@ ${JSON.stringify(visibleFields)}`;
 ${dialectExamples}
 ${JSON.stringify(visibleFields)}`;
             try {
-              const proModel = 'google/gemini-2.5-pro';
-              const proRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+              const proModel = 'gemini-2.5-pro';
+              const proRes = await fetch(`${KIE_TEXT_BASE}/${proModel}/v1/chat/completions`, {
                 method: 'POST',
-                headers: aiHeaders,
+                headers: kieTextHeaders,
                 body: JSON.stringify({
                   model: proModel,
-                  messages: [{ role: 'user', content: proQaPrompt }],
+                  messages: [
+                    { role: 'system', content: 'You are an Arabic language expert. Fix ALL English leakage in Arabic e-commerce copy. Return ONLY corrected compact JSON, no markdown.' },
+                    { role: 'user', content: proQaPrompt },
+                  ],
+                  temperature: 0.2,
                 }),
               });
               if (proRes.ok) {
@@ -984,7 +1002,7 @@ ${JSON.stringify(visibleFields)}`;
                   storageClient.from('generation_costs').insert({
                     project_id: projectId,
                     call_type: 'pro_escalation_qa',
-                    model: 'google/gemini-2.5-pro',
+                    model: 'kie/gemini-2.5-pro',
                     block_index: null,
                     input_tokens: inputT,
                     output_tokens: outputT,
