@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, LP_TYPES, LandingPageType } from '@/types/project';
-import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry, getDefaultCurrency, getDefaultLanguage } from '@/lib/country-data';
+import { COUNTRY_DATA, getCurrenciesForCountry, getDefaultCurrency } from '@/lib/country-data';
+import { getDialectsForCountry, getDefaultDialect, getLanguageFromDialect, getCurrencyVariants, getCurrencyForDialect } from '@/lib/country-dialects';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, Lock } from 'lucide-react';
 import { canSelectLPType, isBasic as isBasicPlan } from '@/lib/plan-utils';
 import { toast } from 'sonner';
@@ -43,7 +44,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     targetCountry: 'Morocco',
     price: '',
     currency: 'MAD',
-    language: 'Arabic (Darija)',
+    language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     lpType: 'simple',
   });
@@ -52,7 +53,14 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
   // Derived: available currencies and languages for selected country
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
-  const availableLanguages = useMemo(() => getLanguagesForCountry(form.targetCountry), [form.targetCountry]);
+  const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
+  // Build currency display options from all available currency codes
+  const currencyDisplayOptions = useMemo(() => {
+    return availableCurrencies.map(code => {
+      const variants = getCurrencyVariants(code);
+      return variants[0] || { code, symbol: code, label: code };
+    });
+  }, [availableCurrencies]);
 
   const update = (key: keyof IntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
@@ -60,12 +68,10 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     // When country changes, auto-update currency and language
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      const newLanguages = getLanguagesForCountry(value);
       updated.currency = newCurrencies[0] || 'USD';
-      // If current language is not available in new country, reset to first available
-      if (!newLanguages.includes(updated.language)) {
-        updated.language = newLanguages[0] || 'English';
-      }
+      // Reset dialect to default for new country
+      const newDialect = getDefaultDialect(value);
+      updated.language = newDialect;
     }
 
     setForm(updated);
@@ -476,20 +482,30 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     onChange={e => update('currency', e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                   >
-                    {availableCurrencies.map(c => <option key={c}>{c}</option>)}
+                    {currencyDisplayOptions.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">{t('intake.pageLanguage')}</label>
-                <select
-                  value={form.language}
-                  onChange={e => update('language', e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
-                >
-                  {availableLanguages.map(l => <option key={l}>{l}</option>)}
-                </select>
+                <div className="grid gap-2">
+                  {availableDialects.map(d => (
+                    <button
+                      key={d.value}
+                      type="button"
+                      onClick={() => update('language', d.value)}
+                      className={`w-full text-start px-4 py-3 rounded-lg border text-sm transition-all ${
+                        form.language === d.value
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary/20 text-foreground font-medium'
+                          : 'border-border bg-secondary hover:border-muted-foreground/30 text-muted-foreground'
+                      }`}
+                    >
+                      <span>{d.label}</span>
+                      {form.language === d.value && <CheckCircle2 className="w-4 h-4 text-primary inline ms-2" />}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <ColorHarmonyPicker
