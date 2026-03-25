@@ -477,8 +477,11 @@ async function generateFirstFrame(args: {
   sb: any;
 }): Promise<string | null> {
   const { projectId, productImageUrl, productName, productDescription, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-  if (!LOVABLE_API_KEY) return null;
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) {
+    console.warn("[FirstFrame] KIE_API_KEY not configured, skipping first frame generation");
+    return null;
+  }
 
   try {
     const appearance = getPresenterAppearance(language, dialect, targetCountry);
@@ -494,35 +497,109 @@ async function generateFirstFrame(args: {
 
     console.log(`[FirstFrame] Generating ${storageSuffix} for project ${projectId}`);
 
-    // Build message content with product image + optional reference frame
-    const contentParts: any[] = [
-      { type: "text", text: framePrompt },
-      { type: "image_url", image_url: { url: productImageUrl } },
-    ];
-    if (referenceFrameUrl) {
-      contentParts.push({ type: "image_url", image_url: { url: referenceFrameUrl } });
-    }
+    // Map aspect ratio to Kie format
+    let kieAspectRatio = "9:16";
+    if (aspectRatio === "16:9") kieAspectRatio = "16:9";
+    else if (aspectRatio === "1:1") kieAspectRatio = "1:1";
 
-    const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    // Build image_input array with product image + optional reference frame
+    const imageInputs: string[] = [productImageUrl];
+    if (referenceFrameUrl) imageInputs.push(referenceFrameUrl);
+
+    // Step 1: Submit task to Kie.ai Nano Banana 2
+    const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Authorization": `Bearer ${KIE_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3.1-flash-image-preview",
-        messages: [{ role: "user", content: contentParts }],
-        modalities: ["image", "text"],
+        model: "nano-banana-2",
+        prompt: framePrompt,
+        image_input: imageInputs,
+        aspect_ratio: kieAspectRatio,
+        resolution: "1K",
+        output_format: "png",
       }),
     });
 
-    if (aiResp.ok) {
-      const aiData = await aiResp.json();
-      const base64Image = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    if (!createResp.ok) {
+      const errText = await createResp.text();
+      console.warn(`[FirstFrame] Kie createTask failed [${createResp.status}]: ${errText.substring(0, 300)}`);
+      return null;
+    }
 
-      if (base64Image) {
-        const base64Data = base64Image.replace(/^data:image\/\w+;base64,/, "");
-        const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    const createData = await createResp.json();
+    const taskId = createData?.data?.taskId;
+    if (!taskId) {
+      console.warn(`[FirstFrame] No taskId returned from Kie:`, JSON.stringify(createData).substring(0, 300));
+      return null;
+    }
+
+    console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
+
+    // Step 2: Poll for completion (max ~90 seconds)
+    const MAX_POLLS = 30;
+    const POLL_INTERVAL_MS = 3000;
+
+    for (let i = 0; i < MAX_POLLS; i++) {
+      await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+
+      const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+        headers: { "Authorization": `Bearer ${KIE_API_KEY}` },
+      });
+
+      if (!pollResp.ok) {
+        console.warn(`[FirstFrame] Poll failed [${pollResp.status}]`);
+        continue;
+      }
+
+      const pollData = await pollResp.json();
+      const state = pollData?.data?.state || pollData?.data?.status;
+
+      if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
+        if (i % 5 === 0) console.log(`[FirstFrame] Task ${taskId} still ${state} (poll ${i + 1}/${MAX_POLLS})`);
+        continue;
+      }
+
+      if (state === "fail" || state === "failed" || state === "error") {
+        console.warn(`[FirstFrame] Kie task ${taskId} failed:`, pollData?.data?.errorMsg || "unknown");
+        return null;
+      }
+
+      if (state === "success" || state === "completed") {
+        // Extract image URL from result
+        let imageUrl: string | null = null;
+
+        // Try resultJson first
+        const resultJsonStr = pollData?.data?.resultJson;
+        if (resultJsonStr) {
+          try {
+            const resultJson = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
+            imageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || null;
+          } catch (e) {
+            console.warn("[FirstFrame] Failed to parse resultJson:", e);
+          }
+        }
+        // Fallback fields
+        if (!imageUrl) {
+          imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
+        }
+
+        if (!imageUrl) {
+          console.warn(`[FirstFrame] Task succeeded but no image URL found:`, JSON.stringify(pollData?.data).substring(0, 300));
+          return null;
+        }
+
+        console.log(`[FirstFrame] Kie task ${taskId} succeeded, downloading image...`);
+
+        // Download image and store in Supabase
+        const imgResp = await fetch(imageUrl);
+        if (!imgResp.ok) {
+          console.warn(`[FirstFrame] Failed to download image from ${imageUrl}: ${imgResp.status}`);
+          return null;
+        }
+        const imageBytes = new Uint8Array(await imgResp.arrayBuffer());
         const storagePath = `video-ads/${projectId}/${storageSuffix}`;
 
         await sb.storage.from("landing-images").upload(storagePath, imageBytes, {
@@ -533,13 +610,14 @@ async function generateFirstFrame(args: {
         const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
         console.log(`[FirstFrame] Generated and stored: ${urlData.publicUrl}`);
         return urlData.publicUrl;
-      } else {
-        console.warn(`[FirstFrame] No image returned for ${storageSuffix}`);
       }
-    } else {
-      const errText = await aiResp.text();
-      console.warn(`[FirstFrame] AI failed [${aiResp.status}]: ${errText.substring(0, 200)}`);
+
+      // Unknown state — keep polling
+      if (i % 5 === 0) console.log(`[FirstFrame] Task ${taskId} unknown state "${state}" (poll ${i + 1}/${MAX_POLLS})`);
     }
+
+    console.warn(`[FirstFrame] Kie task ${taskId} timed out after ${MAX_POLLS * POLL_INTERVAL_MS / 1000}s`);
+    return null;
   } catch (frameErr) {
     console.warn(`[FirstFrame] Error generating ${storageSuffix}:`, frameErr);
   }
