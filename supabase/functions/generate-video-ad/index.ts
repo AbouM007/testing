@@ -537,7 +537,12 @@ Return a JSON object:
   const cameraStyle = useABA
     ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
     : is30sScene
-      ? `A-ROLL(0-7s) waist-up presenter on camera→B-ROLL(7-15s) smooth zoom to product close-up with hands visible. Smooth zoom transition between segments.`
+      ? (() => {
+          const isS2 = sceneLabel?.includes("SCENE 2");
+          return isS2
+            ? `A-ROLL(0-7s) waist-up presenter→B-ROLL(7-11s) product close-up→A-ROLL(11-15s) CTA. Smooth zoom transitions between all segments.`
+            : `A-ROLL(0-9s) waist-up presenter on camera, energetic hook→B-ROLL(9-15s) smooth zoom to product close-up with hands visible. Smooth transition.`;
+        })()
       : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
   // For 30s scenes, add strict continuity directives
