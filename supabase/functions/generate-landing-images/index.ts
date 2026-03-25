@@ -2075,7 +2075,7 @@ ${productRef}`,
 - ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
 - Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
 - Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
-- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- If ${language} is a dialect (e.g., Moroccan Darija, Saudi/Gulf Khaliji, Egyptian Masri), write in THAT EXACT DIALECT — not formal/standard Arabic.
 - Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
 `;
 
