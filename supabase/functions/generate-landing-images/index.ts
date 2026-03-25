@@ -2004,7 +2004,7 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP: simple/simple_pro = 1 block, detailed = 2 blocks (Kie.ai)
+    // Test LP: simple/simple_pro = 1 block, detailed = 3 blocks (Kie.ai)
     const isTestLpDetailed = useKieAi && selectedType === 'detailed';
     let imagePrompts = useKieAi && (selectedType === 'simple' || selectedType === 'simple_pro')
       ? testLpSimplePrompt
