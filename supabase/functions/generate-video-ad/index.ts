@@ -111,6 +111,25 @@ function buildVideoPrompt(args: {
   const langLabel = dialect || language;
   const priceTag = price && currency ? `\nPRICE: ${price} ${currency}` : "";
 
+  // Build detailed time-segmented product usage choreography
+  const thirdSec = Math.round(videoLength / 3);
+  const seg1End = thirdSec;
+  const seg2End = thirdSec * 2;
+
+  const productInteractionBlock = productInteraction
+    ? `\nDETAILED PRODUCT CHOREOGRAPHY (follow this EXACTLY):
+- Seconds 0-${seg1End} (HOOK): The presenter holds the product "${sanitizePrompt(productName)}" in one hand, packaging clearly facing the camera. She/he looks at the camera and starts talking. The product label/branding must be readable.
+- Seconds ${seg1End}-${seg2End} (DEMO): ${sanitizePrompt(productInteraction)}. Show the product being ACTIVELY USED — not just held. The presenter's hands interact with the product (opening it, applying it, pressing buttons, turning it on, etc.). The camera stays on the presenter but the product usage is the visual focus.
+- Seconds ${seg2End}-${videoLength} (CTA): The presenter holds the product up closer to the camera for a final showcase, smiles confidently, and delivers the call-to-action. The product should fill ~30% of the frame.`
+    : `\nPRODUCT USAGE TIMELINE:
+- Seconds 0-${seg1End}: Presenter holds the product "${sanitizePrompt(productName)}" up, packaging/label facing camera, and starts talking.
+- Seconds ${seg1End}-${seg2End}: Presenter actively demonstrates/uses the product (opens, applies, activates, tests it). Not just holding — USING it.
+- Seconds ${seg2End}-${videoLength}: Presenter holds product closer to camera for final showcase and delivers CTA with a confident smile.`;
+
+  const brollBlock = brollVisual
+    ? `\nPRODUCT CLOSE-UP DETAILS: ${sanitizePrompt(brollVisual)}`
+    : "";
+
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 
 PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, inside ${appearance.setting}.
@@ -119,21 +138,22 @@ PRODUCT: "${sanitizePrompt(productName)}"
 ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag}
 
 VIDEO STRUCTURE:
-- The presenter talks directly to the camera in a casual, authentic smartphone-selfie style.
-- Medium shot, waist-up framing, natural lighting.
-- The presenter demonstrates the product naturally during the video.
-${productInteraction ? `- Product interaction: ${sanitizePrompt(productInteraction)}` : ""}
-${brollVisual ? `- Include product close-up shots: ${sanitizePrompt(brollVisual)}` : ""}
+- Single continuous shot, smartphone-selfie style, medium shot (waist-up), natural lighting.
+- The presenter talks directly to the camera while demonstrating the product.
+- The product "${sanitizePrompt(productName)}" must be physically present and VISIBLE in the presenter's hands for the ENTIRE ${videoLength} seconds.
+${productInteractionBlock}
+${brollBlock}
 
 VOICEOVER SCRIPT (the presenter speaks this narration in ${langLabel}):
 "${sanitizePrompt(narration)}"
 
 CRITICAL RULES:
+- The product from the first frame image must remain IDENTICAL throughout — same shape, color, packaging, branding. Do NOT change or morph the product.
 - The presenter's face must be fully visible at all times, mouth clearly moving with the narration.
+- The presenter must STOP talking when the narration ends. After the last word, she/he smiles silently and holds the product up.
 - No text overlays, no subtitles, no watermarks, no logos.
-- No scene cuts or transitions — single continuous shot or smooth camera movement.
-- Photorealistic, authentic UGC feel. Not polished corporate advertising.
-- The product must be visible and used naturally throughout.`;
+- No scene cuts or transitions — single continuous shot.
+- Photorealistic, authentic UGC feel. Not polished corporate advertising.`;
 
   return prompt;
 }
