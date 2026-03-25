@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
+import { ProductReviewDialog } from './ProductReviewDialog';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
