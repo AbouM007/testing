@@ -1751,7 +1751,8 @@ ${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌
 
 ▸ ZONE 5 — SOCIAL PROOF WALL (44%-58%):
 - 🏆 Reviews title with CLUSTER of 3D gold ⭐⭐⭐⭐⭐ stars — OVERSIZED, impossible to miss.
-- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar, customer name, MASSIVE 5 GOLD ★★★★★ stars (bigger than normal), ${isRTL ? 'ultra-short review chip (2-4 words)' : 'short quote'}.
+- 4 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on top avatar, customer name, MASSIVE 5 GOLD ★★★★★ stars (bigger than normal).
+  Each card MUST render the FULL review quote text from Typography below — not just stars and name. The quote is the most important part of the review card.
 - Center two cards larger/overlapping.
 - AGGREGATE STRIP: Large glassmorphism bar — "⭐ 4.9/5" with golden star visualization + total review count + "✅ Verified" badge.
 - FLOATING: ❤️ heart icons, 👍 thumbs-up, ⭐ stars, ✨ sparkles scattered everywhere in background.
