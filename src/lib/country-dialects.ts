@@ -220,9 +220,10 @@ export function getDefaultDialect(country: string): string {
 // Each currency has all known display formats. First is the "default/native".
 export const CURRENCY_DISPLAY: Record<string, CurrencyDisplayVariant[]> = {
   MAD: [
-    { code: 'MAD', symbol: 'د.م', label: 'درهم مغربي (د.م)' },
-    { code: 'MAD', symbol: 'DH', label: 'Dirham (DH)' },
+    { code: 'MAD', symbol: 'درهم مغربي', label: 'درهم مغربي' },
+    { code: 'MAD', symbol: 'د.م', label: 'د.م' },
     { code: 'MAD', symbol: 'MAD', label: 'MAD' },
+    { code: 'MAD', symbol: 'DH', label: 'DH' },
   ],
   USD: [
     { code: 'USD', symbol: '$', label: 'Dollar ($)' },
