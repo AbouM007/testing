@@ -118,7 +118,7 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ error: err.message, code: "kie_error" }),
+      JSON.stringify({ error: "Video generation failed. Please try again later.", code: "generation_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
