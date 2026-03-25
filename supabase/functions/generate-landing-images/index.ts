@@ -2445,7 +2445,7 @@ ${socialProofTypography}
 ▸ ZONE 5 — PREMIUM SPECIFICATIONS (33%-42%):
 - 📊 PREMIUM SPEC TABLE: Glassmorphism panel with holographic border, 8-10 specs in two columns (${hex} 3D icon + label + value).
 - 4 MATERIAL/INGREDIENT CARDS with macro photography insets + magnifying glass effect.
-- "📐 Technical Specifications" header with ${hex} gradient accent.
+- "${labels.specs}" header with ${hex} gradient accent.
 - Product cross-section or exploded view showing internal quality.
 - CERTIFICATION BADGES: Quality seals, ISO badges, material certifications — premium glassmorphism row.
 
