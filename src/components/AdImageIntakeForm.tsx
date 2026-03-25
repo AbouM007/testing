@@ -411,6 +411,8 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
               >
                 {isGenerating ? (
                   <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</>
+                ) : retryMode ? (
+                  <><Sparkles className="w-4 h-4" /> Try Again ({AD_IMAGE_CREDIT_COST} credits)</>
                 ) : (
                   <><Sparkles className="w-4 h-4" /> Generate Ad Image ({AD_IMAGE_CREDIT_COST} credits)</>
                 )}

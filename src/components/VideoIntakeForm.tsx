@@ -535,7 +535,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : retryMode ? <><Sparkles className="w-4 h-4" /> Try Again ({VIDEO_AD_CREDIT_COST} credits)</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
                 </button>
               </div>
             </div>

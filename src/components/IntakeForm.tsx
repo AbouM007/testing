@@ -614,10 +614,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                  aria-busy={isGenerating}
                >
                  {isGenerating ? (
-                   <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
-                 ) : (
-                   <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
-                 )}
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
+                  ) : retryMode ? (
+                    <><Sparkles className="w-4 h-4" /> Try Again</>
+                  ) : (
+                    <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
+                  )}
                </button>
              </div>
           )}
