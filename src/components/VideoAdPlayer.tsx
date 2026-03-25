@@ -223,11 +223,10 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
             </button>
             <button
               onClick={() => void handleDownload()}
-              disabled={downloading}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors"
             >
-              {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-              {downloading ? 'Downloading...' : 'Download'}
+              <Download className="w-3.5 h-3.5" />
+              Download
             </button>
           </div>
         </div>
