@@ -146,6 +146,7 @@ async function buildScenePrompt(args: {
 }): Promise<string> {
   const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
+  const setting = getProductSetting(productName, description);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const pronoun = presenterGender?.toLowerCase() === "female" ? "she" : "he";
   const possessive = presenterGender?.toLowerCase() === "female" ? "her" : "his";
