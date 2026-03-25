@@ -701,27 +701,28 @@ export default function Dashboard() {
                   />
 
                   {/* LP estimated metrics */}
-                  <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-3 space-y-2">
-                    <div className="grid grid-cols-4 gap-1">
+                  <div className="rounded-xl border border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 p-3 space-y-2.5">
+                    <div className="grid grid-cols-4 gap-2">
                       {(isReady ? [
-                        { label: 'CVR', value: `${mets.cvr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-                        { label: 'Session', value: `${mets.sessionMin}:${String(mets.sessionSec).padStart(2, '0')}`, color: 'text-indigo-600 dark:text-indigo-400' },
-                        { label: 'Add to Cart', value: `${mets.addToCart}%`, color: 'text-blue-600 dark:text-blue-400' },
-                        { label: 'Trust', value: `${mets.trustScore}%`, color: 'text-amber-600 dark:text-amber-400' },
+                        { label: 'CVR', value: `${mets.cvr}%`, bg: 'bg-emerald-500/15', color: 'text-emerald-500', icon: '📈' },
+                        { label: 'Session', value: `${mets.sessionMin}:${String(mets.sessionSec).padStart(2, '0')}`, bg: 'bg-indigo-500/15', color: 'text-indigo-500', icon: '⏱' },
+                        { label: 'Add to Cart', value: `${mets.addToCart}%`, bg: 'bg-blue-500/15', color: 'text-blue-500', icon: '🛒' },
+                        { label: 'Trust', value: `${mets.trustScore}%`, bg: 'bg-amber-500/15', color: 'text-amber-500', icon: '⭐' },
                       ] : [
-                        { label: 'CVR', value: '0%', color: 'text-muted-foreground' },
-                        { label: 'Session', value: '0:00', color: 'text-muted-foreground' },
-                        { label: 'Add to Cart', value: '0%', color: 'text-muted-foreground' },
-                        { label: 'Trust', value: '0%', color: 'text-muted-foreground' },
+                        { label: 'CVR', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '📈' },
+                        { label: 'Session', value: '0:00', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '⏱' },
+                        { label: 'Add to Cart', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '🛒' },
+                        { label: 'Trust', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '⭐' },
                       ]).map(m => (
-                        <div key={m.label} className="flex flex-col items-center py-1.5 px-1 rounded-md bg-secondary/60">
-                          <span className="text-[10px] text-muted-foreground">{m.label}</span>
-                          <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+                        <div key={m.label} className={`flex flex-col items-center py-2 px-1 rounded-xl ${m.bg}`}>
+                          <span className="text-sm leading-none mb-1">{m.icon}</span>
+                          <span className={`text-sm font-black ${m.color}`}>{m.value}</span>
+                          <span className="text-[9px] font-medium text-muted-foreground mt-0.5">{m.label}</span>
                         </div>
                       ))}
                     </div>
                     <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-                      *Estimated potential — actual results vary
+                      *Estimated potential — actual results vary by traffic & offer
                     </p>
                   </div>
 
