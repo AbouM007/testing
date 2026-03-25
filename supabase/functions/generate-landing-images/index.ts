@@ -2139,10 +2139,7 @@ ${productRef}`,
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
-      // ── Kie.ai Nano Banana 2 path (Test LP Detailed only) ──
-      if (isTestLpDetailed) {
-        return await generateOneKie(prompt, idx, styleReferenceUrl);
-      }
+      // Test LP now uses Gemini (same as standard LP) — Kie.ai path disabled
 
       const selectedModel = 'google/gemini-3.1-flash-image-preview';
       // Build content array: prompt text + product reference + optional style reference from Block 1
