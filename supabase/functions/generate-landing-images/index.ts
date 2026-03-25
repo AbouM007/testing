@@ -2450,7 +2450,7 @@ ${socialProofTypography}
 - CERTIFICATION BADGES: Quality seals, ISO badges, material certifications — premium glassmorphism row.
 
 ▸ ZONE 6 — COMPARISON DOMINATION (40%-50%):
-- "🏆 Why We're #1" header — ULTRA-BOLD, centered, ${hex} gradient underline.
+- "${labels.whyChooseUs}" header — ULTRA-BOLD, centered, ${hex} gradient underline.
 - PREMIUM COMPARISON TABLE: 3 columns — "Feature" | "Us ✅" | "Others ❌".
 - 7-8 rows with premium checkmarks/crosses. Our column GLOWS with ${hex} holographic border. Others muted/grayed.
 - "⭐ #1 Customer Choice" badge in gold with holographic shimmer.
