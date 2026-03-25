@@ -601,13 +601,14 @@ serve(async (req) => {
         firstFrame2Url = await generateFirstFrame({
           projectId,
           productImageUrl,
+          productName, productDescription: description,
           presenterGender: presenterGender || "female",
           ageRange: ageRange || "25-35",
           language, dialect, targetCountry,
           aspectRatio: veoAspectRatio,
           frameDescription: scene2FrameDesc,
           storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined, // character consistency
+          referenceFrameUrl: firstFrame1Url || undefined,
           sb,
         });
       }
