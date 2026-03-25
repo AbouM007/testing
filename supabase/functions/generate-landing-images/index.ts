@@ -466,8 +466,9 @@ SOURCE OF TRUTH:
 - Product description: "${productDescription}"
 - Target country: ${targetCountry}
 - Exact language: ${language}
-- Exact selling price: ${price} ${currency}
-${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${currency}
+- Exact selling price: ${price} ${localizedCurrency}
+- Currency display format: Always write the price as "${price} ${localizedCurrency}" — use "${localizedCurrency}" NOT "${currency}" for the currency symbol/name in all price fields.
+${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${localizedCurrency}
 ` : ''}${advancedContext ? `${advancedContext}
 ` : ''}
 NON-NEGOTIABLE RULES:
