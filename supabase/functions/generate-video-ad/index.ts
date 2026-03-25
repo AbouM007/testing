@@ -237,7 +237,8 @@ async function buildScenePrompt(args: {
   productInteraction?: string;
   sceneLabel?: string;
   sceneDirection?: string;
-  is30sScene?: boolean; // true = part of 30s pipeline (single A-roll scene)
+  is30sScene?: boolean;
+  conversionOverlay?: boolean;
 }): Promise<string> {
   const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
