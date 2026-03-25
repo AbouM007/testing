@@ -953,23 +953,8 @@ serve(async (req) => {
         });
       }
 
-      // Step 4: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
-      let firstFrame2Url: string | null = null;
-      if (productImageUrl) {
-        firstFrame2Url = await generateFirstFrame({
-          projectId,
-          productImageUrl,
-          productName, productDescription: description,
-          presenterGender: presenterGender || "female",
-          ageRange: ageRange || "25-35",
-          language, dialect, targetCountry,
-          aspectRatio: veoAspectRatio,
-          frameDescription: scene2FrameDesc,
-          storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined,
-          sb,
-        });
-      }
+      // Scene 2 uses the same first frame as Scene 1 for character consistency
+      const firstFrame2Url = firstFrame1Url;
 
       // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([

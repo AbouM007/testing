@@ -132,18 +132,18 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", projectId);
 
-        // If all scenes are done, mark project ready (client handles sequential playback)
+        // If all scenes are done, trigger server-side merge
         if (completedScenes >= totalScenes) {
-          console.log(`All ${totalScenes} scenes complete for project ${projectId}. Marking ready.`);
+          console.log(`All ${totalScenes} scenes complete for project ${projectId}. Triggering merge...`);
 
-          // Store all scene video URLs in text_content for easy access
           const sceneVideoUrls = images
             .filter((img: any) => img?.videoUrl)
             .map((img: any) => img.videoUrl);
           textContent.sceneVideoUrls = sceneVideoUrls;
 
+          // Mark as "merging" while merge runs
           await sb.from("projects").update({
-            status: "ready",
+            status: "merging",
             generated_images: images,
             text_content: textContent,
             updated_at: new Date().toISOString(),
@@ -157,7 +157,23 @@ serve(async (req) => {
             block_index: 0,
           });
 
-          console.log(`Project ${projectId} finalized as READY (${totalScenes} scenes, playlist mode)`);
+          // Fire merge-video-scenes (it will mark project as "ready" when done)
+          const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
+          EdgeRuntime.waitUntil(
+            fetch(mergeUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
+              body: JSON.stringify({ projectId }),
+            }).then(async (r) => {
+              const t = await r.text();
+              console.log(`merge-video-scenes [${r.status}]: ${t.substring(0, 200)}`);
+            }).catch(async (err) => {
+              console.error("Merge trigger failed, marking ready anyway:", err);
+              await sb.from("projects").update({ status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
+            })
+          );
+
+          console.log(`Project ${projectId}: merge triggered (${totalScenes} scenes)`);
         }
       } else {
         // Single scene: original logic
