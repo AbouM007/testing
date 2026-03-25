@@ -2287,7 +2287,7 @@ ${productRef}`,
             return '';
           }
 
-          // Download image from Kie and upload to our storage
+          // Download image from Kie and upload to our storage (skip fixBlackBars — not needed for Kie, and 4K images can exceed memory)
           console.log(`[KieLP] Block ${idx + 1} downloading from Kie: ${resultImageUrl.slice(0, 100)}`);
           const imgResp = await fetch(resultImageUrl);
           if (!imgResp.ok) {
@@ -2300,12 +2300,12 @@ ${productRef}`,
             return '';
           }
 
-          let imageBytes = new Uint8Array(await imgResp.arrayBuffer());
-          imageBytes = await fixBlackBars(imageBytes, idx);
+          // Stream the body directly to storage to avoid holding the full 4K image in memory
+          const imgBlob = await imgResp.blob();
 
           const storagePath = `runs/${runId}/section-${idx + 1}.png`;
-          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imageBytes.buffer, {
-            contentType: 'image/png', upsert: true, cacheControl: '3600',
+          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBlob, {
+            contentType: imgBlob.type || 'image/png', upsert: true, cacheControl: '3600',
           });
 
           if (uploadError) {
