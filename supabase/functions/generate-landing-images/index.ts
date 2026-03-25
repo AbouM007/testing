@@ -900,7 +900,10 @@ ${JSON.stringify(visibleFields)}`;
         headers: kieTextHeaders,
         body: JSON.stringify({
           model: qaModel,
-          messages: [{ role: 'user', content: combinedQaPrompt }],
+          messages: [
+            { role: 'system', content: 'You are a strict QA editor for e-commerce landing page copy. Return ONLY corrected compact JSON. Fix grammar, dialect consistency, and language leaks. Never change prices or currency values.' },
+            { role: 'user', content: combinedQaPrompt },
+          ],
           temperature: 0.3,
         }),
       });
