@@ -178,21 +178,24 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         </div>
 
         {/* Metrics */}
-        {isReady && (
-          <div className="grid grid-cols-2 gap-1">
-            {[
-              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
-              { label: 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
-              { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
-            ].map(m => (
-              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
-                <span className="text-[10px] text-muted-foreground">{m.label}</span>
-                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-1">
+          {(isReady ? [
+            { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
+            { label: 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
+            { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
+          ] : [
+            { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
+            { label: 'CVR', value: '0%', color: 'text-muted-foreground' },
+            { label: 'Purchase', value: '0%', color: 'text-muted-foreground' },
+            { label: 'ROAS', value: '0x', color: 'text-muted-foreground' },
+          ]).map(m => (
+            <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+              <span className="text-[10px] text-muted-foreground">{m.label}</span>
+              <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+            </div>
+          ))}
+        </div>
 
         {/* Download button */}
         {isReady && videoUrl && (
@@ -204,11 +207,9 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </button>
         )}
 
-        {isReady && (
-          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-            *Estimated potential — actual results vary
-          </p>
-        )}
+        <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+          *Estimated potential — actual results vary
+        </p>
       </div>
     </div>
   );
@@ -317,21 +318,24 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         </div>
 
         {/* Metrics */}
-        {isReady && (
-          <div className="grid grid-cols-2 gap-1">
-            {[
-              { label: 'Impress.', value: metrics.impressions, color: 'text-sky-600 dark:text-sky-400' },
-              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
-              { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
-            ].map(m => (
-              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
-                <span className="text-[10px] text-muted-foreground">{m.label}</span>
-                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-2 gap-1">
+          {(isReady ? [
+            { label: 'Impress.', value: metrics.impressions, color: 'text-sky-600 dark:text-sky-400' },
+            { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+            { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
+            { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
+          ] : [
+            { label: 'Impress.', value: '0', color: 'text-muted-foreground' },
+            { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
+            { label: 'CPC', value: '$0', color: 'text-muted-foreground' },
+            { label: 'Engage', value: '0%', color: 'text-muted-foreground' },
+          ]).map(m => (
+            <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+              <span className="text-[10px] text-muted-foreground">{m.label}</span>
+              <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+            </div>
+          ))}
+        </div>
 
         {/* Download button */}
         {isReady && (
@@ -343,11 +347,9 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </button>
         )}
 
-        {isReady && (
-          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-            *Estimated potential — actual results vary
-          </p>
-        )}
+        <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+          *Estimated potential — actual results vary
+        </p>
       </div>
     </div>
   );
@@ -688,26 +690,29 @@ export default function Dashboard() {
                   />
 
                   {/* LP estimated metrics */}
-                  {isReady && (
-                    <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-3 space-y-2">
-                      <div className="grid grid-cols-4 gap-1">
-                        {[
-                          { label: 'Bounce', value: `${mets.bounceRate}%`, color: 'text-teal-600 dark:text-teal-400' },
-                          { label: 'Avg Time', value: `${mets.avgTime}s`, color: 'text-indigo-600 dark:text-indigo-400' },
-                          { label: 'CVR', value: `${mets.conversionRate}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-                          { label: 'Orders', value: mets.orders, color: 'text-amber-600 dark:text-amber-400' },
-                        ].map(m => (
-                          <div key={m.label} className="flex flex-col items-center py-1.5 px-1 rounded-md bg-secondary/60">
-                            <span className="text-[10px] text-muted-foreground">{m.label}</span>
-                            <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
-                          </div>
-                        ))}
-                      </div>
-                      <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-                        *Estimated potential — actual results vary
-                      </p>
+                  <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-3 space-y-2">
+                    <div className="grid grid-cols-4 gap-1">
+                      {(isReady ? [
+                        { label: 'Bounce', value: `${mets.bounceRate}%`, color: 'text-teal-600 dark:text-teal-400' },
+                        { label: 'Avg Time', value: `${mets.avgTime}s`, color: 'text-indigo-600 dark:text-indigo-400' },
+                        { label: 'CVR', value: `${mets.conversionRate}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+                        { label: 'Orders', value: mets.orders, color: 'text-amber-600 dark:text-amber-400' },
+                      ] : [
+                        { label: 'Bounce', value: '0%', color: 'text-muted-foreground' },
+                        { label: 'Avg Time', value: '0s', color: 'text-muted-foreground' },
+                        { label: 'CVR', value: '0%', color: 'text-muted-foreground' },
+                        { label: 'Orders', value: '0', color: 'text-muted-foreground' },
+                      ]).map(m => (
+                        <div key={m.label} className="flex flex-col items-center py-1.5 px-1 rounded-md bg-secondary/60">
+                          <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                          <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+                        </div>
+                      ))}
                     </div>
-                  )}
+                    <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+                      *Estimated potential — actual results vary
+                    </p>
+                  </div>
 
                   {canStartFreeLp && (
                     <div className="absolute inset-0 z-20 flex items-center justify-center px-4 pointer-events-none">
