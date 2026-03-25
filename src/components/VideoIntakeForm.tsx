@@ -7,7 +7,7 @@ import {
 import { COUNTRY_DATA } from '@/lib/country-data';
 import {
   ArrowRight, ArrowLeft, Sparkles, Globe, Link2, Loader2, CheckCircle2, X,
-  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Zap, Languages,
+  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Languages,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
