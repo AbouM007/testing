@@ -2288,6 +2288,7 @@ ${productRef}`,
     const testLpAdvancedPrompt = [
       // ── BLOCK 1: PREMIUM CINEMATIC HERO (9:16 @ 4K) ──
       `You are the WORLD'S #1 e-commerce creative director — Cannes Lions winner, Apple keynote visual designer. This is a $200,000 luxury brand hero image.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🏆 OUTPUT REQUIREMENTS — ULTRA-PREMIUM 4K
