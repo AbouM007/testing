@@ -990,7 +990,7 @@ ${JSON.stringify(visibleFields)}`;
                   storageClient.from('generation_costs').insert({
                     project_id: projectId,
                     call_type: 'pro_escalation_qa',
-                    model: 'kie/gemini-2.5-pro',
+                    model: 'google/gemini-2.5-pro',
                     block_index: null,
                     input_tokens: inputT,
                     output_tokens: outputT,
