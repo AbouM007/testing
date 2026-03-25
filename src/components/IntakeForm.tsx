@@ -44,7 +44,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     targetCountry: 'Morocco',
     price: '',
     currency: 'MAD',
-    language: 'Arabic (Darija)',
+    language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     lpType: 'simple',
   });
