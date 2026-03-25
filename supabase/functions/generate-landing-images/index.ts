@@ -1011,10 +1011,11 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
-    const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (9:30 ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
+    const vStitchAspect = useKieAi && (lpType || 'simple') === 'simple' ? '1:8' : '9:30';
+    const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
-- Aspect ratio: 9:30 (extremely tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
+- Aspect ratio: ${vStitchAspect} (extremely tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
 - Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
 - This block is part of a vertical stack — top/bottom edges use the SAME background so blocks seamlessly merge.
 ${colorPalettePrompt}
@@ -1674,8 +1675,118 @@ ${typoHeader}
 ${productRef}`,
     ];
 
+    // ══════════════════════════════════════════════
+    //  TEST LP SIMPLE — 1 BLOCK (1:8 aspect ratio, Kie.ai only)
+    // ══════════════════════════════════════════════
+    const testLpSimplePrompt = [
+      `${vStitch}
+
+SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
+
+This is ONE image that contains the ENTIRE landing page. Every essential section is included in a single ultra-tall composition. Design it as a seamless, premium, vertically scrolling experience.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ ZONE 1 — HERO (top 0%-15%):
+- HEADLINE: Rendered MASSIVE at the top — movie title card energy. Bold, tight spacing.
+- SUBTITLE: Elegant supporting line below.
+- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" and "${tc.stats?.topRatedBadge || ''}" pill badges at top corners.
+- PRODUCT: Levitating above a glossy obsidian reflective surface with mirror reflection. DRAMATIC ${hex} backlight aura, volumetric god-rays, three-point cinematic lighting. Floating ember particles.
+- PRICE: In a glassmorphism badge — frosted glass, ${hex} bold text with glow.
+${compareToPrice ? `- Original price with bold red diagonal strikethrough nearby.` : ''}
+- 2 MACRO DETAIL INSETS: small floating rounded frames showing extreme product close-ups.
+
+▸ ZONE 2 — STATS STRIP (15%-18%):
+- 3 STATS COUNTERS in glassmorphism pills: user count, rating, satisfaction. Large bold ${hex} numbers + small labels. Thin gradient divider below.
+
+▸ ZONE 3 — FEATURES (18%-32%):
+- Section title: bold, clean.
+- Product from a DIFFERENT angle, floating smaller with a macro inset.
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles with ${hex} icon circles, bold title + description per card.
+
+▸ ZONE 4 — BEFORE/AFTER (32%-42%):
+- Dramatic horizontal split: LEFT desaturated/cold "Before" with dark overlay. RIGHT vibrant ${hex}-tinted "After" with product visible.
+- Diagonal gradient divider with ${hex} glow.
+- Problem text left, solution text right.
+
+▸ ZONE 5 — SOCIAL PROOF (42%-58%):
+- Reviews section title with 3D star icons.
+- 3 REVIEW CARDS with slight rotation: frosted glassmorphism, circular avatar with ${hex} border, customer name, 5 GOLD ★ stars, ${isRTL ? 'ultra-short review chip (2-4 words from Typography)' : 'short quote'}.
+- Center card slightly larger.
+- STATS STRIP: rating + review count in glassmorphism pills.
+
+▸ ZONE 6 — HOW TO USE (58%-68%):
+- Usage title with numbered-list icon.
+- 3 steps vertically: LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes. Connected by gradient flow line.
+
+▸ ZONE 7 — SHIPPING & TRUST (68%-78%):
+- SHIPPING CARD: Large glassmorphism card with delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
+- 3 TRUST BADGES in horizontal row: glassmorphism cards with ${hex} icon circles (shield/truck/lock), bold titles.
+
+▸ ZONE 8 — OFFER + PRICE SHOWDOWN (78%-90%):
+- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles.
+- 3 bonus cards with ${hex} checkmarks.
+- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough.
+- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with outer glow. Dominates visual space.
+- SAVINGS BADGE (gold/green) + URGENCY BADGE (dark, pulsing dot).
+
+▸ ZONE 9 — MEGA CTA (90%-100%):
+- CTA headline: BOLD, fills width, text glow.
+- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element. Soft ${hex} glow beneath.
+- Below: 3 micro-trust-badges (guarantee, shipping, COD) in small glassmorphism pills.
+- Final urgency text. IMPOSSIBLE to scroll past.${offerPrompt}${variantsPrompt}
+
+${typoHeader}
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+- Trending badge: "${tc.stats?.trendingBadge || ''}"
+- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
+- Features title: "${tc.features?.title || ''}"
+- Feature 1: "${tc.features?.f1 || ''}" — "${tc.features?.f1desc || ''}"
+- Feature 2: "${tc.features?.f2 || ''}" — "${tc.features?.f2desc || ''}"
+- Feature 3: "${tc.features?.f3 || ''}" — "${tc.features?.f3desc || ''}"
+- Feature 4: "${tc.features?.f4 || ''}" — "${tc.features?.f4desc || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+${socialProofTypography}
+- Usage guide title: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
+- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- CTA headline: "${tc.cta?.headline || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
+${productRef}`,
+    ];
+
     const selectedType = (lpType || 'simple') as string;
-    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
+    // For Test LP Simple: use a single comprehensive 1:8 image
+    let imagePrompts = useKieAi && selectedType === 'simple'
+      ? testLpSimplePrompt
+      : selectedType === 'advanced' ? advancedPrompts
       : selectedType === 'detailed' ? detailedPrompts
       : simplePrompts;
 
@@ -2053,7 +2164,7 @@ ${productRef}`,
               input: {
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
-                aspect_ratio: '9:30',
+                aspect_ratio: (lpType || 'simple') === 'simple' ? '1:8' : '9:30',
                 resolution: '1K',
                 output_format: 'png',
               },
@@ -2370,7 +2481,11 @@ ${productRef}`,
       });
     }
 
-    const sections = selectedType === 'simple'
+    const sections = useKieAi && selectedType === 'simple'
+      ? [
+          { id: '1', type: 'full', content: { ...tc.hero, ...tc.features, ...tc.featureZoom, ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse, ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+        ]
+      : selectedType === 'simple'
       ? [
           { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
           { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
