@@ -258,7 +258,7 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   };
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
+    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5">
       {/* Image preview */}
       <Link to={`/project/${project.id}`} className="block relative aspect-square bg-muted overflow-hidden">
         {imageUrl ? (
@@ -280,20 +280,27 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </div>
         )}
         {isReady && (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-            <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-              <ExternalLink className="w-4 h-4 text-foreground" />
+          <>
+            <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+              <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                <Eye className="w-4 h-4 text-foreground" />
+              </div>
             </div>
-          </div>
+            <div className="absolute top-2 end-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/90 text-white flex items-center gap-1">
+                <MousePointerClick className="w-2.5 h-2.5" /> High CTR
+              </span>
+            </div>
+          </>
         )}
       </Link>
 
       {/* Info + Metrics */}
-      <div className="p-3 space-y-2.5">
+      <div className="p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-sm text-foreground truncate">{project.name}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
+            <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -309,25 +316,20 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </DropdownMenu>
         </div>
 
-        {/* Estimated metrics for ad images */}
+        {/* Metrics */}
         {isReady && (
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-sky-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">Impressions</span>
-              <span className="text-xs font-bold text-sky-600 dark:text-sky-400">{metrics.impressions}</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CTR</span>
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{metrics.ctr}%</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-rose-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CPC</span>
-              <span className="text-xs font-bold text-rose-600 dark:text-rose-400">${metrics.cpc}</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-violet-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">Engage</span>
-              <span className="text-xs font-bold text-violet-600 dark:text-violet-400">{metrics.engagement}%</span>
-            </div>
+          <div className="grid grid-cols-2 gap-1">
+            {[
+              { label: 'Impress.', value: metrics.impressions, color: 'text-sky-600 dark:text-sky-400' },
+              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
+              { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
+            ].map(m => (
+              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+                <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+              </div>
+            ))}
           </div>
         )}
 
@@ -335,107 +337,21 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isReady && (
           <button
             onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-3.5 h-3.5" /> Download Image
+            <Download className="w-4 h-4" /> Download Image
           </button>
         )}
 
-        {/* Disclaimer */}
         {isReady && (
-          <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
-            *Estimated potential — results depend on targeting & creative quality
+          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+            *Estimated potential — actual results vary
           </p>
         )}
       </div>
     </div>
   );
 }
-/* ── Category tab config ─────────────────────────── */
-
-const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
-  { key: 'landing_pages', label: 'Landing Pages', icon: <Layout className="w-4 h-4" />, emptyText: 'No landing pages yet', emptyDesc: 'Create your first landing page to start selling' },
-  { key: 'video_ads', label: 'Video Ads', icon: <Video className="w-4 h-4" />, emptyText: 'No video ads yet', emptyDesc: 'Generate AI-powered video ads for your products' },
-  { key: 'ad_images', label: 'Ad Images', icon: <Image className="w-4 h-4" />, emptyText: 'No ad images yet', emptyDesc: 'Create stunning ad creatives in seconds' },
-];
-
-export default function Dashboard() {
-  const { user, profile, refreshProfile } = useAuth();
-  const { t } = useLanguage();
-  const { flow: onboardingFlow } = useOnboardingFlow();
-  const { isAdmin, loading: adminLoading } = useAdminCheck();
-  const navigate = useNavigate();
-  const [projects, setProjects] = useState<ProjectRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [query, setQuery] = useState('');
-  const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
-  const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
-
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  // Redirect admin users to admin panel
-  useEffect(() => {
-    if (!adminLoading && isAdmin && !searchParams.has('from')) {
-      navigate('/admin', { replace: true });
-    }
-  }, [isAdmin, adminLoading, navigate, searchParams]);
-
-  // Handle payment success
-  useEffect(() => {
-    const checkoutSuccess = searchParams.get('checkout') === 'success';
-    const paymentSuccess = searchParams.get('payment') === 'success';
-
-    if (!checkoutSuccess && !paymentSuccess) return;
-
-    const provider = searchParams.get('provider') || 'stripe';
-    if (provider !== 'whop') {
-      window.fbq?.('track', 'Purchase', { currency: 'USD' });
-      (window as any).ttq?.track('CompletePayment', { currency: 'USD' });
-    }
-
-    toast.success('Payment successful! Your balance is updating.');
-    refreshProfile();
-
-    const intervals = [1000, 2500, 5000, 10000];
-    intervals.forEach((delay) => {
-      setTimeout(() => { refreshProfile(); }, delay);
-    });
-
-    const nextParams = new URLSearchParams(searchParams);
-    nextParams.delete('checkout');
-    nextParams.delete('payment');
-    nextParams.delete('provider');
-    setSearchParams(nextParams, { replace: true });
-  }, [refreshProfile, searchParams, setSearchParams]);
-
-  useEffect(() => {
-    if (!user) return;
-
-    const fetchProjects = async () => {
-      setLoading(true);
-
-      const [{ data: cleanupData, error: cleanupError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
-        supabase.functions.invoke('cleanup-stale-generations', {
-          body: { thresholdMinutes: 45 },
-        }),
-        supabase
-          .from('credit_transactions')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('description', 'Free first landing page bonus')
-          .limit(1),
-      ]);
-
-      if (cleanupError) {
-        console.error('Failed to clean up stale video generations', cleanupError);
-      } else if ((cleanupData?.cleanedCount ?? 0) > 0) {
-        await refreshProfile();
-        toast.warning(
-          `${cleanupData.cleanedCount} stuck video project${cleanupData.cleanedCount === 1 ? '' : 's'} ha${cleanupData.cleanedCount === 1 ? 's' : 've'} been marked failed and refunded.`
-        );
-      }
-
       const [{ data: projectsData, error: projectsError }] = await Promise.all([
         supabase
           .from('projects')
