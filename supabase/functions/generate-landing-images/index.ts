@@ -2155,7 +2155,7 @@ ${socialProofTypography}
 - Product cross-section or exploded view if applicable.
 
 ▸ ZONE 6 — COMPARISON TABLE (48%-58%):
-- "🏆 Why Choose Us" header — BOLD, centered, ${hex} underline.
+- "${labels.whyChooseUs}" header — BOLD, centered, ${hex} underline.
 - VISUAL COMPARISON TABLE: 3 columns — "Feature" | "Us ✅" | "Others ❌".
 - 5-6 rows with clean checkmarks/crosses. Our column GLOWS with ${hex} border. Others column muted/grayed.
 - "⭐ #1 Choice" badge at bottom in gold glassmorphism.
