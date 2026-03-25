@@ -125,43 +125,18 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     }
   };
 
-  const handleDownload = async () => {
-    if (downloading || !videoSrc) return;
-    setDownloading(true);
+  const handleDownload = () => {
+    if (!videoSrc) return;
     const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-
-    try {
-      toast.info('Downloading video...');
-      try {
-        const resp = await fetch(videoSrc, { mode: 'cors' });
-        if (resp.ok) {
-          const blob = await resp.blob();
-          const blobUrl = URL.createObjectURL(blob);
-          const link = document.createElement('a');
-          link.href = blobUrl;
-          link.download = `${safeName}.mp4`;
-          document.body.appendChild(link);
-          link.click();
-          document.body.removeChild(link);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-          toast.success('Video downloaded');
-          return;
-        }
-      } catch {
-        // CORS blocked
-      }
-      const link = document.createElement('a');
-      link.href = videoSrc;
-      link.download = `${safeName}.mp4`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success('Video downloaded');
-    } finally {
-      setDownloading(false);
-    }
+    const link = document.createElement('a');
+    link.href = videoSrc;
+    link.download = `${safeName}.mp4`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    toast.success('Download started');
   };
 
   const aspectClass = videoSize === '16:9' ? 'aspect-video'
