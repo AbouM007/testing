@@ -320,6 +320,8 @@ ABSOLUTE RULES (VIOLATION = FAILURE):
 async function generateFirstFrame(args: {
   projectId: string;
   productImageUrl: string;
+  productName: string;
+  productDescription: string;
   presenterGender: string;
   ageRange: string;
   language: string;
@@ -331,12 +333,13 @@ async function generateFirstFrame(args: {
   referenceFrameUrl?: string; // Pass scene 1's frame for character consistency in scene 2
   sb: any;
 }): Promise<string | null> {
-  const { projectId, productImageUrl, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
+  const { projectId, productImageUrl, productName, productDescription, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   if (!LOVABLE_API_KEY) return null;
 
   try {
     const appearance = getPresenterAppearance(language, dialect, targetCountry);
+    const setting = getProductSetting(productName, productDescription);
     const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
     const orient = aspectRatio === "16:9" ? "landscape 16:9" : aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
@@ -344,7 +347,7 @@ async function generateFirstFrame(args: {
       ? `CRITICAL CHARACTER CONSISTENCY: The presenter must be the EXACT SAME person as in the reference image — same face, same skin tone, same hair style, same clothing, same body type. Only the POSE and PRODUCT INTERACTION should change.`
       : "";
 
-    const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, standing inside ${appearance.setting}. ${frameDescription} The product must look EXACTLY like the product reference image — same shape, color, packaging, branding, and details. Medium shot, waist-up framing, natural lighting, the ${genderLabel} is looking at the camera. UGC selfie-style, authentic feel. No text overlays, no watermarks. ${characterConsistencyNote}`;
+    const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. ${frameDescription} The product must look EXACTLY like the product reference image — same shape, color, packaging, branding, and details. Medium shot, waist-up framing, natural lighting, the ${genderLabel} is looking at the camera. UGC selfie-style, authentic feel. No text overlays, no watermarks. ${characterConsistencyNote}`;
 
     console.log(`[FirstFrame] Generating ${storageSuffix} for project ${projectId}`);
 
