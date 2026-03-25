@@ -1028,7 +1028,7 @@ serve(async (req) => {
       fireVeoJob({
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,
-        referenceImageUrl: firstFrameUrl, sceneIndex: 0, totalScenes: 1,
+        referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
       })
     );
 
