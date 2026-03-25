@@ -1759,14 +1759,14 @@ ${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌
 
 ▸ ZONE 6 — HOW TO USE + PRODUCT ANGLES (58%-70%):
 - 📋 Usage title with ${hex} accent + numbered-list icon.
-- 3 steps: LARGE circled number in ${hex} with glow, bold title, instruction. Connected by gradient flow line with ✨ particles along it.
+- 3 steps: LARGE circled number in ${hex} with glow. Each step MUST show TWO text lines: bold step TITLE + step DESCRIPTION below in lighter weight. Both are MANDATORY.
+- Connected by gradient flow line with ✨ particles along it.
 - EACH STEP: photorealistic vignette + relevant emoji (1️⃣📦 2️⃣✋ 3️⃣✨).
 - FLOATING: 2 additional cinematic product shots at unique angles in glassmorphism frames with 🔍 detail badges.
-- BOTTOM: "💡 Pro tip" glassmorphism card with lightbulb icon and tip text.
 
 ▸ ZONE 7 — SHIPPING & TRUST FORTRESS (70%-80%):
-- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time, 💵 Cash on Delivery badge.${deliveryPrompt}
-- 4 TRUST BADGES with OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure, ✅ guarantee — glassmorphism cards with ${hex} glow halos around icons.
+- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time line, AND payment method line — ALL THREE text lines visible.${deliveryPrompt}
+- 3 TRUST BADGES: each MUST show the trust TITLE + trust DESCRIPTION text (two lines per badge). OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure — glassmorphism cards with ${hex} glow halos.
 - BACKGROUND: Floating 🛡️🔒✅ micro-icons as security pattern in ${hex}10 opacity.
 - BOTTOM: "💯 100% Satisfaction" banner with ⭐⭐⭐⭐⭐ stars and gradient background.
 
