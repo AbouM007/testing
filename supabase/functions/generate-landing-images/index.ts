@@ -1834,7 +1834,18 @@ OUTPUT REQUIREMENTS:
 - Bottom edge must use a dark gradient fade so Block 2 merges seamlessly.
 ${colorPalettePrompt}
 
-ABSOLUTE ZERO EMPTY SPACE — CINEMATIC HERO BLOCK (CRITICAL):
+TEXT RENDERING & LANGUAGE (CRITICAL — STRICT ENFORCEMENT):
+- ALL text in this image MUST be in ${language}. ZERO English text allowed (except numbers, currency codes, and global brand names).
+- Render ONLY exact strings from Typography section below. Labels before colons (like "Headline:") are INVISIBLE instructions — NEVER render them.
+- Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
+- If you cannot render text perfectly in ${language}, REPLACE it with visual elements (icons, stars, product shots) — never show garbled text.
+${isRTL ? `
+ARABIC TEXT RENDERING (CRITICAL):
+- Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
+- RIGHT-TO-LEFT mandatory. Premium Arabic display fonts.
+- Visible text must be Arabic script only, except numbers and currency. No English scaffold words.
+- If Arabic can't be rendered PERFECTLY, REPLACE with visual design elements instead.
+` : ''}
 - This is the FLAGSHIP block — it must INSTANTLY grab attention with Hollywood-grade production.
 - Every section overlaps with the next using layered glassmorphism, floating product shots, atmospheric smoke/particles.
 - Background: CONSTANTLY active with bokeh orbs, gradient mesh, volumetric light rays, floating ${hex} particles — NEVER flat.
@@ -1910,7 +1921,18 @@ OUTPUT REQUIREMENTS:
 - This block is the CONVERSION POWERHOUSE — social proof, trust, pricing, and CTA.
 ${colorPalettePrompt}
 
-ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY — WOW FACTOR (CRITICAL):
+TEXT RENDERING & LANGUAGE (CRITICAL — STRICT ENFORCEMENT):
+- ALL text in this image MUST be in ${language}. ZERO English text allowed (except numbers, currency codes, and global brand names).
+- Render ONLY exact strings from Typography section below. Labels before colons are INVISIBLE instructions — NEVER render them.
+- Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
+- If you cannot render text perfectly in ${language}, REPLACE it with visual elements (icons, stars, product shots) — never show garbled text.
+${isRTL ? `
+ARABIC TEXT RENDERING (CRITICAL):
+- Arabic letters MUST connect properly (initial/medial/final forms). Disconnected = FAILED.
+- RIGHT-TO-LEFT mandatory. Premium Arabic display fonts.
+- Visible text must be Arabic script only, except numbers and currency. No English scaffold words.
+- If Arabic can't be rendered PERFECTLY, REPLACE with visual design elements instead.
+` : ''}
 - Packed premium magazine aesthetic — every millimeter designed. NO blank areas.
 - Sections OVERLAP using layered glassmorphism panels, floating product shots, atmospheric particles.
 - Background: CONSTANTLY active — bokeh, gradient mesh, smoke wisps, light streaks, floating micro-icons.
