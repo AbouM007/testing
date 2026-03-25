@@ -2143,8 +2143,8 @@ ${productRef}`,
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
-      // ── Kie.ai Nano Banana 2 path (Test LP only) ──
-      if (useKieAi) {
+      // ── Kie.ai Nano Banana 2 path (Test LP Detailed only) ──
+      if (isTestLpDetailed) {
         return await generateOneKie(prompt, idx, styleReferenceUrl);
       }
 
