@@ -2175,7 +2175,7 @@ ${socialProofTypography}
 - Product in packaging/unboxing context shot.
 
 ▸ ZONE 8 — FAQ (66%-76%):
-- "❓ Common Questions" header with ${hex} accent.
+- "${labels.faq}" header with ${hex} accent.
 - 4 FAQ CARDS: glassmorphism panels, question BOLD + answer lighter weight.
 - Each with relevant emoji prefix (📦 🔄 💳 ⏰).
 - Cards neatly stacked with consistent spacing.
