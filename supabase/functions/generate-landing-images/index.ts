@@ -1882,7 +1882,7 @@ ${socialProofTypography}
 - 🚀 "${tc.cta?.headline || ''}" — MASSIVE BOLD, full width, ${hex} text glow + 🔥⚡ energy.
 - "${tc.cta?.urgency || ''}" — pulsing urgency feel.
 - 🛒 CTA #5 (THE LARGEST BUTTON ON THE PAGE): Enormous ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + ✨ sparkle burst.
-- 4 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure
+- 4 MICRO-TRUST PILLS: ${trustPills4}
 - FINAL HERO PRODUCT: Dramatic angle, ${hex} halo backlight.
 - Intensified gradient background + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
 
