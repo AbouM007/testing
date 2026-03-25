@@ -482,20 +482,30 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     onChange={e => update('currency', e.target.value)}
                     className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
                   >
-                    {availableCurrencies.map(c => <option key={c}>{c}</option>)}
+                    {currencyDisplayOptions.map(c => <option key={c.code} value={c.code}>{c.label}</option>)}
                   </select>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">{t('intake.pageLanguage')}</label>
-                <select
-                  value={form.language}
-                  onChange={e => update('language', e.target.value)}
-                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
-                >
-                  {availableLanguages.map(l => <option key={l}>{l}</option>)}
-                </select>
+                <div className="grid gap-2">
+                  {availableDialects.map(d => (
+                    <button
+                      key={d.value}
+                      type="button"
+                      onClick={() => update('language', d.value)}
+                      className={`w-full text-start px-4 py-3 rounded-lg border text-sm transition-all ${
+                        form.language === d.value
+                          ? 'border-primary bg-primary/10 ring-1 ring-primary/20 text-foreground font-medium'
+                          : 'border-border bg-secondary hover:border-muted-foreground/30 text-muted-foreground'
+                      }`}
+                    >
+                      <span>{d.label}</span>
+                      {form.language === d.value && <CheckCircle2 className="w-4 h-4 text-primary inline ms-2" />}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <ColorHarmonyPicker
