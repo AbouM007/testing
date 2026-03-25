@@ -43,7 +43,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
     productDescription: '',
     targetCountry: 'Morocco',
     price: '',
-    currency: 'MAD',
+    currency: 'درهم مغربي',
     language: 'Moroccan Darija',
     brandColor: ['#7C3AED'],
     lpType: 'simple',
