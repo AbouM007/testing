@@ -150,7 +150,6 @@ export interface AdIntakeFormData {
 
 export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
   { value: 'simple', label: 'Simple', description: 'Clean & effective — 3 rich blocks with all essentials, straight to the point.', blocks: 3, credits: 5 },
-  { value: 'simple_pro', label: 'Simple Pro', description: 'Premium single-block LP with Nano Banana Pro — highest quality rendering.', blocks: 1, credits: 5 },
   { value: 'detailed', label: 'Detailed', description: '4 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 4, credits: 8 },
   { value: 'advanced', label: 'Advanced', description: '5 premium blocks — the complete package with every detail and maximum impact.', blocks: 5, credits: 10 },
 ];
