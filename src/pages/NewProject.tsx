@@ -759,6 +759,7 @@ export default function NewProject() {
   };
 
   const handleVideoSubmit = async (data: VideoIntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingVideoGenerationData', JSON.stringify(serializableData));
