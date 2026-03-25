@@ -1818,13 +1818,216 @@ ${socialProofTypography}
 ${productRef}`,
     ];
 
+    // ══════════════════════════════════════════════
+    //  TEST LP DETAILED — 2 BLOCKS (Block 1: 9:16, Block 2: 1:8, Kie.ai only)
+    // ══════════════════════════════════════════════
+    const testLpDetailedBlock1Aspect = '9:16';
+    const testLpDetailedBlock2Aspect = '1:8';
+
+    const testLpDetailedPrompt = [
+      // ── BLOCK 1: HERO + FEATURES (9:16 — cinematic vertical hero) ──
+      `You are an elite advertising art director at a top-tier agency. You're creating ONE ultra-tall (${testLpDetailedBlock1Aspect} ratio) image block — the FIRST BLOCK of a premium e-commerce landing page that looks like it cost $50,000 to produce.
+
+OUTPUT REQUIREMENTS:
+- Aspect ratio: ${testLpDetailedBlock1Aspect} (tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
+- Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
+- Bottom edge must use a dark gradient fade so Block 2 merges seamlessly.
+${colorPalettePrompt}
+
+ABSOLUTE ZERO EMPTY SPACE — CINEMATIC HERO BLOCK (CRITICAL):
+- This is the FLAGSHIP block — it must INSTANTLY grab attention with Hollywood-grade production.
+- Every section overlaps with the next using layered glassmorphism, floating product shots, atmospheric smoke/particles.
+- Background: CONSTANTLY active with bokeh orbs, gradient mesh, volumetric light rays, floating ${hex} particles — NEVER flat.
+- Text has GLOWING BACKDROPS: glassmorphism cards, gradient panels with blur effects.
+
+🎨 EMOJI & ICON DENSITY RULE:
+- Scatter emojis as floating decorative elements: 🔥 ⭐ ✨ 💎 🏆 ✅ 💯 🎯 ❤️ 👑 🚀
+- Every title has 1-2 relevant emojis as glowing elements. Stars ⭐★✨🌟 EVERYWHERE.
+- Review stars: OVERSIZED gold ★★★★★. 3D-style icons (🚚 🛡️ 🔒 ✅ 🔥 👑 💎 🏆).
+- Badges/pills ALWAYS have emoji prefix. Create "emoji clouds" in gaps.
+
+SCENE COMPOSITION (top to bottom — OVERLAPPING, ULTRA-TIGHT):
+
+▸ ZONE 1 — MASSIVE CINEMATIC HERO (0%-35%):
+- 🔥 HEADLINE: Movie-poster scale, compressed letter-spacing, ${hex} text glow + ✨ sparkle flankers.
+- FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ pills with micro-glow.
+- PRODUCT: HERO-SIZED — levitating on glossy obsidian with mirror reflection. DRAMATIC ${hex} backlight aura, volumetric god-rays, three-point cinematic lighting, floating embers + ✨.
+- 4 MACRO DETAIL INSETS: rounded frames showing extreme close-ups scattered around hero with 🔍 accents.
+- 💰 PRICE: Massive glassmorphism pill — ${hex} bold price + 🔥 fire emoji.
+${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌.` : ''}
+- SUBTITLE: Elegant line below with ✨ sparkles on gradient panel backdrop.
+- BACKGROUND: Deep cinematic gradient with floating smoke wisps, ${hex}-tinted bokeh orbs, light streaks.
+
+▸ ZONE 2 — STATS + TRUST BAR (35%-45%):
+- 4 STATS in glassmorphism pills with emoji prefixes: 👥 users ("${tc.stats?.userCount || '50,000+'}"), ⭐ rating ("${tc.stats?.rating || '4.9★'}" with 5 gold ★★★★★), 💯 satisfaction ("${tc.stats?.satisfactionRate || '98%'}"), 🏆 awards.
+- BELOW: Horizontal strip of 4 mini product photos at different angles in ${hex}-bordered glassmorphism frames.
+- Floating ✨🌟⭐ star particles scattered between stats.
+- TRUST RIBBON: "✅ Verified" + "🔒 Secure" + "🚚 Fast Delivery" micro-badges in a slim glassmorphism bar.
+
+▸ ZONE 3 — FEATURES SHOWCASE (45%-75%):
+- Section title: bold + ${hex} underline + 💎 emoji — LARGE and attention-grabbing.
+- LEFT COLUMN: Product from dramatically DIFFERENT angle with cinematic side-lighting and ${hex} rim glow.
+- RIGHT COLUMN: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles:
+  • ✅ "${tc.features?.f1 || ''}" — "${tc.features?.f1desc || ''}"
+  • 🎯 "${tc.features?.f2 || ''}" — "${tc.features?.f2desc || ''}"
+  • 💪 "${tc.features?.f3 || ''}" — "${tc.features?.f3desc || ''}"
+  • 🌟 "${tc.features?.f4 || ''}" — "${tc.features?.f4desc || ''}"
+- BETWEEN CARDS: Floating ✅⭐💎 micro-badges.
+- BOTTOM: "Key specs" strip with 4 spec badges in pills with icon prefixes.
+- CINEMATIC TOUCH: Volumetric light cone hitting product from above, smoke curling around feature cards.
+
+▸ ZONE 4 — BEFORE/AFTER + MINI SOCIAL PROOF (75%-100%):
+- DRAMATIC horizontal split: LEFT desaturated "Before" ❌😞 with dark overlay. RIGHT vibrant ${hex}-tinted "After" ✅😍 with product + ✨ sparkles.
+- Diagonal ${hex} glow divider with ⚡ bolt accent.
+- Problem text left (muted card + ❌): "${tc.beforeAfter?.problemLine || ''}". Solution text right (${hex}-accent card + ✅): "${tc.beforeAfter?.solutionLine || ''}".
+- BELOW: 2 REVIEW PREVIEW CARDS — frosted glassmorphism, avatars with ${hex} borders, MASSIVE gold ★★★★★, short quotes. Teaser for Block 2's full social proof wall.
+- GRADIENT FADE at bottom edge to dark — seamless merge point for Block 2.
+
+${typoHeader}
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Tagline: "${tc.hero?.tagline || ''}"
+- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- Features title: "${tc.features?.title || ''}"
+- Feature 1: "${tc.features?.f1 || ''}" — "${tc.features?.f1desc || ''}"
+- Feature 2: "${tc.features?.f2 || ''}" — "${tc.features?.f2desc || ''}"
+- Feature 3: "${tc.features?.f3 || ''}" — "${tc.features?.f3desc || ''}"
+- Feature 4: "${tc.features?.f4 || ''}" — "${tc.features?.f4desc || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+${productRef}`,
+
+      // ── BLOCK 2: SOCIAL PROOF + TRUST + OFFER + CTA (1:8 — ultra-tall conversion block) ──
+      `You are an elite advertising art director at a top-tier agency. You're creating ONE ultra-tall (${testLpDetailedBlock2Aspect} ratio) image block — the SECOND and FINAL BLOCK of a premium e-commerce landing page.
+
+OUTPUT REQUIREMENTS:
+- Aspect ratio: ${testLpDetailedBlock2Aspect} (extremely tall portrait). Fill EVERY pixel with rich, layered, cinematic content.
+- Edge-to-edge design. Zero black bars, zero empty margins, zero wasted space.
+- TOP edge must start with a dark gradient that matches Block 1's bottom — seamless continuation.
+- This block is the CONVERSION POWERHOUSE — social proof, trust, pricing, and CTA.
+${colorPalettePrompt}
+
+ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY — WOW FACTOR (CRITICAL):
+- Packed premium magazine aesthetic — every millimeter designed. NO blank areas.
+- Sections OVERLAP using layered glassmorphism panels, floating product shots, atmospheric particles.
+- Background: CONSTANTLY active — bokeh, gradient mesh, smoke wisps, light streaks, floating micro-icons.
+- Fill ANY gap larger than a thumbnail with: trust badges, stat counters, decorative ${hex} elements, product angles.
+
+🎨 EMOJI & ICON DENSITY RULE (CRITICAL FOR WOW EFFECT):
+- Scatter emojis throughout ALL sections: 🔥 ⭐ ✨ 💎 🏆 ✅ 💯 🎯 ❤️ 👑 🚀 💪 🛡️ 📦 💰 🎁 ⚡ 🌟
+- Every section title has 1-2 relevant emojis as glowing elements.
+- Stars ⭐★✨🌟 EVERYWHERE — floating golden particles, badges, around prices.
+- OVERSIZED gold ★★★★★ per review. 3D-style rendered icons.
+- "Emoji clouds" — clusters of 4-6 tiny floating emojis filling atmospheric gaps.
+
+SCENE COMPOSITION (top to bottom — OVERLAPPING, ULTRA-TIGHT):
+
+▸ ZONE 1 — SOCIAL PROOF WALL (0%-20%):
+- 🏆 Reviews title with CLUSTER of 3D gold ⭐⭐⭐⭐⭐ stars — OVERSIZED, impossible to miss.
+- 5 REVIEW CARDS with stagger/rotation: frosted glassmorphism, circular avatar with ${hex} border + 👑 crown on best reviewer, customer name, MASSIVE 5 GOLD ★★★★★ stars, ${isRTL ? 'ultra-short review chip (2-4 words)' : 'short quote'}.
+- Center cards larger/overlapping for depth. VERIFIED badges on each ✅.
+- AGGREGATE STRIP: Large glassmorphism bar — "⭐ 4.9/5" with golden star visualization + total review count + "✅ Verified" badge.
+- FLOATING: ❤️ hearts, 👍 thumbs-up, ⭐ stars, ✨ sparkles scattered everywhere.
+
+▸ ZONE 2 — HOW TO USE + PRODUCT ANGLES (20%-35%):
+- 📋 Usage title with ${hex} accent + numbered-list icon.
+- 3 steps: LARGE circled number in ${hex} with glow, bold title, instruction. Connected by gradient flow line with ✨ particles.
+- EACH STEP: photorealistic vignette + relevant emoji (1️⃣📦 2️⃣✋ 3️⃣✨).
+- FLOATING: 3 additional cinematic product shots at unique angles in glassmorphism frames with 🔍 detail badges.
+- "💡 Pro tip" glassmorphism card with lightbulb icon and tip text.
+
+▸ ZONE 3 — SPECIFICATIONS & DETAILS (35%-48%):
+- 📊 SPEC TABLE: Glassmorphism panel with 6-8 product specifications in two columns — icon + label + value.
+- MATERIAL/INGREDIENT CARDS: 3 mini glassmorphism cards showing materials/ingredients with macro photography insets.
+- DIMENSIONS/SIZE CARD: Visual size reference with product silhouette and measurement annotations.
+- "🔬 What's Inside" or "📐 Specifications" header with ${hex} accent.
+- Floating decorative elements: small product cross-section, texture swatch, color variants if applicable.
+
+▸ ZONE 4 — SHIPPING & TRUST FORTRESS (48%-62%):
+- 📦 SHIPPING CARD: Large glassmorphism card with 3D 🚚 delivery truck icon in ${hex}, shipping title, delivery time, 💵 COD badge.${deliveryPrompt}
+- 5 TRUST BADGES with OVERSIZED 3D icons: 🛡️ shield, 🚚 fast delivery, 🔒 secure, ✅ guarantee, 🔄 returns — glassmorphism cards with ${hex} glow halos.
+- SECURITY SEAL: Large centered badge with "🔒 100% Secure Checkout" and SSL-style visual.
+- "💯 100% Satisfaction" banner with ⭐⭐⭐⭐⭐ and gradient background.
+- BACKGROUND: Floating 🛡️🔒✅ micro-icons as security pattern.
+
+▸ ZONE 5 — COMPARISON TABLE (62%-72%):
+- "🏆 Why Choose Us" header.
+- VISUAL COMPARISON: 3-column table — "Feature" | "Us ✅" | "Others ❌" — glassmorphism with ${hex} highlights on our column.
+- 5-6 comparison rows with checkmarks/crosses and brief text.
+- Our column GLOWS with ${hex} border and elevated glassmorphism. Others column is dimmed/muted.
+- Bottom: "⭐ #1 Choice" badge in gold gradient.
+
+▸ ZONE 6 — FAQ SECTION (72%-80%):
+- "❓ Common Questions" header with ${hex} accent.
+- 4 FAQ CARDS: glassmorphism panels with question in bold + answer in lighter text.
+- Each card has a relevant emoji prefix (📦 🔄 💳 ⏰).
+- Cards slightly rotated/staggered for visual interest.
+- Floating 💡 lightbulb decorations between cards.
+
+▸ ZONE 7 — OFFER STACK + PRICE SHOWDOWN (80%-92%):
+- Product at PEAK DRAMA: intensified ${hex} backlight, god-rays, energy particles + 🔥🔥🔥 fire effects.
+- 5 bonus/value cards with ✅ ${hex} checkmarks + 🎁 gift emoji prefix — glassmorphism, stacked tight.
+- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough + ❌ + "was" label.
+- 💰 FINAL PRICE: 4x BIGGER, BOLD ${hex} with outer glow + sparkle ✨ + 🔥 fire flanking. Dominates space.
+- 🏷️ SAVINGS BADGE (gold gradient) + ⏰ URGENCY BADGE (pulsing dot) + "⚡ LIMITED STOCK" pill.
+- COUNTDOWN-STYLE urgency element + scattered 💰⚡🔥 emojis.
+
+▸ ZONE 8 — MEGA CTA + FINAL PUSH (92%-100%):
+- 🚀 CTA headline: BOLD, fills width, text glow with 🔥⚡ energy emojis.
+- MASSIVE pill button in solid ${hex}, white bold text + 🛒 cart icon — LARGEST element. Layered ${hex} shadow + ✨ sparkle burst.
+- BELOW BUTTON: 5 micro-trust pills (🔄 money-back, 🚚 fast shipping, 💵 COD, 🔒 secure, ⭐ rated) — each with emoji prefix.
+- Final urgency text with 🔥⚡🚀 energy.
+- BACKGROUND: Intensified gradient + product silhouette + ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
+
+${typoHeader}
+${socialProofTypography}
+- Usage guide title: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Payment: "${tc.shipping?.line2 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- Offer headline: "${tc.offerStack?.headline || ''}"
+- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- CTA headline: "${tc.cta?.headline || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
+${productRef}`,
+    ];
+
     const selectedType = (lpType || 'simple') as string;
-    // For Test LP Simple / Simple Pro: use a single comprehensive 1:8 image
+    // Test LP: simple/simple_pro = 1 block, detailed = 2 blocks (Kie.ai)
+    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
     let imagePrompts = useKieAi && (selectedType === 'simple' || selectedType === 'simple_pro')
       ? testLpSimplePrompt
-      : selectedType === 'advanced' ? advancedPrompts
-      : selectedType === 'detailed' ? detailedPrompts
-      : simplePrompts;
+      : isTestLpDetailed
+        ? testLpDetailedPrompt
+        : selectedType === 'advanced' ? advancedPrompts
+        : selectedType === 'detailed' ? detailedPrompts
+        : simplePrompts;
+
+    // Per-block Kie.ai config: aspect_ratio and resolution for each block
+    // Default: all blocks use 1:8 @ 2K (for single-block test LPs)
+    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpDetailed
+      ? [
+          { aspect_ratio: '9:16', resolution: '2K' },
+          { aspect_ratio: '1:8', resolution: '2K' },
+        ]
+      : imagePrompts.map(() => ({ aspect_ratio: '1:8', resolution: '2K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
