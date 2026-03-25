@@ -14,8 +14,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Switch } from '@/components/ui/switch';
 
-// Auto-detect dialect from country for Arabic-speaking countries
+// Auto-detect language & dialect/accent from country
 const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
+  // Arabic-speaking countries
   'Morocco': { language: 'Arabic (Darija)', dialect: 'Moroccan Darija' },
   'Algeria': { language: 'Arabic', dialect: 'Algerian Arabic' },
   'Tunisia': { language: 'Arabic', dialect: 'Tunisian Arabic' },
@@ -32,8 +33,83 @@ const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }>
   'Syria': { language: 'Arabic', dialect: 'Levantine Arabic' },
   'Palestine': { language: 'Arabic', dialect: 'Levantine Arabic' },
   'Iraq': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Libya': { language: 'Arabic', dialect: 'Egyptian Arabic' },
-  'Sudan': { language: 'Arabic', dialect: 'Egyptian Arabic' },
+  'Libya': { language: 'Arabic', dialect: 'Libyan Arabic' },
+  'Sudan': { language: 'Arabic', dialect: 'Sudanese Arabic' },
+  // English-speaking countries with accents
+  'United States': { language: 'English', dialect: 'American English' },
+  'United Kingdom': { language: 'English', dialect: 'British English' },
+  'Canada': { language: 'English', dialect: 'Canadian English' },
+  'Australia': { language: 'English', dialect: 'Australian English' },
+  'New Zealand': { language: 'English', dialect: 'New Zealand English' },
+  'Ireland': { language: 'English', dialect: 'Irish English' },
+  'South Africa': { language: 'English', dialect: 'South African English' },
+  'Nigeria': { language: 'English', dialect: 'Nigerian English' },
+  'Ghana': { language: 'English', dialect: 'Ghanaian English' },
+  'Kenya': { language: 'English', dialect: 'Kenyan English' },
+  'India': { language: 'English', dialect: 'Indian English' },
+  'Pakistan': { language: 'English', dialect: 'Pakistani English' },
+  'Philippines': { language: 'English', dialect: 'Filipino English' },
+  'Singapore': { language: 'English', dialect: 'Singaporean English' },
+  'Jamaica': { language: 'English', dialect: 'Jamaican English' },
+  // French-speaking countries
+  'France': { language: 'French', dialect: 'Metropolitan French' },
+  'Belgium': { language: 'French', dialect: 'Belgian French' },
+  'Switzerland': { language: 'French', dialect: 'Swiss French' },
+  'Senegal': { language: 'French', dialect: 'Senegalese French' },
+  "Côte d'Ivoire": { language: 'French', dialect: 'Ivorian French' },
+  'Cameroon': { language: 'French', dialect: 'Cameroonian French' },
+  'Congo (DRC)': { language: 'French', dialect: 'Congolese French' },
+  'Congo (Republic)': { language: 'French', dialect: 'Congolese French' },
+  'Mali': { language: 'French', dialect: 'Malian French' },
+  'Burkina Faso': { language: 'French', dialect: 'Burkinabé French' },
+  'Niger': { language: 'French', dialect: 'Nigerien French' },
+  'Guinea': { language: 'French', dialect: 'Guinean French' },
+  'Benin': { language: 'French', dialect: 'Beninese French' },
+  'Togo': { language: 'French', dialect: 'Togolese French' },
+  'Madagascar': { language: 'French', dialect: 'Malagasy French' },
+  'Haiti': { language: 'French', dialect: 'Haitian French' },
+  // Spanish-speaking countries
+  'Spain': { language: 'Spanish', dialect: 'Castilian Spanish' },
+  'Mexico': { language: 'Spanish', dialect: 'Mexican Spanish' },
+  'Colombia': { language: 'Spanish', dialect: 'Colombian Spanish' },
+  'Argentina': { language: 'Spanish', dialect: 'Argentine Spanish' },
+  'Chile': { language: 'Spanish', dialect: 'Chilean Spanish' },
+  'Peru': { language: 'Spanish', dialect: 'Peruvian Spanish' },
+  'Venezuela': { language: 'Spanish', dialect: 'Venezuelan Spanish' },
+  'Ecuador': { language: 'Spanish', dialect: 'Ecuadorian Spanish' },
+  'Cuba': { language: 'Spanish', dialect: 'Cuban Spanish' },
+  'Dominican Republic': { language: 'Spanish', dialect: 'Dominican Spanish' },
+  'Guatemala': { language: 'Spanish', dialect: 'Guatemalan Spanish' },
+  'Costa Rica': { language: 'Spanish', dialect: 'Costa Rican Spanish' },
+  // Portuguese-speaking countries
+  'Portugal': { language: 'Portuguese', dialect: 'European Portuguese' },
+  'Brazil': { language: 'Portuguese', dialect: 'Brazilian Portuguese' },
+  'Angola': { language: 'Portuguese', dialect: 'Angolan Portuguese' },
+  'Mozambique': { language: 'Portuguese', dialect: 'Mozambican Portuguese' },
+  // German-speaking countries
+  'Germany': { language: 'German', dialect: 'Standard German' },
+  'Austria': { language: 'German', dialect: 'Austrian German' },
+  // Turkish
+  'Turkey': { language: 'Turkish', dialect: 'Turkish' },
+  // Other major countries
+  'Italy': { language: 'Italian', dialect: 'Italian' },
+  'Netherlands': { language: 'Dutch', dialect: 'Dutch' },
+  'Russia': { language: 'Russian', dialect: 'Russian' },
+  'Japan': { language: 'Japanese', dialect: 'Japanese' },
+  'South Korea': { language: 'Korean', dialect: 'Korean' },
+  'Thailand': { language: 'Thai', dialect: 'Thai' },
+  'Vietnam': { language: 'Vietnamese', dialect: 'Vietnamese' },
+  'Indonesia': { language: 'Indonesian', dialect: 'Indonesian' },
+  'Malaysia': { language: 'Malay', dialect: 'Malaysian Malay' },
+  'Poland': { language: 'Polish', dialect: 'Polish' },
+  'Romania': { language: 'Romanian', dialect: 'Romanian' },
+  'Greece': { language: 'Greek', dialect: 'Greek' },
+  'Sweden': { language: 'Swedish', dialect: 'Swedish' },
+  'Norway': { language: 'Norwegian', dialect: 'Norwegian' },
+  'Denmark': { language: 'Danish', dialect: 'Danish' },
+  'Finland': { language: 'Finnish', dialect: 'Finnish' },
+  'Czech Republic': { language: 'Czech', dialect: 'Czech' },
+  'Hungary': { language: 'Hungarian', dialect: 'Hungarian' },
 };
 
 function getAutoLanguageForCountry(country: string): { language: string; dialect?: string } {
@@ -44,12 +120,9 @@ function getAutoLanguageForCountry(country: string): { language: string; dialect
   const cd = COUNTRY_DATA.find(c => c.name === country);
   if (cd?.languages?.length) {
     const primary = cd.languages[0];
-    if (primary.toLowerCase().includes('arabic') || primary.toLowerCase().includes('darija')) {
-      return { language: primary, dialect: undefined };
-    }
     return { language: primary };
   }
-  return { language: 'English' };
+  return { language: 'English', dialect: 'American English' };
 }
 
 const VIDEO_LENGTHS = [
