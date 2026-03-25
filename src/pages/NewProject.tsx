@@ -611,9 +611,10 @@ export default function NewProject() {
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
-          setGenerationFailed(true);
           generationInProgress.current = false;
-          toast.error(t('gen.tooLong'));
+          // Don't show error — project is still generating in background
+          toast.info(t('gen.backgroundMessage') || 'Your project is still generating. It will appear in your Projects area when ready.', { duration: 8000 });
+          navigate('/dashboard');
         }
       } catch {}
     }, 3000);
