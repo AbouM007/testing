@@ -62,7 +62,9 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
     const updated = { ...form, [key]: value };
     if (key === 'targetCountry') {
       const newCurrencies = getCurrenciesForCountry(value);
-      updated.currency = newCurrencies[0] || 'USD';
+      const firstCode = newCurrencies[0] || 'USD';
+      const firstVariants = getCurrencyVariants(firstCode);
+      updated.currency = firstVariants[0]?.symbol || firstCode;
       updated.language = getDefaultDialect(value);
     }
     setForm(updated);
