@@ -238,9 +238,8 @@ async function buildScenePrompt(args: {
   sceneLabel?: string;
   sceneDirection?: string;
   is30sScene?: boolean;
-  conversionOverlay?: boolean;
 }): Promise<string> {
-  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene, conversionOverlay } = args;
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const setting = getProductSetting(productName, description);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
@@ -490,7 +489,7 @@ Product: "${sanitizePrompt(productName)}"${priceTag ? ` (${priceTag})` : ""}. ${
 ${cameraStyle}
 ${sceneLabel ? sceneLabel + ". " : ""}${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} talks to camera.
 
-RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ${conversionOverlay ? `Add ONE short text overlay: a single punchy selling point (max 8 words) with white background strip, black bold text, and one relevant emoji. Show it during the B-roll/demo segment for 3-4 seconds.` : `ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text.`} ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
+RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
 
   return prompt;
 }
@@ -819,7 +818,6 @@ serve(async (req) => {
       projectId, productName, productDescription, description: descAlias, price, currency, brandColor,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoType, videoSize, videoLength, presenterGender, ageRange,
-      script, conversionOverlay,
     } = body;
 
     const description = productDescription || descAlias || "";
@@ -902,7 +900,6 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video)",
           sceneDirection: scene1Direction,
-          conversionOverlay: conversionOverlay ?? false,
         }),
         buildScenePrompt({
           productName, description, narration: scene2Narration, price, currency,
@@ -912,7 +909,6 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video)",
           sceneDirection: scene2Direction,
-          conversionOverlay: conversionOverlay ?? false,
         }),
       ]);
 
@@ -936,7 +932,6 @@ serve(async (req) => {
             dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
             presenterGender, ageRange,
             selectedScript: { ...script, narration },
-            conversionOverlay: conversionOverlay ?? false,
           },
           pipeline: {
             totalScenes: 2,
@@ -994,7 +989,6 @@ serve(async (req) => {
       language, dialect, targetCountry, aspectRatio: veoAspectRatio,
       videoLength: effectiveVideoLength,
       brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-      conversionOverlay: conversionOverlay ?? false,
     });
 
     let firstFrameUrl: string | null = null;
@@ -1026,7 +1020,7 @@ serve(async (req) => {
           dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
           presenterGender, ageRange,
           selectedScript: { ...script, narration },
-          conversionOverlay: conversionOverlay ?? false,
+          
         },
         pipeline: {
           totalScenes: 1,

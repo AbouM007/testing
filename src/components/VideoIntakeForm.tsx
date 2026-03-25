@@ -7,12 +7,12 @@ import {
 import { COUNTRY_DATA } from '@/lib/country-data';
 import {
   ArrowRight, ArrowLeft, Sparkles, Globe, Link2, Loader2, CheckCircle2, X,
-  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Zap, Languages,
+  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Languages,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Switch } from '@/components/ui/switch';
+
 
 /* ── Country → available dialects/languages ──────────────────────────── */
 // Each country gets its local dialects + English is always available
@@ -194,7 +194,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [reviewMode, setReviewMode] = useState(false);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
-  const [conversionOverlay, setConversionOverlay] = useState(true);
+  
 
   const defaultDialect = getDefaultDialect('Morocco');
 
@@ -524,28 +524,13 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 })}
               </div>
 
-              {/* Conversion Overlay Toggle */}
-              <div className="p-4 rounded-xl border border-border bg-secondary/30">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <Zap className="w-5 h-5 text-primary mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">Conversion Overlay</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Adds a short ad copy with emoji on the video to increase CTR.
-                      </p>
-                    </div>
-                  </div>
-                  <Switch checked={conversionOverlay} onCheckedChange={setConversionOverlay} />
-                </div>
-              </div>
 
               <div className="flex gap-2">
                 <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 <button
-                  onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16', conversionOverlay } as any)}
+                  onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16' } as any)}
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
