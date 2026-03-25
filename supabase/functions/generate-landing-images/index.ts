@@ -1685,7 +1685,20 @@ ${productRef}`,
 
 SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
 
-This is ONE image that contains the ENTIRE landing page in a single ultra-tall composition.
+This is ONE image that contains the ENTIRE landing page in a single ultra-tall 1:8 composition.
+
+TEXT-HEAVY CONTENT RULE (ABSOLUTE PRIORITY — THIS IS THE MOST IMPORTANT RULE):
+- This landing page MUST be TEXT-RICH and INFORMATION-DENSE. Every zone must contain MULTIPLE lines of rendered text.
+- Headlines, subtitles, descriptions, feature details, review quotes, step descriptions, shipping details, guarantee details, bonus descriptions — ALL must be rendered as visible text.
+- DO NOT leave any zone with just an icon or a single word. Every zone must have a HEADLINE + SUBTITLE + DESCRIPTION at minimum.
+- Render ALL Typography strings provided below — not a subset. Every single text string must appear in the image.
+- Text fills space. If a zone looks empty, ADD MORE TEXT from the Typography section. Repeat price, add more feature detail lines, show step descriptions.
+- Think of this as a SALES LETTER rendered as a beautiful image — it should be READABLE and INFORMATIVE, not just pretty.
+- Feature cards MUST show both the feature title AND the feature description text.
+- Review cards MUST show the customer name, stars, AND the full review quote text.
+- Usage steps MUST show the step number, step title, AND the step description text.
+- Trust badges MUST show the trust title AND the trust description text.
+- The goal is a DETAILED, INFORMATIVE, PROFESSIONAL landing page — not a minimalist poster.
 
 ABSOLUTE ZERO EMPTY SPACE — MAXIMUM DENSITY — WOW FACTOR (CRITICAL):
 - This image must look like a PACKED premium magazine spread — every millimeter designed. NO blank areas, NO breathing room, NO padding gaps.
