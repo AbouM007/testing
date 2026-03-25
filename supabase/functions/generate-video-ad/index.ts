@@ -966,17 +966,7 @@ serve(async (req) => {
       conversionOverlay: conversionOverlay ?? false,
     });
 
-    // Generate voiceover
-    const voiceoverUrl = await generateVoiceover({
-      narration,
-      dialect, language,
-      gender: presenterGender || "female",
-      projectId,
-      storageSuffix: "voiceover.mp3",
-      sb,
-      speed: 1.1,
-    });
-    console.log(`[Orchestrator] 15s voiceover generated: ${voiceoverUrl ? "yes" : "no"}`);
+    let firstFrameUrl: string | null = null;
 
     let firstFrameUrl: string | null = null;
     if (productImageUrl) {
