@@ -2021,6 +2021,7 @@ ARABIC TEXT (CRITICAL):
 - EVERY product shot must have cinematic three-point lighting with ${hex} rim glow.`;
 
     const detailedBodyPreamble = `You are an ELITE e-commerce creative director producing the MAIN BODY of a premium landing page — a single ultra-tall comprehensive image.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🎬 OUTPUT REQUIREMENTS
