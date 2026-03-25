@@ -1011,7 +1011,7 @@ serve(async (req) => {
           language, dialect, targetCountry, aspectRatio: veoAspectRatio,
           videoLength: 15, is30sScene: true,
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
+          sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). 60% A-roll (0-9s) then 40% B-roll (9-15s). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
           sceneDirection: scene1Direction,
         }),
         buildScenePrompt({
