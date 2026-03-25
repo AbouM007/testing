@@ -2201,7 +2201,7 @@ ${productRef}`,
               input: {
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
-                aspect_ratio: ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro') ? '1:8' : '9:30',
+                aspect_ratio: isSimplePro ? '9:16' : (((lpType || 'simple') === 'simple') ? '1:8' : '9:30'),
                 resolution: '4K',
                 output_format: 'png',
               },
