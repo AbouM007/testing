@@ -385,6 +385,8 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
               </button>
             )}
           </div>
+        </div>
+      </div>
 
       {/* Publish success dialog */}
       <Dialog open={showPublishDialog} onOpenChange={setShowPublishDialog}>
