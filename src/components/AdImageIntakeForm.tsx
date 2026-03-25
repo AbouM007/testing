@@ -44,10 +44,18 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
   const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
   const currencyDisplayOptions = useMemo(() => {
-    return availableCurrencies.map(code => {
+    const allVariants: { code: string; symbol: string; label: string }[] = [];
+    const seenSymbols = new Set<string>();
+    availableCurrencies.forEach(code => {
       const variants = getCurrencyVariants(code);
-      return variants[0] || { code, symbol: code, label: code };
+      variants.forEach(v => {
+        if (!seenSymbols.has(v.symbol)) {
+          seenSymbols.add(v.symbol);
+          allVariants.push(v);
+        }
+      });
     });
+    return allVariants;
   }, [availableCurrencies]);
 
   const update = (key: keyof AdIntakeFormData, value: any) => {

@@ -54,12 +54,20 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
   // Derived: available currencies and languages for selected country
   const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
   const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
-  // Build currency display options from all available currency codes
+  // Build ALL currency display variants for all available currency codes (flattened, deduplicated by symbol)
   const currencyDisplayOptions = useMemo(() => {
-    return availableCurrencies.map(code => {
+    const allVariants: { code: string; symbol: string; label: string }[] = [];
+    const seenSymbols = new Set<string>();
+    availableCurrencies.forEach(code => {
       const variants = getCurrencyVariants(code);
-      return variants[0] || { code, symbol: code, label: code };
+      variants.forEach(v => {
+        if (!seenSymbols.has(v.symbol)) {
+          seenSymbols.add(v.symbol);
+          allVariants.push(v);
+        }
+      });
     });
+    return allVariants;
   }, [availableCurrencies]);
 
   const update = (key: keyof IntakeFormData, value: any) => {
