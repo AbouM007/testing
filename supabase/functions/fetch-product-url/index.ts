@@ -1221,9 +1221,18 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       product.imageUrl = bestImage.url;
     }
 
+    // Collect all unique candidate image URLs for the frontend image picker
+    const allImageUrls = [...new Set([
+      ...nearH1,
+      ...productContext,
+      ...metaPriority,
+      ...fallbackCandidates,
+    ])].slice(0, 30);
+
     return new Response(JSON.stringify({
       ...product,
       productImageBase64: bestImage?.base64 || '',
+      allImageUrls,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
