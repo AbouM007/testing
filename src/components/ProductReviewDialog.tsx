@@ -1,0 +1,230 @@
+import { useState, useCallback } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CheckCircle2, ImagePlus, X, Loader2 } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+interface ProductReviewDialogProps {
+  open: boolean;
+  onClose: () => void;
+  onApprove: (data: {
+    productName: string;
+    productDescription: string;
+    selectedImageUrls: string[];
+    uploadedFiles: File[];
+  }) => void;
+  productName: string;
+  productDescription: string;
+  allImageUrls: string[];
+  bestImageBase64?: string;
+}
+
+export function ProductReviewDialog({
+  open,
+  onClose,
+  onApprove,
+  productName: initialName,
+  productDescription: initialDesc,
+  allImageUrls,
+  bestImageBase64,
+}: ProductReviewDialogProps) {
+  const { t, lang } = useLanguage();
+  const [name, setName] = useState(initialName);
+  const [description, setDescription] = useState(initialDesc);
+  const [selectedUrls, setSelectedUrls] = useState<Set<string>>(() => {
+    // Auto-select the first image (best match)
+    const initial = new Set<string>();
+    if (allImageUrls.length > 0) initial.add(allImageUrls[0]);
+    return initial;
+  });
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [uploadPreviews, setUploadPreviews] = useState<string[]>([]);
+  const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
+
+  const toggleImage = (url: string) => {
+    setSelectedUrls(prev => {
+      const next = new Set(prev);
+      if (next.has(url)) next.delete(url);
+      else next.add(url);
+      return next;
+    });
+  };
+
+  const handleUpload = useCallback(() => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = true;
+    input.onchange = (e) => {
+      const files = Array.from((e.target as HTMLInputElement).files || []);
+      if (files.length === 0) return;
+      setUploadedFiles(prev => [...prev, ...files]);
+      const previews = files.map(f => URL.createObjectURL(f));
+      setUploadPreviews(prev => [...prev, ...previews]);
+    };
+    input.click();
+  }, []);
+
+  const removeUpload = (index: number) => {
+    setUploadedFiles(prev => prev.filter((_, i) => i !== index));
+    setUploadPreviews(prev => {
+      URL.revokeObjectURL(prev[index]);
+      return prev.filter((_, i) => i !== index);
+    });
+  };
+
+  const handleApprove = () => {
+    onApprove({
+      productName: name,
+      productDescription: description,
+      selectedImageUrls: Array.from(selectedUrls),
+      uploadedFiles,
+    });
+  };
+
+  const totalSelected = selectedUrls.size + uploadedFiles.length;
+  // Filter out failed URLs from display
+  const visibleUrls = allImageUrls.filter(u => !failedUrls.has(u));
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0">
+        <DialogHeader className="p-5 pb-0">
+          <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-primary" />
+            {lang === 'ar' ? 'مراجعة بيانات المنتج' : 'Review Product Data'}
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground mt-1">
+            {lang === 'ar'
+              ? 'تحقق من المعلومات واختر الصور المناسبة'
+              : 'Verify the info and select the correct images for your product'}
+          </p>
+        </DialogHeader>
+
+        <div className="p-5 space-y-5">
+          {/* Product text fields */}
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                {lang === 'ar' ? 'اسم المنتج' : 'Product Name'}
+              </label>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium text-foreground">
+                {lang === 'ar' ? 'وصف المنتج' : 'Product Description'}
+              </label>
+              <textarea
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                rows={3}
+                className="w-full px-3 py-2.5 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm resize-none"
+              />
+            </div>
+          </div>
+
+          {/* Image selection */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                <ImagePlus className="w-4 h-4" />
+                {lang === 'ar' ? 'اختر صور المنتج' : 'Select Product Images'}
+              </label>
+              <span className="text-xs text-muted-foreground">
+                {totalSelected} {lang === 'ar' ? 'محدد' : 'selected'}
+              </span>
+            </div>
+
+            {visibleUrls.length === 0 && !bestImageBase64 && (
+              <p className="text-xs text-muted-foreground py-4 text-center">
+                {lang === 'ar' ? 'لم يتم العثور على صور، يمكنك رفع صورك' : 'No images found. You can upload your own below.'}
+              </p>
+            )}
+
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[280px] overflow-y-auto rounded-lg">
+              {visibleUrls.map((url, i) => {
+                const isSelected = selectedUrls.has(url);
+                return (
+                  <button
+                    key={url}
+                    type="button"
+                    onClick={() => toggleImage(url)}
+                    className={`relative aspect-square rounded-lg overflow-hidden border-2 transition-all group ${
+                      isSelected
+                        ? 'border-primary ring-2 ring-primary/30 scale-[0.97]'
+                        : 'border-border hover:border-muted-foreground/40'
+                    }`}
+                  >
+                    <img
+                      src={url}
+                      alt={`Product ${i + 1}`}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                      onError={() => setFailedUrls(prev => new Set(prev).add(url))}
+                    />
+                    {isSelected && (
+                      <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                        <CheckCircle2 className="w-6 h-6 text-primary drop-shadow-md" />
+                      </div>
+                    )}
+                    <span className="absolute bottom-1 end-1 text-[10px] bg-background/80 backdrop-blur-sm rounded px-1 py-0.5 text-foreground opacity-0 group-hover:opacity-100 transition-opacity">
+                      #{i + 1}
+                    </span>
+                  </button>
+                );
+              })}
+
+              {/* Uploaded images */}
+              {uploadPreviews.map((preview, i) => (
+                <div key={`upload-${i}`} className="relative aspect-square rounded-lg overflow-hidden border-2 border-primary ring-2 ring-primary/30">
+                  <img src={preview} alt={`Upload ${i + 1}`} className="w-full h-full object-cover" />
+                  <button
+                    onClick={() => removeUpload(i)}
+                    className="absolute top-1 end-1 p-1 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                  <div className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded bg-primary/90 text-primary-foreground text-[9px] font-medium">
+                    {lang === 'ar' ? 'مرفوع' : 'Uploaded'}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Upload more button */}
+            <button
+              type="button"
+              onClick={handleUpload}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border-2 border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground transition-colors text-sm"
+            >
+              <ImagePlus className="w-4 h-4" />
+              {lang === 'ar' ? 'رفع صور إضافية' : 'Upload more images'}
+            </button>
+          </div>
+
+          {/* Action buttons */}
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={handleApprove}
+              disabled={!name.trim()}
+              className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
+            </button>
+            <button
+              onClick={onClose}
+              className="px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
+            >
+              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+            </button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
