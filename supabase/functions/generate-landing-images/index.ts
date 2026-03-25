@@ -2767,128 +2767,67 @@ ${productRef}`,
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
-    const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
-    let block1ReferenceUrl = '';
 
     // ── Choose generator based on flow ──
     const generateBlock = useKieAi ? generateOneKie : generateOne;
     const flowLabel = useKieAi ? '🧪 Kie.ai Nano Banana 2' : 'Gemini 3.1 Flash Image';
 
-    if (useKieAi && TOTAL_BLOCKS > 1) {
-      // ── KIE.AI: Generate ALL blocks fully in parallel (no style anchor) ──
-      // Prompts are self-contained with explicit design instructions, so no reference image needed.
-      // This avoids Edge Function timeout by running blocks simultaneously.
-      console.log(`🧪 Kie.ai parallel mode: generating ${TOTAL_BLOCKS} blocks simultaneously via ${flowLabel}...`);
-      await Promise.all(
-        imagePrompts.map(async (prompt, i) => {
-          if (generationFailed) return;
-          const result = await generateBlock(prompt, i);
-          generatedImages[i] = result;
-        })
-      );
-    } else if (TOTAL_BLOCKS === 1) {
-      // ── Single block (Simple LP) ──
-      console.log(`Generating Block 1 (single block) via ${flowLabel}...`);
-      generatedImages[0] = await generateBlock(imagePrompts[0], 0);
-    } else {
-      // ── GEMINI: Sequential with style anchor ──
-      console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
-      generatedImages[0] = await generateBlock(imagePrompts[0], 0);
+    // ── Helper: run post-generation logic (DB update, refund, etc.) ──
+    const runPostGeneration = async (generatedImages: string[]) => {
+      const allImagesOk = generatedImages.every(img => !!img);
+      if (generationFailed || !allImagesOk) {
+        console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
 
-      if (!generatedImages[0] || generationFailed) {
-        console.error('Block 1 (style anchor) failed — cannot continue');
-      } else {
-        // Download Block 1 as style reference
-        try {
-          const block1StorageUrl = generatedImages[0];
-          console.log('Downloading Block 1 as style reference...');
-          const b1Res = await fetch(block1StorageUrl);
-          if (b1Res.ok) {
-            const b1Buffer = await b1Res.arrayBuffer();
-            const b1Bytes = new Uint8Array(b1Buffer);
-            let b1Binary = '';
-            for (let i = 0; i < b1Bytes.length; i++) {
-              b1Binary += String.fromCharCode(b1Bytes[i]);
-            }
-            block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
-            console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
+        if (projectId) {
+          await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
+
+          const lpType = (body.lpType || 'simple') as string;
+          const lpConfig = [
+            { type: 'simple', credits: 5 },
+            { type: 'detailed', credits: 8 },
+            { type: 'advanced', credits: 10 },
+          ].find(c => c.type === lpType) || { credits: 5 };
+
+          try {
+            await storageClient.rpc('add_credits', {
+              p_user_id: callerUserId,
+              p_amount: lpConfig.credits,
+              p_type: 'refund',
+              p_description: `Refund: generation failed (${lpConfig.type} LP, ${lpConfig.credits} credits)`,
+            });
+            console.log(`Refunded ${lpConfig.credits} credits to user ${callerUserId}`);
+          } catch (refundErr) {
+            console.error('Refund failed:', refundErr);
           }
-        } catch (e) {
-          console.warn('Could not download Block 1 for style reference, continuing without:', e);
-        }
 
-        // Generate remaining blocks in parallel with style reference
-        let nextIndex = 1;
-        await Promise.all(
-          Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-            while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
-              const i = nextIndex++;
-              const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
-              generatedImages[i] = result;
-            }
-          })
-        );
-      }
-    }
-
-    console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
-
-
-
-
-    const allImagesOk = generatedImages.every(img => !!img);
-    if (generationFailed || !allImagesOk) {
-      console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
-
-      if (projectId) {
-        await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
-
-        const lpType = (body.lpType || 'simple') as string;
-        const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-        try {
-          const { error: refundError } = await storageClient.rpc('add_credits', {
-            p_user_id: callerUserId,
-            p_amount: creditCost,
-            p_type: 'refund',
-            p_description: `Automatic refund: generation failed (project ${projectId})`,
-            p_performed_by: callerUserId,
+          await storageClient.from('generation_failures').insert({
+            user_id: callerUserId,
+            project_id: projectId,
+            error_summary: lastBlockError || 'Unknown generation error',
           });
-          if (refundError) {
-            console.error('Refund RPC error:', refundError);
-          } else {
-            console.log(`Refunded ${creditCost} credits to user ${callerUserId}`);
-          }
-        } catch (refundErr) {
-          console.error('Refund exception:', refundErr);
-        }
 
-        if (shouldApplyCooldown) {
-          cooldownUntil = new Date(Date.now() + 2 * 60 * 1000).toISOString();
-          await storageClient
-            .from('profiles')
-            .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
-            .eq('id', callerUserId);
-          console.log(`Set 10-minute cooldown for user ${callerUserId} until ${cooldownUntil}`);
-        }
+          let shouldApplyCooldown = false;
+          let cooldownUntil: string | null = null;
+          let failureStatus = 500;
 
-        const blocksInfo = `${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks generated`;
-        const reason = lastBlockError || 'Unknown error';
-        const errorSummary = fatalImageError
-          ? 'Fatal image format error'
-          : `${blocksInfo} — ${reason}`;
-        await storageClient.from('generation_failures').insert({
-          user_id: callerUserId,
-          project_id: projectId,
-          error_summary: errorSummary,
-        });
-
-        if (shouldCountTowardFailureBlock) {
           const { data: recentFailures } = await storageClient
             .from('generation_failures')
-            .select('id')
+            .select('id, created_at')
             .eq('user_id', callerUserId)
             .order('created_at', { ascending: false })
-            .limit(3);
+            .limit(5);
+
+          if (recentFailures && recentFailures.length >= 2) {
+            shouldApplyCooldown = true;
+            const cooldownMinutes = Math.min(5 * recentFailures.length, 30);
+            cooldownUntil = new Date(Date.now() + cooldownMinutes * 60000).toISOString();
+            await storageClient
+              .from('profiles')
+              .update({ generation_cooldown_until: cooldownUntil, updated_at: new Date().toISOString() })
+              .eq('id', callerUserId);
+            failureStatus = 429;
+            console.warn(`Applied ${cooldownMinutes}min cooldown to user ${callerUserId}`);
+          }
 
           if (recentFailures && recentFailures.length >= 3) {
             const { data: successBetween } = await storageClient
@@ -2912,91 +2851,201 @@ ${productRef}`,
             }
           }
         }
+        return;
+      }
+
+      // ── Success path ──
+      const sections = selectedType === 'simple'
+        ? [
+            { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
+            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
+            { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+          ]
+        : selectedType === 'detailed'
+        ? [
+            { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
+            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+            { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+          ]
+        : [
+            { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
+            { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
+            { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
+            { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+          ];
+
+      if (projectId) {
+        const { data: existingProject } = await storageClient
+          .from('projects')
+          .select('text_content')
+          .eq('id', projectId)
+          .single();
+        const existingIntake = existingProject?.text_content?.intake_inputs || {};
+
+        const updateData: any = {
+          sections,
+          generated_images: generatedImages,
+          text_content: { ...tc, intake_inputs: existingIntake },
+          is_non_latin: isRTL,
+          status: 'ready',
+          updated_at: new Date().toISOString(),
+        };
+
+        const { data: preUpdateCheck } = await storageClient
+          .from('projects')
+          .select('status')
+          .eq('id', projectId)
+          .single();
+
+        if (preUpdateCheck?.status === 'ready') {
+          console.warn(`Project ${projectId} already 'ready' — another run finished first, NOT overwriting`);
+        } else {
+          const { error: updateError } = await storageClient
+            .from('projects')
+            .update(updateData)
+            .eq('id', projectId);
+
+          if (updateError) {
+            console.error('Failed to update project:', updateError);
+          } else {
+            console.log(`Project ${projectId} updated with status: ready`);
+            await storageClient.from('generation_failures').delete().eq('user_id', callerUserId);
+            await storageClient
+              .from('profiles')
+              .update({ generation_cooldown_until: null, updated_at: new Date().toISOString() })
+              .eq('id', callerUserId);
+          }
+        }
+      }
+
+      console.log(`✅ Generation complete: ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
+    };
+
+    // ══════════════════════════════════════════════════════
+    //  KIE.AI: Use EdgeRuntime.waitUntil for background generation
+    //  Returns response immediately — frontend polls DB for status
+    // ══════════════════════════════════════════════════════
+    if (useKieAi) {
+      const backgroundWork = (async () => {
+        try {
+          const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
+
+          if (TOTAL_BLOCKS > 1) {
+            console.log(`🧪 Kie.ai parallel mode: generating ${TOTAL_BLOCKS} blocks simultaneously via ${flowLabel}...`);
+            await Promise.all(
+              imagePrompts.map(async (prompt, i) => {
+                if (generationFailed) return;
+                const result = await generateBlock(prompt, i);
+                generatedImages[i] = result;
+              })
+            );
+          } else {
+            console.log(`Generating Block 1 (single block) via ${flowLabel}...`);
+            generatedImages[0] = await generateBlock(imagePrompts[0], 0);
+          }
+
+          console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
+          await runPostGeneration(generatedImages);
+        } catch (bgErr) {
+          console.error('Background generation error:', bgErr);
+          if (projectId) {
+            try {
+              await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
+              // Refund credits
+              const lpConfig = [
+                { type: 'simple', credits: 5 },
+                { type: 'detailed', credits: 8 },
+                { type: 'advanced', credits: 10 },
+              ].find(c => c.type === (body.lpType || 'simple')) || { credits: 5 };
+              await storageClient.rpc('add_credits', {
+                p_user_id: callerUserId,
+                p_amount: lpConfig.credits,
+                p_type: 'refund',
+                p_description: `Refund: background generation error (${lpConfig.credits} credits)`,
+              });
+            } catch (e) { console.error('Background cleanup error:', e); }
+          }
+        }
+      })();
+
+      // @ts-ignore — EdgeRuntime is available in Supabase Edge Functions
+      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) {
+        EdgeRuntime.waitUntil(backgroundWork);
+        console.log(`🚀 Kie.ai generation dispatched to background — returning response immediately`);
+      } else {
+        // Fallback: await if EdgeRuntime not available
+        console.log(`⏳ EdgeRuntime.waitUntil not available — awaiting generation synchronously`);
+        await backgroundWork;
       }
 
       return new Response(JSON.stringify({
-        error: lastBlockError || 'Generation failed. Credits have been refunded.',
-        refunded: true,
-        retryable: !shouldApplyCooldown,
-        cooldown_until: cooldownUntil,
+        success: true,
+        background: true,
+        message: 'Generation started — your project will be ready in your Projects area.',
       }), {
-        status: failureStatus,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const sections = selectedType === 'simple'
-      ? [
-          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
-          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
-          { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
-        ]
-      : selectedType === 'detailed'
-      ? [
-          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
-          { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-          { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-          { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
-        ]
-      : [
-          { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
-          { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
-          { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
-          { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-          { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
-        ];
+    // ══════════════════════════════════════════════════════
+    //  GEMINI: Synchronous generation (faster, stays within timeout)
+    // ══════════════════════════════════════════════════════
+    const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
+    let block1ReferenceUrl = '';
 
-    // If projectId provided, update the project in the DB
-    if (projectId) {
-      const { data: existingProject } = await storageClient
-        .from('projects')
-        .select('text_content')
-        .eq('id', projectId)
-        .single();
-      const existingIntake = existingProject?.text_content?.intake_inputs || {};
+    console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
+    generatedImages[0] = await generateBlock(imagePrompts[0], 0);
 
-      const updateData: any = {
-        sections,
-        generated_images: generatedImages,
-        text_content: { ...tc, intake_inputs: existingIntake },
-        is_non_latin: isRTL,
-        status: 'ready',
-        updated_at: new Date().toISOString(),
-      };
-
-      const { data: preUpdateCheck } = await storageClient
-        .from('projects')
-        .select('status')
-        .eq('id', projectId)
-        .single();
-
-      if (preUpdateCheck?.status === 'ready') {
-        console.warn(`Project ${projectId} already 'ready' — another run finished first, NOT overwriting`);
-      } else {
-        const { error: updateError } = await storageClient
-          .from('projects')
-          .update(updateData)
-          .eq('id', projectId);
-
-        if (updateError) {
-          console.error('Failed to update project:', updateError);
-        } else {
-          console.log(`Project ${projectId} updated with status: ready`);
-
-          // Clear consecutive failures and cooldown on success
-          await storageClient
-            .from('generation_failures')
-            .delete()
-            .eq('user_id', callerUserId);
-          await storageClient
-            .from('profiles')
-            .update({ generation_cooldown_until: null, updated_at: new Date().toISOString() })
-            .eq('id', callerUserId);
+    if (!generatedImages[0] || generationFailed) {
+      console.error('Block 1 (style anchor) failed — cannot continue');
+    } else if (TOTAL_BLOCKS > 1) {
+      try {
+        const block1StorageUrl = generatedImages[0];
+        console.log('Downloading Block 1 as style reference...');
+        const b1Res = await fetch(block1StorageUrl);
+        if (b1Res.ok) {
+          const b1Buffer = await b1Res.arrayBuffer();
+          const b1Bytes = new Uint8Array(b1Buffer);
+          let b1Binary = '';
+          for (let i = 0; i < b1Bytes.length; i++) {
+            b1Binary += String.fromCharCode(b1Bytes[i]);
+          }
+          block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
+          console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
         }
+      } catch (e) {
+        console.warn('Could not download Block 1 for style reference, continuing without:', e);
       }
+
+      let nextIndex = 1;
+      await Promise.all(
+        Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
+          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+            const i = nextIndex++;
+            const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
+            generatedImages[i] = result;
+          }
+        })
+      );
     }
 
-    return new Response(JSON.stringify({ success: true, images: generatedImages, sections, textContent: tc, isNonLatin: isRTL }), {
+    console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
+    await runPostGeneration(generatedImages);
+
+    const allImagesOk = generatedImages.every(img => !!img);
+    if (generationFailed || !allImagesOk) {
+      return new Response(JSON.stringify({
+        error: lastBlockError || 'Generation failed. Credits have been refunded.',
+        refunded: true,
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    return new Response(JSON.stringify({ success: true, images: generatedImages }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
