@@ -1,7 +1,8 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IntakeFormData, LP_TYPES, LandingPageType } from '@/types/project';
-import { COUNTRY_DATA, getCurrenciesForCountry, getLanguagesForCountry, getDefaultCurrency, getDefaultLanguage } from '@/lib/country-data';
+import { COUNTRY_DATA, getCurrenciesForCountry, getDefaultCurrency } from '@/lib/country-data';
+import { getDialectsForCountry, getDefaultDialect, getLanguageFromDialect, getCurrencyVariants, getCurrencyForDialect } from '@/lib/country-dialects';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, Lock } from 'lucide-react';
 import { canSelectLPType, isBasic as isBasicPlan } from '@/lib/plan-utils';
 import { toast } from 'sonner';
