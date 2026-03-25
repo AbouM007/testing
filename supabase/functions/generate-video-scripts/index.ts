@@ -196,10 +196,12 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend.`
-      : `\n\nFORMATTING RULES:
-- Return plain spoken narration only.
-- No emojis, no bullet points, no hashtags, no brackets with directions.
-- Write the ENTIRE script in ${effectiveLanguage} only. Do not mix languages.`;
+      : `\n\nCRITICAL LANGUAGE & ACCENT RULES:
+- Write the ENTIRE script in ${effectiveLanguage} ONLY. Do not mix languages.
+- The script MUST sound like a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.${effectiveDialect ? `\n- Use ${effectiveDialect} accent, vocabulary, expressions, and slang that are natural to ${targetCountry}.` : ""}
+- Use casual, conversational tone — like talking to a friend on camera.
+- Return plain spoken narration only: no emojis, no bullet points, no hashtags, no brackets with directions.
+- The viewer must immediately recognize the speaker as someone from ${targetCountry}.`;
 
     const prompt = `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}. Generate exactly 3 different marketing strategy options for a ${videoLength}-second UGC video ad.
 
