@@ -128,8 +128,14 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       return;
     }
 
+    // Open dialog immediately with loading state
     setFetching(true);
     setFetchError('');
+    setReviewFetchError('');
+    setFetchedAllImageUrls([]);
+    setReviewDialogOpen(true);
+    setReviewDialogLoading(true);
+
     try {
       const { data, error } = await supabase.functions.invoke('fetch-product-url', {
         body: { url: form.productUrl.trim() },
@@ -138,8 +144,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
 
       // Check if URL was unreachable
       if (data.fallbackReason === 'url_unreachable' || data.error) {
-        setFetchError(data.error || 'Could not access this URL. Please check the link and try again.');
-        setShowManual(true);
+        setReviewFetchError(data.error || 'Could not access this URL. Please check the link and try again.');
+        setReviewDialogLoading(false);
         return;
       }
 
@@ -160,12 +166,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       const hasNoImage = !data.productImageBase64;
 
       if (isBadName && (hasNoImage || isBadDesc)) {
-        setFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
-        setShowManual(true);
+        setReviewFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
+        setReviewDialogLoading(false);
         return;
       }
 
-      // Show the extracted image as preview (treat it like user-uploaded)
+      // Show the extracted image as preview
       if (data.productImageBase64) {
         setPreviewUrl(data.productImageBase64);
       }
@@ -180,15 +186,16 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       setForm(updated);
       onChange?.(updated);
 
-      // Store all image URLs and open the review dialog
+      // Populate dialog with fetched data
       setFetchedAllImageUrls(data.allImageUrls || []);
-      setReviewDialogOpen(true);
+      setReviewDialogLoading(false);
 
       if (isBadName) {
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
       }
     } catch (err: any) {
-      setFetchError(t('intake.fetchError'));
+      setReviewFetchError(t('intake.fetchError'));
+      setReviewDialogLoading(false);
     } finally {
       setFetching(false);
     }
