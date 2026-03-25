@@ -1012,7 +1012,10 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
     const isTestLpSingleBlock = useKieAi && ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro');
-    const vStitchAspect = isTestLpSingleBlock ? '1:8' : '9:30';
+    const isSimpleProModel = (lpType || 'simple') === 'simple_pro';
+    // Nano Banana Pro only supports: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+    // Nano Banana 2 supports custom ratios like 1:8
+    const vStitchAspect = isTestLpSingleBlock ? (isSimpleProModel ? '9:16' : '1:8') : '9:30';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
