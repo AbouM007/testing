@@ -324,8 +324,8 @@ serve(async (req) => {
     const veoAspectRatio = videoSize || "9:16";
     const effectiveVideoLength = videoLength || 15;
 
-    // Build the single comprehensive prompt
-    const videoPrompt = buildVideoPrompt({
+    // Build the detailed prompt using AI-powered choreography
+    const videoPrompt = await buildDetailedVideoPrompt({
       productName,
       description,
       narration,
