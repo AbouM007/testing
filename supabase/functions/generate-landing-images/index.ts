@@ -2202,9 +2202,8 @@ ${productRef}`,
       ? [{ aspect_ratio: '1:8', resolution: '2K' }]
       : isTestLpDetailed
       ? [
-          { aspect_ratio: '9:16', resolution: '1K' },
-          { aspect_ratio: '9:16', resolution: '1K' },
-          { aspect_ratio: '9:16', resolution: '1K' },
+          { aspect_ratio: '9:16', resolution: '2K' },
+          { aspect_ratio: '1:8', resolution: '2K' },
         ]
       : imagePrompts.map(() => ({ aspect_ratio: '1:8', resolution: '2K' }));
 
