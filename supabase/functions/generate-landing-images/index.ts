@@ -605,15 +605,15 @@ Return ONLY valid JSON (no markdown fences):
     "bonus1": "<bonus item or perk in ${language}, max 6 words>",
     "bonus2": "<another bonus/perk in ${language}, max 6 words>",
     "bonus3": "<a third bonus/perk in ${language}, max 6 words>",
-    "originalPrice": "${fakeOriginal} ${currency}",
-    "finalPrice": "${price} ${currency}",
+    "originalPrice": "${fakeOriginal} ${localizedCurrency}",
+    "finalPrice": "${price} ${localizedCurrency}",
     "savings": "<you save X in ${language}, max 5 words>",
     "limitedStock": "<limited stock urgency phrase in ${language}, max 5 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
     "subtitle": "<short persuasive line, max 8 words>",
-    "price": "${price} ${currency}",
+    "price": "${price} ${localizedCurrency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
     "urgency": "<limited stock/time urgency line in ${language}, max 6 words>"
   }
