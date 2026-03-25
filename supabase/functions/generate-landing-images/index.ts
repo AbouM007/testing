@@ -881,8 +881,8 @@ ${JSON.stringify(visibleFields)}`;
 
     // Use Kie.ai Gemini 2.5 Flash for QA
     const qaModel = 'gemini-2.5-flash';
-    const qaModelCostIn = 0.15;
-    const qaModelCostOut = 0.60;
+    const qaModelCostIn = 0.09;  // Kie.ai pricing
+    const qaModelCostOut = 0.75; // Kie.ai pricing
 
     const protectedPrices = {
       originalPrice: tc.offerStack?.originalPrice,
