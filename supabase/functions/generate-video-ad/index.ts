@@ -577,8 +577,8 @@ async function generateFirstFrame(args: {
 
     console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
 
-    // Step 2: Poll for completion (max ~90 seconds)
-    const MAX_POLLS = 30;
+    // Step 2: Poll for completion (max ~180 seconds)
+    const MAX_POLLS = 60;
     const POLL_INTERVAL_MS = 3000;
 
     for (let i = 0; i < MAX_POLLS; i++) {
