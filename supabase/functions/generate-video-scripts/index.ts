@@ -207,7 +207,6 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
-PRICE: ${price} ${currency}
 TARGET MARKET: ${targetCountry}
 LANGUAGE: ${effectiveLanguage}${dialectNote}
 VIDEO TYPE: UGC (user-generated content style — casual, authentic, like talking to a friend)
