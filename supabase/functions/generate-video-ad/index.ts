@@ -839,17 +839,7 @@ serve(async (req) => {
       const scene1Direction = scenePlan?.scene1Direction || "Presenter introduces and shows the product enthusiastically";
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
-      // Step 2: Generate voiceover for the full narration
-      const voiceoverUrl = await generateVoiceover({
-        narration,
-        dialect, language,
-        gender: presenterGender || "female",
-        projectId,
-        storageSuffix: "voiceover-full.mp3",
-        sb,
-        speed: 1.1,
-      });
-      console.log(`[Orchestrator] Voiceover generated: ${voiceoverUrl ? "yes" : "no"}`);
+      // Step 2: Generate first frame for Scene 1
 
       // Step 3: Generate first frame for Scene 1
       let firstFrame1Url: string | null = null;
