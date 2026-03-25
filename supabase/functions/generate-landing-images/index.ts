@@ -2481,7 +2481,11 @@ ${productRef}`,
       });
     }
 
-    const sections = selectedType === 'simple'
+    const sections = useKieAi && selectedType === 'simple'
+      ? [
+          { id: '1', type: 'full', content: { ...tc.hero, ...tc.features, ...tc.featureZoom, ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse, ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+        ]
+      : selectedType === 'simple'
       ? [
           { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
           { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
