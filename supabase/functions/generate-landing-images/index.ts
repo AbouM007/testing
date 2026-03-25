@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
-    if (useKieAi) console.log('🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation');
+    if (useKieAi) console.log(`🧪 TEST LP MODE: Using Kie.ai ${(lpType || 'simple') === 'simple_pro' ? 'Nano Banana Pro' : 'Nano Banana 2'} for image generation`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -1011,7 +1011,8 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
-    const vStitchAspect = useKieAi && (lpType || 'simple') === 'simple' ? '1:8' : '9:30';
+    const isTestLpSingleBlock = useKieAi && ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro');
+    const vStitchAspect = isTestLpSingleBlock ? '1:8' : '9:30';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
@@ -1815,8 +1816,8 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // For Test LP Simple: use a single comprehensive 1:8 image
-    let imagePrompts = useKieAi && selectedType === 'simple'
+    // For Test LP Simple / Simple Pro: use a single comprehensive 1:8 image
+    let imagePrompts = useKieAi && (selectedType === 'simple' || selectedType === 'simple_pro')
       ? testLpSimplePrompt
       : selectedType === 'advanced' ? advancedPrompts
       : selectedType === 'detailed' ? detailedPrompts
@@ -2144,8 +2145,9 @@ ${productRef}`,
         return '';
       }
 
-      const kieModel = 'nano-banana-2';
-      const KIE_COST_USD = 0.02; // 4 Kie credits × $0.005/credit
+      const isSimplePro = (lpType || 'simple') === 'simple_pro';
+      const kieModel = isSimplePro ? 'nano-banana-pro' : 'nano-banana-2';
+      const KIE_COST_USD = isSimplePro ? 0.04 : 0.02; // Pro: 8 credits, Standard: 4 credits
 
       // Build image_input array: product image + optional style reference
       const imageInputs: string[] = [];
@@ -2196,7 +2198,7 @@ ${productRef}`,
               input: {
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
-                aspect_ratio: (lpType || 'simple') === 'simple' ? '1:8' : '9:30',
+                aspect_ratio: ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro') ? '1:8' : '9:30',
                 resolution: '4K',
                 output_format: 'png',
               },
