@@ -194,7 +194,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [reviewMode, setReviewMode] = useState(false);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
-  const [conversionOverlay, setConversionOverlay] = useState(true);
+  
 
   const defaultDialect = getDefaultDialect('Morocco');
 
