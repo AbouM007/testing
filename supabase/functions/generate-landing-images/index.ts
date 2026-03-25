@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
-    if (useKieAi) console.log(`🧪 TEST LP MODE: Using Kie.ai ${(lpType || 'simple') === 'simple_pro' ? 'Nano Banana Pro' : 'Nano Banana 2'} for image generation`);
+    if (useKieAi) console.log(`🧪 TEST LP MODE: Using same Gemini flow as standard LP`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -1011,11 +1011,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
-    const isTestLpSingleBlock = useKieAi && ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro');
-    const isSimpleProModel = (lpType || 'simple') === 'simple_pro';
-    // Nano Banana Pro uses 'auto' aspect_ratio — the prompt enforces 1:8
-    // Nano Banana 2 supports custom ratios like 1:8 directly
-    const vStitchAspect = isTestLpSingleBlock ? '1:8' : '9:30';
+    const isTestLpSingleBlock = false; // Test LP now uses same flow as standard LP
+    const isSimpleProModel = false;
+    const vStitchAspect = '9:30';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
@@ -2004,11 +2002,9 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    // Test LP: detailed = 3 blocks (Kie.ai); simple/simple_pro now uses standard Gemini flow
-    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
-    let imagePrompts = isTestLpDetailed
-        ? testLpDetailedPrompt
-        : selectedType === 'advanced' ? advancedPrompts
+    // Test LP now uses same prompts as standard LP
+    const isTestLpDetailed = false;
+    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
@@ -2143,10 +2139,7 @@ ${productRef}`,
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
       if (generationFailed) return '';
 
-      // ── Kie.ai Nano Banana 2 path (Test LP Detailed only) ──
-      if (isTestLpDetailed) {
-        return await generateOneKie(prompt, idx, styleReferenceUrl);
-      }
+      // Test LP now uses Gemini (same as standard LP) — Kie.ai path disabled
 
       const selectedModel = 'google/gemini-3.1-flash-image-preview';
       // Build content array: prompt text + product reference + optional style reference from Block 1
@@ -2588,55 +2581,45 @@ ${productRef}`,
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let block1ReferenceUrl = '';
 
-    // ── Test LP Detailed: launch ALL blocks in parallel (no style reference needed) ──
-    if (isTestLpDetailed) {
-      console.log(`Generating all ${TOTAL_BLOCKS} blocks in parallel (Test LP Detailed)...`);
+    // ── Standard flow: Block 1 first as style anchor, then remaining blocks ──
+    console.log('Generating Block 1 (style anchor)...');
+    generatedImages[0] = await generateOne(imagePrompts[0], 0);
+
+    if (!generatedImages[0] || generationFailed) {
+      console.error('Block 1 (style anchor) failed — cannot continue');
+    } else if (TOTAL_BLOCKS > 1) {
+      // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
+      try {
+        const block1StorageUrl = generatedImages[0];
+        console.log('Downloading Block 1 as style reference...');
+        const b1Res = await fetch(block1StorageUrl);
+        if (b1Res.ok) {
+          const b1Buffer = await b1Res.arrayBuffer();
+          const b1Bytes = new Uint8Array(b1Buffer);
+          let b1Binary = '';
+          for (let i = 0; i < b1Bytes.length; i++) {
+            b1Binary += String.fromCharCode(b1Bytes[i]);
+          }
+          block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
+          console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
+        }
+      } catch (e) {
+        console.warn('Could not download Block 1 for style reference, continuing without:', e);
+      }
+
+      // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
+      let nextIndex = 1;
       await Promise.all(
-        imagePrompts.map(async (prompt, i) => {
-          generatedImages[i] = await generateOne(prompt, i);
+        Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
+          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+            const i = nextIndex++;
+            const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
+            generatedImages[i] = result;
+          }
         })
       );
     } else {
-      // ── Standard flow: Block 1 first as style anchor, then remaining blocks ──
-      console.log('Generating Block 1 (style anchor)...');
-      generatedImages[0] = await generateOne(imagePrompts[0], 0);
-
-      if (!generatedImages[0] || generationFailed) {
-        console.error('Block 1 (style anchor) failed — cannot continue');
-      } else if (TOTAL_BLOCKS > 1) {
-        // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
-        try {
-          const block1StorageUrl = generatedImages[0];
-          console.log('Downloading Block 1 as style reference...');
-          const b1Res = await fetch(block1StorageUrl);
-          if (b1Res.ok) {
-            const b1Buffer = await b1Res.arrayBuffer();
-            const b1Bytes = new Uint8Array(b1Buffer);
-            let b1Binary = '';
-            for (let i = 0; i < b1Bytes.length; i++) {
-              b1Binary += String.fromCharCode(b1Bytes[i]);
-            }
-            block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
-            console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
-          }
-        } catch (e) {
-          console.warn('Could not download Block 1 for style reference, continuing without:', e);
-        }
-
-        // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
-        let nextIndex = 1;
-        await Promise.all(
-          Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-            while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
-              const i = nextIndex++;
-              const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
-              generatedImages[i] = result;
-            }
-          })
-        );
-      } else {
-        console.log('Single-block LP — skipping style reference download (saves memory)');
-      }
+      console.log('Single-block LP — skipping style reference download (saves memory)');
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
@@ -2733,11 +2716,7 @@ ${productRef}`,
       });
     }
 
-    const sections = useKieAi && selectedType === 'simple'
-      ? [
-          { id: '1', type: 'full', content: { ...tc.hero, ...tc.features, ...tc.featureZoom, ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse, ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
-        ]
-      : selectedType === 'simple'
+    const sections = selectedType === 'simple'
       ? [
           { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
           { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
