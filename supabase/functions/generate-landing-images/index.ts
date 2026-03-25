@@ -879,8 +879,8 @@ JOB 3 — CLEANUP:
 
 ${JSON.stringify(visibleFields)}`;
 
-    // Use Flash for QA by default — cheap and fast
-    const qaModel = 'google/gemini-2.5-flash';
+    // Use Kie.ai Gemini 2.5 Flash for QA
+    const qaModel = 'gemini-2.5-flash';
     const qaModelCostIn = 0.15;
     const qaModelCostOut = 0.60;
 
@@ -891,9 +891,9 @@ ${JSON.stringify(visibleFields)}`;
     };
 
     try {
-      const qaRes = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      const qaRes = await fetch(`${KIE_TEXT_BASE}/${qaModel}/v1/chat/completions`, {
         method: 'POST',
-        headers: aiHeaders,
+        headers: kieTextHeaders,
         body: JSON.stringify({
           model: qaModel,
           messages: [{ role: 'user', content: combinedQaPrompt }],
