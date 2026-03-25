@@ -178,13 +178,12 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       setForm(updated);
       onChange?.(updated);
 
-      // Always show manual fields in review mode for user approval
-      setShowManual(true);
-      setReviewMode(true);
+      // Store all image URLs and open the review dialog
+      setFetchedAllImageUrls(data.allImageUrls || []);
+      setReviewDialogOpen(true);
 
       if (isBadName) {
         toast.info('Product image found but name could not be extracted. Please enter the product name manually.');
-        setReviewMode(false);
       }
     } catch (err: any) {
       setFetchError(t('intake.fetchError'));
