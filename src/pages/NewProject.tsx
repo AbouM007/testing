@@ -6,7 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
-import { VideoGeneratingOverlay } from '@/components/VideoGeneratingOverlay';
+import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
@@ -903,9 +903,9 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-        {generating && (
+        {generating && creationType !== 'video' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
-            {creationType === 'video' ? <VideoGeneratingOverlay /> : <GeneratingOverlay />}
+            <GeneratingOverlay />
           </motion.div>
         )}
         {postAuthProcessing && !generating && (
@@ -931,32 +931,37 @@ export default function NewProject() {
               <CreationTypeSidebar value={creationType} onChange={setCreationType} />
             </div>
 
-            <div className="p-8 lg:p-12">
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-primary" />
+            {/* Show generation steps when video is generating, otherwise show the form */}
+            {creationType === 'video' && generating ? (
+              <VideoGeneratingSteps />
+            ) : (
+              <div className="p-8 lg:p-12">
+                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Sparkles className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="text-sm font-medium text-primary">
+                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : t('new.badge')}
+                    </span>
                   </div>
-                  <span className="text-sm font-medium text-primary">
-                    {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : t('new.badge')}
-                  </span>
-                </div>
-                <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                  {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : t('new.title')}
-                </h1>
-                <p className="text-sm text-muted-foreground mb-10">
-                  {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : t('new.desc')}
-                </p>
+                  <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
+                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : t('new.title')}
+                  </h1>
+                  <p className="text-sm text-muted-foreground mb-10">
+                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : t('new.desc')}
+                  </p>
 
-                {creationType === 'lp' ? (
-                  <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
-                ) : creationType === 'ad' ? (
-                  <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
-                ) : (
-                  <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
-                )}
-              </motion.div>
-            </div>
+                  {creationType === 'lp' ? (
+                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} />
+                  ) : creationType === 'ad' ? (
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                  ) : (
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} />
+                  )}
+                </motion.div>
+              </div>
+            )}
           </div>
 
           {creationType === 'lp' && (
@@ -985,6 +990,10 @@ export default function NewProject() {
                 <p className="text-sm text-muted-foreground max-w-xs">Your generated ad image will appear here after generation.</p>
               </div>
             </div>
+          )}
+
+          {creationType === 'video' && (
+            <VideoPreviewPanel isGenerating={generating} />
           )}
         </div>
       </main>
