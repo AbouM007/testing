@@ -362,12 +362,87 @@ Deno.serve(async (req) => {
     const textDir = isRTL ? 'right-to-left (RTL)' : 'left-to-right';
     const fakeOriginal = compareToPrice ? Number(compareToPrice) : Math.round(Number(price) * 1.8);
 
+    // ── Localized currency display ──
+    const CURRENCY_LOCALIZED: Record<string, Record<string, string>> = {
+      MAD: { ar: 'د.م', fr: 'DH', en: 'MAD', es: 'MAD', de: 'MAD', default: 'د.م' },
+      USD: { ar: 'دولار', fr: '$', en: '$', es: '$', de: '$', default: '$' },
+      EUR: { ar: 'يورو', fr: '€', en: '€', es: '€', de: '€', default: '€' },
+      GBP: { ar: 'جنيه', fr: '£', en: '£', es: '£', de: '£', default: '£' },
+      JPY: { ar: 'ين', ja: '円', en: '¥', default: '¥' },
+      CAD: { ar: 'دولار كندي', fr: '$ CA', en: 'CAD', default: 'CAD' },
+      AUD: { ar: 'دولار أسترالي', en: 'AUD', default: 'AUD' },
+      BRL: { ar: 'ريال', pt: 'R$', en: 'BRL', default: 'R$' },
+      INR: { ar: 'روبية', hi: '₹', en: '₹', default: '₹' },
+      MXN: { ar: 'بيسو', es: '$', en: 'MXN', default: 'MXN' },
+      SAR: { ar: 'ر.س', en: 'SAR', default: 'ر.س' },
+      AED: { ar: 'د.إ', en: 'AED', default: 'د.إ' },
+      TRY: { ar: 'ليرة', tr: '₺', en: 'TRY', default: '₺' },
+      KRW: { ar: 'وون', ko: '₩', en: '₩', default: '₩' },
+      DZD: { ar: 'د.ج', fr: 'DA', en: 'DZD', default: 'د.ج' },
+      TND: { ar: 'د.ت', fr: 'DT', en: 'TND', default: 'د.ت' },
+    };
+    const langKey = (() => {
+      const l = language.toLowerCase();
+      if (l.includes('arabic') || l.includes('darija')) return 'ar';
+      if (l.includes('french')) return 'fr';
+      if (l.includes('english')) return 'en';
+      if (l.includes('spanish')) return 'es';
+      if (l.includes('german')) return 'de';
+      if (l.includes('japanese')) return 'ja';
+      if (l.includes('portuguese')) return 'pt';
+      if (l.includes('hindi')) return 'hi';
+      if (l.includes('korean')) return 'ko';
+      if (l.includes('turkish')) return 'tr';
+      if (l.includes('italian')) return 'it';
+      if (l.includes('dutch')) return 'nl';
+      return 'en';
+    })();
+    const localizedCurrency = CURRENCY_LOCALIZED[currency]?.[langKey] || CURRENCY_LOCALIZED[currency]?.default || currency;
+    console.log(`Currency localized: ${currency} → ${localizedCurrency} (lang: ${langKey})`);
+
+    // ── Localized micro-trust labels (for image prompts) ──
+    const MICRO_TRUST: Record<string, { moneyBack: string; fastShip: string; cod: string; secure: string; topRated: string; verified: string; satisfaction: string }> = {
+      ar: { moneyBack: '🔄 استرجاع مضمون', fastShip: '🚚 توصيل سريع', cod: '💵 الدفع عند الاستلام', secure: '🔒 دفع آمن', topRated: '⭐ الأعلى تقييماً', verified: '✅ موثّق', satisfaction: '💯 رضا تام' },
+      fr: { moneyBack: '🔄 Satisfait ou remboursé', fastShip: '🚚 Livraison rapide', cod: '💵 Paiement à la livraison', secure: '🔒 Paiement sécurisé', topRated: '⭐ Mieux noté', verified: '✅ Vérifié', satisfaction: '💯 Satisfaction garantie' },
+      es: { moneyBack: '🔄 Devolución garantizada', fastShip: '🚚 Envío rápido', cod: '💵 Pago contra entrega', secure: '🔒 Pago seguro', topRated: '⭐ Mejor valorado', verified: '✅ Verificado', satisfaction: '💯 Satisfacción garantizada' },
+      de: { moneyBack: '🔄 Geld-zurück-Garantie', fastShip: '🚚 Schneller Versand', cod: '💵 Nachnahme', secure: '🔒 Sichere Zahlung', topRated: '⭐ Bestbewertet', verified: '✅ Verifiziert', satisfaction: '💯 Zufriedenheitsgarantie' },
+      ja: { moneyBack: '🔄 返金保証', fastShip: '🚚 迅速配送', cod: '💵 代引き可', secure: '🔒 安全決済', topRated: '⭐ 最高評価', verified: '✅ 認証済み', satisfaction: '💯 満足保証' },
+      pt: { moneyBack: '🔄 Garantia de devolução', fastShip: '🚚 Entrega rápida', cod: '💵 Pagamento na entrega', secure: '🔒 Pagamento seguro', topRated: '⭐ Mais bem avaliado', verified: '✅ Verificado', satisfaction: '💯 Satisfação garantida' },
+      ko: { moneyBack: '🔄 환불 보장', fastShip: '🚚 빠른 배송', cod: '💵 착불 가능', secure: '🔒 안전 결제', topRated: '⭐ 최고 평점', verified: '✅ 인증됨', satisfaction: '💯 만족 보장' },
+      hi: { moneyBack: '🔄 वापसी गारंटी', fastShip: '🚚 तेज़ डिलीवरी', cod: '💵 कैश ऑन डिलीवरी', secure: '🔒 सुरक्षित भुगतान', topRated: '⭐ सर्वोच्च रेटिंग', verified: '✅ सत्यापित', satisfaction: '💯 संतुष्टि गारंटी' },
+      tr: { moneyBack: '🔄 Para iade garantisi', fastShip: '🚚 Hızlı kargo', cod: '💵 Kapıda ödeme', secure: '🔒 Güvenli ödeme', topRated: '⭐ En çok beğenilen', verified: '✅ Onaylı', satisfaction: '💯 Memnuniyet garantisi' },
+      it: { moneyBack: '🔄 Reso garantito', fastShip: '🚚 Spedizione rapida', cod: '💵 Pagamento alla consegna', secure: '🔒 Pagamento sicuro', topRated: '⭐ Il più votato', verified: '✅ Verificato', satisfaction: '💯 Soddisfazione garantita' },
+      nl: { moneyBack: '🔄 Geld-terug-garantie', fastShip: '🚚 Snelle verzending', cod: '💵 Betaling bij levering', secure: '🔒 Veilige betaling', topRated: '⭐ Best beoordeeld', verified: '✅ Geverifieerd', satisfaction: '💯 Tevredenheidsgarantie' },
+      en: { moneyBack: '🔄 Money-back guarantee', fastShip: '🚚 Fast shipping', cod: '💵 Cash on delivery', secure: '🔒 Secure payment', topRated: '⭐ Top rated', verified: '✅ Verified', satisfaction: '💯 100% Satisfaction' },
+    };
+    const trust = MICRO_TRUST[langKey] || MICRO_TRUST.en;
+    const trustPills4 = `${trust.moneyBack} | ${trust.fastShip} | ${trust.cod} | ${trust.secure}`;
+    const trustPills5 = `${trustPills4} | ${trust.topRated}`;
+    const trustPills6 = `${trustPills5} | ${trust.verified}`;
+
+    // ── Localized section labels for image prompts ──
+    const SECTION_LABELS: Record<string, { whyChooseUs: string; faq: string; specs: string; ourPromise: string; trustedBy: string; joinCustomers: string; premiumPackage: string; qualityLabel: string; sustainLabel: string; customerFirst: string }> = {
+      ar: { whyChooseUs: '🏆 لماذا نحن الأفضل', faq: '❓ أسئلة شائعة', specs: '📐 المواصفات التقنية', ourPromise: '🌟 وعدنا', trustedBy: '✅ موثوق من طرف', joinCustomers: '💬 انضم إلى', premiumPackage: '🎁 باقة متكاملة', qualityLabel: '🎯 جودة عالية', sustainLabel: '💚 منتج أصلي', customerFirst: '🤝 العميل أولاً' },
+      fr: { whyChooseUs: '🏆 Pourquoi nous choisir', faq: '❓ Questions fréquentes', specs: '📐 Spécifications techniques', ourPromise: '🌟 Notre promesse', trustedBy: '✅ Fait confiance par', joinCustomers: '💬 Rejoignez', premiumPackage: '🎁 Pack premium inclus', qualityLabel: '🎯 Qualité', sustainLabel: '💚 Authenticité', customerFirst: '🤝 Client d\'abord' },
+      es: { whyChooseUs: '🏆 Por qué elegirnos', faq: '❓ Preguntas frecuentes', specs: '📐 Especificaciones', ourPromise: '🌟 Nuestra promesa', trustedBy: '✅ Confiado por', joinCustomers: '💬 Únete a', premiumPackage: '🎁 Paquete premium incluido', qualityLabel: '🎯 Calidad', sustainLabel: '💚 Autenticidad', customerFirst: '🤝 Cliente primero' },
+      de: { whyChooseUs: '🏆 Warum wir', faq: '❓ Häufige Fragen', specs: '📐 Technische Daten', ourPromise: '🌟 Unser Versprechen', trustedBy: '✅ Vertraut von', joinCustomers: '💬 Schließen Sie sich an', premiumPackage: '🎁 Premium-Paket inklusive', qualityLabel: '🎯 Qualität', sustainLabel: '💚 Authentizität', customerFirst: '🤝 Kunde zuerst' },
+      ja: { whyChooseUs: '🏆 選ばれる理由', faq: '❓ よくある質問', specs: '📐 仕様', ourPromise: '🌟 私たちの約束', trustedBy: '✅ 信頼の実績', joinCustomers: '💬 ご愛用者', premiumPackage: '🎁 プレミアムパッケージ付き', qualityLabel: '🎯 高品質', sustainLabel: '💚 本物', customerFirst: '🤝 お客様第一' },
+      pt: { whyChooseUs: '🏆 Por que nos escolher', faq: '❓ Perguntas frequentes', specs: '📐 Especificações', ourPromise: '🌟 Nossa promessa', trustedBy: '✅ Confiado por', joinCustomers: '💬 Junte-se a', premiumPackage: '🎁 Pacote premium incluído', qualityLabel: '🎯 Qualidade', sustainLabel: '💚 Autenticidade', customerFirst: '🤝 Cliente em primeiro' },
+      ko: { whyChooseUs: '🏆 선택하는 이유', faq: '❓ 자주 묻는 질문', specs: '📐 사양', ourPromise: '🌟 우리의 약속', trustedBy: '✅ 신뢰받는', joinCustomers: '💬 함께하는', premiumPackage: '🎁 프리미엄 패키지 포함', qualityLabel: '🎯 품질', sustainLabel: '💚 정품', customerFirst: '🤝 고객 우선' },
+      hi: { whyChooseUs: '🏆 हमें क्यों चुनें', faq: '❓ अक्सर पूछे जाने वाले सवाल', specs: '📐 विशेषताएं', ourPromise: '🌟 हमारा वादा', trustedBy: '✅ विश्वसनीय', joinCustomers: '💬 हमसे जुड़ें', premiumPackage: '🎁 प्रीमियम पैकेज शामिल', qualityLabel: '🎯 गुणवत्ता', sustainLabel: '💚 प्रामाणिक', customerFirst: '🤝 ग्राहक पहले' },
+      tr: { whyChooseUs: '🏆 Neden bizi seçmelisiniz', faq: '❓ Sık sorulan sorular', specs: '📐 Teknik özellikler', ourPromise: '🌟 Vaadimiz', trustedBy: '✅ Güvenilen', joinCustomers: '💬 Katılın', premiumPackage: '🎁 Premium paket dahil', qualityLabel: '🎯 Kalite', sustainLabel: '💚 Özgünlük', customerFirst: '🤝 Müşteri öncelikli' },
+      it: { whyChooseUs: '🏆 Perché sceglierci', faq: '❓ Domande frequenti', specs: '📐 Specifiche tecniche', ourPromise: '🌟 La nostra promessa', trustedBy: '✅ Scelto da', joinCustomers: '💬 Unisciti a', premiumPackage: '🎁 Pacchetto premium incluso', qualityLabel: '🎯 Qualità', sustainLabel: '💚 Autenticità', customerFirst: '🤝 Cliente al primo posto' },
+      nl: { whyChooseUs: '🏆 Waarom ons kiezen', faq: '❓ Veelgestelde vragen', specs: '📐 Specificaties', ourPromise: '🌟 Onze belofte', trustedBy: '✅ Vertrouwd door', joinCustomers: '💬 Sluit u aan bij', premiumPackage: '🎁 Premium pakket inbegrepen', qualityLabel: '🎯 Kwaliteit', sustainLabel: '💚 Authenticiteit', customerFirst: '🤝 Klant eerst' },
+      en: { whyChooseUs: '🏆 Why Choose Us', faq: '❓ Common Questions', specs: '📐 Technical Specifications', ourPromise: '🌟 Our Promise', trustedBy: '✅ Trusted by', joinCustomers: '💬 Join', premiumPackage: '🎁 Premium Package Included', qualityLabel: '🎯 Quality', sustainLabel: '💚 Sustainability', customerFirst: '🤝 Customer First' },
+    };
+    const labels = SECTION_LABELS[langKey] || SECTION_LABELS.en;
+
     // Build advanced context string for prompts
     const advancedContext = [
       offer ? `offer_value: ${offer}` : '',
       delivery ? `delivery_value: ${delivery}` : '',
       variants ? `variants_value: ${variants}` : '',
-      compareToPrice ? `compare_to_price: ${compareToPrice} ${currency}` : '',
+      compareToPrice ? `compare_to_price: ${compareToPrice} ${localizedCurrency}` : '',
       specialRequest ? `special_request: ${specialRequest}` : '',
     ].filter(Boolean).join('\n');
     const advancedPromptBlock = advancedContext ? `\n\nINTERNAL INPUT DATA (never render field names as text; use values only):\n${advancedContext}` : '';
@@ -408,8 +483,9 @@ SOURCE OF TRUTH:
 - Product description: "${productDescription}"
 - Target country: ${targetCountry}
 - Exact language: ${language}
-- Exact selling price: ${price} ${currency}
-${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${currency}
+- Exact selling price: ${price} ${localizedCurrency}
+- Currency display format: Always write the price as "${price} ${localizedCurrency}" — use "${localizedCurrency}" NOT "${currency}" for the currency symbol/name in all price fields.
+${compareToPrice ? `- Exact compare-to/original price: ${compareToPrice} ${localizedCurrency}
 ` : ''}${advancedContext ? `${advancedContext}
 ` : ''}
 NON-NEGOTIABLE RULES:
@@ -546,15 +622,15 @@ Return ONLY valid JSON (no markdown fences):
     "bonus1": "<bonus item or perk in ${language}, max 6 words>",
     "bonus2": "<another bonus/perk in ${language}, max 6 words>",
     "bonus3": "<a third bonus/perk in ${language}, max 6 words>",
-    "originalPrice": "${fakeOriginal} ${currency}",
-    "finalPrice": "${price} ${currency}",
+    "originalPrice": "${fakeOriginal} ${localizedCurrency}",
+    "finalPrice": "${price} ${localizedCurrency}",
     "savings": "<you save X in ${language}, max 5 words>",
     "limitedStock": "<limited stock urgency phrase in ${language}, max 5 words>"
   },
   "cta": {
     "headline": "<max 5 words, urgent, in ${language}>",
     "subtitle": "<short persuasive line, max 8 words>",
-    "price": "${price} ${currency}",
+    "price": "${price} ${localizedCurrency}",
     "buttonText": "<CTA in ${language}, max 3 words>",
     "urgency": "<limited stock/time urgency line in ${language}, max 6 words>"
   }
@@ -614,8 +690,8 @@ Return ONLY valid JSON (no markdown fences):
         howToUse: { title: '', step1: '', step1desc: '', step2: '', step2desc: '', step3: '', step3desc: '' },
         shipping: { title: '', line1: '', line2: '', detail: '' },
         specs: { title: '', s1: '', s2: '', s3: '' },
-        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${currency}`, finalPrice: `${price} ${currency}`, savings: '', limitedStock: '' },
-        cta: { headline: '', subtitle: '', price: `${price} ${currency}`, buttonText: '', urgency: '' },
+        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
+        cta: { headline: '', subtitle: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
       };
     }
 
@@ -1153,7 +1229,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -1352,8 +1428,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1393,7 +1469,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
@@ -1515,8 +1591,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1565,7 +1641,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -1663,8 +1739,8 @@ ${typoHeader}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1684,6 +1760,13 @@ ${productRef}`,
       `${vStitch}
 
 YOU ARE AN AWARD-WINNING CINEMATIC E-COMMERCE DESIGNER. Create a SINGLE ultra-tall 1:8 landing page image for "${productName}" at 2K resolution.
+
+⚠️ LANGUAGE & DIRECTION (ABSOLUTE — NON-NEGOTIABLE):
+- ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
+- Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
+- Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
+- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
 
 THIS IS NOT A BASIC DESIGN. This is a $50,000 premium brand campaign. Think Apple product launches + Nike editorial + luxury fashion magazines. Every pixel must scream PREMIUM QUALITY.
 
@@ -1744,7 +1827,7 @@ RULE #3 — EMOJI DENSITY: Scatter 3D-rendered emojis EVERYWHERE as floating dec
 - FLOATING BADGES: "${tc.stats?.trendingBadge || ''}" 🏆 and "${tc.stats?.topRatedBadge || ''}" ⭐ — glassmorphism pills with glow borders.
 - HERO PRODUCT: GIANT levitating product — glossy obsidian surface, mirror reflection, dramatic ${hex} backlight aura, volumetric god-rays, floating ember particles.
 - 3 MACRO INSETS: Rounded glassmorphism frames with extreme close-up product details + 🔍 magnifier accents.
-- 💰 PRICE: "${price} ${currency}" — HUGE ${hex} bold with outer glow. ${compareToPrice ? `Original "${compareToPrice} ${currency}" with thick RED strikethrough ❌.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — HUGE ${hex} bold with outer glow. ${compareToPrice ? `Original "${compareToPrice} ${localizedCurrency}" with thick RED strikethrough ❌.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant, readable, below headline with ✨ accents.
 - 🛒 CTA #1: Full-width ${hex} pill button, white bold: "${tc.cta?.buttonText || ''}" + 🛒. Heavy shadow.
 
@@ -1803,7 +1886,7 @@ ${socialProofTypography}
   🛡️ "${tc.guarantee?.title || ''}" — "${tc.guarantee?.line1 || ''}" / "${tc.guarantee?.line1desc || ''}"
   🚚 "${tc.guarantee?.line2 || ''}" — "${tc.guarantee?.line2desc || ''}"
   🔒 "${tc.guarantee?.line3 || ''}" — "${tc.guarantee?.line3desc || ''}"
-- "💯 100% Satisfaction" banner + ⭐⭐⭐⭐⭐.
+- "${trust.satisfaction}" banner + ⭐⭐⭐⭐⭐.
 - Product in packaging/unboxing context shot.
 
 ▸ ZONE 8 — OFFER STACK (70%-86%):
@@ -1813,8 +1896,8 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough ❌.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough ❌.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (pulsing dot).
 - 2 more product shots: detail close-up + with packaging.
 - 🛒 CTA #4: Full-width ${hex} pill.
@@ -1823,7 +1906,7 @@ ${socialProofTypography}
 - 🚀 "${tc.cta?.headline || ''}" — MASSIVE BOLD, full width, ${hex} text glow + 🔥⚡ energy.
 - "${tc.cta?.urgency || ''}" — pulsing urgency feel.
 - 🛒 CTA #5 (THE LARGEST BUTTON ON THE PAGE): Enormous ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + ✨ sparkle burst.
-- 4 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure
+- 4 MICRO-TRUST PILLS: ${trustPills4}
 - FINAL HERO PRODUCT: Dramatic angle, ${hex} halo backlight.
 - Intensified gradient background + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
 
@@ -1834,7 +1917,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -1869,8 +1952,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -1892,7 +1975,17 @@ ${productRef}`,
     //  TEST LP DETAILED — 2 BLOCKS: Block 1 = 9:16 Hero @ 2K, Block 2 = 1:8 Body @ 2K (Kie.ai only)
     // ══════════════════════════════════════════════════════════
 
+    const langEnforcementBlock = `
+⚠️ LANGUAGE & DIRECTION (ABSOLUTE — NON-NEGOTIABLE):
+- ALL visible text MUST be in ${language} ONLY. ZERO English words (except brand name "${productName}", numbers, and currency "${localizedCurrency}").
+- Text direction: ${textDir}. ${isRTL ? 'ALL text must be RIGHT-ALIGNED, reading RIGHT-TO-LEFT.' : ''}
+- Currency display: Always show prices as "${price} ${localizedCurrency}" — NEVER use "${currency}" code.
+- If ${language} is a dialect (e.g., Moroccan Darija), write in THAT EXACT DIALECT — not formal/standard language.
+- Section headers, trust badges, micro-trust pills — ALL must be in ${language}. No English section names.
+`;
+
     const detailedHeroPreamble = `You are an ELITE e-commerce creative director producing a CINEMATIC HERO IMAGE for a premium landing page.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🎬 OUTPUT REQUIREMENTS
@@ -1928,6 +2021,7 @@ ARABIC TEXT (CRITICAL):
 - EVERY product shot must have cinematic three-point lighting with ${hex} rim glow.`;
 
     const detailedBodyPreamble = `You are an ELITE e-commerce creative director producing the MAIN BODY of a premium landing page — a single ultra-tall comprehensive image.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🎬 OUTPUT REQUIREMENTS
@@ -1992,8 +2086,8 @@ ARABIC TEXT (CRITICAL):
 - SUBTLE PRODUCT LABEL: "${productTextLabel || ''}" — elegant glassmorphism tag.
 
 ▸ ZONE 3 — PRICE + VALUE (55%-78%):
-- 💰 PRICE: "${price} ${currency}" — HUGE ${hex} bold with outer glow, dominates the zone.
-${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${currency}" — thick RED strikethrough ❌, positioned above/beside final price.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — HUGE ${hex} bold with outer glow, dominates the zone.
+${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${localizedCurrency}" — thick RED strikethrough ❌, positioned above/beside final price.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — elegant, readable, below price.
 - TAGLINE: "${tc.hero?.tagline || ''}" — smaller, italicized, adds emotional punch.
 - 4 STATS in glassmorphism bar:
@@ -2001,7 +2095,7 @@ ${compareToPrice ? `- ORIGINAL PRICE: "${compareToPrice} ${currency}" — thick 
 
 ▸ ZONE 4 — HERO CTA (78%-100%):
 - 🛒 CTA BUTTON: Full-width ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒 icon. Heavy drop shadow + sparkle burst ✨.
-- 4 MICRO-TRUST PILLS below: 🔒 Secure | 🚚 Fast | 💵 COD | 🔄 Guarantee
+- 4 MICRO-TRUST PILLS below: ${trustPills4}
 - Gradient fade at bottom edge to dark (for seamless merge with Block 2).
 
 ═══════════════════════════════════════════════════════════
@@ -2011,7 +2105,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2079,7 +2173,7 @@ ${socialProofTypography}
 - Product cross-section or exploded view if applicable.
 
 ▸ ZONE 6 — COMPARISON TABLE (48%-58%):
-- "🏆 Why Choose Us" header — BOLD, centered, ${hex} underline.
+- "${labels.whyChooseUs}" header — BOLD, centered, ${hex} underline.
 - VISUAL COMPARISON TABLE: 3 columns — "Feature" | "Us ✅" | "Others ❌".
 - 5-6 rows with clean checkmarks/crosses. Our column GLOWS with ${hex} border. Others column muted/grayed.
 - "⭐ #1 Choice" badge at bottom in gold glassmorphism.
@@ -2095,11 +2189,11 @@ ${socialProofTypography}
   🛡️ "${tc.guarantee?.title || ''}" — "${tc.guarantee?.line1 || ''}" / "${tc.guarantee?.line1desc || ''}"
   🚚 "${tc.guarantee?.line2 || ''}" — "${tc.guarantee?.line2desc || ''}"
   🔒 "${tc.guarantee?.line3 || ''}" — "${tc.guarantee?.line3desc || ''}"
-- "💯 100% Satisfaction" banner + ⭐⭐⭐⭐⭐.
+- "${trust.satisfaction}" banner + ⭐⭐⭐⭐⭐.
 - Product in packaging/unboxing context shot.
 
 ▸ ZONE 8 — FAQ (66%-76%):
-- "❓ Common Questions" header with ${hex} accent.
+- "${labels.faq}" header with ${hex} accent.
 - 4 FAQ CARDS: glassmorphism panels, question BOLD + answer lighter weight.
 - Each with relevant emoji prefix (📦 🔄 💳 ⏰).
 - Cards neatly stacked with consistent spacing.
@@ -2112,8 +2206,8 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough ❌.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough ❌.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 4x BIGGER, BOLD ${hex}, outer glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (pulsing dot).
 - 2 more product shots: detail close-up + with packaging.
 - 🛒 CTA #4: Full-width ${hex} pill.
@@ -2122,7 +2216,7 @@ ${socialProofTypography}
 - 🚀 "${tc.cta?.headline || ''}" — MASSIVE BOLD, full width, ${hex} text glow + 🔥⚡ energy.
 - "${tc.cta?.urgency || ''}" — pulsing urgency feel.
 - 🛒 CTA #5 (THE LARGEST BUTTON ON THE PAGE): Enormous ${hex} pill, white BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + ✨ sparkle burst.
-- 5 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure | ⭐ Top rated
+- 5 MICRO-TRUST PILLS: ${trustPills5}
 - FINAL HERO PRODUCT: Dramatic angle, ${hex} halo backlight, mirror reflection.
 - Intensified gradient background + scattered ⭐✨🔥 emoji cloud.${offerPrompt}${variantsPrompt}
 
@@ -2133,7 +2227,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2167,8 +2261,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
@@ -2194,6 +2288,7 @@ ${productRef}`,
     const testLpAdvancedPrompt = [
       // ── BLOCK 1: PREMIUM CINEMATIC HERO (9:16 @ 4K) ──
       `You are the WORLD'S #1 e-commerce creative director — Cannes Lions winner, Apple keynote visual designer. This is a $200,000 luxury brand hero image.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🏆 OUTPUT REQUIREMENTS — ULTRA-PREMIUM 4K
@@ -2238,8 +2333,8 @@ ${isRTL ? `\nARABIC TEXT (CRITICAL): Connected letter forms. RTL layout. Premium
 - PRODUCT LABEL: "${productTextLabel || ''}" — elegant metallic glassmorphism tag.
 
 ▸ ZONE 3 — PREMIUM PRICE STAGE (50%-72%):
-- 💰 PRICE: "${price} ${currency}" — ENORMOUS ${hex} with metallic sheen, triple-layer glow, dominates zone.
-${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${currency}" — elegant strikethrough with ❌ in muted tone.` : ''}
+- 💰 PRICE: "${price} ${localizedCurrency}" — ENORMOUS ${hex} with metallic sheen, triple-layer glow, dominates zone.
+${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${localizedCurrency}" — elegant strikethrough with ❌ in muted tone.` : ''}
 - SUBTITLE: "${tc.hero?.subtitle || ''}" — thin elegant weight, generous spacing.
 - TAGLINE: "${tc.hero?.tagline || ''}" — italicized accent.
 - 5 STATS in premium glassmorphism bar with holographic borders:
@@ -2247,7 +2342,7 @@ ${compareToPrice ? `- ORIGINAL: "${compareToPrice} ${currency}" — elegant stri
 
 ▸ ZONE 4 — PREMIUM CTA (72%-88%):
 - 🛒 CTA BUTTON: Full-width ${hex} gradient pill (lighter ${hex} → deeper ${hex}), white ULTRA-BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + sparkle burst ✨ + subtle pulse animation hint.
-- 5 MICRO-TRUST PILLS: 🔒 Secure | 🚚 Fast | 💵 COD | 🔄 Guarantee | ⭐ Top Rated — each in premium mini glassmorphism.
+- 5 MICRO-TRUST PILLS: ${trustPills5} — each in premium mini glassmorphism.
 
 ▸ ZONE 5 — FEATURE TEASER (88%-100%):
 - 3 FEATURE PREVIEW CARDS: premium glassmorphism, ${hex} icon, bold title only:
@@ -2261,7 +2356,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2283,6 +2378,7 @@ ${productRef}`,
 
       // ── BLOCK 2: PREMIUM FULL BODY (1:8 @ 4K) ──
       `You are the WORLD'S #1 e-commerce creative director. This is the PREMIUM BODY section — every zone EXCEEDS the detailed LP in richness, polish, and conversion power.
+${langEnforcementBlock}
 
 ═══════════════════════════════════════════════════════════
 🏆 OUTPUT REQUIREMENTS — ULTRA-PREMIUM 4K
@@ -2363,18 +2459,18 @@ ${isRTL ? `\nARABIC TEXT (CRITICAL): Connected letter forms. RTL layout. Premium
 ${socialProofTypography}
 - Center cards larger/overlapping. Floating ❤️👍⭐✨💯 in background.
 - Product thumbnail beside reviews for context.
-- "💬 Join ${tc.stats?.userCount || '50,000+'} happy customers" banner.
+- "${labels.joinCustomers} ${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" banner.
 - 🛒 CTA #3: Full-width gradient ${hex} pill.
 
 ▸ ZONE 5 — PREMIUM SPECIFICATIONS (33%-42%):
 - 📊 PREMIUM SPEC TABLE: Glassmorphism panel with holographic border, 8-10 specs in two columns (${hex} 3D icon + label + value).
 - 4 MATERIAL/INGREDIENT CARDS with macro photography insets + magnifying glass effect.
-- "📐 Technical Specifications" header with ${hex} gradient accent.
+- "${labels.specs}" header with ${hex} gradient accent.
 - Product cross-section or exploded view showing internal quality.
 - CERTIFICATION BADGES: Quality seals, ISO badges, material certifications — premium glassmorphism row.
 
 ▸ ZONE 6 — COMPARISON DOMINATION (40%-50%):
-- "🏆 Why We're #1" header — ULTRA-BOLD, centered, ${hex} gradient underline.
+- "${labels.whyChooseUs}" header — ULTRA-BOLD, centered, ${hex} gradient underline.
 - PREMIUM COMPARISON TABLE: 3 columns — "Feature" | "Us ✅" | "Others ❌".
 - 7-8 rows with premium checkmarks/crosses. Our column GLOWS with ${hex} holographic border. Others muted/grayed.
 - "⭐ #1 Customer Choice" badge in gold with holographic shimmer.
@@ -2390,19 +2486,19 @@ ${socialProofTypography}
   🛡️ "${tc.guarantee?.title || ''}" — "${tc.guarantee?.line1 || ''}" / "${tc.guarantee?.line1desc || ''}"
   🚚 "${tc.guarantee?.line2 || ''}" — "${tc.guarantee?.line2desc || ''}"
   🔒 "${tc.guarantee?.line3 || ''}" — "${tc.guarantee?.line3desc || ''}"
-- "💯 100% Satisfaction Guaranteed" premium seal + ⭐⭐⭐⭐⭐.
+- "${trust.satisfaction}" premium seal + ⭐⭐⭐⭐⭐.
 - Product in premium packaging/unboxing shot with tissue paper and branded box.
 - 🛒 CTA #4: Full-width gradient ${hex} pill.
 
 ▸ ZONE 8 — FAQ KNOWLEDGE BASE (56%-65%):
-- "❓ Everything You Need to Know" header with ${hex} gradient accent.
+- "${labels.faq}" header with ${hex} gradient accent.
 - 5 FAQ CARDS: premium glassmorphism, question ULTRA-BOLD + answer lighter weight + relevant product thumbnail.
 - Each with relevant emoji prefix (📦 🔄 💳 ⏰ 🌟).
 - Cards with premium hover-state visual hint (subtle glow border).
 
 ▸ ZONE 9 — BRAND STORY & VALUES (63%-72%):
-- "🌟 Our Promise" section — premium editorial layout.
-- Brand values in 3 premium cards: 🎯 Quality | 💚 Sustainability | 🤝 Customer First — each with lifestyle photography inset.
+- "${labels.ourPromise}" section — premium editorial layout.
+- Brand values in 3 premium cards: ${labels.qualityLabel} | ${labels.sustainLabel} | ${labels.customerFirst} — each with lifestyle photography inset.
 - Premium brand quote in elegant serif typography with ${hex} accent marks.
 - Cinematic lifestyle product shot showing the product in an aspirational context.
 
@@ -2413,9 +2509,9 @@ ${socialProofTypography}
   🎁 "${tc.offerStack?.bonus2 || ''}"
   🎁 "${tc.offerStack?.bonus3 || ''}"
   🎁 "${tc.offerStack?.headline || ''}"
-  🎁 "Premium Package Included"
-- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}" — RED strikethrough with slash animation.
-- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + currency}" — 5x BIGGER, ULTRA-BOLD ${hex}, metallic sheen, triple-glow, ✨🔥 flanking.
+  🎁 "${labels.premiumPackage}"
+- PRICE SHOWDOWN: "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}" — RED strikethrough with slash animation.
+- 💰 FINAL PRICE: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}" — 5x BIGGER, ULTRA-BOLD ${hex}, metallic sheen, triple-glow, ✨🔥 flanking.
 - 🏷️ "${tc.offerStack?.savings || ''}" (holographic gold badge). ⏰ "${tc.offerStack?.limitedStock || ''}" (urgent red pulse).
 - 3 more product shots: macro + packaging + lifestyle.
 - 🛒 CTA #5: Full-width gradient ${hex} pill.
@@ -2424,12 +2520,12 @@ ${socialProofTypography}
 - 🚀 "${tc.cta?.headline || ''}" — MASSIVE ULTRA-BOLD, full width, ${hex} triple-glow + 🔥⚡ energy burst + floating ✨.
 - "${tc.cta?.urgency || ''}" — pulsing urgency with ⏰ icon.
 - 🛒 CTA #6 (THE LARGEST BUTTON ON THE PAGE): Enormous gradient ${hex} pill, white ULTRA-BOLD: "${tc.cta?.buttonText || ''}" + 🛒. Multi-layer shadow + sparkle explosion ✨💎. Must be UNMISSABLE.
-- 6 MICRO-TRUST PILLS: 🔄 Money-back | 🚚 Fast shipping | 💵 COD | 🔒 Secure | ⭐ Top rated | ✅ Verified
+- 6 MICRO-TRUST PILLS: ${trustPills6}
 - FINAL HERO PRODUCT: Most dramatic angle, ${hex} halo + god-rays + mirror reflection + floating particles.
 
 ▸ ZONE 12 — PREMIUM FOOTER (93%-100%):
 - Elegant dark glassmorphism footer with brand ${hex} accent line.
-- "✅ Trusted by ${tc.stats?.userCount || '50,000+'} customers" — centered, elegant.
+- "${labels.trustedBy} ${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" — centered, elegant.
 - 5 payment method icons + security badges.
 - Clean professional finish — the last impression matters.${offerPrompt}${variantsPrompt}
 
@@ -2440,7 +2536,7 @@ ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
 - Tagline: "${tc.hero?.tagline || ''}"
-- Price: "${price} ${currency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${currency}"` : ''}
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
@@ -2474,8 +2570,8 @@ ${socialProofTypography}
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
-- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + currency}${compareToPrice ? ' ' + currency : ''}"
-- Final price: "${tc.offerStack?.finalPrice || price + ' ' + currency}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
