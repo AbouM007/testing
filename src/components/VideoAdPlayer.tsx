@@ -41,7 +41,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   const [duration, setDuration] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [downloading, setDownloading] = useState(false);
+  
   const [ready, setReady] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
