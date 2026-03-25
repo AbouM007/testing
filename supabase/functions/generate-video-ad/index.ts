@@ -909,7 +909,6 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video)",
           sceneDirection: scene2Direction,
-          conversionOverlay: conversionOverlay ?? false,
         }),
       ]);
 
