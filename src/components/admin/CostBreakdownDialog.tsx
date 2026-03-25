@@ -24,6 +24,11 @@ const IMAGE_MODELS = new Set([
 ]);
 
 function estimateCost(entry: CostEntry): number {
+  // Kie.ai fixed-price models
+  if (entry.call_type === 'kie_nano_banana_first_frame') return 0.04;
+  if (entry.call_type === 'kie_sora2_video') return 0.175;
+  if (entry.call_type === 'kie_sora2_video_30s') return 0.35;
+
   if (entry.model === 'google/gemini-3.1-flash-image-preview') {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 0.10 + ((entry.output_tokens || 0) / 1_000_000) * 0.40;
     return tokenCost + 0.0315;
@@ -32,11 +37,9 @@ function estimateCost(entry: CostEntry): number {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
     return tokenCost + 0.0315;
   }
-  // Gemini 2.5 Pro (legacy proofreading) or Flash (current proofreading)
   if (entry.model === 'google/gemini-2.5-pro') {
     return ((entry.input_tokens || 0) / 1_000_000) * 1.25 + ((entry.output_tokens || 0) / 1_000_000) * 5.00;
   }
-  // Firecrawl scrape (flat cost)
   if (entry.model === 'firecrawl/scrape') {
     return 0.0063;
   }
@@ -62,6 +65,9 @@ function callTypeLabel(type: string): string {
     case 'image_refine': return '🔄 Image Refine';
     case 'combined_qa': return '🔍 QA Pass';
     case 'pro_escalation_qa': return '⚡ QA Pro Escalation';
+    case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana)';
+    case 'kie_sora2_video': return '🎬 Video 15s (Sora 2)';
+    case 'kie_sora2_video_30s': return '🎬 Video 30s (Sora 2)';
     default: return type;
   }
 }
@@ -77,6 +83,8 @@ const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: 
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
   'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
   'firecrawl/scrape': { input: 'flat', output: '$0.0063/scrape' },
+  'nano-banana-2': { input: 'flat', output: '$0.04/image (8 Kie credits)' },
+  'sora-2': { input: 'flat', output: '$0.175/15s video (35 Kie credits)' },
 };
 
 interface Props {
@@ -168,7 +176,7 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
 
             {/* Pricing reference */}
             <div className="rounded-lg border border-border bg-muted/20 p-3 mb-3">
-              <p className="text-xs font-semibold text-muted-foreground mb-2">Google Gemini Pricing Used:</p>
+              <p className="text-xs font-semibold text-muted-foreground mb-2">Pricing Reference:</p>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
                 {Object.entries(PRICING_TABLE).map(([model, rates]) => (
                   <div key={model} className="space-y-0.5">
