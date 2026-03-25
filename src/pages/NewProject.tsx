@@ -958,7 +958,7 @@ export default function NewProject() {
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : t('new.title')}
+                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : creationType === 'test_lp' ? '🧪 Test Landing Page' : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
                     {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : t('new.desc')}
