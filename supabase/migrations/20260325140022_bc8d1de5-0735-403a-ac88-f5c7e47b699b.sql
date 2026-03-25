@@ -1,0 +1,1 @@
+UPDATE projects SET status = 'failed', updated_at = now() WHERE id = '37a4cba2-0b3f-4552-8748-e8cb01aa3578';
