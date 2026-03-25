@@ -1011,7 +1011,8 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
-    const vStitchAspect = useKieAi && (lpType || 'simple') === 'simple' ? '1:8' : '9:30';
+    const isTestLpSingleBlock = useKieAi && ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro');
+    const vStitchAspect = isTestLpSingleBlock ? '1:8' : '9:30';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
