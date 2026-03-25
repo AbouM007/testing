@@ -254,7 +254,7 @@ ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? 
 
 FILMING STYLE: Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up. The presenter talks directly to camera.
 
-VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}. The narration below is what ${pronoun} says:
+VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}${dialect ? ` (${dialect} dialect — the speech must sound authentically ${dialect}, not formal/standard Arabic)` : ""}. The narration below is what ${pronoun} says:
 "${sanitizePrompt(narration)}"
 ${choreography}
 
