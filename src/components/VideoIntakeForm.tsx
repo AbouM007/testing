@@ -4,132 +4,177 @@ import {
   VideoIntakeFormData, PresenterGender, AgeRange,
   AGE_RANGES, VIDEO_AD_CREDIT_COST, VideoScript,
 } from '@/types/project';
-import { COUNTRY_DATA, getCurrenciesForCountry } from '@/lib/country-data';
+import { COUNTRY_DATA } from '@/lib/country-data';
 import {
   ArrowRight, ArrowLeft, Sparkles, Globe, Link2, Loader2, CheckCircle2, X,
-  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Zap,
+  ImagePlus, ChevronDown, Settings2, User, Clock, Pencil, Zap, Languages,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Switch } from '@/components/ui/switch';
 
-// Auto-detect language & dialect/accent from country
-const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
-  // Arabic-speaking countries
-  'Morocco': { language: 'Arabic (Darija)', dialect: 'Moroccan Darija' },
-  'Algeria': { language: 'Arabic', dialect: 'Algerian Arabic' },
-  'Tunisia': { language: 'Arabic', dialect: 'Tunisian Arabic' },
-  'Egypt': { language: 'Arabic', dialect: 'Egyptian Arabic' },
-  'Saudi Arabia': { language: 'Arabic', dialect: 'Saudi Arabic' },
-  'UAE': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'United Arab Emirates': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Qatar': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Kuwait': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Bahrain': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Oman': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Jordan': { language: 'Arabic', dialect: 'Levantine Arabic' },
-  'Lebanon': { language: 'Arabic', dialect: 'Levantine Arabic' },
-  'Syria': { language: 'Arabic', dialect: 'Levantine Arabic' },
-  'Palestine': { language: 'Arabic', dialect: 'Levantine Arabic' },
-  'Iraq': { language: 'Arabic', dialect: 'Gulf Arabic' },
-  'Libya': { language: 'Arabic', dialect: 'Libyan Arabic' },
-  'Sudan': { language: 'Arabic', dialect: 'Sudanese Arabic' },
-  // English-speaking countries with accents
-  'United States': { language: 'English', dialect: 'American English' },
-  'United Kingdom': { language: 'English', dialect: 'British English' },
-  'Canada': { language: 'English', dialect: 'Canadian English' },
-  'Australia': { language: 'English', dialect: 'Australian English' },
-  'New Zealand': { language: 'English', dialect: 'New Zealand English' },
-  'Ireland': { language: 'English', dialect: 'Irish English' },
-  'South Africa': { language: 'English', dialect: 'South African English' },
-  'Nigeria': { language: 'English', dialect: 'Nigerian English' },
-  'Ghana': { language: 'English', dialect: 'Ghanaian English' },
-  'Kenya': { language: 'English', dialect: 'Kenyan English' },
-  'India': { language: 'English', dialect: 'Indian English' },
-  'Pakistan': { language: 'English', dialect: 'Pakistani English' },
-  'Philippines': { language: 'English', dialect: 'Filipino English' },
-  'Singapore': { language: 'English', dialect: 'Singaporean English' },
-  'Jamaica': { language: 'English', dialect: 'Jamaican English' },
-  // French-speaking countries
-  'France': { language: 'French', dialect: 'Metropolitan French' },
-  'Belgium': { language: 'French', dialect: 'Belgian French' },
-  'Switzerland': { language: 'French', dialect: 'Swiss French' },
-  'Senegal': { language: 'French', dialect: 'Senegalese French' },
-  "Côte d'Ivoire": { language: 'French', dialect: 'Ivorian French' },
-  'Cameroon': { language: 'French', dialect: 'Cameroonian French' },
-  'Congo (DRC)': { language: 'French', dialect: 'Congolese French' },
-  'Congo (Republic)': { language: 'French', dialect: 'Congolese French' },
-  'Mali': { language: 'French', dialect: 'Malian French' },
-  'Burkina Faso': { language: 'French', dialect: 'Burkinabé French' },
-  'Niger': { language: 'French', dialect: 'Nigerien French' },
-  'Guinea': { language: 'French', dialect: 'Guinean French' },
-  'Benin': { language: 'French', dialect: 'Beninese French' },
-  'Togo': { language: 'French', dialect: 'Togolese French' },
-  'Madagascar': { language: 'French', dialect: 'Malagasy French' },
-  'Haiti': { language: 'French', dialect: 'Haitian French' },
-  // Spanish-speaking countries
-  'Spain': { language: 'Spanish', dialect: 'Castilian Spanish' },
-  'Mexico': { language: 'Spanish', dialect: 'Mexican Spanish' },
-  'Colombia': { language: 'Spanish', dialect: 'Colombian Spanish' },
-  'Argentina': { language: 'Spanish', dialect: 'Argentine Spanish' },
-  'Chile': { language: 'Spanish', dialect: 'Chilean Spanish' },
-  'Peru': { language: 'Spanish', dialect: 'Peruvian Spanish' },
-  'Venezuela': { language: 'Spanish', dialect: 'Venezuelan Spanish' },
-  'Ecuador': { language: 'Spanish', dialect: 'Ecuadorian Spanish' },
-  'Cuba': { language: 'Spanish', dialect: 'Cuban Spanish' },
-  'Dominican Republic': { language: 'Spanish', dialect: 'Dominican Spanish' },
-  'Guatemala': { language: 'Spanish', dialect: 'Guatemalan Spanish' },
-  'Costa Rica': { language: 'Spanish', dialect: 'Costa Rican Spanish' },
-  // Portuguese-speaking countries
-  'Portugal': { language: 'Portuguese', dialect: 'European Portuguese' },
-  'Brazil': { language: 'Portuguese', dialect: 'Brazilian Portuguese' },
-  'Angola': { language: 'Portuguese', dialect: 'Angolan Portuguese' },
-  'Mozambique': { language: 'Portuguese', dialect: 'Mozambican Portuguese' },
-  // German-speaking countries
-  'Germany': { language: 'German', dialect: 'Standard German' },
-  'Austria': { language: 'German', dialect: 'Austrian German' },
-  // Turkish
-  'Turkey': { language: 'Turkish', dialect: 'Turkish' },
-  // Other major countries
-  'Italy': { language: 'Italian', dialect: 'Italian' },
-  'Netherlands': { language: 'Dutch', dialect: 'Dutch' },
-  'Russia': { language: 'Russian', dialect: 'Russian' },
-  'Japan': { language: 'Japanese', dialect: 'Japanese' },
-  'South Korea': { language: 'Korean', dialect: 'Korean' },
-  'Thailand': { language: 'Thai', dialect: 'Thai' },
-  'Vietnam': { language: 'Vietnamese', dialect: 'Vietnamese' },
-  'Indonesia': { language: 'Indonesian', dialect: 'Indonesian' },
-  'Malaysia': { language: 'Malay', dialect: 'Malaysian Malay' },
-  'Poland': { language: 'Polish', dialect: 'Polish' },
-  'Romania': { language: 'Romanian', dialect: 'Romanian' },
-  'Greece': { language: 'Greek', dialect: 'Greek' },
-  'Sweden': { language: 'Swedish', dialect: 'Swedish' },
-  'Norway': { language: 'Norwegian', dialect: 'Norwegian' },
-  'Denmark': { language: 'Danish', dialect: 'Danish' },
-  'Finland': { language: 'Finnish', dialect: 'Finnish' },
-  'Czech Republic': { language: 'Czech', dialect: 'Czech' },
-  'Hungary': { language: 'Hungarian', dialect: 'Hungarian' },
+/* ── Country → available dialects/languages ──────────────────────────── */
+// Each country gets its local dialects + English is always available
+const COUNTRY_DIALECTS: Record<string, { label: string; value: string }[]> = {
+  // Arabic-speaking
+  'Morocco':       [{ label: 'الدارجة المغربية (Darija)', value: 'Moroccan Darija' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }, { label: 'Français', value: 'Moroccan French' }],
+  'Algeria':       [{ label: 'الدارجة الجزائرية', value: 'Algerian Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }, { label: 'Français', value: 'Algerian French' }],
+  'Tunisia':       [{ label: 'الدارجة التونسية', value: 'Tunisian Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }, { label: 'Français', value: 'Tunisian French' }],
+  'Egypt':         [{ label: 'مصري (Egyptian Arabic)', value: 'Egyptian Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Saudi Arabia':  [{ label: 'لهجة خليجية سعودية', value: 'Saudi Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'UAE':           [{ label: 'لهجة خليجية إماراتية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Qatar':         [{ label: 'لهجة خليجية قطرية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Kuwait':        [{ label: 'لهجة خليجية كويتية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Bahrain':       [{ label: 'لهجة خليجية بحرينية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Oman':          [{ label: 'لهجة خليجية عُمانية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Jordan':        [{ label: 'لهجة شامية أردنية', value: 'Levantine Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Lebanon':       [{ label: 'لهجة لبنانية', value: 'Levantine Arabic' }, { label: 'Français', value: 'Lebanese French' }],
+  'Syria':         [{ label: 'لهجة شامية سورية', value: 'Levantine Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Palestine':     [{ label: 'لهجة فلسطينية', value: 'Levantine Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Iraq':          [{ label: 'لهجة عراقية', value: 'Gulf Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Libya':         [{ label: 'لهجة ليبية', value: 'Libyan Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  'Sudan':         [{ label: 'لهجة سودانية', value: 'Sudanese Arabic' }, { label: 'العربية الفصحى', value: 'Modern Standard Arabic' }],
+  // English-speaking
+  'United States': [{ label: 'American English', value: 'American English' }],
+  'United Kingdom': [{ label: 'British English', value: 'British English' }],
+  'Canada':        [{ label: 'Canadian English', value: 'Canadian English' }, { label: 'Français Canadien', value: 'Canadian French' }],
+  'Australia':     [{ label: 'Australian English', value: 'Australian English' }],
+  'New Zealand':   [{ label: 'New Zealand English', value: 'New Zealand English' }],
+  'Ireland':       [{ label: 'Irish English', value: 'Irish English' }],
+  'South Africa':  [{ label: 'South African English', value: 'South African English' }],
+  'Nigeria':       [{ label: 'Nigerian English', value: 'Nigerian English' }],
+  'Ghana':         [{ label: 'Ghanaian English', value: 'Ghanaian English' }],
+  'Kenya':         [{ label: 'Kenyan English', value: 'Kenyan English' }],
+  'India':         [{ label: 'Indian English', value: 'Indian English' }, { label: 'हिन्दी (Hindi)', value: 'Hindi' }],
+  'Pakistan':      [{ label: 'Pakistani English', value: 'Pakistani English' }, { label: 'اردو (Urdu)', value: 'Urdu' }],
+  'Philippines':   [{ label: 'Filipino English', value: 'Filipino English' }],
+  'Singapore':     [{ label: 'Singaporean English', value: 'Singaporean English' }],
+  'Jamaica':       [{ label: 'Jamaican English', value: 'Jamaican English' }],
+  // French-speaking
+  'France':        [{ label: 'Français Métropolitain', value: 'Metropolitan French' }],
+  'Belgium':       [{ label: 'Français Belge', value: 'Belgian French' }, { label: 'Nederlands', value: 'Dutch' }],
+  'Switzerland':   [{ label: 'Français Suisse', value: 'Swiss French' }, { label: 'Deutsch', value: 'Swiss German' }],
+  'Senegal':       [{ label: 'Français Sénégalais', value: 'Senegalese French' }],
+  'Ivory Coast':   [{ label: 'Français Ivoirien', value: 'Ivorian French' }],
+  'Cameroon':      [{ label: 'Français Camerounais', value: 'Cameroonian French' }],
+  'Congo (DRC)':   [{ label: 'Français Congolais', value: 'Congolese French' }],
+  'Congo (Republic)': [{ label: 'Français Congolais', value: 'Congolese French' }],
+  'Mali':          [{ label: 'Français Malien', value: 'Malian French' }],
+  'Burkina Faso':  [{ label: 'Français Burkinabé', value: 'Burkinabé French' }],
+  'Niger':         [{ label: 'Français Nigérien', value: 'Nigerien French' }],
+  'Guinea':        [{ label: 'Français Guinéen', value: 'Guinean French' }],
+  'Haiti':         [{ label: 'Français Haïtien', value: 'Haitian French' }],
+  'Madagascar':    [{ label: 'Français Malgache', value: 'Malagasy French' }],
+  // Spanish-speaking
+  'Spain':         [{ label: 'Español Castellano', value: 'Castilian Spanish' }],
+  'Mexico':        [{ label: 'Español Mexicano', value: 'Mexican Spanish' }],
+  'Colombia':      [{ label: 'Español Colombiano', value: 'Colombian Spanish' }],
+  'Argentina':     [{ label: 'Español Argentino', value: 'Argentine Spanish' }],
+  'Chile':         [{ label: 'Español Chileno', value: 'Chilean Spanish' }],
+  'Peru':          [{ label: 'Español Peruano', value: 'Peruvian Spanish' }],
+  'Venezuela':     [{ label: 'Español Venezolano', value: 'Venezuelan Spanish' }],
+  'Ecuador':       [{ label: 'Español Ecuatoriano', value: 'Ecuadorian Spanish' }],
+  'Cuba':          [{ label: 'Español Cubano', value: 'Cuban Spanish' }],
+  'Dominican Republic': [{ label: 'Español Dominicano', value: 'Dominican Spanish' }],
+  'Guatemala':     [{ label: 'Español Guatemalteco', value: 'Guatemalan Spanish' }],
+  'Costa Rica':    [{ label: 'Español Costarricense', value: 'Costa Rican Spanish' }],
+  'Honduras':      [{ label: 'Español Hondureño', value: 'Honduran Spanish' }],
+  'El Salvador':   [{ label: 'Español Salvadoreño', value: 'Salvadoran Spanish' }],
+  'Panama':        [{ label: 'Español Panameño', value: 'Panamanian Spanish' }],
+  'Uruguay':       [{ label: 'Español Uruguayo', value: 'Uruguayan Spanish' }],
+  'Bolivia':       [{ label: 'Español Boliviano', value: 'Bolivian Spanish' }],
+  'Paraguay':      [{ label: 'Español Paraguayo', value: 'Paraguayan Spanish' }],
+  'Nicaragua':     [{ label: 'Español Nicaragüense', value: 'Nicaraguan Spanish' }],
+  // Portuguese-speaking
+  'Portugal':      [{ label: 'Português Europeu', value: 'European Portuguese' }],
+  'Brazil':        [{ label: 'Português Brasileiro', value: 'Brazilian Portuguese' }],
+  'Angola':        [{ label: 'Português Angolano', value: 'Angolan Portuguese' }],
+  'Mozambique':    [{ label: 'Português Moçambicano', value: 'Mozambican Portuguese' }],
+  // German-speaking
+  'Germany':       [{ label: 'Hochdeutsch', value: 'Standard German' }],
+  'Austria':       [{ label: 'Österreichisches Deutsch', value: 'Austrian German' }],
+  // Others
+  'Turkey':        [{ label: 'Türkçe', value: 'Turkish' }],
+  'Italy':         [{ label: 'Italiano', value: 'Italian' }],
+  'Netherlands':   [{ label: 'Nederlands', value: 'Dutch' }],
+  'Russia':        [{ label: 'Русский', value: 'Russian' }],
+  'Japan':         [{ label: '日本語', value: 'Japanese' }],
+  'South Korea':   [{ label: '한국어', value: 'Korean' }],
+  'North Korea':   [{ label: '한국어', value: 'Korean' }],
+  'Thailand':      [{ label: 'ภาษาไทย', value: 'Thai' }],
+  'Vietnam':       [{ label: 'Tiếng Việt', value: 'Vietnamese' }],
+  'Indonesia':     [{ label: 'Bahasa Indonesia', value: 'Indonesian' }],
+  'Malaysia':      [{ label: 'Bahasa Melayu', value: 'Malaysian Malay' }],
+  'Poland':        [{ label: 'Polski', value: 'Polish' }],
+  'Romania':       [{ label: 'Română', value: 'Romanian' }],
+  'Greece':        [{ label: 'Ελληνικά', value: 'Greek' }],
+  'Sweden':        [{ label: 'Svenska', value: 'Swedish' }],
+  'Norway':        [{ label: 'Norsk', value: 'Norwegian' }],
+  'Denmark':       [{ label: 'Dansk', value: 'Danish' }],
+  'Finland':       [{ label: 'Suomi', value: 'Finnish' }],
+  'Czech Republic': [{ label: 'Čeština', value: 'Czech' }],
+  'Hungary':       [{ label: 'Magyar', value: 'Hungarian' }],
+  'China':         [{ label: '中文 (普通话)', value: 'Mandarin Chinese' }],
+  'Taiwan':        [{ label: '中文 (國語)', value: 'Taiwanese Mandarin' }],
+  'Bangladesh':    [{ label: 'বাংলা (Bengali)', value: 'Bengali' }],
+  'Sri Lanka':     [{ label: 'සිංහල (Sinhala)', value: 'Sinhala' }],
 };
 
-function getAutoLanguageForCountry(country: string): { language: string; dialect?: string } {
-  const mapped = COUNTRY_DIALECT_MAP[country];
-  if (mapped) return mapped;
+const ENGLISH_OPTION = { label: 'English', value: 'English' };
 
-  // Check COUNTRY_DATA for primary language
-  const cd = COUNTRY_DATA.find(c => c.name === country);
-  if (cd?.languages?.length) {
-    const primary = cd.languages[0];
-    return { language: primary };
-  }
-  return { language: 'English', dialect: 'American English' };
+function getDialectsForCountry(country: string): { label: string; value: string }[] {
+  const local = COUNTRY_DIALECTS[country] || [];
+  // Always add English if not already present
+  const hasEnglish = local.some(d => d.value.toLowerCase().includes('english'));
+  return hasEnglish ? local : [...local, ENGLISH_OPTION];
+}
+
+function getDefaultDialect(country: string): string {
+  const dialects = getDialectsForCountry(country);
+  return dialects[0]?.value || 'English';
+}
+
+/* ── Derive language from dialect for backend ──────────────────── */
+function getLanguageFromDialect(dialect: string): string {
+  const d = dialect.toLowerCase();
+  if (d.includes('darija') || d.includes('arabic') || d === 'modern standard arabic') return 'Arabic';
+  if (d.includes('french')) return 'French';
+  if (d.includes('english')) return 'English';
+  if (d.includes('spanish')) return 'Spanish';
+  if (d.includes('portuguese')) return 'Portuguese';
+  if (d.includes('german')) return 'German';
+  if (d.includes('dutch')) return 'Dutch';
+  if (d.includes('turkish')) return 'Turkish';
+  if (d.includes('italian')) return 'Italian';
+  if (d.includes('russian')) return 'Russian';
+  if (d.includes('japanese')) return 'Japanese';
+  if (d.includes('korean')) return 'Korean';
+  if (d.includes('thai')) return 'Thai';
+  if (d.includes('vietnamese')) return 'Vietnamese';
+  if (d.includes('indonesian')) return 'Indonesian';
+  if (d.includes('malay')) return 'Malay';
+  if (d.includes('polish')) return 'Polish';
+  if (d.includes('romanian')) return 'Romanian';
+  if (d.includes('greek')) return 'Greek';
+  if (d.includes('swedish')) return 'Swedish';
+  if (d.includes('norwegian')) return 'Norwegian';
+  if (d.includes('danish')) return 'Danish';
+  if (d.includes('finnish')) return 'Finnish';
+  if (d.includes('czech')) return 'Czech';
+  if (d.includes('hungarian')) return 'Hungarian';
+  if (d.includes('hindi')) return 'Hindi';
+  if (d.includes('urdu')) return 'Urdu';
+  if (d.includes('chinese') || d.includes('mandarin')) return 'Chinese';
+  if (d.includes('bengali')) return 'Bengali';
+  if (d.includes('sinhala')) return 'Sinhala';
+  return dialect;
 }
 
 const VIDEO_LENGTHS = [
-  { value: 15, label: '15s', description: 'Quick hook ad' },
-  { value: 30, label: '30s', description: 'Standard ad' },
-  { value: 60, label: '60s', description: 'Detailed ad' },
-] as const;
+  { value: 15 as const, label: '15s', description: 'Quick hook ad', icon: '⚡' },
+  { value: 30 as const, label: '30s', description: 'Standard ad', icon: '🎬' },
+];
 
 interface VideoIntakeFormProps {
   onSubmit: (data: VideoIntakeFormData) => void;
@@ -139,7 +184,7 @@ interface VideoIntakeFormProps {
   userCredits?: number;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0 }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0 }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
@@ -151,26 +196,28 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
   const [conversionOverlay, setConversionOverlay] = useState(true);
 
+  const defaultDialect = getDefaultDialect('Morocco');
+
   const [form, setForm] = useState<VideoIntakeFormData>({
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
-    language: 'Arabic (Darija)', dialect: 'Moroccan Darija',
+    language: getLanguageFromDialect(defaultDialect), dialect: defaultDialect,
     videoType: 'ugc', videoSize: '9:16', videoLength: 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
   });
 
-  const availableCurrencies = useMemo(() => getCurrenciesForCountry(form.targetCountry), [form.targetCountry]);
+  const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
 
   const update = (key: keyof VideoIntakeFormData, value: any) => {
     const updated = { ...form, [key]: value };
     if (key === 'targetCountry') {
-      const newCurrencies = getCurrenciesForCountry(value);
-      updated.currency = newCurrencies[0] || 'USD';
-      // Auto-detect language & dialect from country
-      const autoLang = getAutoLanguageForCountry(value);
-      updated.language = autoLang.language;
-      updated.dialect = autoLang.dialect;
+      const newDefault = getDefaultDialect(value);
+      updated.dialect = newDefault;
+      updated.language = getLanguageFromDialect(newDefault);
+    }
+    if (key === 'dialect') {
+      updated.language = getLanguageFromDialect(value);
     }
     setForm(updated);
     onChange?.(updated);
@@ -243,7 +290,6 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
           targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
           videoType: 'ugc', videoLength: form.videoLength,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
-          price: form.price, currency: form.currency,
         },
       });
       if (error) throw error;
@@ -258,21 +304,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
 
   const hasProductSource = form.productName.trim().length > 0;
 
-  const stepLabels = ['Product', 'Market', 'Script & Generate'];
+  const stepLabels = ['Product', 'Settings', 'Script & Generate'];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
-
-  const detectedLang = getAutoLanguageForCountry(form.targetCountry);
-  const langLabel = detectedLang.dialect || detectedLang.language;
 
   return (
     <div className="w-full max-w-lg mx-auto">
-      {isGenerating && (
-        <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">{generationStep || 'Generating UGC video...'}</p>
-        </div>
-      )}
-
       {/* Progress bar */}
       <div className="flex items-center gap-1.5 mb-8">
         {stepLabels.map((label, i) => (
@@ -350,9 +386,9 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
             </div>
           )}
 
-          {/* STEP 1: Market Settings */}
+          {/* STEP 1: Settings — Country, Dialect, Video Length, Presenter */}
           {step === 1 && (
-            <div className="space-y-4">
+            <div className="space-y-5">
               {form.productName && (
                 <div className="flex items-start gap-3 p-3 rounded-lg bg-primary/5 border border-primary/20">
                   {previewUrl && <img src={previewUrl} alt="" className="w-14 h-14 rounded-lg object-cover border border-border shrink-0" />}
@@ -368,32 +404,39 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                 <select value={form.targetCountry} onChange={e => update('targetCountry', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
                   {COUNTRY_DATA.map(c => <option key={c.name} value={c.name}>{lang === 'ar' ? c.nameAr : c.name}</option>)}
                 </select>
-                <p className="text-xs text-muted-foreground">
-                  Script language: <span className="font-medium text-foreground">{langLabel}</span>
-                </p>
               </div>
 
-              {/* Price & Currency */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Price</label>
-                  <input value={form.price} onChange={e => update('price', e.target.value)} placeholder="299" type="number" className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Currency</label>
-                  <select value={form.currency} onChange={e => update('currency', e.target.value)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-                    {availableCurrencies.map(c => <option key={c}>{c}</option>)}
-                  </select>
+              {/* Dialect / Language */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Languages className="w-4 h-4" /> Voiceover Language / Dialect
+                </label>
+                <div className="grid gap-2">
+                  {availableDialects.map(d => (
+                    <button
+                      key={d.value}
+                      onClick={() => update('dialect', d.value)}
+                      className={`w-full text-start px-4 py-3 rounded-lg border text-sm transition-all ${
+                        form.dialect === d.value
+                          ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20 text-foreground font-medium'
+                          : 'border-border hover:bg-muted/50 text-muted-foreground'
+                      }`}
+                    >
+                      <span>{d.label}</span>
+                      {form.dialect === d.value && <CheckCircle2 className="w-4 h-4 text-primary inline ms-2" />}
+                    </button>
+                  ))}
                 </div>
               </div>
 
               {/* Video Length */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Video Length</label>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 gap-3">
                   {VIDEO_LENGTHS.map(vl => (
-                    <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`p-3 rounded-lg border text-center transition-all ${form.videoLength === vl.value ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
-                      <p className="text-sm font-semibold text-foreground">{vl.label}</p>
+                    <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`p-4 rounded-xl border text-center transition-all ${form.videoLength === vl.value ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
+                      <p className="text-2xl mb-1">{vl.icon}</p>
+                      <p className="text-sm font-bold text-foreground">{vl.label}</p>
                       <p className="text-[10px] text-muted-foreground">{vl.description}</p>
                     </button>
                   ))}
@@ -401,30 +444,33 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
               </div>
 
               {/* Presenter */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
+                <div className="grid grid-cols-2 gap-3">
+                  {(['female', 'male'] as PresenterGender[]).map(g => (
+                    <button key={g} onClick={() => update('presenterGender', g)} className={`p-4 rounded-xl border text-center transition-all ${form.presenterGender === g ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
+                      <p className="text-2xl mb-1">{g === 'female' ? '👩' : '👨'}</p>
+                      <p className="text-sm font-semibold text-foreground">{g === 'male' ? 'Male' : 'Female'}</p>
+                    </button>
+                  ))}
+                </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
+                  <label className="text-xs font-medium text-muted-foreground">Age Range</label>
                   <div className="flex gap-2">
-                    {(['male', 'female'] as PresenterGender[]).map(g => (
-                      <button key={g} onClick={() => update('presenterGender', g)} className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-all ${form.presenterGender === g ? 'border-primary/50 bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
-                        {g === 'male' ? '👨 Male' : '👩 Female'}
+                    {AGE_RANGES.map(ar => (
+                      <button key={ar.value} onClick={() => update('ageRange', ar.value)} className={`flex-1 py-2.5 rounded-lg border text-xs font-medium transition-all ${form.ageRange === ar.value ? 'border-primary/50 bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                        {ar.label}
                       </button>
                     ))}
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-foreground">Age Range</label>
-                  <select value={form.ageRange} onChange={e => update('ageRange', e.target.value as AgeRange)} className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm">
-                    {AGE_RANGES.map(ar => <option key={ar.value} value={ar.value}>{ar.label}</option>)}
-                  </select>
-                </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 pt-2">
                 <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
-                <button onClick={generateScripts} disabled={loadingScripts || !form.price.trim()} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
+                <button onClick={generateScripts} disabled={loadingScripts} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
                   {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Scripts...</> : <><Sparkles className="w-4 h-4" /> Generate Scripts</>}
                 </button>
               </div>
@@ -486,7 +532,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                     <div>
                       <p className="text-sm font-semibold text-foreground">Conversion Overlay</p>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Automatically adds high-converting hooks, captions, and CTA text to increase CTR and conversions.
+                        Adds a short ad copy with emoji on the video to increase CTR.
                       </p>
                     </div>
                   </div>
@@ -503,7 +549,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, gene
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate UGC Video ({VIDEO_AD_CREDIT_COST} credits)</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
                 </button>
               </div>
             </div>
