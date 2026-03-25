@@ -62,17 +62,28 @@ serve(async (req) => {
 
     // ─── FAILURE ───
     if (state === "fail" || state === "failed" || state === "error") {
-      console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}`, payload?.data?.errorMsg || payload?.error);
+      const failMsg = payload?.data?.failMsg || payload?.data?.errorMsg || payload?.error || "unknown error";
+      const isOverload = /heavy load|overload|not responding|rate limit|too many/i.test(failMsg);
+      const userFriendlyError = isOverload
+        ? "Video servers are currently overloaded. Please try again in a few minutes."
+        : "Video generation failed. Please try again.";
+      
+      console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}: ${failMsg}`);
 
-      const { data: proj } = await sb.from("projects").select("user_id").eq("id", projectId).single();
+      const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
       if (proj?.user_id) {
         await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund` });
       }
-      await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
+      
+      // Store error reason in text_content so the frontend can show it
+      const textContent = (proj?.text_content || {}) as Record<string, any>;
+      textContent.failureReason = userFriendlyError;
+      
+      await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", projectId);
       await sb.from("generation_failures").insert({
         project_id: projectId,
         user_id: proj?.user_id || "",
-        error_summary: `Kie.ai Sora2 failed (scene ${sceneIndex + 1}/${totalScenes}): ${payload?.data?.errorMsg || "unknown error"}`,
+        error_summary: `Kie.ai Sora2 failed (scene ${sceneIndex + 1}/${totalScenes}): ${failMsg}`,
       });
 
       return new Response(JSON.stringify({ ok: true, status: "failed" }), {
