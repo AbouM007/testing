@@ -961,9 +961,12 @@ serve(async (req) => {
       const scene1Direction = scenePlan?.scene1Direction || "Presenter introduces and shows the product enthusiastically";
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
-      // Step 2: Generate first frame for Scene 1
+      // Step 2: Generate both first frames in sequence (scene 2 uses scene 1 as reference)
       let firstFrame1Url: string | null = null;
+      let firstFrame2Url: string | null = null;
+
       if (productImageUrl) {
+        // Generate frame 1
         firstFrame1Url = await generateFirstFrame({
           projectId,
           productImageUrl,
@@ -976,14 +979,8 @@ serve(async (req) => {
           storageSuffix: "first-frame-scene1.png",
           sb,
         });
-        if (!firstFrame1Url) {
-          console.warn(`[Orchestrator] First frame 1 failed for 30s project ${projectId}, falling back to product image`);
-        }
-      }
 
-      // Step 3: Generate second first frame for Scene 2 (same person, different angle/interaction)
-      let firstFrame2Url: string | null = null;
-      if (productImageUrl) {
+        // Generate frame 2 (same person, different angle)
         firstFrame2Url = await generateFirstFrame({
           projectId,
           productImageUrl,
@@ -994,13 +991,20 @@ serve(async (req) => {
           aspectRatio: veoAspectRatio,
           frameDescription: scene2FrameDesc,
           storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined, // Pass scene 1 frame for character consistency
+          referenceFrameUrl: firstFrame1Url || undefined,
           sb,
         });
-        if (!firstFrame2Url) {
-          console.warn(`[Orchestrator] First frame 2 failed for 30s project ${projectId}, falling back to scene 1 frame`);
-          firstFrame2Url = firstFrame1Url; // Fallback to scene 1 frame
-        }
+      }
+
+      // Resilient fallback: if one succeeds, use it for both; only fall back to product image if both fail
+      if (!firstFrame1Url && firstFrame2Url) {
+        console.warn(`[Orchestrator] Frame 1 failed, using frame 2 for both scenes`);
+        firstFrame1Url = firstFrame2Url;
+      } else if (firstFrame1Url && !firstFrame2Url) {
+        console.warn(`[Orchestrator] Frame 2 failed, using frame 1 for both scenes`);
+        firstFrame2Url = firstFrame1Url;
+      } else if (!firstFrame1Url && !firstFrame2Url) {
+        console.warn(`[Orchestrator] Both frames failed, falling back to product image`);
       }
 
       // Step 5: Build detailed prompts for each scene
