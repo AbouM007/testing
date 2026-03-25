@@ -254,7 +254,7 @@ ${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? 
 
 FILMING STYLE: Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up. The presenter talks directly to camera.
 
-VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}. The narration below is what ${pronoun} says:
+VOICEOVER LANGUAGE: The presenter speaks in ${langLabel}${dialect ? ` (${dialect} dialect — the speech must sound authentically ${dialect}, not formal/standard Arabic)` : ""}. The narration below is what ${pronoun} says:
 "${sanitizePrompt(narration)}"
 ${choreography}
 
@@ -267,7 +267,7 @@ ABSOLUTE RULES (VIOLATION = FAILURE):
 6. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
 7. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
 8. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.
-9. AUDIO: The voiceover/narration must be the DOMINANT audio. If there is any background music, it must be VERY subtle and LOW volume (at most 10-15% of the voiceover volume). The viewer must be able to clearly hear every single word of the narration without any effort. Do NOT add loud or distracting background music.`;
+9. AUDIO: NO background music whatsoever. The ONLY audio must be the presenter's voiceover narration. Complete silence between spoken words. Zero music, zero sound effects, zero ambient sounds.`;
 
   return prompt;
 }
