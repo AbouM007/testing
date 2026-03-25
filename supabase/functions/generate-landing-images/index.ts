@@ -2385,9 +2385,9 @@ ${productRef}`,
 
     if (!generatedImages[0] || generationFailed) {
       console.error('Block 1 (style anchor) failed — cannot continue');
-    } else {
+    } else if (TOTAL_BLOCKS > 1) {
       // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
-      // Block 1 was uploaded to storage — download it back as base64 for the reference
+      // Only needed when there are additional blocks to generate
       try {
         const block1StorageUrl = generatedImages[0];
         console.log('Downloading Block 1 as style reference...');
@@ -2417,6 +2417,8 @@ ${productRef}`,
           }
         })
       );
+    } else {
+      console.log('Single-block LP — skipping style reference download (saves memory)');
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
