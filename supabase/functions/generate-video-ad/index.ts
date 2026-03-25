@@ -481,6 +481,15 @@ Return a JSON object:
       ? `A-ROLL(0-7s) waist-up presenter on camera→B-ROLL(7-15s) smooth zoom to product close-up with hands visible. Smooth zoom transition between segments.`
       : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
+  // For 30s scenes, add strict continuity directives
+  const continuityRules = is30sScene
+    ? `\nCONTINUITY (this is one scene of a 2-part video — both parts will be joined):
+- Use the EXACT SAME voice: same pitch, same tone, same speed, same energy level, same accent throughout.
+- The narration provided is a COMPLETE segment — speak ALL of it clearly and end on the last word naturally.
+- Do NOT trail off, do NOT leave sentences unfinished, do NOT fade out mid-thought.
+- The narration starts a complete thought and ends a complete thought — deliver it fully.`
+    : "";
+
   const prompt = `${dialectDirective}
 NARRATION: "${sanitizePrompt(narration)}"
 
@@ -489,7 +498,7 @@ Product: "${sanitizePrompt(productName)}"${priceTag ? ` (${priceTag})` : ""}. ${
 ${cameraStyle}
 ${sceneLabel ? sceneLabel + ". " : ""}${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} talks to camera.
 
-RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. Natural sound effects (product sounds, ambient noise) are allowed and encouraged. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC. ${dialectDirective}`;
+RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. ABSOLUTELY NO text, NO captions, NO subtitles, NO titles, NO watermarks, NO overlays of ANY kind on the video. The video must be completely clean with zero on-screen text. ZERO background music. NO music track at all. NO ambient music. NO soundtrack. ONLY the presenter's voice and natural product/environment sounds on the audio track. Photorealistic UGC.${continuityRules} ${dialectDirective}`;
 
   return prompt;
 }
