@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
+import { VideoGeneratingOverlay } from '@/components/VideoGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
