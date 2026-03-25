@@ -868,8 +868,11 @@ serve(async (req) => {
         presenterGender: presenterGender || "female",
       });
 
-      const scene1Narration = scenePlan?.scene1Narration || narration.split(/(?<=[.!?。])\s+/).slice(0, Math.ceil(narration.split(/(?<=[.!?。])\s+/).length / 2)).join(" ");
-      const scene2Narration = scenePlan?.scene2Narration || narration.split(/(?<=[.!?。])\s+/).slice(Math.ceil(narration.split(/(?<=[.!?。])\s+/).length / 2)).join(" ");
+      // Fallback: split at sentence boundaries near the midpoint
+      const sentences = narration.split(/(?<=[.!?。])\s+/);
+      const midIdx = Math.ceil(sentences.length / 2);
+      const scene1Narration = scenePlan?.scene1Narration || sentences.slice(0, midIdx).join(" ");
+      const scene2Narration = scenePlan?.scene2Narration || sentences.slice(midIdx).join(" ");
 
       const scene1FrameDesc = scenePlan?.scene1FrameDesc || `${presenterGender === "female" ? "She" : "He"} is holding and presenting the product shown in the reference image near ${presenterGender === "female" ? "her" : "his"} face with a friendly, excited expression.`;
       const scene2FrameDesc = scenePlan?.scene2FrameDesc || `${presenterGender === "female" ? "She" : "He"} is actively using/applying the product — physically interacting with it, demonstrating how it works, with a focused and satisfied expression.`;
