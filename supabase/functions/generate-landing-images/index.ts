@@ -1738,9 +1738,10 @@ ${compareToPrice ? `- Original price with thick RED diagonal strikethrough + ❌
 ▸ ZONE 3 — FEATURES SHOWCASE (20%-34%):
 - Section title: bold with ${hex} underline accent + 💎 emoji.
 - LEFT: Product from DIFFERENT dramatic angle with cinematic lighting. Floating ✨ particles.
-- RIGHT: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles (✅🎯💪🌟), bold title + description.
+- RIGHT: 4 FEATURE CARDS in 2×2 grid — glassmorphism with LARGE 3D ${hex} icon circles (✅🎯💪🌟).
+  Each card MUST show TWO lines of text: BOLD feature title on top + description text below in lighter weight. Both lines are MANDATORY — do not show title alone.
 - BETWEEN CARDS: Floating micro-badges with ✅ checkmarks, ⭐ stars, 💎 diamonds.
-- BOTTOM: Thin "key specs" strip with 3-4 spec badges in pills, each with an icon prefix.
+- BOTTOM: Thin "key specs" strip with 3-4 spec badges in pills, each with an icon prefix: "${tc.specs?.s1 || ''}", "${tc.specs?.s2 || ''}", "${tc.specs?.s3 || ''}".
 
 ▸ ZONE 4 — BEFORE/AFTER TRANSFORMATION (34%-44%):
 - Dramatic horizontal split: LEFT desaturated "Before" ❌😞 with dark overlay. RIGHT vibrant ${hex}-tinted "After" ✅😍 with product visible + ✨ sparkles.
