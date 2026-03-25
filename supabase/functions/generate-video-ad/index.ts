@@ -900,20 +900,9 @@ serve(async (req) => {
           storageSuffix: "first-frame-scene1.png",
           sb,
         });
-      }
-
-      // GATE: If first frame failed, the video provider is likely down — abort immediately to save costs
-      if (!firstFrame1Url) {
-        console.error(`[Orchestrator] First frame generation failed for 30s project ${projectId}. Aborting pipeline to avoid wasted Sora2 calls.`);
-        const { data: proj } = await sb.from("projects").select("user_id").eq("id", projectId).single();
-        if (proj?.user_id) {
-          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed (first frame) — refund" });
+        if (!firstFrame1Url) {
+          console.warn(`[Orchestrator] First frame failed for 30s project ${projectId}, falling back to product image`);
         }
-        await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
-        await sb.from("generation_failures").insert({ project_id: projectId, user_id: proj?.user_id || "", error_summary: "First frame generation failed — pipeline aborted to prevent wasted API costs" });
-        return new Response(JSON.stringify({ error: "First frame generation failed. The video provider may be overloaded. Please try again later.", code: "first_frame_failed" }), {
-          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
       }
 
       // Scene 2 uses the same first frame as Scene 1 for character consistency
@@ -1034,21 +1023,7 @@ serve(async (req) => {
         storageSuffix: "first-frame.png",
         sb,
       });
-      console.log(`[Orchestrator] 15s first frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED"}`);
-    }
-
-    // GATE: If first frame failed, abort to save costs
-    if (!firstFrameUrl) {
-      console.error(`[Orchestrator] First frame generation failed for 15s project ${projectId}. Aborting.`);
-      const { data: proj } = await sb.from("projects").select("user_id").eq("id", projectId).single();
-      if (proj?.user_id) {
-        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed (first frame) — refund" });
-      }
-      await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
-      await sb.from("generation_failures").insert({ project_id: projectId, user_id: proj?.user_id || "", error_summary: "First frame generation failed — pipeline aborted" });
-      return new Response(JSON.stringify({ error: "First frame generation failed. Please try again later.", code: "first_frame_failed" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      console.log(`[Orchestrator] 15s first frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
     }
 
     const sceneConfig = {
