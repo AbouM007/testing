@@ -1,9 +1,9 @@
-import { LayoutTemplate, ImageIcon, Video, Lock } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video, Lock, FlaskConical } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 
-export type CreationType = 'lp' | 'ad' | 'video';
+export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
@@ -11,9 +11,10 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', locked: false },
-  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', locked: false },
-  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', locked: true },
+  { type: 'lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', locked: false, adminOnly: false },
+  { type: 'test_lp' as const, label: 'Test LP', icon: FlaskConical, desc: 'Test landing page (same flow, safe to experiment)', locked: false, adminOnly: true },
+  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', locked: false, adminOnly: false },
+  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', locked: true, adminOnly: false },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
