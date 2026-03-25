@@ -284,6 +284,7 @@ export default function NewProject() {
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       pendingFormData.current = data;
       const { imageFile, productImageBase64, ...serializableData } = data;
