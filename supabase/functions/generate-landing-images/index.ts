@@ -2471,7 +2471,7 @@ ${socialProofTypography}
 - 🛒 CTA #4: Full-width gradient ${hex} pill.
 
 ▸ ZONE 8 — FAQ KNOWLEDGE BASE (56%-65%):
-- "❓ Everything You Need to Know" header with ${hex} gradient accent.
+- "${labels.faq}" header with ${hex} gradient accent.
 - 5 FAQ CARDS: premium glassmorphism, question ULTRA-BOLD + answer lighter weight + relevant product thumbnail.
 - Each with relevant emoji prefix (📦 🔄 💳 ⏰ 🌟).
 - Cards with premium hover-state visual hint (subtle glow border).
