@@ -626,6 +626,94 @@ Return a JSON object:
   return null;
 }
 
+/* ── ElevenLabs TTS voiceover generation ──────────────── */
+
+const ELEVENLABS_VOICE_MAP: Record<string, { male: string; female: string }> = {
+  // Arabic voices
+  "Moroccan Darija": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Egyptian Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Saudi Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Gulf Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Levantine Arabic": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // English voices
+  "American English": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "British English": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // French voices
+  "Metropolitan French": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  // Spanish voices
+  "Castilian Spanish": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+  "Mexican Spanish": { male: "pNInz6obpgDQGcFmaJgB", female: "EXAVITQu4vr4xnSDxMaL" },
+};
+
+function getVoiceId(dialect?: string, language?: string, gender?: string): string {
+  const g = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  if (dialect && ELEVENLABS_VOICE_MAP[dialect]) return ELEVENLABS_VOICE_MAP[dialect][g];
+  // Default multilingual voices (Adam = male, Bella = female)
+  return g === "male" ? "pNInz6obpgDQGcFmaJgB" : "EXAVITQu4vr4xnSDxMaL";
+}
+
+async function generateVoiceover(args: {
+  narration: string;
+  dialect?: string;
+  language: string;
+  gender: string;
+  projectId: string;
+  storageSuffix: string;
+  sb: any;
+  speed?: number;
+}): Promise<string | null> {
+  const { narration, dialect, language, gender, projectId, storageSuffix, sb, speed } = args;
+  const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
+  if (!ELEVENLABS_API_KEY) {
+    console.warn("[Voiceover] ELEVENLABS_API_KEY not configured, skipping TTS");
+    return null;
+  }
+
+  try {
+    const voiceId = getVoiceId(dialect, language, gender);
+    console.log(`[Voiceover] Generating TTS for project ${projectId} (voice=${voiceId}, lang=${dialect || language})`);
+
+    const ttsResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+      method: "POST",
+      headers: {
+        "xi-api-key": ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: narration,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          stability: 0.4,
+          similarity_boost: 0.75,
+          style: 0.6,
+          use_speaker_boost: true,
+          speed: speed || 1.1,
+        },
+      }),
+    });
+
+    if (!ttsResp.ok) {
+      const errText = await ttsResp.text();
+      console.error(`[Voiceover] ElevenLabs error [${ttsResp.status}]: ${errText.substring(0, 300)}`);
+      return null;
+    }
+
+    const audioBuffer = await ttsResp.arrayBuffer();
+    const storagePath = `video-ads/${projectId}/${storageSuffix}`;
+    await sb.storage.from("landing-images").upload(storagePath, new Uint8Array(audioBuffer), {
+      contentType: "audio/mpeg",
+      upsert: true,
+    });
+
+    const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+    console.log(`[Voiceover] Generated and stored: ${urlData.publicUrl}`);
+    return urlData.publicUrl;
+  } catch (err) {
+    console.error("[Voiceover] Error:", err);
+    return null;
+  }
+}
+
 /* ── Fire a single Kie.ai video job ──────────────────── */
 
 function fireVeoJob(args: {
@@ -721,7 +809,19 @@ serve(async (req) => {
       const scene1Direction = scenePlan?.scene1Direction || "Presenter introduces and shows the product enthusiastically";
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
-      // Step 2: Generate first frame for Scene 1
+      // Step 2: Generate voiceover for the full narration
+      const voiceoverUrl = await generateVoiceover({
+        narration,
+        dialect, language,
+        gender: presenterGender || "female",
+        projectId,
+        storageSuffix: "voiceover-full.mp3",
+        sb,
+        speed: 1.1,
+      });
+      console.log(`[Orchestrator] Voiceover generated: ${voiceoverUrl ? "yes" : "no"}`);
+
+      // Step 3: Generate first frame for Scene 1
       let firstFrame1Url: string | null = null;
       if (productImageUrl) {
         firstFrame1Url = await generateFirstFrame({
@@ -738,7 +838,7 @@ serve(async (req) => {
         });
       }
 
-      // Step 3: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
+      // Step 4: Generate first frame for Scene 2 (pass scene 1 frame for character consistency)
       let firstFrame2Url: string | null = null;
       if (productImageUrl) {
         firstFrame2Url = await generateFirstFrame({
@@ -756,7 +856,7 @@ serve(async (req) => {
         });
       }
 
-      // Step 4: Build detailed prompts for each scene
+      // Step 5: Build detailed prompts for each scene
       const [prompt1, prompt2] = await Promise.all([
         buildScenePrompt({
           productName, description, narration: scene1Narration, price, currency,
@@ -780,7 +880,7 @@ serve(async (req) => {
         }),
       ]);
 
-      // Step 5: Save pipeline config with 2 scenes
+      // Step 6: Save pipeline config with 2 scenes
       const sceneConfigs = [
         {
           prompt: prompt1, sceneType: "hook", timestamp: "0:00",
@@ -808,6 +908,7 @@ serve(async (req) => {
             aspectRatio: veoAspectRatio,
             pipelineModel: "sora2",
             completedScenes: 0,
+            voiceoverUrl,
           },
         },
         generated_images: [
@@ -817,6 +918,7 @@ serve(async (req) => {
             timestamp: "0:00", visual: description || "", textOverlay: "",
             narration: scene1Narration, transition: "none",
             durationMs: 15000, videoDurationSeconds: 15,
+            voiceoverUrl,
           },
           {
             url: firstFrame2Url || productImageUrl || "", videoUrl: null,
@@ -861,6 +963,18 @@ serve(async (req) => {
       conversionOverlay: conversionOverlay ?? false,
     });
 
+    // Generate voiceover
+    const voiceoverUrl = await generateVoiceover({
+      narration,
+      dialect, language,
+      gender: presenterGender || "female",
+      projectId,
+      storageSuffix: "voiceover.mp3",
+      sb,
+      speed: 1.1,
+    });
+    console.log(`[Orchestrator] 15s voiceover generated: ${voiceoverUrl ? "yes" : "no"}`);
+
     let firstFrameUrl: string | null = null;
     if (productImageUrl) {
       firstFrameUrl = await generateFirstFrame({
@@ -896,6 +1010,7 @@ serve(async (req) => {
           sceneConfigs: [sceneConfig],
           aspectRatio: veoAspectRatio,
           pipelineModel: "sora2",
+          voiceoverUrl,
         },
       },
       generated_images: [{
@@ -904,6 +1019,7 @@ serve(async (req) => {
         timestamp: "0:00", visual: description || "", textOverlay: "",
         narration, transition: "none",
         durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
+        voiceoverUrl,
       }],
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
