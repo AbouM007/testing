@@ -446,26 +446,56 @@ Return a JSON object:
   PRODUCT: Held up toward camera, label/branding clearly visible.
   EXPRESSION: Confident, warm smile after last word.`;
     } else if (is30sScene) {
-      // 2-segment A-roll + B-roll for 30s scene parts
-      const halfIdx = Math.ceil(narrationWords.length / 2);
-      const seg1Words = narrationWords.slice(0, halfIdx).join(" ");
-      const seg2Words = narrationWords.slice(halfIdx).join(" ");
+      const isScene2Fallback = sceneLabel?.includes("SCENE 2");
+      if (isScene2Fallback) {
+        // Scene 2 fallback: 7s A-roll + 4s B-roll + 4s A-roll CTA
+        const seg1Words = narrationWords.slice(0, Math.ceil(narrationWords.length * 0.47)).join(" ");
+        const seg2Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.47), Math.ceil(narrationWords.length * 0.73)).join(" ");
+        const seg3Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.73)).join(" ");
 
-      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+        choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
 
 [0-7s] — A-ROLL (PRESENTER ON CAMERA)
   CAMERA: Medium shot, waist-up, UGC selfie angle
   SPOKEN: "${sanitizePrompt(seg1Words)}"
-  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" near ${possessive} face/chest, talking to camera with enthusiasm.
+  ACTION: The presenter holds the product "${sanitizePrompt(productName)}" and continues presenting it with confidence, same energy as before.
+  PRODUCT: Held in one hand, label visible, near face level.
+  EXPRESSION: Confident, enthusiastic, sharing genuine experience.
+
+[7-11s] — B-ROLL (PRODUCT CLOSE-UP)
+  CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
+  SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
+  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  EXPRESSION: Focused hands at work.
+
+[11-15s] — A-ROLL CTA (PRESENTER ON CAMERA)
+  CAMERA: Smooth transition back to medium shot, waist-up.
+  SPOKEN: "${sanitizePrompt(seg3Words)}" — then smile.
+  ACTION: The presenter holds the product up toward camera and delivers final CTA. After last word, smiles confidently.
+  PRODUCT: Held up toward camera, label/branding clearly visible.
+  EXPRESSION: Confident, warm smile after last word.`;
+      } else {
+        // Scene 1 fallback: 60% A-roll (0-9s) + 40% B-roll (9-15s)
+        const seg1Words = narrationWords.slice(0, Math.ceil(narrationWords.length * 0.6)).join(" ");
+        const seg2Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.6)).join(" ");
+
+        choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-9s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Medium shot, waist-up, UGC selfie angle
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter picks up the product "${sanitizePrompt(productName)}" and holds it near ${possessive} face/chest, talking to camera with excitement and energy.
   PRODUCT: Held in one hand, label visible, near face level.
   EXPRESSION: Friendly, excited, sharing a discovery.
 
-[7-15s] — B-ROLL (PRODUCT CLOSE-UP)
+[9-15s] — B-ROLL (PRODUCT CLOSE-UP)
   CAMERA: Smooth zoom transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
   SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues)
   ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
   PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
   EXPRESSION: Focused hands at work.`;
+      }
     } else {
       // Standard 3-segment for other cases
       const wordsPerSeg = Math.ceil(narrationWords.length / 3);
