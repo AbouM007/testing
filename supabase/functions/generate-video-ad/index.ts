@@ -679,6 +679,23 @@ async function planScenes(args: {
     const genderLabel = args.presenterGender?.toLowerCase() === "female" ? "woman" : "man";
     const pronoun = args.presenterGender?.toLowerCase() === "female" ? "She" : "He";
 
+    // Check if narration already has a || split marker from the script generator
+    const hasMarker = args.narration.includes("||");
+    
+    if (hasMarker) {
+      // Use the pre-defined split point — no AI call needed
+      const [part1, part2] = args.narration.split("||").map(s => s.trim());
+      console.log(`[ScenePlanner] Using || marker split: part1=${part1.length} chars, part2=${part2.length} chars`);
+      return {
+        scene1Narration: part1,
+        scene2Narration: part2,
+        scene1FrameDesc: `${pronoun} is holding and presenting the product near ${args.presenterGender?.toLowerCase() === "female" ? "her" : "his"} face with an excited, friendly expression, showing the packaging/label to the camera.`,
+        scene2FrameDesc: `${pronoun} is actively using/applying the product — physically interacting with it, demonstrating how it works, with a focused and satisfied expression.`,
+        scene1Direction: "Presenter introduces and shows the product enthusiastically",
+        scene2Direction: "Presenter demonstrates and uses the product, then delivers CTA",
+      };
+    }
+
     const prompt = `You are a professional UGC video director. Split this 30-second narration into TWO 15-second scenes.
 
 PRODUCT: "${sanitizePrompt(args.productName)}"
@@ -689,7 +706,13 @@ PRESENTER: ${genderLabel}
 FULL NARRATION (30 seconds):
 "${sanitizePrompt(args.narration)}"
 
-Split the narration at a NATURAL pause point (between sentences). Each half must be roughly equal in word count.
+CRITICAL SPLIT RULES:
+- Split the narration ONLY between COMPLETE sentences — NEVER in the middle of a word or sentence
+- The split point must be at a period, exclamation mark, or question mark followed by a space
+- Each half should be roughly equal in word count
+- The LAST word of scene 1 must be a complete word ending a sentence
+- The FIRST word of scene 2 must start a new sentence
+- There must be NO partial words at the junction
 
 SCENE 1 (first 15 seconds) — "Hook & Introduction":
 - The presenter holds the product, shows it to camera, talks about it enthusiastically
@@ -703,8 +726,8 @@ SCENE 2 (second 15 seconds) — "Demo & CTA":
 
 Return a JSON object:
 {
-  "scene1Narration": "exact words for scene 1 (first ~half of narration)",
-  "scene2Narration": "exact words for scene 2 (second ~half of narration)",
+  "scene1Narration": "exact words for scene 1 — must end with a complete sentence",
+  "scene2Narration": "exact words for scene 2 — must start with a new sentence",
   "scene1FrameDesc": "description of the FIRST FRAME of scene 1 — how the presenter is posed, holding the product, expression (for AI image generation)",
   "scene2FrameDesc": "description of the FIRST FRAME of scene 2 — different pose, actively using/applying the product (for AI image generation)",
   "scene1Direction": "brief directing note for scene 1 video generation",
@@ -810,6 +833,14 @@ serve(async (req) => {
     const dialect = resolved.dialect;
 
     let narration = cleanNarrationText(script?.narration || "");
+    // Preserve || split marker through cleaning — re-insert if it was in the original
+    if ((script?.narration || "").includes("||") && !narration.includes("||")) {
+      // The cleanNarrationText may have collapsed || — find the original split and re-insert
+      const originalParts = (script?.narration || "").split("||");
+      if (originalParts.length === 2) {
+        narration = cleanNarrationText(originalParts[0]) + " || " + cleanNarrationText(originalParts[1]);
+      }
+    }
     const veoAspectRatio = videoSize || "9:16";
     const effectiveVideoLength = videoLength || 15;
 

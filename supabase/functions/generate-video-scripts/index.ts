@@ -220,7 +220,18 @@ Each strategy should be a different marketing approach:
 
 VIDEO STRUCTURE:
 The entire ${videoLength}-second video is generated as a SINGLE continuous clip. The presenter talks to the camera, demonstrates the product, and delivers a call-to-action — all in one seamless take. Write a single continuous narration script that flows naturally.
-
+${videoLength >= 30 ? `
+CRITICAL — 30-SECOND SPLIT RULE:
+Because this 30-second video will be rendered as TWO separate 15-second clips joined together, you MUST design the narration with a CLEAN BREAK POINT in the middle.
+- Write the narration as TWO distinct halves separated by the marker " || "
+- The FIRST HALF (before ||) = Hook + Introduction (~${arabic ? "35-40" : "37-42"} words)
+- The SECOND HALF (after ||) = Demo + CTA (~${arabic ? "35-40" : "38-43"} words)
+- The || marker MUST fall between two COMPLETE sentences — NEVER in the middle of a word or sentence
+- Each half must START and END with a complete thought
+- The first half should end with a natural pause moment (e.g., after a question, after a dramatic statement, after "and here's why...")
+- The second half should start with a fresh thought that works even if heard after a tiny pause
+- Example structure: "Hook sentence. Introduction sentence. Build-up sentence. || Transition sentence. Demo sentence. CTA sentence."
+` : ""}
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product to determine HOW the presenter should physically interact with it:
 - Skincare/beauty → applies on face/hands
@@ -234,7 +245,7 @@ Requirements:
 - Each script MUST be written entirely in ${effectiveDialect || effectiveLanguage}
 - ${durationGuidance}
 - The narration must form a COMPLETE thought ending with a proper CTA
-- Structure: Hook → Product Demo → Conclusion/CTA (all in one continuous narration)
+- Structure: Hook → Product Demo → Conclusion/CTA (all in one continuous narration)${videoLength >= 30 ? "\n- The narration MUST contain the || split marker between two complete sentences at the midpoint" : ""}
 - UGC style: casual, authentic, like talking to a friend on camera
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
 - Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
@@ -268,7 +279,7 @@ Requirements:
                     properties: {
                       title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
                       tone: { type: "string", description: "Brief tone description" },
-                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : "Full continuous narration text. Single paragraph, ready for voiceover." },
+                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` : `Full continuous narration text. Single paragraph, ready for voiceover.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                       productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
                       brollVisual: { type: "string", description: "What product close-up shots should show" },
