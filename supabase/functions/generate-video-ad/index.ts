@@ -434,40 +434,25 @@ Return a JSON object:
   }
 
   // ── Build the final video prompt ──
+  // CRITICAL: Language/dialect MUST be at the very top of the prompt so it survives
+  // the 950-char truncation in generate-veo-video before being sent to Kie.ai/Sora2.
+  const dialectDirective = dialect
+    ? `VOICE/LANGUAGE: Speak ONLY in ${dialect}. Native ${dialect} accent, vocabulary, intonation. NOT English, NOT formal Arabic.`
+    : `VOICE/LANGUAGE: Speak ONLY in ${langLabel}. Native accent.`;
+
   const cameraStyle = useABA
-    ? `THREE visual segments with SMOOTH camera transitions:
-1. A-ROLL (0-4s): Medium shot, waist-up, presenter facing camera, UGC selfie style.
-2. B-ROLL (4-10s): Camera smoothly transitions to a CLOSE-UP of the product being used. The presenter's hands are visible but the camera focuses on the product. The voiceover CONTINUES — the presenter keeps narrating.
-3. A-ROLL (10-15s): Camera smoothly transitions back to medium shot of the presenter for the CTA.
-Transitions should be SMOOTH camera movements (zoom in / pull back), NOT hard cuts.`
-    : `Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up.`;
+    ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
+    : `Single continuous waist-up shot, UGC selfie style, no cuts.`;
 
-  const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
-${sceneLabel ? `\n${sceneLabel}\n` : ""}
-PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, in ${setting}. 
+  const prompt = `${dialectDirective}
+NARRATION: "${sanitizePrompt(narration)}"
 
-PRODUCT DETAILS:
-- Name: "${sanitizePrompt(productName)}"
-${description ? `- Description: ${sanitizePrompt(description)}` : ""}${priceTag ? `\n- Price: ${priceTag}` : ""}
-- Target market: ${targetCountry}
+${videoLength}s UGC video, ${orient}. ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, ${appearance.clothing}, in ${setting}.
+Product: "${sanitizePrompt(productName)}"${priceTag ? ` (${priceTag})` : ""}. ${targetCountry} market.
+${cameraStyle}
+${sceneLabel ? sceneLabel + ". " : ""}${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} talks to camera.
 
-FILMING STYLE: ${cameraStyle} The presenter talks directly to camera during A-roll segments.
-
-VOICEOVER LANGUAGE & DIALECT (CRITICAL — MUST FOLLOW EXACTLY): The presenter speaks ONLY in ${langLabel}${dialect ? `. The dialect is ${dialect} — the voiceover MUST sound like a NATIVE ${dialect} speaker. Every word, intonation, and accent must be authentically ${dialect}. Do NOT use Modern Standard Arabic or any other dialect. The viewer must immediately recognize this as ${dialect} speech` : ""}. The narration below is what ${pronoun} says:
-"${sanitizePrompt(narration)}"
-${choreography}
-
-ABSOLUTE RULES (VIOLATION = FAILURE):
-1. PRODUCT CONSISTENCY: The product from the first frame image must remain IDENTICAL throughout — same shape, color, size, packaging. NEVER change, morph, or disappear.
-2. PRODUCT VISIBILITY: The product must be visible for ALL ${videoLength} seconds. During B-roll it is the CENTER of the frame.
-3. FACE VISIBILITY: During A-roll segments, the presenter's face must be fully visible. Mouth moving in sync with narration.
-4. CONTINUOUS VOICEOVER: The voiceover MUST fill 95% of the video. The narration is dense and fast-paced. There must be virtually NO dead silence. Only a 0.5-1 second smile after the very last word. NO random mouth movements or gibberish after the script ends.
-5. VOICE SPEED: Slightly FASTER than normal — energetic, conversational, like recommending to a friend. Not slow or dramatic.
-6. NO OVERLAYS: Zero text, subtitles, watermarks, logos, or graphics.
-7. FRAMING: A-roll = medium shot waist-up, head in upper third. B-roll = close-up on product and hands.
-8. REALISM: Photorealistic UGC quality. Natural skin, natural lighting, authentic feel.
-9. AUDIO: NO background music. The ONLY audio is the presenter's voiceover. Zero music, zero sound effects.
-10. DIALECT: The voice MUST be in ${langLabel}${dialect ? ` (${dialect})` : ""}. This is non-negotiable.`;
+RULES: Product stays identical throughout. Visible always. Face visible during A-roll. Voiceover fills 95%, fast energetic pace, 0.5s smile at end only. No text/subtitles/watermarks. No music, voice only. Photorealistic UGC. ${dialectDirective}`;
 
   return prompt;
 }
