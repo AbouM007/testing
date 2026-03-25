@@ -144,10 +144,11 @@ async function buildScenePrompt(args: {
   videoLength: number;
   brollVisual?: string;
   productInteraction?: string;
-  sceneLabel?: string; // e.g. "Scene 1 of 2: Hook & Introduction" or "Scene 2 of 2: Demo & CTA"
-  sceneDirection?: string; // additional direction for this specific scene
+  sceneLabel?: string;
+  sceneDirection?: string;
+  is30sScene?: boolean; // true = part of 30s pipeline (single A-roll scene)
 }): Promise<string> {
-  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection } = args;
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const setting = getProductSetting(productName, description);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
@@ -157,55 +158,80 @@ async function buildScenePrompt(args: {
   const langLabel = dialect || language;
   const priceTag = price && currency ? `${price} ${currency}` : "";
 
-  // Use AI to break the narration into precise time-segmented choreography
+  // ── A-roll / B-roll / A-roll choreography for 15s standalone videos ──
+  const useABA = !is30sScene && videoLength <= 15;
+
   const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
   let choreography = "";
 
   if (LOVABLE_API_KEY) {
     try {
-      const choreographyPrompt = `You are a professional video director. Given a narration script and product details, create an EXTREMELY detailed second-by-second video direction.
+      const segmentStructure = useABA
+        ? `This is a 3-SEGMENT video with smooth camera transitions (A-roll → B-roll → A-roll):
+
+SEGMENT 1 — A-ROLL HOOK (0-4 seconds):
+- Medium shot, waist-up of the presenter facing camera
+- The presenter picks up the product and starts talking excitedly about it
+- UGC selfie-style, natural feel
+
+SEGMENT 2 — B-ROLL PRODUCT DEMO (4-10 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
+- The presenter's HANDS are visible actively using the product
+- The voiceover CONTINUES in the background — the presenter keeps talking but the camera focuses on the product
+- Show the product features, packaging, label, texture, or it being applied/used
+- ${brollVisual ? `Product close-up details: ${sanitizePrompt(brollVisual)}` : "Show the product in use, its features and details"}
+- ${productInteraction ? `How the product is used: ${sanitizePrompt(productInteraction)}` : "The product is being actively used/demonstrated"}
+
+SEGMENT 3 — A-ROLL CTA (10-15 seconds):
+- Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
+- The presenter delivers the final call-to-action directly to camera
+- Ends with a confident smile holding the product up`
+        : `Break the narration into 3 time segments for a single continuous shot:
+- Segment 1: Hook — presenter introduces the product
+- Segment 2: Demo — presenter demonstrates/uses the product
+- Segment 3: CTA — presenter delivers call to action`;
+
+      const choreographyPrompt = `You are a professional UGC video director. Create a PRECISE second-by-second video direction.
 
 PRODUCT: "${sanitizePrompt(productName)}"
 PRODUCT DESCRIPTION: "${sanitizePrompt(description)}"
 PRODUCT INTERACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "presenter holds and shows the product"}
-PRODUCT CLOSE-UP DETAILS: ${brollVisual ? sanitizePrompt(brollVisual) : "product packaging, label, branding"}
+PRODUCT CLOSE-UP DETAILS: ${brollVisual ? sanitizePrompt(brollVisual) : "product packaging, label, branding, texture"}
 NARRATION SCRIPT: "${sanitizePrompt(narration)}"
 VIDEO LENGTH: ${videoLength} seconds
 PRESENTER: ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}
+SETTING: ${setting}
 ${sceneLabel ? `SCENE CONTEXT: ${sceneLabel}` : ""}
 ${sceneDirection ? `SCENE DIRECTION: ${sceneDirection}` : ""}
 
-Break the narration into 3 time segments and for EACH segment specify:
-1. The EXACT words being spoken during that segment
-2. The PRECISE physical actions of the presenter (hand movements, product positioning, facial expressions, body language)
-3. The EXACT product state (how it's held, what side faces camera, is it being opened/used/applied)
-4. Camera framing details
+${segmentStructure}
 
-RULES:
-- The product "${sanitizePrompt(productName)}" must be PHYSICALLY PRESENT and visible in EVERY segment
-- The presenter must be actively USING or DEMONSTRATING the product, not just holding it passively
-- Product interaction must match its type (skincare = apply on skin, drink = taste it, gadget = show screen, etc.)
-- After the last spoken word, the presenter must STOP talking, smile, and hold the product up
-- Single continuous shot, no cuts, no transitions
-- Medium shot waist-up framing throughout
+CRITICAL RULES:
+- The voiceover MUST fill 95% of the video — virtually NO silence
+- The narration is spoken at a fast, energetic, conversational pace
+- Distribute the narration words across ALL segments so the voice NEVER stops
+- The product "${sanitizePrompt(productName)}" must be visible in EVERY segment
+- After the VERY LAST word, the presenter has only 0.5-1 second of silent smile
 
-Return your response as a JSON object with this exact structure:
+For EACH segment specify:
+1. The EXACT words being spoken during that segment (distribute the full narration evenly)
+2. PRECISE physical actions and camera framing
+3. Product state and positioning
+4. Facial expression
+
+Return a JSON object:
 {
   "segments": [
     {
-      "timeRange": "0-${Math.round(videoLength/3)}s",
-      "spokenWords": "exact words spoken during this segment",
-      "presenterAction": "detailed physical action description",
-      "productState": "exactly how the product is positioned/used",
-      "facialExpression": "specific expression",
-      "handPosition": "specific hand/arm positioning"
+      "timeRange": "0-4s",
+      "segmentType": "aroll_hook",
+      "spokenWords": "exact words spoken",
+      "cameraFraming": "medium shot waist-up / close-up product / etc",
+      "presenterAction": "what the presenter does",
+      "productState": "how the product is positioned/used",
+      "facialExpression": "specific expression"
     }
-  ],
-  "silentOutro": {
-    "timeRange": "Xs-${videoLength}s",
-    "presenterAction": "what happens after narration ends",
-    "productState": "final product position"
-  }
+  ]
 }`;
 
       const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -230,90 +256,127 @@ Return your response as a JSON object with this exact structure:
         if (jsonMatch) {
           const parsed = JSON.parse(jsonMatch[0]);
           const segments = parsed.segments || [];
-          const silentOutro = parsed.silentOutro;
 
           choreography = "\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):\n";
           for (const seg of segments) {
-            choreography += `\n[${seg.timeRange}]\n`;
+            const typeLabel = seg.segmentType === "broll_demo" ? "B-ROLL (PRODUCT CLOSE-UP)" :
+                              seg.segmentType === "aroll_hook" ? "A-ROLL (PRESENTER ON CAMERA)" :
+                              seg.segmentType === "aroll_cta" ? "A-ROLL (PRESENTER ON CAMERA)" : "SEGMENT";
+            choreography += `\n[${seg.timeRange}] — ${typeLabel}\n`;
+            choreography += `  CAMERA: ${seg.cameraFraming || "medium shot"}\n`;
             choreography += `  SPOKEN: "${seg.spokenWords}"\n`;
             choreography += `  ACTION: ${seg.presenterAction}\n`;
             choreography += `  PRODUCT: ${seg.productState}\n`;
             choreography += `  EXPRESSION: ${seg.facialExpression}\n`;
-            choreography += `  HANDS: ${seg.handPosition}\n`;
           }
-          if (silentOutro) {
-            choreography += `\n[${silentOutro.timeRange}] — SILENT OUTRO (NO TALKING)\n`;
-            choreography += `  ACTION: ${silentOutro.presenterAction}\n`;
-            choreography += `  PRODUCT: ${silentOutro.productState}\n`;
-          }
-          console.log(`[Choreography] AI-generated detailed direction for scene`);
+          console.log(`[Choreography] AI-generated ${useABA ? "A/B/A" : "standard"} direction`);
         }
       } else {
         console.warn(`[Choreography] AI call failed [${aiResp.status}], using fallback`);
       }
     } catch (choreoErr) {
-      console.warn("[Choreography] Error generating detailed direction, using fallback:", choreoErr);
+      console.warn("[Choreography] Error:", choreoErr);
     }
   }
 
   // Fallback choreography
   if (!choreography) {
-    const seg1End = Math.round(videoLength / 3);
-    const seg2End = Math.round((videoLength * 2) / 3);
     const narrationWords = narration.split(/\s+/);
-    const wordsPerSeg = Math.ceil(narrationWords.length / 3);
-    const seg1Words = narrationWords.slice(0, wordsPerSeg).join(" ");
-    const seg2Words = narrationWords.slice(wordsPerSeg, wordsPerSeg * 2).join(" ");
-    const seg3Words = narrationWords.slice(wordsPerSeg * 2).join(" ");
 
-    choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+    if (useABA) {
+      // 3-segment A/B/A fallback
+      const seg1Words = narrationWords.slice(0, Math.ceil(narrationWords.length * 0.3)).join(" ");
+      const seg2Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.3), Math.ceil(narrationWords.length * 0.7)).join(" ");
+      const seg3Words = narrationWords.slice(Math.ceil(narrationWords.length * 0.7)).join(" ");
+
+      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
+
+[0-4s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Medium shot, waist-up, UGC selfie angle
+  SPOKEN: "${sanitizePrompt(seg1Words)}"
+  ACTION: The presenter picks up the product "${sanitizePrompt(productName)}" and holds it next to ${possessive} face, looking at camera with excitement.
+  PRODUCT: Held in one hand near face/chest, label visible.
+  EXPRESSION: Friendly, excited, sharing a discovery.
+
+[4-10s] — B-ROLL (PRODUCT CLOSE-UP)
+  CAMERA: Smooth transition to CLOSE-UP of the product. Hands visible, face may be partially out of frame.
+  SPOKEN: "${sanitizePrompt(seg2Words)}" (voiceover continues in background)
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : "The presenter actively uses/demonstrates the product — opening, applying, or showing features"}. Hands interact with the product in detail.
+  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  EXPRESSION: Focused hands at work.
+
+[10-15s] — A-ROLL (PRESENTER ON CAMERA)
+  CAMERA: Smooth transition back to medium shot, waist-up.
+  SPOKEN: "${sanitizePrompt(seg3Words)}" — then smile.
+  ACTION: The presenter holds the product up toward camera and delivers final CTA. After last word, smiles confidently.
+  PRODUCT: Held up toward camera, label/branding clearly visible.
+  EXPRESSION: Confident, warm smile after last word.`;
+    } else {
+      // Standard 3-segment for 30s scenes
+      const wordsPerSeg = Math.ceil(narrationWords.length / 3);
+      const seg1Words = narrationWords.slice(0, wordsPerSeg).join(" ");
+      const seg2Words = narrationWords.slice(wordsPerSeg, wordsPerSeg * 2).join(" ");
+      const seg3Words = narrationWords.slice(wordsPerSeg * 2).join(" ");
+      const seg1End = Math.round(videoLength / 3);
+      const seg2End = Math.round((videoLength * 2) / 3);
+
+      choreography = `\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):
 
 [0-${seg1End}s] — HOOK
   SPOKEN: "${sanitizePrompt(seg1Words)}"
-  ACTION: The presenter picks up the product "${sanitizePrompt(productName)}" and holds it next to ${possessive} face, looking directly at camera with an excited/friendly expression.
-  PRODUCT: Held in one hand at chest/face level, label clearly visible and readable.
-  EXPRESSION: Friendly, enthusiastic, like sharing a secret with a friend.
-  HANDS: One hand holds product, other hand may gesture naturally while talking.
+  ACTION: The presenter picks up the product and holds it next to ${possessive} face, looking at camera.
+  PRODUCT: Held in one hand at chest/face level, label visible.
+  EXPRESSION: Friendly, enthusiastic.
 
 [${seg1End}-${seg2End}s] — DEMO
   SPOKEN: "${sanitizePrompt(seg2Words)}"
-  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : `The presenter actively demonstrates the product.`}
-  PRODUCT: Being actively used/applied/demonstrated.
-  EXPRESSION: Focused and genuine, showing real satisfaction.
-  HANDS: Both hands interact with the product.
+  ACTION: ${productInteraction ? sanitizePrompt(productInteraction) : `The presenter demonstrates the product.`}
+  PRODUCT: Being actively used/demonstrated.
+  EXPRESSION: Focused, genuine satisfaction.
 
-[${seg2End}-${videoLength}s] — CTA + SILENT OUTRO
-  SPOKEN: "${sanitizePrompt(seg3Words)}" — then STOP TALKING.
-  ACTION: The presenter holds the product up closer to camera for final showcase, then STOPS talking and smiles.
-  PRODUCT: Held closer to camera, label/branding clearly visible.
-  EXPRESSION: Confident smile after CTA.
-  HANDS: Both hands presenting the product forward toward the camera.`;
+[${seg2End}-${videoLength}s] — CTA
+  SPOKEN: "${sanitizePrompt(seg3Words)}" — then smile.
+  ACTION: The presenter holds the product up for final showcase, then stops talking and smiles.
+  PRODUCT: Held closer to camera, label visible.
+  EXPRESSION: Confident smile.`;
+    }
   }
+
+  // ── Build the final video prompt ──
+  const cameraStyle = useABA
+    ? `THREE visual segments with SMOOTH camera transitions:
+1. A-ROLL (0-4s): Medium shot, waist-up, presenter facing camera, UGC selfie style.
+2. B-ROLL (4-10s): Camera smoothly transitions to a CLOSE-UP of the product being used. The presenter's hands are visible but the camera focuses on the product. The voiceover CONTINUES — the presenter keeps narrating.
+3. A-ROLL (10-15s): Camera smoothly transitions back to medium shot of the presenter for the CTA.
+Transitions should be SMOOTH camera movements (zoom in / pull back), NOT hard cuts.`
+    : `Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up.`;
 
   const prompt = `Create a ${videoLength}-second UGC-style video ad in ${orient} format.
 ${sceneLabel ? `\n${sceneLabel}\n` : ""}
-PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, in ${setting}. Waist-up medium shot framing throughout the entire video.
+PRESENTER: A real ${genderLabel}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, in ${setting}. 
 
-PRODUCT: "${sanitizePrompt(productName)}"
-${description ? `DESCRIPTION: ${sanitizePrompt(description)}` : ""}${priceTag ? `\nPRICE: ${priceTag}` : ""}
+PRODUCT DETAILS:
+- Name: "${sanitizePrompt(productName)}"
+${description ? `- Description: ${sanitizePrompt(description)}` : ""}${priceTag ? `\n- Price: ${priceTag}` : ""}
+- Target market: ${targetCountry}
 
-FILMING STYLE: Single continuous shot, smartphone-selfie UGC style, natural indoor lighting, no cuts, no transitions. The camera stays in a FIXED position — medium shot, waist-up. The presenter talks directly to camera.
+FILMING STYLE: ${cameraStyle} The presenter talks directly to camera during A-roll segments.
 
-VOICEOVER LANGUAGE & DIALECT (CRITICAL — MUST FOLLOW EXACTLY): The presenter speaks ONLY in ${langLabel}${dialect ? `. The dialect is ${dialect} — the voiceover MUST sound like a NATIVE ${dialect} speaker. Every word, intonation, and accent must be authentically ${dialect}. Do NOT use Modern Standard Arabic (فصحى) or any other dialect. The viewer must immediately recognize this as ${dialect} speech` : ""}. The narration below is what ${pronoun} says:
+VOICEOVER LANGUAGE & DIALECT (CRITICAL — MUST FOLLOW EXACTLY): The presenter speaks ONLY in ${langLabel}${dialect ? `. The dialect is ${dialect} — the voiceover MUST sound like a NATIVE ${dialect} speaker. Every word, intonation, and accent must be authentically ${dialect}. Do NOT use Modern Standard Arabic or any other dialect. The viewer must immediately recognize this as ${dialect} speech` : ""}. The narration below is what ${pronoun} says:
 "${sanitizePrompt(narration)}"
 ${choreography}
 
 ABSOLUTE RULES (VIOLATION = FAILURE):
-1. PRODUCT CONSISTENCY: The product from the first frame image must remain IDENTICAL throughout — same shape, color, size, packaging, branding. The product must NEVER change, morph, disappear, or be replaced.
-2. PRODUCT VISIBILITY: The product "${sanitizePrompt(productName)}" must be physically present and visible in the presenter's hands for ALL ${videoLength} seconds. It must NEVER leave the frame.
-3. FACE VISIBILITY: The presenter's face must be fully visible at all times. Mouth clearly moving in sync with the narration. Eyes looking at camera.
-4. CONTINUOUS SPEAKING: The presenter must be talking for 90-95% of the video duration. The voiceover is sped up by 10% so the narration is dense and fills almost the entire video. There should be virtually NO dead silence — only very brief natural pauses between sentences. After the LAST word, the presenter closes ${possessive} mouth, smiles, and holds the product up silently for only 1-2 seconds maximum. NO random mouth movements, NO gibberish after the script ends.
-5. VOICE SPEED: The presenter speaks at a slightly FASTER than normal pace — energetic and engaging, like an excited person recommending a product to a friend. NOT slow and dramatic. Quick, natural, conversational pace.
-6. NO OVERLAYS: Zero text overlays, zero subtitles, zero watermarks, zero logos, zero graphics of any kind.
-7. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
-8. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
-9. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.
-10. AUDIO: NO background music whatsoever. The ONLY audio must be the presenter's voiceover narration. Zero music, zero sound effects, zero ambient sounds.`;
+1. PRODUCT CONSISTENCY: The product from the first frame image must remain IDENTICAL throughout — same shape, color, size, packaging. NEVER change, morph, or disappear.
+2. PRODUCT VISIBILITY: The product must be visible for ALL ${videoLength} seconds. During B-roll it is the CENTER of the frame.
+3. FACE VISIBILITY: During A-roll segments, the presenter's face must be fully visible. Mouth moving in sync with narration.
+4. CONTINUOUS VOICEOVER: The voiceover MUST fill 95% of the video. The narration is dense and fast-paced. There must be virtually NO dead silence. Only a 0.5-1 second smile after the very last word. NO random mouth movements or gibberish after the script ends.
+5. VOICE SPEED: Slightly FASTER than normal — energetic, conversational, like recommending to a friend. Not slow or dramatic.
+6. NO OVERLAYS: Zero text, subtitles, watermarks, logos, or graphics.
+7. FRAMING: A-roll = medium shot waist-up, head in upper third. B-roll = close-up on product and hands.
+8. REALISM: Photorealistic UGC quality. Natural skin, natural lighting, authentic feel.
+9. AUDIO: NO background music. The ONLY audio is the presenter's voiceover. Zero music, zero sound effects.
+10. DIALECT: The voice MUST be in ${langLabel}${dialect ? ` (${dialect})` : ""}. This is non-negotiable.`;
 
   return prompt;
 }
