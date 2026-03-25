@@ -50,6 +50,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   const sceneDurations = useRef<number[]>([]);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   const currentUrl = usePlaylist ? sceneUrls[currentSceneIdx] || '' : singleUrl;
@@ -188,9 +189,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   };
 
   const toggleFullscreen = async () => {
-    if (!containerRef.current) return;
+    if (!stageRef.current) return;
     if (!document.fullscreenElement) {
-      await containerRef.current.requestFullscreen().catch(() => undefined);
+      await stageRef.current.requestFullscreen().catch(() => undefined);
     } else {
       await document.exitFullscreen().catch(() => undefined);
     }
@@ -270,13 +271,18 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
   return (
     <div ref={containerRef} className={`flex flex-col items-center gap-4 w-full ${maxWidthClass} mx-auto`}>
       <div
-        className={`relative w-full ${aspectClass} rounded-2xl overflow-hidden bg-black shadow-2xl border border-border cursor-pointer`}
+        ref={stageRef}
+        className={`relative w-full ${aspectClass} overflow-hidden bg-black cursor-pointer ${
+          fullscreen
+            ? 'fixed inset-0 z-50 flex items-center justify-center rounded-none border-0 w-screen h-screen max-w-none aspect-auto shadow-none'
+            : 'rounded-2xl shadow-2xl border border-border'
+        }`}
         onClick={() => void togglePlay()}
         onContextMenu={(e) => e.preventDefault()}
       >
         <video
           ref={videoRef}
-          className="absolute inset-0 w-full h-full object-cover"
+          className={`absolute inset-0 w-full h-full ${fullscreen ? 'object-contain' : 'object-contain'}`}
           playsInline
           preload="auto"
           muted={muted}
