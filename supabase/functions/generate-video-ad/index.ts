@@ -259,12 +259,13 @@ ABSOLUTE RULES (VIOLATION = FAILURE):
 1. PRODUCT CONSISTENCY: The product from the first frame image must remain IDENTICAL throughout — same shape, color, size, packaging, branding. The product must NEVER change, morph, disappear, or be replaced.
 2. PRODUCT VISIBILITY: The product "${sanitizePrompt(productName)}" must be physically present and visible in the presenter's hands for ALL ${videoLength} seconds. It must NEVER leave the frame.
 3. FACE VISIBILITY: The presenter's face must be fully visible at all times. Mouth clearly moving in sync with the narration. Eyes looking at camera.
-4. SILENT OUTRO: After the LAST word of the narration, the presenter MUST STOP TALKING IMMEDIATELY. ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} closes ${possessive} mouth, smiles, and holds the product up silently. NO random mouth movements, NO gibberish, NO additional words.
-5. NO OVERLAYS: Zero text overlays, zero subtitles, zero watermarks, zero logos, zero graphics of any kind.
-6. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
-7. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
-8. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.
-9. AUDIO: NO background music whatsoever. The ONLY audio must be the presenter's voiceover narration. Complete silence between spoken words. Zero music, zero sound effects, zero ambient sounds.`;
+4. CONTINUOUS SPEAKING: The presenter must be talking for 90-95% of the video duration. The voiceover is sped up by 10% so the narration is dense and fills almost the entire video. There should be virtually NO dead silence — only very brief natural pauses between sentences. After the LAST word, the presenter closes ${possessive} mouth, smiles, and holds the product up silently for only 1-2 seconds maximum. NO random mouth movements, NO gibberish after the script ends.
+5. VOICE SPEED: The presenter speaks at a slightly FASTER than normal pace — energetic and engaging, like an excited person recommending a product to a friend. NOT slow and dramatic. Quick, natural, conversational pace.
+6. NO OVERLAYS: Zero text overlays, zero subtitles, zero watermarks, zero logos, zero graphics of any kind.
+7. SINGLE SHOT: One continuous take. No scene cuts, no dissolves, no transitions, no camera angle changes.
+8. FRAMING: Medium shot, waist-up. The presenter's head should be in the upper third of the frame. NEVER a close-up of just the face. NEVER a wide shot showing legs.
+9. REALISM: Photorealistic quality. Authentic UGC feel — not polished corporate advertising. Natural skin texture, natural lighting with soft shadows.
+10. AUDIO: NO background music whatsoever. The ONLY audio must be the presenter's voiceover narration. Zero music, zero sound effects, zero ambient sounds.`;
 
   return prompt;
 }
