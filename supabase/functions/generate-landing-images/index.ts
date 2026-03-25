@@ -2774,45 +2774,61 @@ ${productRef}`,
     const generateBlock = useKieAi ? generateOneKie : generateOne;
     const flowLabel = useKieAi ? '🧪 Kie.ai Nano Banana 2' : 'Gemini 3.1 Flash Image';
 
-    // ── Block 1 first as style anchor, then remaining blocks ──
-    console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
-    generatedImages[0] = await generateBlock(imagePrompts[0], 0);
-
-    if (!generatedImages[0] || generationFailed) {
-      console.error('Block 1 (style anchor) failed — cannot continue');
-    } else if (TOTAL_BLOCKS > 1) {
-      // ── STEP 2: Get Block 1's base64 data URL to pass as style reference ──
-      try {
-        const block1StorageUrl = generatedImages[0];
-        console.log('Downloading Block 1 as style reference...');
-        const b1Res = await fetch(block1StorageUrl);
-        if (b1Res.ok) {
-          const b1Buffer = await b1Res.arrayBuffer();
-          const b1Bytes = new Uint8Array(b1Buffer);
-          let b1Binary = '';
-          for (let i = 0; i < b1Bytes.length; i++) {
-            b1Binary += String.fromCharCode(b1Bytes[i]);
-          }
-          block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
-          console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
-        }
-      } catch (e) {
-        console.warn('Could not download Block 1 for style reference, continuing without:', e);
-      }
-
-      // ── STEP 3: Generate remaining blocks in parallel with Block 1 as style reference ──
-      let nextIndex = 1;
+    if (useKieAi && TOTAL_BLOCKS > 1) {
+      // ── KIE.AI: Generate ALL blocks fully in parallel (no style anchor) ──
+      // Prompts are self-contained with explicit design instructions, so no reference image needed.
+      // This avoids Edge Function timeout by running blocks simultaneously.
+      console.log(`🧪 Kie.ai parallel mode: generating ${TOTAL_BLOCKS} blocks simultaneously via ${flowLabel}...`);
       await Promise.all(
-        Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
-            const i = nextIndex++;
-            const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
-            generatedImages[i] = result;
-          }
+        imagePrompts.map(async (prompt, i) => {
+          if (generationFailed) return;
+          const result = await generateBlock(prompt, i);
+          generatedImages[i] = result;
         })
       );
+    } else if (TOTAL_BLOCKS === 1) {
+      // ── Single block (Simple LP) ──
+      console.log(`Generating Block 1 (single block) via ${flowLabel}...`);
+      generatedImages[0] = await generateBlock(imagePrompts[0], 0);
     } else {
-      console.log('Single-block LP — skipping style reference download (saves memory)');
+      // ── GEMINI: Sequential with style anchor ──
+      console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
+      generatedImages[0] = await generateBlock(imagePrompts[0], 0);
+
+      if (!generatedImages[0] || generationFailed) {
+        console.error('Block 1 (style anchor) failed — cannot continue');
+      } else {
+        // Download Block 1 as style reference
+        try {
+          const block1StorageUrl = generatedImages[0];
+          console.log('Downloading Block 1 as style reference...');
+          const b1Res = await fetch(block1StorageUrl);
+          if (b1Res.ok) {
+            const b1Buffer = await b1Res.arrayBuffer();
+            const b1Bytes = new Uint8Array(b1Buffer);
+            let b1Binary = '';
+            for (let i = 0; i < b1Bytes.length; i++) {
+              b1Binary += String.fromCharCode(b1Bytes[i]);
+            }
+            block1ReferenceUrl = `data:image/png;base64,${btoa(b1Binary)}`;
+            console.log(`Block 1 style reference ready (${b1Bytes.length} bytes)`);
+          }
+        } catch (e) {
+          console.warn('Could not download Block 1 for style reference, continuing without:', e);
+        }
+
+        // Generate remaining blocks in parallel with style reference
+        let nextIndex = 1;
+        await Promise.all(
+          Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
+            while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+              const i = nextIndex++;
+              const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
+              generatedImages[i] = result;
+            }
+          })
+        );
+      }
     }
 
     console.log(`V-Stitch: Generated ${generatedImages.filter(Boolean).length}/${TOTAL_BLOCKS} blocks`);
