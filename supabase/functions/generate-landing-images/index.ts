@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
-    if (useKieAi) console.log(`🧪 TEST LP MODE: Using same Gemini flow as standard LP`);
+    if (useKieAi) console.log(`🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -2581,9 +2581,13 @@ ${productRef}`,
     const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
     let block1ReferenceUrl = '';
 
-    // ── Standard flow: Block 1 first as style anchor, then remaining blocks ──
-    console.log('Generating Block 1 (style anchor)...');
-    generatedImages[0] = await generateOne(imagePrompts[0], 0);
+    // ── Choose generator based on flow ──
+    const generateBlock = useKieAi ? generateOneKie : generateOne;
+    const flowLabel = useKieAi ? '🧪 Kie.ai Nano Banana 2' : 'Gemini 3.1 Flash Image';
+
+    // ── Block 1 first as style anchor, then remaining blocks ──
+    console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
+    generatedImages[0] = await generateBlock(imagePrompts[0], 0);
 
     if (!generatedImages[0] || generationFailed) {
       console.error('Block 1 (style anchor) failed — cannot continue');
@@ -2613,7 +2617,7 @@ ${productRef}`,
         Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
           while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
             const i = nextIndex++;
-            const result = await generateOne(imagePrompts[i], i, block1ReferenceUrl || undefined);
+            const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
             generatedImages[i] = result;
           }
         })
