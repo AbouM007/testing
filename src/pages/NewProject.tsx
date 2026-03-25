@@ -866,7 +866,7 @@ export default function NewProject() {
     let didShowLongWaitNotice = false;
     const pollInterval = setInterval(async () => {
       try {
-        const { data: project } = await supabase.from('projects').select('status').eq('id', projectId).single();
+        const { data: project } = await supabase.from('projects').select('status, text_content').eq('id', projectId).single();
         if (!project) return;
         if (project.status === 'ready') {
           clearInterval(pollInterval);
@@ -876,7 +876,8 @@ export default function NewProject() {
           clearInterval(pollInterval);
           setGenerating(false);
           await refreshProfile();
-          toast.error('Video ad generation failed. Credits have been refunded.');
+          const reason = (project.text_content as any)?.failureReason;
+          toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
         } else if (!didShowLongWaitNotice) {
           didShowLongWaitNotice = true;
           window.setTimeout(() => {
