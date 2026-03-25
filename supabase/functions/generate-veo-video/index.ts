@@ -44,8 +44,14 @@ serve(async (req) => {
     const useImageToVideo = !!referenceImageUrl;
     const model = useImageToVideo ? "sora-2-image-to-video" : "sora-2-text-to-video";
 
+    // Kie.ai/Sora2 has a prompt length limit (~1000 chars). Truncate to stay safe.
+    const maxPromptLength = 950;
+    const trimmedPrompt = prompt.length > maxPromptLength
+      ? prompt.substring(0, maxPromptLength).replace(/\s+\S*$/, '') + '...'
+      : prompt;
+
     const input: any = {
-      prompt,
+      prompt: trimmedPrompt,
       aspect_ratio: kieAspectRatio,
       n_frames: kieDuration,
       remove_watermark: true,
