@@ -1683,9 +1683,16 @@ ${productRef}`,
 
 SINGLE BLOCK — COMPLETE LANDING PAGE for "${productName}"
 
-This is ONE image that contains the ENTIRE landing page. Every essential section is included in a single ultra-tall composition. Design it as a seamless, premium, vertically scrolling experience.
+This is ONE image that contains the ENTIRE landing page in a single ultra-tall composition.
 
-SCENE COMPOSITION (top to bottom):
+ZERO EMPTY SPACE RULE (CRITICAL):
+- Every single pixel must contain meaningful content, design elements, or rich atmospheric effects. NO blank areas, NO empty backgrounds, NO wasted vertical space.
+- Pack sections TIGHTLY together with minimal gaps. Sections should flow into each other with thin gradient dividers — NOT large empty buffers.
+- Fill ANY remaining space with: floating product detail insets, glassmorphism badges, 3D icons, bokeh particles, smoke wisps, micro-stats, trust icons, or decorative ${hex}-tinted elements.
+- If a zone has leftover space, ADD MORE visual elements (product angles, macro close-ups, additional badges). NEVER leave it empty.
+- Think of this as a premium magazine editorial where every inch is designed — not a webpage with padding.
+
+SCENE COMPOSITION (top to bottom — TIGHT LAYOUT, ZERO GAPS):
 
 ▸ ZONE 1 — HERO (top 0%-15%):
 - HEADLINE: Rendered MASSIVE at the top — movie title card energy. Bold, tight spacing.
@@ -2165,7 +2172,7 @@ ${productRef}`,
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
                 aspect_ratio: (lpType || 'simple') === 'simple' ? '1:8' : '9:30',
-                resolution: '1K',
+                resolution: '4K',
                 output_format: 'png',
               },
             }),
