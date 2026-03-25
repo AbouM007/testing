@@ -22,10 +22,12 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   const { profile } = useAuth();
   const isAdmin = profile?.is_admin === true;
 
+  const visibleItems = items.filter(item => !item.adminOnly || isAdmin);
+
   if (isMobile) {
     return (
       <div className="flex gap-1 p-2">
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const active = value === item.type;
           const isLocked = item.locked && !isAdmin;
           return (
