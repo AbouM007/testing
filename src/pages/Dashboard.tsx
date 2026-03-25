@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -118,11 +118,11 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   };
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
-      {/* Thumbnail / Video preview area */}
+    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5">
+      {/* Thumbnail */}
       <Link to={`/project/${project.id}`} className="block relative aspect-[9/14] bg-muted overflow-hidden">
         {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover" />
+          <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
             <Video className="w-10 h-10 text-muted-foreground/40" />
@@ -146,14 +146,22 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             </div>
           </div>
         )}
+        {/* Top-right status pill */}
+        {isReady && (
+          <div className="absolute top-2 end-2">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
+              <TrendingUp className="w-2.5 h-2.5" /> Winner
+            </span>
+          </div>
+        )}
       </Link>
 
       {/* Info + Metrics */}
-      <div className="p-3 space-y-2.5">
+      <div className="p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-sm text-foreground truncate">{project.name}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
+            <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -169,25 +177,20 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </DropdownMenu>
         </div>
 
-        {/* Estimated metrics */}
+        {/* Metrics */}
         {isReady && (
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CTR</span>
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{metrics.ctr}%</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-blue-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CVR</span>
-              <span className="text-xs font-bold text-blue-600 dark:text-blue-400">{metrics.cvr}%</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-violet-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">Purchase</span>
-              <span className="text-xs font-bold text-violet-600 dark:text-violet-400">{metrics.purchaseRate}%</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-amber-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">ROAS</span>
-              <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{metrics.roas}x</span>
-            </div>
+          <div className="grid grid-cols-2 gap-1">
+            {[
+              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
+              { label: 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
+              { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
+            ].map(m => (
+              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+                <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+              </div>
+            ))}
           </div>
         )}
 
@@ -195,16 +198,15 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isReady && videoUrl && (
           <button
             onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-3.5 h-3.5" /> Download Video
+            <Download className="w-4 h-4" /> Download Video
           </button>
         )}
 
-        {/* Metrics disclaimer */}
         {isReady && (
-          <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
-            *Estimated potential — results depend on targeting & execution
+          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+            *Estimated potential — actual results vary
           </p>
         )}
       </div>
@@ -256,7 +258,7 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   };
 
   return (
-    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/30 transition-all duration-300 hover:shadow-lg hover:shadow-primary/5">
+    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5">
       {/* Image preview */}
       <Link to={`/project/${project.id}`} className="block relative aspect-square bg-muted overflow-hidden">
         {imageUrl ? (
@@ -278,20 +280,27 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </div>
         )}
         {isReady && (
-          <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-            <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-              <ExternalLink className="w-4 h-4 text-foreground" />
+          <>
+            <div className="absolute inset-0 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+              <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                <Eye className="w-4 h-4 text-foreground" />
+              </div>
             </div>
-          </div>
+            <div className="absolute top-2 end-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/90 text-white flex items-center gap-1">
+                <MousePointerClick className="w-2.5 h-2.5" /> High CTR
+              </span>
+            </div>
+          </>
         )}
       </Link>
 
       {/* Info + Metrics */}
-      <div className="p-3 space-y-2.5">
+      <div className="p-3 space-y-2">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h3 className="font-semibold text-sm text-foreground truncate">{project.name}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
+            <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -307,25 +316,20 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </DropdownMenu>
         </div>
 
-        {/* Estimated metrics for ad images */}
+        {/* Metrics */}
         {isReady && (
-          <div className="grid grid-cols-2 gap-1.5">
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-sky-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">Impressions</span>
-              <span className="text-xs font-bold text-sky-600 dark:text-sky-400">{metrics.impressions}</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CTR</span>
-              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{metrics.ctr}%</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-rose-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">CPC</span>
-              <span className="text-xs font-bold text-rose-600 dark:text-rose-400">${metrics.cpc}</span>
-            </div>
-            <div className="flex flex-col items-center p-1.5 rounded-lg bg-violet-500/10">
-              <span className="text-[10px] font-medium text-muted-foreground">Engage</span>
-              <span className="text-xs font-bold text-violet-600 dark:text-violet-400">{metrics.engagement}%</span>
-            </div>
+          <div className="grid grid-cols-2 gap-1">
+            {[
+              { label: 'Impress.', value: metrics.impressions, color: 'text-sky-600 dark:text-sky-400' },
+              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+              { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
+              { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
+            ].map(m => (
+              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+                <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+              </div>
+            ))}
           </div>
         )}
 
@@ -333,22 +337,22 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isReady && (
           <button
             onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-3.5 h-3.5" /> Download Image
+            <Download className="w-4 h-4" /> Download Image
           </button>
         )}
 
-        {/* Disclaimer */}
         {isReady && (
-          <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
-            *Estimated potential — results depend on targeting & creative quality
+          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+            *Estimated potential — actual results vary
           </p>
         )}
       </div>
     </div>
   );
 }
+
 /* ── Category tab config ─────────────────────────── */
 
 const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
@@ -685,27 +689,22 @@ export default function Dashboard() {
 
                   {/* LP estimated metrics */}
                   {isReady && (
-                    <div className="rounded-xl border border-border bg-card p-3 space-y-2">
-                      <div className="grid grid-cols-4 gap-1.5">
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-teal-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Bounce</span>
-                          <span className="text-xs font-bold text-teal-600 dark:text-teal-400">{mets.bounceRate}%</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-indigo-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Avg Time</span>
-                          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{mets.avgTime}s</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">CVR</span>
-                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{mets.conversionRate}%</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-amber-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Orders</span>
-                          <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{mets.orders}</span>
-                        </div>
+                    <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-3 space-y-2">
+                      <div className="grid grid-cols-4 gap-1">
+                        {[
+                          { label: 'Bounce', value: `${mets.bounceRate}%`, color: 'text-teal-600 dark:text-teal-400' },
+                          { label: 'Avg Time', value: `${mets.avgTime}s`, color: 'text-indigo-600 dark:text-indigo-400' },
+                          { label: 'CVR', value: `${mets.conversionRate}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+                          { label: 'Orders', value: mets.orders, color: 'text-amber-600 dark:text-amber-400' },
+                        ].map(m => (
+                          <div key={m.label} className="flex flex-col items-center py-1.5 px-1 rounded-md bg-secondary/60">
+                            <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                            <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+                          </div>
+                        ))}
                       </div>
-                      <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
-                        *Estimated potential — results depend on traffic source & offer quality
+                      <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+                        *Estimated potential — actual results vary
                       </p>
                     </div>
                   )}
