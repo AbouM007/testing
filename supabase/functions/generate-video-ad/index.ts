@@ -913,7 +913,6 @@ serve(async (req) => {
             aspectRatio: veoAspectRatio,
             pipelineModel: "sora2",
             completedScenes: 0,
-            voiceoverUrl,
           },
         },
         generated_images: [
