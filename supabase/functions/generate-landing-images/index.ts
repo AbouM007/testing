@@ -595,8 +595,8 @@ NON-NEGOTIABLE RULES:
 LANGUAGE QUALITY:
 1. Every word must be natural, correctly spelled, and grammatically correct in ${language}.
 2. Use the version of ${language} that sounds native in ${targetCountry}.
-3. For Arabic (Darija): write authentic Moroccan Darija, not stiff MSA. Keep it natural, modern, and conversational. See DIALECT LOCK above.
-4. For Arabic (Standard): write correct formal Arabic with proper spelling, hamza, and natural phrasing.
+3. Write in the EXACT dialect specified: ${language}. If it's a spoken dialect (Darija, Masri, Khaliji, etc.), write authentically in that dialect — NOT in Modern Standard Arabic (MSA/Fusha). See DIALECT LOCK above.
+4. For Modern Standard Arabic: write correct formal Arabic with proper spelling, hamza, and natural phrasing.
 5. For all languages: no literal machine-translation phrasing, no broken syntax, no strange word order.
 6. Use culturally appropriate testimonial names for ${targetCountry}.
 7. If the selected language is Arabic in any form, EVERY visible string must be 100% correct Arabic for that variant. If a phrase feels uncertain, overly fancy, or error-prone, rewrite it into shorter, simpler, fully correct Arabic.
