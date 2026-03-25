@@ -915,7 +915,7 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-        {generating && creationType !== 'video' && (
+          {generating && creationType !== 'video' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <GeneratingOverlay />
           </motion.div>
