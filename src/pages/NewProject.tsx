@@ -601,11 +601,16 @@ export default function NewProject() {
         } else if (project.status === 'failed') {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           await refreshProfile();
-          toast.error(t('gen.failed'));
+          const reason = (project.text_content as any)?.failureReason;
+          toast.error(reason || t('gen.failed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
+          setGenerationFailed(true);
+          generationInProgress.current = false;
           toast.error(t('gen.tooLong'));
         }
       } catch {}
