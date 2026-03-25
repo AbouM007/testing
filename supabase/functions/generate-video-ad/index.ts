@@ -989,6 +989,7 @@ serve(async (req) => {
         storageSuffix: "first-frame.png",
         sb,
       });
+      console.log(`[Orchestrator] 15s first frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
     }
 
     const sceneConfig = {
