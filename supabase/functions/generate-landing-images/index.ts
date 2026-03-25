@@ -112,6 +112,15 @@ Deno.serve(async (req) => {
       'Content-Type': 'application/json',
     };
 
+    // Kie.ai headers for text/copy generation
+    const KIE_TEXT_KEY = Deno.env.get('KIE_API_KEY');
+    if (!KIE_TEXT_KEY) throw new Error('KIE_API_KEY is not configured');
+    const kieTextHeaders = {
+      Authorization: `Bearer ${KIE_TEXT_KEY}`,
+      'Content-Type': 'application/json',
+    };
+    const KIE_TEXT_BASE = 'https://api.kie.ai';
+
     storageClient = createClient(SUPABASE_URL!, SUPABASE_SERVICE_ROLE_KEY!);
 
     // Verify the caller owns this project or is an admin
