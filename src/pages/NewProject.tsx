@@ -619,6 +619,7 @@ export default function NewProject() {
   };
 
   const handleAdSubmit = async (data: AdIntakeFormData) => {
+    setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
       sessionStorage.setItem('pendingAdGenerationData', JSON.stringify(serializableData));
