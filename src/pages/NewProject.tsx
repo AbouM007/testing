@@ -786,6 +786,7 @@ export default function NewProject() {
     if (!currentUser) {
       toast.error(t('gen.authError'));
       setGenerating(false);
+      generationInProgress.current = false;
       return;
     }
 
