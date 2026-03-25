@@ -420,6 +420,23 @@ Deno.serve(async (req) => {
     const trustPills5 = `${trustPills4} | ${trust.topRated}`;
     const trustPills6 = `${trustPills5} | ${trust.verified}`;
 
+    // ── Localized section labels for image prompts ──
+    const SECTION_LABELS: Record<string, { whyChooseUs: string; faq: string; specs: string; ourPromise: string; trustedBy: string; joinCustomers: string; premiumPackage: string; qualityLabel: string; sustainLabel: string; customerFirst: string }> = {
+      ar: { whyChooseUs: '🏆 لماذا نحن الأفضل', faq: '❓ أسئلة شائعة', specs: '📐 المواصفات التقنية', ourPromise: '🌟 وعدنا', trustedBy: '✅ موثوق من طرف', joinCustomers: '💬 انضم إلى', premiumPackage: '🎁 باقة متكاملة', qualityLabel: '🎯 جودة عالية', sustainLabel: '💚 منتج أصلي', customerFirst: '🤝 العميل أولاً' },
+      fr: { whyChooseUs: '🏆 Pourquoi nous choisir', faq: '❓ Questions fréquentes', specs: '📐 Spécifications techniques', ourPromise: '🌟 Notre promesse', trustedBy: '✅ Fait confiance par', joinCustomers: '💬 Rejoignez', premiumPackage: '🎁 Pack premium inclus', qualityLabel: '🎯 Qualité', sustainLabel: '💚 Authenticité', customerFirst: '🤝 Client d\'abord' },
+      es: { whyChooseUs: '🏆 Por qué elegirnos', faq: '❓ Preguntas frecuentes', specs: '📐 Especificaciones', ourPromise: '🌟 Nuestra promesa', trustedBy: '✅ Confiado por', joinCustomers: '💬 Únete a', premiumPackage: '🎁 Paquete premium incluido', qualityLabel: '🎯 Calidad', sustainLabel: '💚 Autenticidad', customerFirst: '🤝 Cliente primero' },
+      de: { whyChooseUs: '🏆 Warum wir', faq: '❓ Häufige Fragen', specs: '📐 Technische Daten', ourPromise: '🌟 Unser Versprechen', trustedBy: '✅ Vertraut von', joinCustomers: '💬 Schließen Sie sich an', premiumPackage: '🎁 Premium-Paket inklusive', qualityLabel: '🎯 Qualität', sustainLabel: '💚 Authentizität', customerFirst: '🤝 Kunde zuerst' },
+      ja: { whyChooseUs: '🏆 選ばれる理由', faq: '❓ よくある質問', specs: '📐 仕様', ourPromise: '🌟 私たちの約束', trustedBy: '✅ 信頼の実績', joinCustomers: '💬 ご愛用者', premiumPackage: '🎁 プレミアムパッケージ付き', qualityLabel: '🎯 高品質', sustainLabel: '💚 本物', customerFirst: '🤝 お客様第一' },
+      pt: { whyChooseUs: '🏆 Por que nos escolher', faq: '❓ Perguntas frequentes', specs: '📐 Especificações', ourPromise: '🌟 Nossa promessa', trustedBy: '✅ Confiado por', joinCustomers: '💬 Junte-se a', premiumPackage: '🎁 Pacote premium incluído', qualityLabel: '🎯 Qualidade', sustainLabel: '💚 Autenticidade', customerFirst: '🤝 Cliente em primeiro' },
+      ko: { whyChooseUs: '🏆 선택하는 이유', faq: '❓ 자주 묻는 질문', specs: '📐 사양', ourPromise: '🌟 우리의 약속', trustedBy: '✅ 신뢰받는', joinCustomers: '💬 함께하는', premiumPackage: '🎁 프리미엄 패키지 포함', qualityLabel: '🎯 품질', sustainLabel: '💚 정품', customerFirst: '🤝 고객 우선' },
+      hi: { whyChooseUs: '🏆 हमें क्यों चुनें', faq: '❓ अक्सर पूछे जाने वाले सवाल', specs: '📐 विशेषताएं', ourPromise: '🌟 हमारा वादा', trustedBy: '✅ विश्वसनीय', joinCustomers: '💬 हमसे जुड़ें', premiumPackage: '🎁 प्रीमियम पैकेज शामिल', qualityLabel: '🎯 गुणवत्ता', sustainLabel: '💚 प्रामाणिक', customerFirst: '🤝 ग्राहक पहले' },
+      tr: { whyChooseUs: '🏆 Neden bizi seçmelisiniz', faq: '❓ Sık sorulan sorular', specs: '📐 Teknik özellikler', ourPromise: '🌟 Vaadimiz', trustedBy: '✅ Güvenilen', joinCustomers: '💬 Katılın', premiumPackage: '🎁 Premium paket dahil', qualityLabel: '🎯 Kalite', sustainLabel: '💚 Özgünlük', customerFirst: '🤝 Müşteri öncelikli' },
+      it: { whyChooseUs: '🏆 Perché sceglierci', faq: '❓ Domande frequenti', specs: '📐 Specifiche tecniche', ourPromise: '🌟 La nostra promessa', trustedBy: '✅ Scelto da', joinCustomers: '💬 Unisciti a', premiumPackage: '🎁 Pacchetto premium incluso', qualityLabel: '🎯 Qualità', sustainLabel: '💚 Autenticità', customerFirst: '🤝 Cliente al primo posto' },
+      nl: { whyChooseUs: '🏆 Waarom ons kiezen', faq: '❓ Veelgestelde vragen', specs: '📐 Specificaties', ourPromise: '🌟 Onze belofte', trustedBy: '✅ Vertrouwd door', joinCustomers: '💬 Sluit u aan bij', premiumPackage: '🎁 Premium pakket inbegrepen', qualityLabel: '🎯 Kwaliteit', sustainLabel: '💚 Authenticiteit', customerFirst: '🤝 Klant eerst' },
+      en: { whyChooseUs: '🏆 Why Choose Us', faq: '❓ Common Questions', specs: '📐 Technical Specifications', ourPromise: '🌟 Our Promise', trustedBy: '✅ Trusted by', joinCustomers: '💬 Join', premiumPackage: '🎁 Premium Package Included', qualityLabel: '🎯 Quality', sustainLabel: '💚 Sustainability', customerFirst: '🤝 Customer First' },
+    };
+    const labels = SECTION_LABELS[langKey] || SECTION_LABELS.en;
+
     // Build advanced context string for prompts
     const advancedContext = [
       offer ? `offer_value: ${offer}` : '',
