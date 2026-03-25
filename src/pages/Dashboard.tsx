@@ -689,27 +689,22 @@ export default function Dashboard() {
 
                   {/* LP estimated metrics */}
                   {isReady && (
-                    <div className="rounded-xl border border-border bg-card p-3 space-y-2">
-                      <div className="grid grid-cols-4 gap-1.5">
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-teal-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Bounce</span>
-                          <span className="text-xs font-bold text-teal-600 dark:text-teal-400">{mets.bounceRate}%</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-indigo-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Avg Time</span>
-                          <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{mets.avgTime}s</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-emerald-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">CVR</span>
-                          <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{mets.conversionRate}%</span>
-                        </div>
-                        <div className="flex flex-col items-center p-1.5 rounded-lg bg-amber-500/10">
-                          <span className="text-[10px] font-medium text-muted-foreground">Orders</span>
-                          <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{mets.orders}</span>
-                        </div>
+                    <div className="rounded-xl border border-border bg-card/80 backdrop-blur-sm p-3 space-y-2">
+                      <div className="grid grid-cols-4 gap-1">
+                        {[
+                          { label: 'Bounce', value: `${mets.bounceRate}%`, color: 'text-teal-600 dark:text-teal-400' },
+                          { label: 'Avg Time', value: `${mets.avgTime}s`, color: 'text-indigo-600 dark:text-indigo-400' },
+                          { label: 'CVR', value: `${mets.conversionRate}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+                          { label: 'Orders', value: mets.orders, color: 'text-amber-600 dark:text-amber-400' },
+                        ].map(m => (
+                          <div key={m.label} className="flex flex-col items-center py-1.5 px-1 rounded-md bg-secondary/60">
+                            <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                            <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+                          </div>
+                        ))}
                       </div>
-                      <p className="text-[9px] text-muted-foreground/60 text-center leading-tight">
-                        *Estimated potential — results depend on traffic source & offer quality
+                      <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+                        *Estimated potential — actual results vary
                       </p>
                     </div>
                   )}
