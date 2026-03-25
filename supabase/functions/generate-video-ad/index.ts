@@ -766,6 +766,7 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video)",
           sceneDirection: scene1Direction,
+          conversionOverlay: conversionOverlay ?? false,
         }),
         buildScenePrompt({
           productName, description, narration: scene2Narration, price, currency,
@@ -775,6 +776,7 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video)",
           sceneDirection: scene2Direction,
+          conversionOverlay: conversionOverlay ?? false,
         }),
       ]);
 
