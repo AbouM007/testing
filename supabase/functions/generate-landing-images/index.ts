@@ -1013,9 +1013,9 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     const isTestLpSingleBlock = useKieAi && ((lpType || 'simple') === 'simple' || (lpType || 'simple') === 'simple_pro');
     const isSimpleProModel = (lpType || 'simple') === 'simple_pro';
-    // Nano Banana Pro only supports: 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
-    // Nano Banana 2 supports custom ratios like 1:8
-    const vStitchAspect = isTestLpSingleBlock ? (isSimpleProModel ? '9:16' : '1:8') : '9:30';
+    // Nano Banana Pro uses 'auto' aspect_ratio — the prompt enforces 1:8
+    // Nano Banana 2 supports custom ratios like 1:8 directly
+    const vStitchAspect = isTestLpSingleBlock ? '1:8' : '9:30';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
@@ -2201,7 +2201,7 @@ ${productRef}`,
               input: {
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
-                aspect_ratio: isSimplePro ? '9:16' : (((lpType || 'simple') === 'simple') ? '1:8' : '9:30'),
+                aspect_ratio: isSimplePro ? 'auto' : (((lpType || 'simple') === 'simple') ? '1:8' : '9:30'),
                 resolution: '4K',
                 output_format: 'png',
               },
