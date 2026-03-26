@@ -467,7 +467,7 @@ export default function NewProject() {
 
       if (insertError || !insertedProject) {
         console.error('Failed to create project:', insertError);
-        toast.error('Something went wrong. Please try again.');
+        toast.error(t('newProject.somethingWrong'));
         generationInProgress.current = false;
         return;
       }
