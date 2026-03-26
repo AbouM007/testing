@@ -10,6 +10,7 @@ import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { VideoGeneratingFullOverlay } from '@/components/VideoGeneratingFullOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
+import { AdImageGeneratingOverlay } from '@/components/AdImageGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { MobileCreationPicker } from '@/components/MobileCreationPicker';
 import { useIsMobile } from '@/hooks/use-mobile';
