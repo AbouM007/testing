@@ -7,6 +7,7 @@ import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
+import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
@@ -167,6 +168,7 @@ export default function NewProject() {
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
   const [postAuthProcessing, setPostAuthProcessing] = useState(false);
+  const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
   // But NOT during active generation (credits are already deducted)
@@ -584,6 +586,13 @@ export default function NewProject() {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
 
+    // Set initial total blocks for test LP progress tracking
+    if (creationType === 'test_lp') {
+      const lpT = data.lpType || 'simple';
+      const blockCount = lpT === 'advanced' ? 5 : lpT === 'detailed' ? 2 : 1;
+      setTestLpProgress({ completed: 0, total: blockCount, thumbnails: [] });
+    }
+
     const maxPolls = 80;
     let polls = 0;
     const pollInterval = setInterval(async () => {
@@ -595,6 +604,19 @@ export default function NewProject() {
           .eq('id', projectId).single();
 
         if (!project) return;
+
+        // Track block completion for test LP
+        if (creationType === 'test_lp') {
+          const images = (project.generated_images as any[]) || [];
+          const completedUrls = images
+            .map((img: any) => typeof img === 'string' ? img : img?.url || img?.publicUrl || '')
+            .filter(Boolean);
+          setTestLpProgress(prev => ({
+            ...prev,
+            completed: completedUrls.length,
+            thumbnails: completedUrls,
+          }));
+        }
 
         if (project.status === 'ready') {
           clearInterval(pollInterval);
@@ -612,7 +634,6 @@ export default function NewProject() {
           clearInterval(pollInterval);
           setGenerating(false);
           generationInProgress.current = false;
-          // Don't show error — project is still generating in background
           toast.info(t('gen.backgroundMessage') || 'Your project is still generating. It will appear in your Projects area when ready.', { duration: 8000 });
           navigate('/dashboard');
         }
@@ -919,7 +940,16 @@ export default function NewProject() {
       <AnimatePresence>
           {generating && creationType !== 'video' && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
-            <GeneratingOverlay />
+            {creationType === 'test_lp' ? (
+              <TestLpGeneratingOverlay
+                lpType={liveData.lpType || 'simple'}
+                completedBlocks={testLpProgress.completed}
+                totalBlocks={testLpProgress.total}
+                generatedThumbnails={testLpProgress.thumbnails}
+              />
+            ) : (
+              <GeneratingOverlay />
+            )}
           </motion.div>
         )}
         {postAuthProcessing && !generating && (
