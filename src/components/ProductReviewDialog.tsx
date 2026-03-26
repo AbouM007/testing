@@ -170,7 +170,7 @@ export function ProductReviewDialog({
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleApprove}
-                  disabled={!name.trim()}
+                  disabled={!name.trim() || totalSelected === 0}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
                 >
                   <CheckCircle2 className="w-4 h-4" />
