@@ -962,11 +962,7 @@ export default function NewProject() {
               <CreationTypeSidebar value={creationType} onChange={(type) => { setCreationType(type); }} />
             </div>
 
-            {/* Show generation steps when video is generating */}
-            {creationType === 'video' && generating && (
-              <VideoGeneratingSteps />
-            )}
-            <div className="p-8 lg:p-12" style={{ display: (creationType === 'video' && generating) ? 'none' : undefined }}>
+            <div className="p-8 lg:p-12">
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
