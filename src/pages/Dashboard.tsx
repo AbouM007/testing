@@ -483,20 +483,54 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
+  /** Check if user qualifies for welcome gift (first LP or Ad Image free) */
+  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
+    const { count, error } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
+      .neq('status', 'pending_payment');
+    if (error) return false;
+    return (count ?? 0) === 0;
+  };
+
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
-    // Check credits client-side first
-    const project = projects.find(p => p.id === projectId);
-    if (!project) return;
-    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-    const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-    const userCredits = profile?.credits ?? 0;
-
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+    const isPaid = profile?.plan && profile.plan !== 'free';
+    if (!isPaid) {
       navigate('/choose-plan');
       return;
+    }
+
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+
+    const flow = project.generation_flow;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+
+    // Determine credit cost
+    let creditCost = 0;
+    if (flow === 'video_ad') {
+      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+      creditCost = videoLength === 30 ? 20 : 12;
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    }
+
+    // Check welcome gift (only for LP and ad_image, not video)
+    const isGiftEligible = (flow !== 'video_ad') && await checkWelcomeGiftEligible(user.id);
+
+    if (!isGiftEligible) {
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
