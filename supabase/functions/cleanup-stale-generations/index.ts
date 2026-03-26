@@ -66,7 +66,7 @@ serve(async (req) => {
 
     const { data: staleProjects, error: staleProjectsError } = await serviceClient
       .from("projects")
-      .select("id, user_id, name, updated_at")
+      .select("id, user_id, name, updated_at, text_content")
       .eq("user_id", user.id)
       .eq("status", "generating")
       .eq("generation_flow", "video_ad")
