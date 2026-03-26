@@ -655,14 +655,18 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                  disabled={isGenerating || !canGenerate}
                  className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
                  aria-busy={isGenerating}
-               >
-                 {isGenerating ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
-                  ) : retryMode ? (
-                    <><Sparkles className="w-4 h-4" /> Try Again</>
-                  ) : (
-                    <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
-                  )}
+                >
+                  {(() => {
+                    const selectedLp = LP_TYPES.find(lp => lp.value === form.lpType);
+                    const creditCost = selectedLp?.credits ?? 5;
+                    return isGenerating ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
+                    ) : retryMode ? (
+                      <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({creditCost} {t('intake.credits')})</>
+                    ) : (
+                      <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')} ({creditCost} {t('intake.credits')})</>
+                    );
+                  })()}
                </button>
              </div>
           )}
