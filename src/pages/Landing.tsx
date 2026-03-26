@@ -45,9 +45,11 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
   const updateScrollDistance = () => {
     const img = imgRef.current;
     const container = containerRef.current;
-    if (img && container && img.naturalHeight > 0) {
+    if (img && container && img.naturalHeight > 0 && img.naturalWidth > 0) {
+      // The image is rendered at container width; compute its rendered height
+      const containerWidth = container.clientWidth;
       const containerHeight = container.clientHeight;
-      const renderedImgHeight = img.clientHeight;
+      const renderedImgHeight = (img.naturalHeight / img.naturalWidth) * containerWidth;
       if (renderedImgHeight > containerHeight) {
         const distance = renderedImgHeight - containerHeight;
         setScrollDistance(`-${distance}px`);
