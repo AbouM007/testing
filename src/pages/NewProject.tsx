@@ -189,27 +189,65 @@ export default function NewProject() {
         setLiveData(parsed);
       } catch {}
     }
+    // Also restore creation type for video/ad pending data
+    if (sessionStorage.getItem('pendingVideoGenerationData')) {
+      setCreationType('video');
+      setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingAdGenerationData')) {
+      setCreationType('ad');
+      setMobileTypeChosen(true);
+    }
   }, []);
 
   useEffect(() => {
     if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
-      const stored = sessionStorage.getItem('pendingGenerationData');
-      if (stored) {
-        autoGenerateTriggered.current = true;
-        setPostAuthProcessing(true);
-        sessionStorage.removeItem('pendingGenerationData');
-        try {
-          const data = JSON.parse(stored);
-          pendingFormData.current = null;
+      // Check all three pending data keys
+      const pendingLp = sessionStorage.getItem('pendingGenerationData');
+      const pendingAd = sessionStorage.getItem('pendingAdGenerationData');
+      const pendingVideo = sessionStorage.getItem('pendingVideoGenerationData');
+      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
+      const pendingRaw = pendingLp || pendingAd || pendingVideo;
 
-          const checkAndGenerate = async () => {
-            // Credits are checked inside doGenerate with fresh profile data
-            doGenerate(data);
-          };
-          checkAndGenerate();
-        } catch {
-          setPostAuthProcessing(false);
-        }
+      if (pendingRaw && pendingKey) {
+        autoGenerateTriggered.current = true;
+
+        const resumeAfterAuth = async () => {
+          // Fetch fresh profile to check plan
+          const { data: freshProfile } = await supabase
+            .from('profiles').select('plan, credits').eq('id', user.id).maybeSingle();
+
+          const isPaid = freshProfile?.plan && freshProfile.plan !== 'free';
+          if (!isPaid) {
+            // Keep pending data so it can resume after plan purchase
+            toast.info('Please choose a plan to start generating.');
+            navigate('/choose-plan');
+            return;
+          }
+
+          // User has a paid plan — proceed with generation
+          sessionStorage.removeItem(pendingKey);
+          try {
+            const data = JSON.parse(pendingRaw);
+            setPostAuthProcessing(true);
+
+            if (pendingKey === 'pendingVideoGenerationData') {
+              setCreationType('video');
+              setMobileTypeChosen(true);
+              handleVideoSubmit(data);
+            } else if (pendingKey === 'pendingAdGenerationData') {
+              setCreationType('ad');
+              setMobileTypeChosen(true);
+              handleAdSubmit(data);
+            } else {
+              pendingFormData.current = null;
+              doGenerate(data);
+            }
+          } catch {
+            setPostAuthProcessing(false);
+          }
+        };
+
+        resumeAfterAuth();
       }
     }
   }, [user, generating, onboardingFlow]);
