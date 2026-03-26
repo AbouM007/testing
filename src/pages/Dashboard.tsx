@@ -799,7 +799,7 @@ export default function Dashboard() {
                         }
                         return project.image_url || undefined;
                       })(),
-                      styleSeed: { hex: project.brand_color || '#22996E', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
+                      styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
                       sections: [],
                       status: project.status as any,
                       slug: project.slug || undefined,
