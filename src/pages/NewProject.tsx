@@ -189,6 +189,14 @@ export default function NewProject() {
         setLiveData(parsed);
       } catch {}
     }
+    // Also restore creation type for video/ad pending data
+    if (sessionStorage.getItem('pendingVideoGenerationData')) {
+      setCreationType('video');
+      setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingAdGenerationData')) {
+      setCreationType('ad');
+      setMobileTypeChosen(true);
+    }
   }, []);
 
   useEffect(() => {
