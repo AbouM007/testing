@@ -206,9 +206,9 @@ export default function Landing() {
             {/* Mini service pills */}
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }} className="flex flex-wrap items-center justify-center gap-2 mt-8">
               {[
-                { icon: LayoutTemplate, label: t('landing.pillLp'), color: '#22996E' },
+                { icon: LayoutTemplate, label: t('landing.pillLp'), color: '#7C3AED' },
                 { icon: Video, label: t('landing.pillVideo'), color: '#3B82F6' },
-                { icon: ImageIcon, label: t('landing.pillAd'), color: '#F59E0B' },
+                { icon: ImageIcon, label: t('landing.pillAd'), color: '#F97316' },
               ].map(({ icon: PIcon, label, color }) => (
                 <div key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card/50 text-xs font-medium text-muted-foreground">
                   <PIcon className="w-3.5 h-3.5" style={{ color }} />
