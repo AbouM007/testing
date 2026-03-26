@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   VideoIntakeFormData, PresenterGender, AgeRange,
@@ -193,6 +194,10 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewDialogLoading, setReviewDialogLoading] = useState(false);
+  const [reviewFetchError, setReviewFetchError] = useState('');
+  const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
   
@@ -257,29 +262,78 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
       setShowManual(true);
       return;
     }
-    setFetching(true); setFetchError('');
+    setFetching(true);
+    setFetchError('');
+    setReviewFetchError('');
+    setFetchedAllImageUrls([]);
+    setReviewDialogOpen(true);
+    setReviewDialogLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('fetch-product-url', { body: { url: form.productUrl.trim() } });
       if (error) throw error;
       if (data.fallbackReason === 'url_unreachable' || data.error) {
-        setFetchError(data.error || 'Could not access this URL.'); setShowManual(true); return;
+        setReviewFetchError(data.error || 'Could not access this URL.');
+        setReviewDialogLoading(false);
+        return;
       }
       const name = (data.productName || '').trim();
       const desc = (data.productDescription || '').trim();
       const isBadName = !name || /not\s*found/i.test(name);
       const isBadDesc = !desc || /could not automatically extract/i.test(desc);
       if (isBadName && !data.productImageBase64 && isBadDesc) {
-        setFetchError('Could not extract product data. Please enter details manually.'); setShowManual(true); return;
+        setReviewFetchError('Could not extract product data. Please try a different URL or enter details manually.');
+        setReviewDialogLoading(false);
+        return;
       }
       if (data.productImageBase64) setPreviewUrl(data.productImageBase64);
       const updated: VideoIntakeFormData = {
         ...form, productName: isBadName ? '' : name, productDescription: isBadDesc ? '' : desc,
         imageUrl: data.imageUrl || '', productImageBase64: data.productImageBase64 || '',
       };
-      setForm(updated); onChange?.(updated);
-      setShowManual(true); setReviewMode(true);
-      if (isBadName) { toast.info('Image found but name could not be extracted.'); setReviewMode(false); }
-    } catch { setFetchError(t('intake.fetchError')); } finally { setFetching(false); }
+      setForm(updated);
+      onChange?.(updated);
+      const imageUrls = (data.allImageUrls && data.allImageUrls.length > 0)
+        ? data.allImageUrls
+        : (data.imageUrl ? [data.imageUrl] : []);
+      setFetchedAllImageUrls(imageUrls);
+      setReviewDialogLoading(false);
+      if (isBadName) {
+        toast.info('Image found but name could not be extracted. Please enter manually.');
+      }
+    } catch {
+      setReviewFetchError(t('intake.fetchError'));
+      setReviewDialogLoading(false);
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  const handleReviewApprove = (reviewData: {
+    productName: string;
+    productDescription: string;
+    selectedImageUrls: string[];
+    uploadedFiles: File[];
+  }) => {
+    const firstUpload = reviewData.uploadedFiles[0];
+    const firstSelectedUrl = reviewData.selectedImageUrls[0] || '';
+    const updated: VideoIntakeFormData = {
+      ...form,
+      productName: reviewData.productName,
+      productDescription: reviewData.productDescription,
+      imageFile: firstUpload || form.imageFile,
+      imageUrl: firstSelectedUrl || form.imageUrl,
+    };
+    if (firstUpload) {
+      setPreviewUrl(URL.createObjectURL(firstUpload));
+    } else if (firstSelectedUrl) {
+      setPreviewUrl(firstSelectedUrl);
+    }
+    setForm(updated);
+    onChange?.(updated);
+    setReviewDialogOpen(false);
+    setShowManual(true);
+    setReviewMode(true);
+    setStep(1);
   };
 
   const generateScripts = async () => {
@@ -543,6 +597,18 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
         </motion.div>
       </AnimatePresence>
+
+      <ProductReviewDialog
+        open={reviewDialogOpen}
+        loading={reviewDialogLoading}
+        onClose={() => { setReviewDialogOpen(false); setReviewDialogLoading(false); }}
+        onApprove={handleReviewApprove}
+        productName={form.productName}
+        productDescription={form.productDescription}
+        allImageUrls={fetchedAllImageUrls}
+        bestImageBase64={form.productImageBase64}
+        fetchError={reviewFetchError}
+      />
     </div>
   );
 }
