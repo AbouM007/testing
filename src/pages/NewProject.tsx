@@ -689,21 +689,29 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits (skip if welcome gift)
-    if (!isWelcomeGift) {
-      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-        p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
-      });
-      if (rpcError || !creditOk) {
-        await supabase.from('projects').delete().eq('id', projectId);
-        toast.error(t('newProject.creditsFailed'));
-        setGenerating(false);
-        return;
+    // Grant welcome credits if eligible, then deduct
+    const isPaidUser2 = profile?.plan && profile.plan !== 'free';
+    if (isPaidUser2) {
+      const welcomeEligible = await checkWelcomeCreditsEligible(currentUser.id);
+      if (welcomeEligible) {
+        await supabase.rpc('add_credits', {
+          p_user_id: currentUser.id, p_amount: 5, p_type: 'admin_gift',
+          p_description: 'Welcome credits (first generation)', p_performed_by: currentUser.id,
+        });
+        toast.success('🎁 5 welcome credits added to your balance!');
       }
-      await refreshProfile();
-    } else {
-      toast.success('🎁 Welcome gift! Your first project is on us.');
     }
+
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
+    });
+    if (rpcError || !creditOk) {
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('newProject.creditsFailed'));
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
 
     // Invoke edge function
     supabase.functions.invoke('generate-ad-image', {
