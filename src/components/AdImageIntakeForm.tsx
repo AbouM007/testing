@@ -122,7 +122,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const fetchProductFromUrl = async () => {
     if (!form.productUrl.trim()) return;
     if (/temu\.com/i.test(form.productUrl.trim())) {
-      setFetchError('Temu blocks automated extraction. Please upload the product image and enter details manually.');
+      setFetchError(t('newProject.temuBlocked'));
       setShowManual(true);
       return;
     }
