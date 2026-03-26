@@ -5,6 +5,7 @@ import { Sparkles, Loader2, AlertTriangle, Wand2, Image, Save, CreditCard } from
 import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
+import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
