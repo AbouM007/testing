@@ -119,6 +119,14 @@ const translations: Record<Lang, Record<string, string>> = {
     'auth.signUp': 'Sign up',
     'auth.signInLink': 'Sign in',
     'auth.accountCreated': 'Account created! You are now signed in.',
+    'auth.verifyTitle': 'Verify your email',
+    'auth.verifyDesc': 'Enter the verification code we sent to',
+    'auth.otpPlaceholder': 'Paste or type your code',
+    'auth.verifyBtn': 'Verify & Continue',
+    'auth.noCode': "Didn't receive the code?",
+    'auth.sending': 'Sending...',
+    'auth.resend': 'Resend',
+    'auth.backToSignup': '← Back to sign up',
 
     // NewProject
     'new.badge': 'New Project',
@@ -446,6 +454,14 @@ const translations: Record<Lang, Record<string, string>> = {
     'auth.signUp': 'سجّل',
     'auth.signInLink': 'سجل الدخول',
     'auth.accountCreated': 'تم إنشاء الحساب! أنت مسجل الدخول الآن.',
+    'auth.verifyTitle': 'تحقق من بريدك الإلكتروني',
+    'auth.verifyDesc': 'أدخل رمز التحقق الذي أرسلناه إلى',
+    'auth.otpPlaceholder': 'الصق أو اكتب الرمز',
+    'auth.verifyBtn': 'تحقق واستمر',
+    'auth.noCode': 'لم تستلم الرمز؟',
+    'auth.sending': 'جاري الإرسال...',
+    'auth.resend': 'إعادة الإرسال',
+    'auth.backToSignup': '→ العودة للتسجيل',
 
     // NewProject
     'new.badge': 'مشروع جديد',

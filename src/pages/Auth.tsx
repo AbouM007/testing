@@ -118,9 +118,9 @@ export default function Auth() {
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
               <ShieldCheck className="w-7 h-7 text-primary" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Verify your email</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('auth.verifyTitle') || 'Verify your email'}</h1>
             <p className="text-muted-foreground text-sm mt-2">
-              Enter the verification code we sent to <span className="font-medium text-foreground">{form.email}</span>
+              {t('auth.verifyDesc') || 'Enter the verification code we sent to'} <span className="font-medium text-foreground">{form.email}</span>
             </p>
           </div>
 
@@ -128,7 +128,7 @@ export default function Auth() {
             <Input
               value={otp}
               onChange={e => setOtp(e.target.value)}
-              placeholder="Paste or type your code"
+              placeholder={t('auth.otpPlaceholder') || 'Paste or type your code'}
               autoComplete="one-time-code"
               className="h-12 text-center text-base tracking-[0.2em]"
             />
@@ -139,13 +139,13 @@ export default function Auth() {
             disabled={verifying || otp.trim().length < 4}
             className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
           >
-            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Continue'}
+            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : (t('auth.verifyBtn') || 'Verify & Continue')}
           </button>
 
           <p className="text-center text-sm text-muted-foreground mt-4">
-            Didn't receive the code?{' '}
+            {t('auth.noCode') || "Didn't receive the code?"}{' '}
             <button onClick={handleResendOtp} disabled={loading} className="text-primary font-medium hover:underline">
-              {loading ? 'Sending...' : 'Resend'}
+              {loading ? (t('auth.sending') || 'Sending...') : (t('auth.resend') || 'Resend')}
             </button>
           </p>
 
@@ -153,7 +153,7 @@ export default function Auth() {
             onClick={() => { setOtpStep(false); setOtp(''); }}
             className="w-full text-center text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
           >
-            ← Back to sign up
+            {t('auth.backToSignup') || '← Back to sign up'}
           </button>
         </motion.div>
       </div>
