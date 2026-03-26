@@ -1056,14 +1056,8 @@ export default function NewProject() {
           )}
 
           {creationType === 'ad' && (
-            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative items-center justify-center">
-              <div className="text-center p-8 space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-                  <Image className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground">Ad Preview</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">Your generated ad image will appear here after generation.</p>
-              </div>
+            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative items-center justify-center p-8">
+              <AdPreviewMockup imageSize={adImageSize} productName={adProductName} />
             </div>
           )}
 
