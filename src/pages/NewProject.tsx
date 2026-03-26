@@ -914,7 +914,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error('Unable to process credits. Please try again.');
+      toast.error(t('newProject.creditsFailed'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
