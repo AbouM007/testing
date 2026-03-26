@@ -9,7 +9,9 @@ const corsHeaders = {
 const DEFAULT_THRESHOLD_MINUTES = 45;
 const MIN_THRESHOLD_MINUTES = 15;
 const MAX_THRESHOLD_MINUTES = 240;
-const VIDEO_AD_REFUND_CREDITS = 12;
+function getRefundCredits(videoLength: number): number {
+  return videoLength >= 30 ? 25 : 15;
+}
 
 function clampThreshold(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_THRESHOLD_MINUTES;

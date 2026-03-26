@@ -31,7 +31,11 @@ async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string,
 
   if (validImages.length === 0) {
     if (proj?.user_id) {
-      await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: "Video ad generation failed — refund" });
+      // Look up video length from project text_content for dynamic refund
+      const { data: projFull } = await sb.from("projects").select("text_content").eq("id", projectId).single();
+      const videoLength = (projFull?.text_content as any)?.intake_inputs?.videoLength || 15;
+      const refundAmount = getRefundCredits(videoLength);
+      await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
     }
     await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
     await sb.from("generation_failures").insert({ project_id: projectId, user_id: proj?.user_id || "", error_summary: "All video scenes failed during pipeline generation" });
