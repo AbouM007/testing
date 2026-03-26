@@ -144,7 +144,7 @@ export default function Landing() {
       icon: LayoutTemplate,
       title: t('landing.serviceLpTitle'),
       description: t('landing.serviceLpDesc'),
-      color: '#7C3AED',
+      color: '#22996E',
     },
     {
       icon: Video,
@@ -156,7 +156,7 @@ export default function Landing() {
       icon: ImageIcon,
       title: t('landing.serviceAdTitle'),
       description: t('landing.serviceAdDesc'),
-      color: '#F97316',
+      color: '#F59E0B',
     },
   ];
 
