@@ -10,14 +10,10 @@ import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/contexts/LanguageContext';
-import exampleLp1 from '@/assets/example-lp-1.webp';
-import exampleLp2 from '@/assets/example-lp-2.webp';
-import exampleLp3 from '@/assets/example-lp-3.webp';
-
 const showcaseItems = [
-  { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
-  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
+  { name: 'LED Flashlight', color: '#3B82F6', image: '/examples/example-lp-1.png' },
+  { name: 'Shoe Cabinet', color: '#F97316', image: '/examples/example-lp-2.png' },
+  { name: 'Security Safe Box', color: '#7C3AED', image: '/examples/example-lp-3.png' },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
