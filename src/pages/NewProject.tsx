@@ -178,6 +178,7 @@ export default function NewProject() {
   useEffect(() => {
     if (!user || !profile) return;
     if (generating || generationInProgress.current) return; // Don't redirect during generation
+    if (postAuthProcessing) return; // Don't redirect during post-auth processing (project being saved)
     
     // Allow if there's pending generation data (first-time signup flow)
     const hasPending = sessionStorage.getItem('pendingGenerationData');
@@ -210,7 +211,7 @@ export default function NewProject() {
       }
     };
     checkAccess();
-  }, [user, profile, onboardingFlow, navigate, generating, creationType]);
+  }, [user, profile, onboardingFlow, navigate, generating, creationType, postAuthProcessing]);
 
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
