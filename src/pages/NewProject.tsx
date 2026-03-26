@@ -330,6 +330,10 @@ export default function NewProject() {
       return;
     }
 
+    // Show overlay immediately so user sees progress right away
+    setGenerating(true);
+    setLiveData(data);
+
     await doGenerate(data);
   };
 
