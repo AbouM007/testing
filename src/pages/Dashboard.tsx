@@ -855,6 +855,7 @@ export default function Dashboard() {
                       activatingId={activatingProjectId}
                       onGenerate={handleGenerateDraft}
                       userId={user?.id}
+                      isFirstProject={isFirstProject}
                     />
                   )}
                 </div>
