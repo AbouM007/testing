@@ -480,17 +480,7 @@ export default function NewProject() {
       return;
     }
 
-    if (profile?.generation_blocked) {
-      toast.error(t('gen.blocked') || 'Generation is temporarily unavailable.');
-      return;
-    }
-
-    const userCredits = profile?.credits ?? 0;
-    if (userCredits < AD_IMAGE_CREDIT_COST) {
-      toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
-      navigate('/choose-plan');
-      return;
-    }
+    // Ad Image generation is FREE — no credit check needed
 
     setGenerating(true);
 
