@@ -363,7 +363,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error('Please sign in to continue.');
+      toast.error(t('newProject.signIn'));
       generationInProgress.current = false;
       return;
     }
