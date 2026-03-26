@@ -283,6 +283,25 @@ export default function NewProject() {
 
   const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
+  /** Resolve brand colors: if empty (AI mode), call AI to suggest based on product */
+  const resolveBrandColors = async (brandColor: string[] | undefined, productName: string, productDescription: string, imageUrl?: string): Promise<string[]> => {
+    // If user picked colors, use them
+    if (brandColor && brandColor.length > 0) return brandColor;
+    // AI mode: call suggest-brand-colors
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-brand-colors', {
+        body: { productName, productDescription, productImageUrl: imageUrl },
+      });
+      if (!error && data?.colors?.length > 0) {
+        console.log('[AI Colors] Suggested:', data.colors);
+        return data.colors;
+      }
+    } catch (err) {
+      console.warn('[AI Colors] Failed, using fallback:', err);
+    }
+    return ['#1A1A2E'];
+  };
+
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
