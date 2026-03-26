@@ -191,6 +191,20 @@ export function Navbar() {
               </Link>
             )}
 
+            {user && (
+              <>
+                <Link to="/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <User className="w-4 h-4" /> My Profile
+                </Link>
+                <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <Settings className="w-4 h-4" /> Settings
+                </Link>
+                <Link to="/help" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <HelpCircle className="w-4 h-4" /> Help Center
+                </Link>
+              </>
+            )}
+
             <div className="border-t border-border/50 my-2" />
 
             {/* Theme & Language row */}
