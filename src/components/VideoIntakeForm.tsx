@@ -353,7 +353,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
         setStep(2);
       } else throw new Error('No scripts returned');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to generate scripts');
+      toast.error(err?.message || t('videoIntake.failedScripts'));
     } finally { setLoadingScripts(false); }
   };
 
