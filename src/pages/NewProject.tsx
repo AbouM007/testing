@@ -301,7 +301,7 @@ export default function NewProject() {
     await doGenerate(data, isWelcomeGift);
   };
 
-  const doGenerate = async (data: IntakeFormData) => {
+  const doGenerate = async (data: IntakeFormData, isWelcomeGift = false) => {
     if (generationInProgress.current) return;
     generationInProgress.current = true;
 
@@ -329,7 +329,16 @@ export default function NewProject() {
       return;
     }
 
-    // LP generation is FREE — skip credit check and deduction
+    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+
+    // If not a welcome gift, check credits
+    if (!isWelcomeGift && freshProfile.credits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
+      navigate('/choose-plan');
+      generationInProgress.current = false;
+      setGenerating(false);
+      return;
+    }
 
     setGenerating(true);
     setLiveData(data);
