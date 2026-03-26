@@ -588,7 +588,7 @@ RULES: Product stays identical throughout. Visible always. Face visible during A
 
 /* ── Generate first frame image (with overall timeout) ──────────────────────────── */
 
-const FIRST_FRAME_TIMEOUT_MS = 35000; // 35s hard limit per frame
+const FIRST_FRAME_TIMEOUT_MS = 90000; // 90s hard limit per frame — Nano Banana 2 typically takes 40-70s
 
 async function generateFirstFrame(args: {
   projectId: string;
@@ -698,9 +698,9 @@ async function _generateFirstFrameInner(args: {
 
     console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
 
-    // Step 2: Poll for completion (max ~30 seconds — keep it short to avoid edge function timeouts)
-    const MAX_POLLS = 10;
-    const POLL_INTERVAL_MS = 3000;
+    // Step 2: Poll for completion (max ~80 seconds — Nano Banana 2 typically takes 40-70s)
+    const MAX_POLLS = 20;
+    const POLL_INTERVAL_MS = 4000;
 
     for (let i = 0; i < MAX_POLLS; i++) {
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
