@@ -8,6 +8,7 @@ import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
+import { VideoGeneratingFullOverlay } from '@/components/VideoGeneratingFullOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { MobileCreationPicker } from '@/components/MobileCreationPicker';
