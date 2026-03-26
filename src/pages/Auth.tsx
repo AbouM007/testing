@@ -118,9 +118,9 @@ export default function Auth() {
             <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-primary/10 mb-4">
               <ShieldCheck className="w-7 h-7 text-primary" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Verify your email</h1>
+            <h1 className="text-2xl font-bold text-foreground">{t('auth.verifyTitle') || 'Verify your email'}</h1>
             <p className="text-muted-foreground text-sm mt-2">
-              Enter the verification code we sent to <span className="font-medium text-foreground">{form.email}</span>
+              {t('auth.verifyDesc') || 'Enter the verification code we sent to'} <span className="font-medium text-foreground">{form.email}</span>
             </p>
           </div>
 
