@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { MaintenanceGuard } from "@/components/MaintenanceGuard";
+import AppLayout from "@/components/AppLayout";
 import Landing from "./pages/Landing";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -65,15 +66,30 @@ const App = () => (
         <BrowserRouter>
           <MaintenanceGuard>
           <Routes>
+            {/* Public pages (no sidebar) */}
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/new" element={<NewProjectResettable />} />
             <Route path="/project/:id" element={<ProjectPreview />} />
-            <Route path="/pricing" element={<Pricing />} />
-            <Route path="/choose-plan" element={<ProtectedRoute><ChoosePlan /></ProtectedRoute>} />
-            <Route path="/checkout/whop/credits" element={<ProtectedRoute><WhopCheckout /></ProtectedRoute>} />
-            <Route path="/checkout/whop/:planId" element={<ProtectedRoute><WhopCheckout /></ProtectedRoute>} />
+            <Route path="/p/:slug" element={<PublicLanding />} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/refund-policy" element={<RefundPolicy />} />
+            <Route path="/about" element={<AboutUs />} />
+
+            {/* Authenticated pages with sidebar */}
+            <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/new" element={<NewProjectResettable />} />
+              <Route path="/pricing" element={<Pricing />} />
+              <Route path="/choose-plan" element={<ChoosePlan />} />
+              <Route path="/checkout/whop/credits" element={<WhopCheckout />} />
+              <Route path="/checkout/whop/:planId" element={<WhopCheckout />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/help" element={<HelpCenter />} />
+            </Route>
+
+            {/* Admin */}
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminOverview />} />
               <Route path="users" element={<AdminUsers />} />
@@ -85,14 +101,7 @@ const App = () => (
               <Route path="behaviour" element={<AdminBehaviour />} />
               <Route path="tickets" element={<AdminTickets />} />
             </Route>
-            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
-            <Route path="/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
-            <Route path="/p/:slug" element={<PublicLanding />} />
-            <Route path="/terms" element={<Terms />} />
-            <Route path="/privacy" element={<Privacy />} />
-            <Route path="/refund-policy" element={<RefundPolicy />} />
-            <Route path="/about" element={<AboutUs />} />
+
             <Route path="*" element={<NotFound />} />
           </Routes>
           <SiteVisitTracker />
