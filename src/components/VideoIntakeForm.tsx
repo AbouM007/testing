@@ -466,22 +466,15 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
                   <Languages className="w-4 h-4" /> Voiceover Language / Dialect
                 </label>
-                <div className="grid gap-2">
+                <select
+                  value={form.dialect}
+                  onChange={e => update('dialect', e.target.value)}
+                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+                >
                   {availableDialects.map(d => (
-                    <button
-                      key={d.value}
-                      onClick={() => update('dialect', d.value)}
-                      className={`w-full text-start px-4 py-3 rounded-lg border text-sm transition-all ${
-                        form.dialect === d.value
-                          ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20 text-foreground font-medium'
-                          : 'border-border hover:bg-muted/50 text-muted-foreground'
-                      }`}
-                    >
-                      <span>{d.label}</span>
-                      {form.dialect === d.value && <CheckCircle2 className="w-4 h-4 text-primary inline ms-2" />}
-                    </button>
+                    <option key={d.value} value={d.value}>{d.label}</option>
                   ))}
-                </div>
+                </select>
               </div>
 
               {/* Video Length */}
