@@ -832,7 +832,7 @@ export default function NewProject() {
     const userCredits = profile?.credits ?? 0;
     if (userCredits < videoCreditCost) {
       toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
-      navigate('/pricing');
+      navigate('/choose-plan');
       return;
     }
 
