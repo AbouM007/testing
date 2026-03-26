@@ -6,6 +6,43 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+/**
+ * Cancel a previous Whop membership to prevent double-billing.
+ * Uses the Whop v2 "terminate" endpoint which immediately invalidates the old membership.
+ * This is safe because the user already has a new active membership replacing it.
+ */
+async function terminateOldMembership(oldMembershipId: string, newMembershipId: string): Promise<void> {
+  if (!oldMembershipId || oldMembershipId === newMembershipId) return;
+
+  const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
+  if (!WHOP_API_KEY) {
+    console.error("[whop-webhook] Cannot terminate old membership — WHOP_API_KEY not set");
+    return;
+  }
+
+  try {
+    console.log(`[whop-webhook] Terminating old membership ${oldMembershipId} (replaced by ${newMembershipId})`);
+    const resp = await fetch(`https://api.whop.com/api/v2/memberships/${oldMembershipId}/terminate`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${WHOP_API_KEY}` },
+    });
+
+    if (resp.ok) {
+      console.log(`[whop-webhook] Successfully terminated old membership ${oldMembershipId}`);
+    } else {
+      const errText = await resp.text();
+      // 404 = already terminated/expired — that's fine
+      if (resp.status === 404) {
+        console.log(`[whop-webhook] Old membership ${oldMembershipId} already gone (404)`);
+      } else {
+        console.error(`[whop-webhook] Failed to terminate old membership ${oldMembershipId} [${resp.status}]:`, errText);
+      }
+    }
+  } catch (err) {
+    console.error(`[whop-webhook] Error terminating old membership ${oldMembershipId}:`, err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -175,6 +212,17 @@ Deno.serve(async (req) => {
       }
 
       const now = new Date().toISOString();
+
+      // ─── Cancel any existing old Whop membership to prevent double-billing ───
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("whop_membership_id")
+        .eq("id", userId)
+        .single();
+
+      if (existingProfile?.whop_membership_id && existingProfile.whop_membership_id !== membershipId) {
+        await terminateOldMembership(existingProfile.whop_membership_id, membershipId);
+      }
 
       // Update profile with billing period tracking
       const { error: profileError } = await supabase
