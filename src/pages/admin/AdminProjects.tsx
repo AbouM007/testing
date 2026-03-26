@@ -184,11 +184,15 @@ const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
   video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
   test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
+  subscribe: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
+  watermark: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
+  old_lp: { label: 'Old LP', style: 'bg-sky-500/10 text-sky-600' },
 };
 
 function getProjectType(flow: string | null) {
   if (flow && TYPE_STYLES[flow]) return TYPE_STYLES[flow];
-  return { label: 'Old LP', style: 'bg-sky-500/10 text-sky-600' };
+  // null/empty flow = old LP (legacy projects before generation_flow was added)
+  return { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' };
 }
 
 function getCreditCost(flow: string | null, intake?: any) {
