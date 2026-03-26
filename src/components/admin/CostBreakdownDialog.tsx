@@ -18,16 +18,16 @@ interface CostEntry {
 }
 
 // Fallback estimated rates for old entries without cost_usd
-const IMAGE_MODELS = new Set([
-  'google/gemini-3.1-flash-image-preview',
-  'google/gemini-3-pro-image-preview',
-]);
-
 function estimateCost(entry: CostEntry): number {
   // Kie.ai fixed-price models
   if (entry.call_type === 'kie_nano_banana_first_frame') return 0.04;
   if (entry.call_type === 'kie_sora2_video') return 0.175;
   if (entry.call_type === 'kie_sora2_video_30s') return 0.35;
+  // KIE text generation (script, timeline, choreography, scene planner)
+  if (entry.call_type === 'kie_text_script') return 0.003;
+  if (entry.call_type === 'kie_text_timeline') return 0.003;
+  if (entry.call_type === 'kie_text_choreography') return 0.002;
+  if (entry.call_type === 'kie_text_scene_plan') return 0.002;
 
   if (entry.model === 'google/gemini-3.1-flash-image-preview') {
     const tokenCost = ((entry.input_tokens || 0) / 1_000_000) * 0.10 + ((entry.output_tokens || 0) / 1_000_000) * 0.40;
@@ -65,7 +65,12 @@ function callTypeLabel(type: string): string {
     case 'image_refine': return '🔄 Image Refine';
     case 'combined_qa': return '🔍 QA Pass';
     case 'pro_escalation_qa': return '⚡ QA Pro Escalation';
-    case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana)';
+    // Video pipeline
+    case 'kie_text_script': return '📜 Script Generation (KIE)';
+    case 'kie_text_timeline': return '⏱️ Timeline Generation (KIE)';
+    case 'kie_text_choreography': return '🎭 Choreography (KIE)';
+    case 'kie_text_scene_plan': return '🎬 Scene Planning (KIE)';
+    case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana 2)';
     case 'kie_sora2_video': return '🎬 Video 15s (Sora 2)';
     case 'kie_sora2_video_30s': return '🎬 Video 30s (Sora 2)';
     default: return type;
@@ -76,16 +81,32 @@ function modelShort(model: string): string {
   return model.replace('google/', '').replace('-preview', '');
 }
 
-// Google Gemini pricing table
+// Pricing reference table
 const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string }> = {
+  'kie-gemini-2.5-flash': { input: 'KIE text', output: '~$0.002-0.003/call' },
+  'nano-banana-2': { input: 'flat', output: '$0.04/image (8 KIE credits)' },
+  'sora-2': { input: 'flat', output: '$0.175/15s video (35 KIE credits)' },
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
   'google/gemini-2.5-pro': { input: '$1.25/1M', output: '$5.00/1M' },
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
   'google/gemini-3-pro-image-preview': { input: '$1.25/1M', output: '$5.00/1M', perImage: '$0.0315' },
   'firecrawl/scrape': { input: 'flat', output: '$0.0063/scrape' },
-  'nano-banana-2': { input: 'flat', output: '$0.04/image (8 Kie credits)' },
-  'sora-2': { input: 'flat', output: '$0.175/15s video (35 Kie credits)' },
 };
+
+// Group call types into pipeline phases for video projects
+const VIDEO_PIPELINE_ORDER = [
+  'kie_text_script',
+  'kie_text_timeline',
+  'kie_text_choreography',
+  'kie_text_scene_plan',
+  'kie_nano_banana_first_frame',
+  'kie_sora2_video',
+  'kie_sora2_video_30s',
+];
+
+function isVideoCallType(type: string): boolean {
+  return VIDEO_PIPELINE_ORDER.includes(type);
+}
 
 interface Props {
   projectId: string | null;
@@ -117,6 +138,9 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
   const allExact = costs.every(c => c.exact);
   const hasAnyExact = costs.some(c => c.exact);
 
+  // Check if this is a video project
+  const hasVideoEntries = entries.some(e => isVideoCallType(e.call_type));
+
   // Summary by call type
   const summary = entries.reduce<Record<string, { count: number; cost: number; exact: boolean }>>((acc, e, i) => {
     const { value, exact } = costs[i];
@@ -127,12 +151,25 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
     return acc;
   }, {});
 
+  // Sort summary entries: video pipeline types first in order, then others
+  const sortedSummaryKeys = Object.keys(summary).sort((a, b) => {
+    const aIdx = VIDEO_PIPELINE_ORDER.indexOf(a);
+    const bIdx = VIDEO_PIPELINE_ORDER.indexOf(b);
+    if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+    if (aIdx !== -1) return -1;
+    if (bIdx !== -1) return 1;
+    return 0;
+  });
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             Cost Breakdown
+            {hasVideoEntries && (
+              <Badge variant="outline" className="text-[10px] border-rose-500/30 text-rose-600">Video Ad</Badge>
+            )}
             {allExact && entries.length > 0 && (
               <Badge variant="default" className="text-[10px]">Exact</Badge>
             )}
@@ -153,17 +190,46 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
           <p className="text-sm text-muted-foreground py-4 text-center">No AI calls recorded for this project.</p>
         ) : (
           <>
+            {/* Video pipeline visual breakdown */}
+            {hasVideoEntries && (
+              <div className="rounded-lg border border-rose-500/20 bg-rose-500/5 p-4 mb-4">
+                <p className="text-xs font-semibold text-rose-600 mb-3 uppercase tracking-wide">Video Generation Pipeline</p>
+                <div className="flex items-center gap-1 flex-wrap">
+                  {sortedSummaryKeys.filter(k => isVideoCallType(k)).map((type, i, arr) => (
+                    <div key={type} className="flex items-center gap-1">
+                      <div className="flex flex-col items-center bg-background rounded-lg border border-border px-3 py-2 min-w-[100px]">
+                        <span className="text-[11px] text-muted-foreground text-center leading-tight">{callTypeLabel(type).replace(/ \(KIE\)| \(Nano Banana 2\)| \(Sora 2\)/g, '')}</span>
+                        <span className="text-sm font-bold text-foreground mt-1">
+                          ${summary[type].cost.toFixed(3)}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {summary[type].count}×
+                        </span>
+                      </div>
+                      {i < arr.length - 1 && (
+                        <span className="text-muted-foreground text-xs">→</span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Summary cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-              {Object.entries(summary).map(([type, { count, cost, exact }]) => (
-                <div key={type} className="rounded-lg border border-border bg-muted/30 p-3">
-                  <p className="text-xs text-muted-foreground mb-1">{callTypeLabel(type)}</p>
-                  <p className="text-sm font-semibold">{count} call{count > 1 ? 's' : ''}</p>
-                  <p className="text-xs font-medium text-primary">
-                    {exact ? '' : '~'}${cost.toFixed(4)}
-                  </p>
-                </div>
-              ))}
+              {sortedSummaryKeys.map((type) => {
+                const { count, cost, exact } = summary[type];
+                const isVideo = isVideoCallType(type);
+                return (
+                  <div key={type} className={`rounded-lg border p-3 ${isVideo ? 'border-rose-500/20 bg-rose-500/5' : 'border-border bg-muted/30'}`}>
+                    <p className="text-xs text-muted-foreground mb-1">{callTypeLabel(type)}</p>
+                    <p className="text-sm font-semibold">{count} call{count > 1 ? 's' : ''}</p>
+                    <p className={`text-xs font-medium ${isVideo ? 'text-rose-600' : 'text-primary'}`}>
+                      {exact ? '' : '~'}${cost.toFixed(4)}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
 
             {/* Total */}
@@ -204,8 +270,9 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
                 <TableBody>
                   {entries.map((e, i) => {
                     const { value, exact } = costs[i];
+                    const isVideo = isVideoCallType(e.call_type);
                     return (
-                      <TableRow key={e.id}>
+                      <TableRow key={e.id} className={isVideo ? 'bg-rose-500/5' : ''}>
                         <TableCell className="text-xs">{callTypeLabel(e.call_type)}</TableCell>
                         <TableCell className="text-xs font-mono">{modelShort(e.model)}</TableCell>
                         <TableCell className="text-xs text-muted-foreground">
@@ -230,7 +297,7 @@ export default function CostBreakdownDialog({ projectId, projectName, open, onCl
 
             <p className="text-[10px] text-muted-foreground mt-2">
               {allExact
-                ? '✓ All costs calculated at generation time using exact token counts and Google Gemini API rates.'
+                ? '✓ All costs calculated at generation time using exact provider rates.'
                 : hasAnyExact
                   ? '✓ = Exact cost (calculated at generation time). ~ = Estimated from logged tokens (older entries before tracking upgrade).'
                   : '~ All costs are estimates based on logged token counts. New generations will show exact costs.'}

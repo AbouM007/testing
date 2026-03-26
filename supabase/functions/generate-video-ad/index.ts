@@ -391,6 +391,19 @@ Return a JSON object:
           const parsed = JSON.parse(jsonMatch[0]);
           const segments = parsed.segments || [];
 
+          // Log choreography cost
+          const usage = aiData.usage;
+          if (sb && projectId) {
+            await sb.from("generation_costs").insert({
+              project_id: projectId,
+              model: "kie-gemini-2.5-flash",
+              call_type: "kie_text_choreography",
+              input_tokens: usage?.prompt_tokens || 0,
+              output_tokens: usage?.completion_tokens || 0,
+              cost_usd: 0.002,
+            });
+          }
+
           choreography = "\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):\n";
           for (const seg of segments) {
             const typeLabel = seg.segmentType === "broll_demo" ? "B-ROLL (PRODUCT CLOSE-UP)" :
