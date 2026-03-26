@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { CheckCircle2, ImagePlus, X, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 interface ProductReviewDialogProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function ProductReviewDialog({
   fetchError,
 }: ProductReviewDialogProps) {
   const { lang } = useLanguage();
+  const isMobile = useIsMobile();
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDesc);
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
@@ -117,8 +119,8 @@ export function ProductReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-0">
-        <DialogHeader className="p-5 pb-0">
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden p-0">
+        <DialogHeader className="p-5 pb-0 shrink-0">
           <DialogTitle className="text-lg font-bold text-foreground flex items-center gap-2">
             {loading ? (
               <Loader2 className="w-5 h-5 text-primary animate-spin" />
@@ -136,7 +138,7 @@ export function ProductReviewDialog({
           </p>
         </DialogHeader>
 
-        <div className="p-5 space-y-4">
+        <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Loading state */}
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-4">
@@ -166,31 +168,33 @@ export function ProductReviewDialog({
           {/* Content - only show when not loading */}
           {!loading && (
             <>
-              {/* Action buttons + Upload — pinned at top for easy access */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={handleApprove}
-                  disabled={!name.trim() || totalSelected === 0}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUpload}
-                  className="flex items-center gap-1.5 px-4 py-3 rounded-lg border border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground transition-colors text-sm"
-                >
-                  <ImagePlus className="w-4 h-4" />
-                  {lang === 'ar' ? 'رفع صور' : 'Upload'}
-                </button>
-                <button
-                  onClick={onClose}
-                  className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
-                >
-                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-              </div>
+              {/* Action buttons — desktop only (mobile uses sticky bottom) */}
+              {!isMobile && (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleApprove}
+                    disabled={!name.trim() || totalSelected === 0}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleUpload}
+                    className="flex items-center gap-1.5 px-4 py-3 rounded-lg border border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground transition-colors text-sm"
+                  >
+                    <ImagePlus className="w-4 h-4" />
+                    {lang === 'ar' ? 'رفع صور' : 'Upload'}
+                  </button>
+                  <button
+                    onClick={onClose}
+                    className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
+                  >
+                    {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              )}
 
               {/* Product text fields */}
               <div className="space-y-3">
@@ -288,6 +292,28 @@ export function ProductReviewDialog({
             </>
           )}
         </div>
+
+        {/* Sticky bottom bar — mobile only */}
+        {!loading && isMobile && (
+          <div className="shrink-0 border-t border-border bg-background p-3 flex items-center gap-2">
+            <button
+              onClick={handleApprove}
+              disabled={!name.trim() || totalSelected === 0}
+              className="flex-1 flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-50 transition-all shadow-lg shadow-primary/20"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
+            </button>
+            <button
+              type="button"
+              onClick={handleUpload}
+              className="flex items-center gap-1.5 px-4 py-3.5 rounded-xl border-2 border-dashed border-primary/40 text-primary hover:border-primary hover:bg-primary/5 transition-colors text-sm font-medium"
+            >
+              <ImagePlus className="w-4 h-4" />
+              {lang === 'ar' ? 'رفع' : 'Upload'}
+            </button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
