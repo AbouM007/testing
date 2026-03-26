@@ -1876,9 +1876,9 @@ ${productRef}`,
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: 9:16 is the tallest ratio Kie.ai supports; 5K resolution
+    // Per-block Kie.ai config: 9:16 at 4K for all tiers (Simple=3, Detailed=4, Advanced=5 blocks)
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '5K' }));
+      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '4K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
