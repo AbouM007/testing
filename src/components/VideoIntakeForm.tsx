@@ -490,25 +490,21 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               </div>
 
               {/* Presenter */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex gap-2">
                   {(['female', 'male'] as PresenterGender[]).map(g => (
-                    <button key={g} onClick={() => update('presenterGender', g)} className={`p-4 rounded-xl border text-center transition-all ${form.presenterGender === g ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
-                      <p className="text-2xl mb-1">{g === 'female' ? '👩' : '👨'}</p>
-                      <p className="text-sm font-semibold text-foreground">{g === 'male' ? 'Male' : 'Female'}</p>
+                    <button key={g} onClick={() => update('presenterGender', g)} className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-all ${form.presenterGender === g ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                      {g === 'female' ? '👩 Female' : '👨 Male'}
                     </button>
                   ))}
                 </div>
-                <div className="space-y-2">
-                  <label className="text-xs font-medium text-muted-foreground">Age Range</label>
-                  <div className="flex gap-2">
-                    {AGE_RANGES.map(ar => (
-                      <button key={ar.value} onClick={() => update('ageRange', ar.value)} className={`flex-1 py-2.5 rounded-lg border text-xs font-medium transition-all ${form.ageRange === ar.value ? 'border-primary/50 bg-primary/10 text-foreground' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
-                        {ar.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="flex gap-2">
+                  {AGE_RANGES.map(ar => (
+                    <button key={ar.value} onClick={() => update('ageRange', ar.value)} className={`flex-1 py-2.5 rounded-lg border text-xs font-medium transition-all ${form.ageRange === ar.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                      {ar.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
