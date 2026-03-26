@@ -311,16 +311,16 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
-  /** Check if the user qualifies for the welcome-gift (first LP or Ad Image free for new paid subscribers) */
-  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
-    // Count existing LP and ad_image projects (excluding the one being created)
-    const { count, error } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
+  /** Check if the user qualifies for the 5 welcome credits (never received before) */
+  const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from('credit_transactions')
+      .select('id')
       .eq('user_id', userId)
-      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp']);
-    if (error) return false;
-    return (count ?? 0) === 0; // First project ever → eligible
+      .eq('type', 'admin_gift')
+      .eq('description', 'Welcome credits (first generation)')
+      .limit(1);
+    return (data?.length ?? 0) === 0;
   };
 
   const handleSubmit = async (data: IntakeFormData) => {

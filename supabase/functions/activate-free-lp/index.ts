@@ -82,14 +82,15 @@ Deno.serve(async (req) => {
       throw profileError ?? new Error('Profile not found');
     }
 
-    // In watermark flow, grant welcome credits if user hasn't received them yet
-    if (isWatermarkFlow) {
+    // ── Welcome credits: grant 5 credits on first generation for paid users ──
+    const isFreeUser = (profile.plan || 'free') === 'free';
+    if (!isFreeUser) {
       const { data: existingWelcome } = await adminClient
         .from('credit_transactions')
         .select('id')
         .eq('user_id', requester.id)
         .eq('type', 'admin_gift')
-        .eq('description', 'Welcome credits (watermark flow)')
+        .eq('description', 'Welcome credits (first generation)')
         .limit(1);
 
       if ((existingWelcome?.length ?? 0) === 0) {
@@ -97,62 +98,7 @@ Deno.serve(async (req) => {
           p_user_id: requester.id,
           p_amount: 5,
           p_type: 'admin_gift',
-          p_description: 'Welcome credits (watermark flow)',
-          p_performed_by: requester.id,
-        });
-      }
-    }
-
-    const { data: project, error: projectError } = await adminClient
-      .from('projects')
-      .select('id, user_id, status, name, description, target_country, price, currency, language, style_seed, image_url, text_content, generation_flow, brand_color')
-      .eq('id', projectId)
-      .single();
-
-    if (projectError || !project) {
-      return json({ error: 'Project not found' }, 404);
-    }
-
-    if (project.user_id !== requester.id) {
-      return json({ error: 'Forbidden' }, 403);
-    }
-
-    if (project.status !== 'pending_payment') {
-      return json({ error: 'Project is not waiting for activation' }, 409);
-    }
-
-    const intakeInputs = (project.text_content as any)?.intake_inputs || {};
-    const flow = project.generation_flow || 'subscribe';
-
-    // ── Determine credit cost based on flow ──
-    let creditCost: number;
-    if (flow === 'video_ad') {
-      creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
-    } else if (flow === 'ad_image') {
-      creditCost = 3;
-    } else {
-      creditCost = getLpCreditCost(intakeInputs.lpType || 'simple');
-    }
-
-    // ── Welcome gift check (LP and ad_image only, not video) ──
-    const isFreeUser = (profile.plan || 'free') === 'free';
-    if (!isWatermarkFlow && flow !== 'video_ad') {
-      // Check if this is the user's first non-video project (welcome gift)
-      const { data: existingFreeBonus } = await adminClient
-        .from('credit_transactions')
-        .select('id')
-        .eq('user_id', requester.id)
-        .eq('type', 'admin_gift')
-        .eq('description', 'Free first landing page bonus')
-        .limit(1);
-
-      if ((existingFreeBonus?.length ?? 0) === 0) {
-        // Grant free bonus for first-time project
-        await adminClient.rpc('add_credits', {
-          p_user_id: requester.id,
-          p_amount: creditCost,
-          p_type: 'admin_gift',
-          p_description: 'Free first landing page bonus',
+          p_description: 'Welcome credits (first generation)',
           p_performed_by: requester.id,
         });
       }
