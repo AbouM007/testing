@@ -914,7 +914,7 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-          {generating && creationType !== 'video' && (
+          {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             {creationType === 'test_lp' ? (
               <TestLpGeneratingOverlay
@@ -923,6 +923,8 @@ export default function NewProject() {
                 totalBlocks={testLpProgress.total}
                 generatedThumbnails={testLpProgress.thumbnails}
               />
+            ) : creationType === 'video' ? (
+              <VideoGeneratingFullOverlay />
             ) : (
               <GeneratingOverlay />
             )}
