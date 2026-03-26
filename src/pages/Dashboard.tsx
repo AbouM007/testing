@@ -724,7 +724,7 @@ export default function Dashboard() {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-              const creditCost = videoLength === 30 ? 20 : 12;
+              const creditCost = videoLength >= 30 ? 25 : 15;
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />

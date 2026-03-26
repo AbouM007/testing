@@ -15,10 +15,14 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
 
-const getCreditCost = (lpType: string) => {
+const getLpCreditCost = (lpType: string) => {
   if (lpType === 'advanced') return 10;
   if (lpType === 'detailed') return 8;
   return 5;
+};
+
+const getVideoCreditCost = (videoLength: number) => {
+  return videoLength >= 30 ? 25 : 15;
 };
 
 Deno.serve(async (req) => {
@@ -101,7 +105,7 @@ Deno.serve(async (req) => {
 
     const { data: project, error: projectError } = await adminClient
       .from('projects')
-      .select('id, user_id, status, name, description, target_country, price, currency, language, style_seed, image_url, text_content')
+      .select('id, user_id, status, name, description, target_country, price, currency, language, style_seed, image_url, text_content, generation_flow, brand_color')
       .eq('id', projectId)
       .single();
 
@@ -118,13 +122,22 @@ Deno.serve(async (req) => {
     }
 
     const intakeInputs = (project.text_content as any)?.intake_inputs || {};
-    const lpType = intakeInputs.lpType || 'simple';
-    const creditCost = getCreditCost(lpType);
+    const flow = project.generation_flow || 'subscribe';
 
-    // For subscribe flow with free users who haven't used their free LP bonus yet,
-    // grant the one-time bonus credits first
+    // ── Determine credit cost based on flow ──
+    let creditCost: number;
+    if (flow === 'video_ad') {
+      creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = getLpCreditCost(intakeInputs.lpType || 'simple');
+    }
+
+    // ── Welcome gift check (LP and ad_image only, not video) ──
     const isFreeUser = (profile.plan || 'free') === 'free';
-    if (!isWatermarkFlow && isFreeUser) {
+    if (!isWatermarkFlow && flow !== 'video_ad') {
+      // Check if this is the user's first non-video project (welcome gift)
       const { data: existingFreeBonus } = await adminClient
         .from('credit_transactions')
         .select('id')
@@ -134,7 +147,7 @@ Deno.serve(async (req) => {
         .limit(1);
 
       if ((existingFreeBonus?.length ?? 0) === 0) {
-        // Grant free LP bonus for first-time free users
+        // Grant free bonus for first-time project
         await adminClient.rpc('add_credits', {
           p_user_id: requester.id,
           p_amount: creditCost,
@@ -173,36 +186,100 @@ Deno.serve(async (req) => {
 
     if (statusError) throw statusError;
 
-    // Fire-and-forget: trigger generation without waiting for completion.
-    fetch(`${SUPABASE_URL}/functions/v1/generate-landing-images`, {
-      method: 'POST',
-      headers: {
-        Authorization: authHeader,
-        apikey: SUPABASE_ANON_KEY,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        projectId: project.id,
-        productName: project.name,
-        productDescription: project.description,
-        targetCountry: project.target_country,
-        price: project.price,
-        currency: project.currency,
-        language: project.language,
-        styleSeed: project.style_seed,
-        productImageUrl: project.image_url,
-        lpType,
-        offer: intakeInputs.offer || '',
-        delivery: intakeInputs.delivery || '',
-        variants: intakeInputs.variants || '',
-        compareToPrice: intakeInputs.compareToPrice || '',
-        specialRequest: intakeInputs.specialRequest || '',
-      }),
-    }).catch((err) => {
-      console.error('Fire-and-forget generation trigger error:', err);
-    });
+    // ── Dispatch correct generation based on flow ──
+    if (flow === 'video_ad') {
+      // Parse brand colors
+      const brandColorRaw = project.brand_color || '#7C3AED';
+      const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
 
-    return json({ success: true, status: 'generating', projectId: project.id });
+      fetch(`${SUPABASE_URL}/functions/v1/generate-video-ad`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          productName: project.name,
+          productDescription: project.description,
+          targetCountry: project.target_country,
+          language: project.language,
+          dialect: intakeInputs.dialect,
+          videoType: intakeInputs.videoType,
+          videoSize: intakeInputs.videoSize,
+          videoLength: intakeInputs.videoLength,
+          presenterGender: intakeInputs.presenterGender,
+          ageRange: intakeInputs.ageRange,
+          script: intakeInputs.selectedScript,
+          timeline: intakeInputs.timeline,
+          productImageUrl: project.image_url,
+          brandColor: brandColors,
+        }),
+      }).catch((err) => {
+        console.error('Fire-and-forget video generation trigger error:', err);
+      });
+    } else if (flow === 'ad_image') {
+      fetch(`${SUPABASE_URL}/functions/v1/generate-ad-image`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          productName: project.name,
+          productDescription: project.description,
+          targetCountry: project.target_country,
+          price: project.price,
+          currency: project.currency,
+          language: project.language,
+          productImageUrl: project.image_url,
+          imageSize: intakeInputs.imageSize || '1:1',
+          brandColor: project.brand_color,
+          offer: intakeInputs.offer || '',
+          delivery: intakeInputs.delivery || '',
+          variants: intakeInputs.variants || '',
+          compareToPrice: intakeInputs.compareToPrice || '',
+          specialRequest: intakeInputs.specialRequest || '',
+        }),
+      }).catch((err) => {
+        console.error('Fire-and-forget ad image generation trigger error:', err);
+      });
+    } else {
+      // Landing page generation (subscribe, test_lp, etc.)
+      const lpType = intakeInputs.lpType || 'simple';
+      fetch(`${SUPABASE_URL}/functions/v1/generate-landing-images`, {
+        method: 'POST',
+        headers: {
+          Authorization: authHeader,
+          apikey: SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+          productName: project.name,
+          productDescription: project.description,
+          targetCountry: project.target_country,
+          price: project.price,
+          currency: project.currency,
+          language: project.language,
+          styleSeed: project.style_seed,
+          productImageUrl: project.image_url,
+          lpType,
+          offer: intakeInputs.offer || '',
+          delivery: intakeInputs.delivery || '',
+          variants: intakeInputs.variants || '',
+          compareToPrice: intakeInputs.compareToPrice || '',
+          specialRequest: intakeInputs.specialRequest || '',
+        }),
+      }).catch((err) => {
+        console.error('Fire-and-forget generation trigger error:', err);
+      });
+    }
+
+    return json({ success: true, status: 'generating', projectId: project.id, flow });
   } catch (error) {
     console.error('activate-free-lp error:', error);
     return json(
