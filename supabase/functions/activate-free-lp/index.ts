@@ -104,6 +104,38 @@ Deno.serve(async (req) => {
       }
     }
 
+    // ── Fetch project ──
+    const { data: project, error: projectError } = await adminClient
+      .from('projects')
+      .select('id, user_id, status, name, description, target_country, price, currency, language, style_seed, image_url, text_content, generation_flow, brand_color')
+      .eq('id', projectId)
+      .single();
+
+    if (projectError || !project) {
+      return json({ error: 'Project not found' }, 404);
+    }
+
+    if (project.user_id !== requester.id) {
+      return json({ error: 'Forbidden' }, 403);
+    }
+
+    if (project.status !== 'pending_payment') {
+      return json({ error: 'Project is not waiting for activation' }, 409);
+    }
+
+    const intakeInputs = (project.text_content as any)?.intake_inputs || {};
+    const flow = project.generation_flow || 'subscribe';
+
+    // ── Determine credit cost based on flow ──
+    let creditCost: number;
+    if (flow === 'video_ad') {
+      creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = getLpCreditCost(intakeInputs.lpType || 'simple');
+    }
+
     // Re-fetch credits after potential bonus
     const { data: currentProfile } = await adminClient
       .from('profiles')
