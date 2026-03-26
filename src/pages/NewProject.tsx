@@ -343,8 +343,6 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // In watermark flow, check if this is first LP (free) or user has enough credits
-    const isWatermarkFlow = onboardingFlow === 'watermark';
 
     // Unified credit check — block if not enough credits
     if (freshProfile.credits < creditCost) {
