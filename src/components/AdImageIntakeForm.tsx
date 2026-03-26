@@ -365,23 +365,15 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
 
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">{t('intake.pageLanguage')}</label>
-                <div className="grid gap-2">
+                <select
+                  value={form.language}
+                  onChange={e => update('language', e.target.value)}
+                  className="w-full px-4 py-3 rounded-lg bg-secondary border border-border text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+                >
                   {availableDialects.map(d => (
-                    <button
-                      key={d.value}
-                      type="button"
-                      onClick={() => update('language', d.value)}
-                      className={`w-full text-start px-4 py-3 rounded-lg border text-sm transition-all ${
-                        form.language === d.value
-                          ? 'border-primary bg-primary/10 ring-1 ring-primary/20 text-foreground font-medium'
-                          : 'border-border bg-secondary hover:border-muted-foreground/30 text-muted-foreground'
-                      }`}
-                    >
-                      <span>{d.label}</span>
-                      {form.language === d.value && <CheckCircle2 className="w-4 h-4 text-primary inline ms-2" />}
-                    </button>
+                    <option key={d.value} value={d.value}>{d.label}</option>
                   ))}
-                </div>
+                </select>
               </div>
 
               <ColorHarmonyPicker value={form.brandColor || ['#7C3AED']} onChange={(colors) => update('brandColor', colors)} />
