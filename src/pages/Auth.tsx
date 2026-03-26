@@ -143,9 +143,9 @@ export default function Auth() {
           </button>
 
           <p className="text-center text-sm text-muted-foreground mt-4">
-            Didn't receive the code?{' '}
+            {t('auth.noCode') || "Didn't receive the code?"}{' '}
             <button onClick={handleResendOtp} disabled={loading} className="text-primary font-medium hover:underline">
-              {loading ? 'Sending...' : 'Resend'}
+              {loading ? (t('auth.sending') || 'Sending...') : (t('auth.resend') || 'Resend')}
             </button>
           </p>
 
