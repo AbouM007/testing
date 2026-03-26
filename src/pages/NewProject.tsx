@@ -247,7 +247,7 @@ export default function NewProject() {
                 .eq('user_id', user.id);
               if ((count ?? 0) > 0 && credits < creditCost) {
                 toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(credits) }));
-                navigate('/pricing');
+                navigate('/choose-plan');
                 return;
               }
               doGenerate(data);

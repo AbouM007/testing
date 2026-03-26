@@ -433,16 +433,10 @@ export default function Dashboard() {
     const fetchProjects = async () => {
       setLoading(true);
 
-      const [{ data: cleanupData, error: cleanupError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
+      const [{ data: cleanupData, error: cleanupError }] = await Promise.all([
         supabase.functions.invoke('cleanup-stale-generations', {
           body: { thresholdMinutes: 45 },
         }),
-        supabase
-          .from('credit_transactions')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('description', 'Free first landing page bonus')
-          .limit(1),
       ]);
 
       if (cleanupError) {
@@ -454,24 +448,16 @@ export default function Dashboard() {
         );
       }
 
-      const [{ data: projectsData, error: projectsError }] = await Promise.all([
-        supabase
-          .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
-          .order('created_at', { ascending: false }),
-      ]);
+      const { data: projectsData, error: projectsError } = await supabase
+        .from('projects')
+        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
+        .order('created_at', { ascending: false });
 
       if (projectsError) {
         console.error('Failed to load projects', projectsError);
         setProjects([]);
       } else {
         setProjects((projectsData as ProjectRow[]) || []);
-      }
-
-      if (freeLpBonusError) {
-        console.error('Failed to load free LP usage state', freeLpBonusError);
-      } else {
-        setHasUsedFreeLp((freeLpBonusData?.length ?? 0) > 0);
       }
 
       setLoading(false);
