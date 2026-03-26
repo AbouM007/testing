@@ -3,69 +3,112 @@ import { Footer } from '@/components/Footer';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function Terms() {
-  const { lang } = useLanguage();
+  const { lang, isRTL } = useLanguage();
+  const ar = lang === 'ar';
 
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
       <Navbar />
       <main className="flex-1 pt-20 pb-12 px-4">
         <div className="max-w-3xl mx-auto prose prose-sm dark:prose-invert">
           <h1 className="text-3xl font-bold text-foreground mb-6">
-            {lang === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
+            {ar ? 'شروط الخدمة' : 'Terms of Service'}
           </h1>
 
           <p className="text-muted-foreground text-sm mb-4">
-            {lang === 'ar' ? 'آخر تحديث: مارس 2026' : 'Last updated: March 2026'}
+            {ar ? 'آخر تحديث: مارس 2026' : 'Last updated: March 2026'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">1. Acceptance of Terms</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '1. قبول الشروط' : '1. Acceptance of Terms'}
+          </h2>
           <p className="text-muted-foreground">
-            By accessing or using PageZ ("the Service"), a product of SOLUTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.
+            {ar
+              ? 'باستخدامك لمنصة PageZ ("الخدمة")، وهي منتج تابع لشركة SOLUTIONS AGENCY LLC ("الشركة")، فإنك توافق على الالتزام بشروط الخدمة هذه. إذا كنت لا توافق، فلا يحق لك استخدام الخدمة.'
+              : 'By accessing or using PageZ ("the Service"), a product of SOLUTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">2. Description of Service</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '2. وصف الخدمة' : '2. Description of Service'}
+          </h2>
           <p className="text-muted-foreground">
-            PageZ provides an AI-powered landing page generation platform. Users can create, manage, and publish landing pages for their products using a credit-based system.
+            {ar
+              ? 'PageZ هي منصة تعمل بالذكاء الاصطناعي لإنشاء صفحات هبوط احترافية. يمكن للمستخدمين إنشاء وإدارة ونشر صفحات هبوط لمنتجاتهم باستخدام نظام ائتمان.'
+              : 'PageZ provides an AI-powered landing page generation platform. Users can create, manage, and publish landing pages for their products using a credit-based system.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">3. User Accounts</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '3. حسابات المستخدمين' : '3. User Accounts'}
+          </h2>
           <p className="text-muted-foreground">
-            You must create an account to use certain features. You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.
+            {ar
+              ? 'يجب عليك إنشاء حساب لاستخدام بعض الميزات. أنت مسؤول عن الحفاظ على سرية بيانات حسابك وعن جميع الأنشطة التي تتم من خلاله.'
+              : 'You must create an account to use certain features. You are responsible for maintaining the confidentiality of your account credentials and for all activities under your account.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">4. Credits and Payments</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '4. الأرصدة والمدفوعات' : '4. Credits and Payments'}
+          </h2>
           <p className="text-muted-foreground">
-            The Service operates on a credit-based system. Credits are non-refundable and non-transferable. Pricing and credit allocations are subject to change with prior notice.
+            {ar
+              ? 'تعمل الخدمة بنظام الأرصدة. الأرصدة غير قابلة للاسترداد وغير قابلة للتحويل. قد تتغير الأسعار وتخصيصات الأرصدة مع إشعار مسبق.'
+              : 'The Service operates on a credit-based system. Credits are non-refundable and non-transferable. Pricing and credit allocations are subject to change with prior notice.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">5. Content and Intellectual Property</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '5. المحتوى والملكية الفكرية' : '5. Content and Intellectual Property'}
+          </h2>
           <p className="text-muted-foreground">
-            You retain ownership of content you provide (product descriptions, images, etc.). Landing pages generated by the Service are licensed to you for commercial use. The Company retains the right to use anonymized data to improve the Service.
+            {ar
+              ? 'تحتفظ بملكية المحتوى الذي تقدمه (أوصاف المنتجات، الصور، إلخ). صفحات الهبوط المُنشأة بواسطة الخدمة مرخصة لك للاستخدام التجاري. تحتفظ الشركة بالحق في استخدام البيانات المجهولة لتحسين الخدمة.'
+              : 'You retain ownership of content you provide (product descriptions, images, etc.). Landing pages generated by the Service are licensed to you for commercial use. The Company retains the right to use anonymized data to improve the Service.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">6. Prohibited Uses</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '6. الاستخدامات المحظورة' : '6. Prohibited Uses'}
+          </h2>
           <p className="text-muted-foreground">
-            You may not use the Service for illegal activities, to generate misleading or fraudulent content, to infringe on third-party intellectual property, or to distribute malware or harmful content.
+            {ar
+              ? 'لا يجوز لك استخدام الخدمة في أنشطة غير قانونية، أو لإنشاء محتوى مضلل أو احتيالي، أو انتهاك حقوق الملكية الفكرية للغير، أو توزيع برامج ضارة.'
+              : 'You may not use the Service for illegal activities, to generate misleading or fraudulent content, to infringe on third-party intellectual property, or to distribute malware or harmful content.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">7. Limitation of Liability</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '7. تحديد المسؤولية' : '7. Limitation of Liability'}
+          </h2>
           <p className="text-muted-foreground">
-            The Service is provided "as is" without warranties. SOLUTIONS AGENCY LLC shall not be liable for any indirect, incidental, or consequential damages arising from your use of the Service.
+            {ar
+              ? 'يتم تقديم الخدمة "كما هي" بدون ضمانات. لن تكون شركة SOLUTIONS AGENCY LLC مسؤولة عن أي أضرار غير مباشرة أو عرضية أو تبعية ناتجة عن استخدامك للخدمة.'
+              : 'The Service is provided "as is" without warranties. SOLUTIONS AGENCY LLC shall not be liable for any indirect, incidental, or consequential damages arising from your use of the Service.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">8. Termination</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '8. إنهاء الحساب' : '8. Termination'}
+          </h2>
           <p className="text-muted-foreground">
-            We reserve the right to suspend or terminate your account at our sole discretion if you violate these terms or engage in abusive behavior.
+            {ar
+              ? 'نحتفظ بالحق في تعليق أو إنهاء حسابك وفقًا لتقديرنا إذا انتهكت هذه الشروط أو انخرطت في سلوك مسيء.'
+              : 'We reserve the right to suspend or terminate your account at our sole discretion if you violate these terms or engage in abusive behavior.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">9. Changes to Terms</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '9. تعديل الشروط' : '9. Changes to Terms'}
+          </h2>
           <p className="text-muted-foreground">
-            We may update these terms at any time. Continued use of the Service after changes constitutes acceptance of the new terms.
+            {ar
+              ? 'قد نقوم بتحديث هذه الشروط في أي وقت. يُعتبر استمرارك في استخدام الخدمة بعد التغييرات قبولًا للشروط الجديدة.'
+              : 'We may update these terms at any time. Continued use of the Service after changes constitutes acceptance of the new terms.'}
           </p>
 
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">10. Contact</h2>
+          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
+            {ar ? '10. تواصل معنا' : '10. Contact'}
+          </h2>
           <p className="text-muted-foreground">
-            For questions regarding these terms, please contact us at <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a> or through our WhatsApp support channel.
+            {ar
+              ? 'لأي استفسارات حول هذه الشروط، يرجى التواصل معنا عبر '
+              : 'For questions regarding these terms, please contact us at '}
+            <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a>
+            {ar ? ' أو عبر قناة WhatsApp الخاصة بنا.' : ' or through our WhatsApp support channel.'}
           </p>
         </div>
       </main>
