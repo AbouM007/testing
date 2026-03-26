@@ -22,6 +22,10 @@ const showcaseItems = [
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
   const [hovered, setHovered] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scrollDistance, setScrollDistance] = useState('-70%');
+
   const mobileWrapper = isMobile ? {
     position: 'absolute' as const,
     left: '50%',
@@ -36,6 +40,20 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
 
   const scrollDuration = isMobile ? '20s' : '40s';
   const scrollDelay = `${delay * 2}s`;
+
+  // Calculate proper scroll distance once the image loads
+  const updateScrollDistance = () => {
+    const img = imgRef.current;
+    const container = containerRef.current;
+    if (img && container && img.naturalHeight > 0) {
+      const containerHeight = container.clientHeight;
+      const renderedImgHeight = img.clientHeight;
+      if (renderedImgHeight > containerHeight) {
+        const distance = renderedImgHeight - containerHeight;
+        setScrollDistance(`-${distance}px`);
+      }
+    }
+  };
 
   return (
     <div style={mobileWrapper}>
@@ -56,15 +74,16 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
           }}
         >
           <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-          <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
+          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]" style={{ backgroundColor: '#111' }}>
             <div
               className="absolute top-0 left-0 w-full"
               style={{
                 animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
                 animationPlayState: hovered ? 'paused' : 'running',
+                ['--scroll-distance' as string]: scrollDistance,
               }}
             >
-              <img src={image} alt={name} className="w-full" loading="lazy" />
+              <img ref={imgRef} src={image} alt={name} className="w-full" loading="lazy" onLoad={updateScrollDistance} />
             </div>
           </div>
           <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
