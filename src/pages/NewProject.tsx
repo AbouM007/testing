@@ -169,6 +169,8 @@ export default function NewProject() {
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
   const [postAuthProcessing, setPostAuthProcessing] = useState(false);
+  const [adImageSize, setAdImageSize] = useState<AdImageSize>('1:1');
+  const [adProductName, setAdProductName] = useState('');
   const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
