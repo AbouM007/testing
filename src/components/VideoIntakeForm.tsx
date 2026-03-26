@@ -359,7 +359,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
   const hasProductSource = form.productName.trim().length > 0;
 
-  const stepLabels = ['Product', 'Settings', 'Script & Generate'];
+  const stepLabels = [t('videoIntake.product'), t('videoIntake.settings'), t('videoIntake.scriptGenerate')];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
 
   return (
