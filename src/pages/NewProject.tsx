@@ -353,9 +353,10 @@ export default function NewProject() {
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
     const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isWelcomeGift && userCredits < creditCost) {
+    if (effectiveCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
@@ -365,7 +366,7 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    await doGenerate(data, isWelcomeGift);
+    await doGenerate(data);
   };
 
   const doGenerate = async (data: IntakeFormData, isWelcomeGift = false) => {
