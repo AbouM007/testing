@@ -609,7 +609,21 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Ad Image is FREE — no credit deduction
+    // Deduct credits (skip if welcome gift)
+    if (!isWelcomeGift) {
+      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+        p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
+      });
+      if (rpcError || !creditOk) {
+        await supabase.from('projects').delete().eq('id', projectId);
+        toast.error(t('newProject.creditsFailed'));
+        setGenerating(false);
+        return;
+      }
+      await refreshProfile();
+    } else {
+      toast.success('🎁 Welcome gift! Your first project is on us.');
+    }
 
     // Invoke edge function
     supabase.functions.invoke('generate-ad-image', {
