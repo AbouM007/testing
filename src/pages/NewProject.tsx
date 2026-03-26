@@ -480,7 +480,7 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    const brandColors = data.brandColor || ['#7C3AED'];
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
     const seed = { ...generateStyleSeed(), hex: brandColors };
 
     const { data: insertedProject, error: insertError } = await supabase
