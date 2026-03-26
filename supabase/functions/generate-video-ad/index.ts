@@ -588,7 +588,7 @@ RULES: Product stays identical throughout. Visible always. Face visible during A
 
 /* ── Generate first frame image (with overall timeout) ──────────────────────────── */
 
-const FIRST_FRAME_TIMEOUT_MS = 35000; // 35s hard limit per frame
+const FIRST_FRAME_TIMEOUT_MS = 90000; // 90s hard limit per frame — Nano Banana 2 typically takes 40-70s
 
 async function generateFirstFrame(args: {
   projectId: string;
