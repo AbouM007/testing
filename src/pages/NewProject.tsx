@@ -10,6 +10,8 @@ import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
+import { MobileCreationPicker } from '@/components/MobileCreationPicker';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
 import { IntakeFormData, LP_TYPES, AdIntakeFormData, AD_IMAGE_CREDIT_COST, VideoIntakeFormData, VIDEO_AD_CREDIT_COST, getVideoAdCreditCost, AdImageSize } from '@/types/project';
@@ -155,6 +157,8 @@ export default function NewProject() {
   const { t } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [mobileTypeChosen, setMobileTypeChosen] = useState(false);
   const [creationType, setCreationType] = useState<CreationType>('test_lp');
   const [generating, setGenerating] = useState(false);
   const [generationFailed, setGenerationFailed] = useState(false);
@@ -823,6 +827,15 @@ export default function NewProject() {
         )}
       </AnimatePresence>
 
+      {/* Mobile: full-screen type picker before form */}
+      {isMobile && !mobileTypeChosen && !generating && !postAuthProcessing && (
+        <div className="flex-1 flex flex-col pt-14">
+          <MobileCreationPicker onSelect={(type) => { setCreationType(type); setMobileTypeChosen(true); }} />
+        </div>
+      )}
+
+      {/* Main content — hidden on mobile until type is chosen */}
+      {(!isMobile || mobileTypeChosen || generating || postAuthProcessing) && (
       <main className="pt-14 h-screen flex overflow-hidden">
         {/* Creation Type Sidebar – desktop only */}
         <div className="hidden md:block">
@@ -833,7 +846,7 @@ export default function NewProject() {
           <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
             {/* Creation Type Toggle – mobile only, pinned below navbar */}
             <div className="md:hidden sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border">
-              <CreationTypeSidebar value={creationType} onChange={setCreationType} />
+              <CreationTypeSidebar value={creationType} onChange={(type) => { setCreationType(type); }} />
             </div>
 
             {/* Show generation steps when video is generating */}
@@ -895,6 +908,7 @@ export default function NewProject() {
           )}
         </div>
       </main>
+      )}
     </div>
   );
 }
