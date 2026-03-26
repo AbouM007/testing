@@ -58,7 +58,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/new" element={<NewProjectWrapper />} />
+            <Route path="/new" element={<NewProjectResettable />} />
             <Route path="/project/:id" element={<ProjectPreview />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/choose-plan" element={<ProtectedRoute><ChoosePlan /></ProtectedRoute>} />
