@@ -491,7 +491,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               {/* Presenter */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> {t('videoIntake.presenter')}</label>
                 <div className="flex gap-2">
                   {(['female', 'male'] as PresenterGender[]).map(g => (
                     <button key={g} onClick={() => update('presenterGender', g)} className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-all ${form.presenterGender === g ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
