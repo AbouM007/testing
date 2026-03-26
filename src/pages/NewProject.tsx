@@ -603,10 +603,11 @@ export default function NewProject() {
     }
 
     const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
     const userCredits = profile?.credits ?? 0;
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isWelcomeGift && userCredits < AD_IMAGE_CREDIT_COST) {
+    if (effectiveCredits < AD_IMAGE_CREDIT_COST) {
       toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
       navigate('/choose-plan');
       return;
