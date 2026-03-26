@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       .select('id')
       .eq('user_id', requester.id)
       .eq('type', 'admin_gift')
-      .eq('description', 'Welcome credits (watermark flow)')
+      .eq('description', 'Welcome credits (first generation)')
       .limit(1);
 
     if ((existing?.length ?? 0) > 0) {
