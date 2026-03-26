@@ -153,7 +153,7 @@ export default function Auth() {
             onClick={() => { setOtpStep(false); setOtp(''); }}
             className="w-full text-center text-sm text-muted-foreground mt-2 hover:text-foreground transition-colors"
           >
-            ← Back to sign up
+            {t('auth.backToSignup') || '← Back to sign up'}
           </button>
         </motion.div>
       </div>
