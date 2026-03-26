@@ -299,17 +299,9 @@ export default function NewProject() {
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
 
-    // Check if user already has projects (i.e. free LP already used)
-    const { count } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id);
-
-    const hasExistingProjects = (count ?? 0) > 0;
-
-    // If user has existing projects and not enough credits → block
-    if (hasExistingProjects && userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }));
+    // If user doesn't have enough credits → show message and redirect
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
     }
