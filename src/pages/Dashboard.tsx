@@ -457,7 +457,7 @@ export default function Dashboard() {
       const [{ data: projectsData, error: projectsError }] = await Promise.all([
         supabase
           .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
           .order('created_at', { ascending: false }),
       ]);
 
