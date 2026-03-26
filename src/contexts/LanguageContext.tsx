@@ -194,7 +194,25 @@ const translations: Record<Lang, Record<string, string>> = {
     'video.videoPreview': 'Video Preview',
     'video.willAppear': 'Your AI-generated video ad will appear here',
 
-    // Ad Image Intake
+    // Ad Image Overlay
+    'adOverlay.badge': 'Generating Ad Image',
+    'adOverlay.analyzing': 'Analyzing your product...',
+    'adOverlay.analyzingSub': 'Understanding your product and brand identity',
+    'adOverlay.composing': 'Composing the layout...',
+    'adOverlay.composingSub': 'Designing the perfect ad composition for your format',
+    'adOverlay.rendering': 'Rendering in 4K...',
+    'adOverlay.renderingSub': 'Generating your high-resolution creative with AI',
+    'adOverlay.enhancing': 'Enhancing details...',
+    'adOverlay.enhancingSub': 'Applying final color grading and sharpening',
+    'adOverlay.dontClose': "Please don't leave this page — it may interrupt the generation.",
+    'adOverlay.tip1': '🖼️ High-quality ad creatives can increase CTR by up to 65%',
+    'adOverlay.tip2': '📐 The right aspect ratio boosts engagement on each platform',
+    'adOverlay.tip3': '🎨 Consistent brand colors increase recognition by 80%',
+    'adOverlay.tip4': '⚡ 4K resolution ensures your ads look sharp on any screen',
+    'adOverlay.tip5': '🎯 Clean product photography converts 3x better than cluttered designs',
+    'adOverlay.tip6': '💡 AI-generated ads are optimized for social media algorithms',
+
+
     'ad.adSettings': 'Ad Settings',
     'ad.generatingAdImage': 'Generating ad image...',
     'ad.imageSize': 'Image Size',
