@@ -386,7 +386,7 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
+  const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
 
