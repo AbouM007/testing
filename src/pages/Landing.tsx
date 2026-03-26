@@ -16,8 +16,8 @@ import exampleLp3 from '@/assets/example-lp-3.webp';
 
 const showcaseItems = [
   { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
-  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
+  { name: 'Shoe Cabinet', color: '#22996E', image: exampleLp2 },
+  { name: 'Security Safe Box', color: '#8B5CF6', image: exampleLp3 },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
@@ -144,7 +144,7 @@ export default function Landing() {
       icon: LayoutTemplate,
       title: t('landing.serviceLpTitle'),
       description: t('landing.serviceLpDesc'),
-      color: '#7C3AED',
+      color: '#22996E',
     },
     {
       icon: Video,
@@ -156,7 +156,7 @@ export default function Landing() {
       icon: ImageIcon,
       title: t('landing.serviceAdTitle'),
       description: t('landing.serviceAdDesc'),
-      color: '#F97316',
+      color: '#F59E0B',
     },
   ];
 
@@ -206,9 +206,9 @@ export default function Landing() {
             {/* Mini service pills */}
             <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }} className="flex flex-wrap items-center justify-center gap-2 mt-8">
               {[
-                { icon: LayoutTemplate, label: t('landing.pillLp'), color: '#7C3AED' },
+                { icon: LayoutTemplate, label: t('landing.pillLp'), color: '#22996E' },
                 { icon: Video, label: t('landing.pillVideo'), color: '#3B82F6' },
-                { icon: ImageIcon, label: t('landing.pillAd'), color: '#F97316' },
+                { icon: ImageIcon, label: t('landing.pillAd'), color: '#F59E0B' },
               ].map(({ icon: PIcon, label, color }) => (
                 <div key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card/50 text-xs font-medium text-muted-foreground">
                   <PIcon className="w-3.5 h-3.5" style={{ color }} />
