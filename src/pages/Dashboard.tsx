@@ -670,7 +670,7 @@ export default function Dashboard() {
               const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
               const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
               const isReady = project.status === 'ready' || project.status === 'published';
-              const mets = lpMetrics(project.id);
+              const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
 
               return (
                 <div key={project.id} className="relative space-y-2">
