@@ -258,7 +258,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const fetchProductFromUrl = async () => {
     if (!form.productUrl.trim()) return;
     if (/temu\.com/i.test(form.productUrl.trim())) {
-      setFetchError('Temu blocks automated extraction. Please enter details manually.');
+      setFetchError(t('newProject.temuBlocked'));
       setShowManual(true);
       return;
     }
