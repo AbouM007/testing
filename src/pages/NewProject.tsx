@@ -327,7 +327,7 @@ export default function NewProject() {
       if (cooldownEnd > new Date()) {
         const remainingMs = cooldownEnd.getTime() - Date.now();
         const remainingMin = Math.ceil(remainingMs / 60000);
-        toast.error(`Try again after ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`);
+        toast.error(t('newProject.cooldown', { min: String(remainingMin) }));
         return;
       }
     }
