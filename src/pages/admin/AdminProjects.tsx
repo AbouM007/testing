@@ -94,7 +94,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
                 {intake?.videoType && <span className="text-xs text-muted-foreground">Type: {intake.videoType}</span>}
                 {intake?.videoLength && <span className="text-xs text-muted-foreground">• {intake.videoLength}s</span>}
                 {intake?.videoSize && <span className="text-xs text-muted-foreground">• {intake.videoSize}</span>}
-                <span className="text-xs text-muted-foreground">• 12 credits</span>
+                <span className="text-xs text-muted-foreground">• {intake?.videoLength >= 30 ? 25 : 15} credits</span>
               </>
             ) : (
               <>
