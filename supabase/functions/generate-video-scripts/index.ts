@@ -319,9 +319,29 @@ Requirements:
 
     let data = await response.json();
     let toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error("No tool call in response");
+    let parsed: any;
 
-    let parsed = JSON.parse(toolCall.function.arguments);
+    if (toolCall) {
+      parsed = JSON.parse(toolCall.function.arguments);
+    } else {
+      // Fallback: model returned text content instead of tool call
+      const textContent = data.choices?.[0]?.message?.content || "";
+      console.warn("[FALLBACK] No tool call in response, attempting to parse text content as JSON");
+      // Try to extract JSON from the text (may be wrapped in markdown code fences)
+      const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
+      if (jsonMatch?.[1]) {
+        try {
+          const extracted = JSON.parse(jsonMatch[1].trim());
+          parsed = extracted.scripts ? extracted : { scripts: extracted };
+        } catch {
+          console.error("[FALLBACK] Could not parse extracted JSON from text content");
+          throw new Error("AI did not return scripts in expected format. Please try again.");
+        }
+      } else {
+        console.error("[FALLBACK] No JSON found in text content:", textContent.substring(0, 500));
+        throw new Error("AI did not return scripts in expected format. Please try again.");
+      }
+    }
 
     // Validate: if Arabic was requested but narration came back in Latin/English, retry once
     if (arabic && parsed.scripts?.length > 0) {
