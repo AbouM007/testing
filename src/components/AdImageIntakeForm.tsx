@@ -4,6 +4,7 @@ import { AdIntakeFormData, AdImageSize, AD_IMAGE_SIZES, AD_IMAGE_CREDIT_COST } f
 import { COUNTRY_DATA, getCurrenciesForCountry } from '@/lib/country-data';
 import { getDialectsForCountry, getDefaultDialect, getCurrencyVariants } from '@/lib/country-dialects';
 import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, X, ImagePlus, ChevronDown, Settings2, RectangleHorizontal } from 'lucide-react';
+import { ProductReviewDialog } from './ProductReviewDialog';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
