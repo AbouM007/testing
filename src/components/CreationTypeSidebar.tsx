@@ -36,41 +36,57 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
 
   if (isMobile) {
     return (
-      <div className="flex gap-2 p-2.5 px-3">
-        {visibleItems.map((item) => {
-          const active = value === item.type;
-          const isLocked = item.requiresAuth && !isLoggedIn;
-          return (
-            <button
-              key={item.type}
-              onClick={() => handleClick(item)}
-              className={`flex-1 relative flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl text-[11px] font-semibold transition-all border ${
-                isLocked
-                  ? 'bg-muted/50 text-muted-foreground/50 border-border/50'
-                  : active
-                    ? 'bg-primary text-primary-foreground shadow-lg border-primary'
-                    : 'bg-card text-muted-foreground hover:text-foreground border-border hover:border-primary/30'
-              }`}
-            >
-              {isLocked ? (
-                <Lock className="w-4 h-4 opacity-50" />
-              ) : (
-                <item.icon className={`w-4 h-4 ${active ? '' : 'opacity-70'}`} />
-              )}
-              <span className="leading-tight">{item.label}</span>
-              <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold rounded-full px-1.5 py-0.5 ${
-                isLocked
-                  ? 'bg-muted/50 text-muted-foreground/50'
-                  : active
-                    ? 'bg-primary-foreground/20 text-primary-foreground'
-                    : 'bg-muted text-muted-foreground'
-              }`}>
-                <Zap className="w-2.5 h-2.5" />
-                {item.credits}
-              </span>
-            </button>
-          );
-        })}
+      <div className="px-3 pt-3 pb-1">
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">What do you want to create?</p>
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+          {visibleItems.map((item) => {
+            const active = value === item.type;
+            const isLocked = item.requiresAuth && !isLoggedIn;
+            return (
+              <button
+                key={item.type}
+                onClick={() => handleClick(item)}
+                className={`relative flex items-center gap-2.5 py-3 px-4 rounded-2xl text-[13px] font-bold transition-all border whitespace-nowrap shrink-0 ${
+                  isLocked
+                    ? 'bg-muted/40 text-muted-foreground/40 border-border/40'
+                    : active
+                      ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/25 border-primary ring-2 ring-primary/20'
+                      : 'bg-card text-foreground border-border hover:border-primary/40 hover:shadow-md'
+                }`}
+              >
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                  isLocked
+                    ? 'bg-muted/50'
+                    : active
+                      ? 'bg-primary-foreground/20'
+                      : 'bg-muted'
+                }`}>
+                  {isLocked ? (
+                    <Lock className="w-4 h-4 opacity-50" />
+                  ) : (
+                    <item.icon className={`w-4 h-4 ${active ? '' : 'text-muted-foreground'}`} />
+                  )}
+                </div>
+                <div className="flex flex-col items-start">
+                  <span className="leading-tight">{item.label}</span>
+                  <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold mt-0.5 ${
+                    isLocked
+                      ? 'text-muted-foreground/40'
+                      : active
+                        ? 'text-primary-foreground/70'
+                        : 'text-muted-foreground'
+                  }`}>
+                    <Zap className="w-2.5 h-2.5" />
+                    {item.credits} credits
+                  </span>
+                </div>
+                {isLocked && (
+                  <Lock className="w-3 h-3 text-muted-foreground/40 absolute top-2 end-2" />
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }
