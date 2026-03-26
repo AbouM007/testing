@@ -515,6 +515,12 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
+  // Check welcome credits eligibility on load
+  useEffect(() => {
+    if (!user) return;
+    checkWelcomeCreditsEligible(user.id).then(setIsFirstProject);
+  }, [user]);
+
   /** Check if user qualifies for the 5 welcome credits (never received before) */
   const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
     const { data } = await supabase
