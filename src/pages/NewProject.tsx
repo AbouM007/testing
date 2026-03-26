@@ -346,90 +346,12 @@ export default function NewProject() {
     // In watermark flow, check if this is first LP (free) or user has enough credits
     const isWatermarkFlow = onboardingFlow === 'watermark';
 
-    if (isWatermarkFlow) {
-      const { count: existingCount } = await supabase
-        .from('projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', currentUser.id);
-      if ((existingCount ?? 0) > 0 && freshProfile.credits < creditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }));
-        navigate('/choose-plan');
-        generationInProgress.current = false;
-        return;
-      }
-    }
-
-    // Subscribe flow: Check if user has credits — if not, save as pending_payment and redirect
-    if (!isWatermarkFlow && freshProfile.credits < creditCost) {
-      setGenerating(true);
-      setLiveData(data);
-
-      const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
-      const seed = { ...generateStyleSeed(), hex: brandColors };
-
-      // Upload product image if available
-      let productImageUrl: string | undefined = data.imageUrl;
-      try {
-        let imageBlob: Blob | undefined;
-        if (data.imageFile) {
-          imageBlob = data.imageFile;
-        } else if (data.productImageBase64) {
-          const base64 = data.productImageBase64;
-          const mimeMatch = base64.match(/^data:([^;]+);base64,/);
-          const mime = mimeMatch?.[1] || 'image/png';
-          const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
-          const arr = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          imageBlob = new Blob([arr], { type: mime });
-        }
-
-        const tempId = crypto.randomUUID();
-        if (imageBlob) {
-          const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
-          const storagePath = `product-inputs/${tempId}/product.${ext}`;
-          const { error: uploadErr } = await supabase.storage
-            .from('landing-images')
-            .upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
-          if (!uploadErr) {
-            const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
-            productImageUrl = urlData.publicUrl;
-          }
-        }
-      } catch (err) {
-        console.warn('Image upload error:', err);
-      }
-
-      const { data: insertedProject, error: insertError } = await supabase
-        .from('projects')
-        .insert({
-          user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
-          target_country: data.targetCountry, price: data.price, currency: data.currency,
-          language: data.language, image_url: productImageUrl || null,
-          brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors[0] || '#1A1A2E'),
-          style_seed: seed as any, sections: [] as any, generated_images: [] as any,
-          text_content: {
-            intake_inputs: {
-              productUrl: data.productUrl || '', offer: data.offer || '',
-              delivery: data.delivery || '', variants: data.variants || '',
-              compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
-              lpType: data.lpType || 'simple',
-            },
-          } as any,
-          is_non_latin: false, status: 'pending_payment', generation_flow: 'subscribe',
-        })
-        .select('id').single();
-
-      setGenerating(false);
-
-      if (insertError || !insertedProject) {
-        console.error('Failed to create project:', insertError);
-        toast.error(t('newProject.somethingWrong'));
-        generationInProgress.current = false;
-        return;
-      }
-
-      generationInProgress.current = false;
+    // Unified credit check — block if not enough credits
+    if (freshProfile.credits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
       navigate('/choose-plan');
+      generationInProgress.current = false;
+      setGenerating(false);
       return;
     }
 
