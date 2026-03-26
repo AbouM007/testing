@@ -363,10 +363,10 @@ export function LandingPagePreview({
       )}
 
       <div
-        className="sticky bottom-0 z-50 p-3"
+        className={`sticky bottom-0 z-50 p-3 ${generatedImages.length > 0 ? '' : 'bg-background'}`}
         style={{
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-          background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)',
+          ...(generatedImages.length > 0 ? { background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)' } : {}),
         }}
       >
         <button
