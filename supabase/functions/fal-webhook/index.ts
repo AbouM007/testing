@@ -7,7 +7,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const VIDEO_AD_REFUND_CREDITS = 12;
+function getRefundCredits(videoLength: number): number {
+  return videoLength >= 30 ? 25 : 15;
+}
 const FAL_BASE = "https://queue.fal.run";
 const LIPSYNC_MODEL = "fal-ai/sync-lipsync/v2";
 
