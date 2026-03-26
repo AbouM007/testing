@@ -136,36 +136,40 @@ export default function ProjectPreview() {
   const serverMergedVideoUrl = isVideoAd ? (dbProject?.text_content as any)?.mergedVideoUrl || null : null;
 
 
-  // Realtime subscription for video ad progress
+  // Realtime subscription for project updates (LP + video ad progress)
   const [videoStatus, setVideoStatus] = useState<string>('');
   useEffect(() => {
-    if (!isVideoAd || !id) return;
+    if (!id) return;
     const channel = supabase
       .channel(`project-${id}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'projects', filter: `id=eq.${id}` }, (payload: any) => {
         const newData = payload.new;
         setDbProject(newData);
         setLocalImages((newData.generated_images as string[]) || []);
-        // Derive status
-        const images = (newData.generated_images as any[]) || [];
-        const completedScenes = images.filter((img: any) => img?.videoUrl).length;
-        const totalScenes = images.length;
-        const merged = (newData.text_content as any)?.mergedVideoUrl;
-        if (merged) {
-          setVideoStatus('');
-        } else if (newData.status === 'failed') {
-          setVideoStatus('Generation failed');
-        } else if (completedScenes > 0 && completedScenes === totalScenes) {
-          setVideoStatus('Merging scenes…');
-        } else if (completedScenes > 0) {
-          setVideoStatus(`Rendering scene ${completedScenes + 1}/${totalScenes}…`);
-        } else if (totalScenes > 0) {
-          setVideoStatus('Generating video scenes…');
+        if (newData.status === 'published') setPublished(true);
+
+        // Video ad specific status tracking
+        if (isVideoAd) {
+          const images = (newData.generated_images as any[]) || [];
+          const completedScenes = images.filter((img: any) => img?.videoUrl).length;
+          const totalScenes = images.length;
+          const merged = (newData.text_content as any)?.mergedVideoUrl;
+          if (merged) {
+            setVideoStatus('');
+          } else if (newData.status === 'failed') {
+            setVideoStatus('Generation failed');
+          } else if (completedScenes > 0 && completedScenes === totalScenes) {
+            setVideoStatus('Merging scenes…');
+          } else if (completedScenes > 0) {
+            setVideoStatus(`Rendering scene ${completedScenes + 1}/${totalScenes}…`);
+          } else if (totalScenes > 0) {
+            setVideoStatus('Generating video scenes…');
+          }
         }
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [isVideoAd, id]);
+  }, [id, isVideoAd]);
 
   // Video scenes arrive pre-animated from Veo — no manual animation step needed
 
