@@ -26,7 +26,8 @@ function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; br
   return (
     <div
       className="w-full relative overflow-hidden"
-      style={{ aspectRatio: '9/16', background: '#1a1a1d' }}
+      style={{ aspectRatio: '9/16' }}
+      className="w-full relative overflow-hidden bg-muted/50"
     >
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)` }} />
       <div className="absolute inset-0 animate-shimmer" style={{ background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`, backgroundSize: '200% 100%', animation: 'shimmer 2s infinite linear' }} />
