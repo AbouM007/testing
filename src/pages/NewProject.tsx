@@ -173,25 +173,8 @@ export default function NewProject() {
   const [adProductName, setAdProductName] = useState('');
   const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
 
-  // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
-  // But NOT during active generation (credits are already deducted)
-  useEffect(() => {
-    if (!user || !profile) return;
-    if (generating || generationInProgress.current) return; // Don't redirect during generation
-    if (postAuthProcessing) return; // Don't redirect during post-auth processing (project being saved)
-    
-    // Allow if there's pending generation data (first-time signup flow)
-    const hasPending = sessionStorage.getItem('pendingGenerationData');
-    if (hasPending) return;
-
-    const userCredits = profile.credits ?? 0;
-
-    // If user has less than 3 credits (minimum for any creation type), block /new entirely
-    if (userCredits < 3) {
-      toast.error(t('gen.insufficientCredits', { needed: '3', have: String(userCredits) }) || 'You need at least 3 credits to create anything. Please get more credits.');
-      navigate('/choose-plan');
-    }
-  }, [user, profile, onboardingFlow, navigate, generating, creationType, postAuthProcessing]);
+  // No credit-gate on page entry — all users can browse the creation flow.
+  // Credits are checked only when the user clicks the final Generate button.
 
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
@@ -216,36 +199,7 @@ export default function NewProject() {
           pendingFormData.current = null;
 
           const checkAndGenerate = async () => {
-            const credits = profile?.credits ?? 0;
-            const lpType = data.lpType || 'simple';
-            const creditCost = LP_TYPES.find(lp => lp.value === lpType)?.credits || 5;
-
-            if (onboardingFlow === 'watermark') {
-              const { count } = await supabase
-                .from('projects')
-                .select('id', { count: 'exact', head: true })
-                .eq('user_id', user.id);
-              if ((count ?? 0) > 0 && credits < creditCost) {
-                toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(credits) }));
-                navigate('/choose-plan');
-                return;
-              }
-              doGenerate(data);
-              return;
-            }
-
-            // Subscribe flow: check credits
-            const { count } = await supabase
-              .from('projects')
-              .select('id', { count: 'exact', head: true })
-              .eq('user_id', user.id);
-
-            if (credits <= 0 && (count ?? 0) > 0) {
-              toast.info(t('gen.needPlan') || 'You need a plan to generate. Redirecting...');
-              navigate('/choose-plan');
-              return;
-            }
-
+            // Credits are checked inside doGenerate with fresh profile data
             doGenerate(data);
           };
           checkAndGenerate();
@@ -316,17 +270,9 @@ export default function NewProject() {
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
 
-    // Check if user already has projects (i.e. free LP already used)
-    const { count } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id);
-
-    const hasExistingProjects = (count ?? 0) > 0;
-
-    // If user has existing projects and not enough credits → block
-    if (hasExistingProjects && userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }));
+    // If user doesn't have enough credits → show message and redirect
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
     }
@@ -368,93 +314,13 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // In watermark flow, check if this is first LP (free) or user has enough credits
-    const isWatermarkFlow = onboardingFlow === 'watermark';
 
-    if (isWatermarkFlow) {
-      const { count: existingCount } = await supabase
-        .from('projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', currentUser.id);
-      if ((existingCount ?? 0) > 0 && freshProfile.credits < creditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }));
-        navigate('/choose-plan');
-        generationInProgress.current = false;
-        return;
-      }
-    }
-
-    // Subscribe flow: Check if user has credits — if not, save as pending_payment and redirect
-    if (!isWatermarkFlow && freshProfile.credits < creditCost) {
-      setGenerating(true);
-      setLiveData(data);
-
-      const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
-      const seed = { ...generateStyleSeed(), hex: brandColors };
-
-      // Upload product image if available
-      let productImageUrl: string | undefined = data.imageUrl;
-      try {
-        let imageBlob: Blob | undefined;
-        if (data.imageFile) {
-          imageBlob = data.imageFile;
-        } else if (data.productImageBase64) {
-          const base64 = data.productImageBase64;
-          const mimeMatch = base64.match(/^data:([^;]+);base64,/);
-          const mime = mimeMatch?.[1] || 'image/png';
-          const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
-          const arr = new Uint8Array(raw.length);
-          for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          imageBlob = new Blob([arr], { type: mime });
-        }
-
-        const tempId = crypto.randomUUID();
-        if (imageBlob) {
-          const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
-          const storagePath = `product-inputs/${tempId}/product.${ext}`;
-          const { error: uploadErr } = await supabase.storage
-            .from('landing-images')
-            .upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
-          if (!uploadErr) {
-            const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
-            productImageUrl = urlData.publicUrl;
-          }
-        }
-      } catch (err) {
-        console.warn('Image upload error:', err);
-      }
-
-      const { data: insertedProject, error: insertError } = await supabase
-        .from('projects')
-        .insert({
-          user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
-          target_country: data.targetCountry, price: data.price, currency: data.currency,
-          language: data.language, image_url: productImageUrl || null,
-          brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors[0] || '#1A1A2E'),
-          style_seed: seed as any, sections: [] as any, generated_images: [] as any,
-          text_content: {
-            intake_inputs: {
-              productUrl: data.productUrl || '', offer: data.offer || '',
-              delivery: data.delivery || '', variants: data.variants || '',
-              compareToPrice: data.compareToPrice || '', specialRequest: data.specialRequest || '',
-              lpType: data.lpType || 'simple',
-            },
-          } as any,
-          is_non_latin: false, status: 'pending_payment', generation_flow: 'subscribe',
-        })
-        .select('id').single();
-
-      setGenerating(false);
-
-      if (insertError || !insertedProject) {
-        console.error('Failed to create project:', insertError);
-        toast.error(t('newProject.somethingWrong'));
-        generationInProgress.current = false;
-        return;
-      }
-
-      generationInProgress.current = false;
+    // Unified credit check — block if not enough credits
+    if (freshProfile.credits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
       navigate('/choose-plan');
+      generationInProgress.current = false;
+      setGenerating(false);
       return;
     }
 
@@ -481,7 +347,7 @@ export default function NewProject() {
             lpType: data.lpType || 'simple',
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: isWatermarkFlow ? 'watermark' : 'subscribe',
+        is_non_latin: false, status: 'generating', generation_flow: 'subscribe',
       })
       .select('id').single();
 
@@ -495,25 +361,6 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // In watermark flow, for the user's very first project, call the edge function
-    // to grant 5 welcome credits so the subsequent deduction succeeds.
-    if (isWatermarkFlow) {
-      const { count: existingCount2 } = await supabase
-        .from('projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', currentUser.id);
-      const isFirstProject = (existingCount2 ?? 0) <= 1;
-
-      if (isFirstProject) {
-        const { data: giftData, error: giftError } = await supabase.functions.invoke('grant-welcome-credits', {
-          body: { userId: currentUser.id },
-        });
-        if (giftError || giftData?.error) {
-          console.error('Welcome credits grant error:', giftError || giftData?.error);
-        }
-        await refreshProfile();
-      }
-    }
 
     // Deduct credits for every generation
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
