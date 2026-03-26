@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -41,6 +41,12 @@ import { FacebookPixel } from "./components/FacebookPixel";
 
 const queryClient = new QueryClient();
 
+/** Forces NewProject to fully remount on every navigation to /new */
+function NewProjectResettable() {
+  const location = useLocation();
+  return <NewProject key={location.key} />;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
@@ -58,7 +64,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-            <Route path="/new" element={<NewProject />} />
+            <Route path="/new" element={<NewProjectResettable />} />
             <Route path="/project/:id" element={<ProjectPreview />} />
             <Route path="/pricing" element={<Pricing />} />
             <Route path="/choose-plan" element={<ProtectedRoute><ChoosePlan /></ProtectedRoute>} />
