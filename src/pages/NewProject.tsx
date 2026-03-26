@@ -311,16 +311,16 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
-  /** Check if the user qualifies for the welcome-gift (first LP or Ad Image free for new paid subscribers) */
-  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
-    // Count existing LP and ad_image projects (excluding the one being created)
-    const { count, error } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
+  /** Check if the user qualifies for the 5 welcome credits (never received before) */
+  const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from('credit_transactions')
+      .select('id')
       .eq('user_id', userId)
-      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp']);
-    if (error) return false;
-    return (count ?? 0) === 0; // First project ever → eligible
+      .eq('type', 'admin_gift')
+      .eq('description', 'Welcome credits (first generation)')
+      .limit(1);
+    return (data?.length ?? 0) === 0;
   };
 
   const handleSubmit = async (data: IntakeFormData) => {
@@ -353,9 +353,10 @@ export default function NewProject() {
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
     const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isWelcomeGift && userCredits < creditCost) {
+    if (effectiveCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
@@ -365,10 +366,10 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    await doGenerate(data, isWelcomeGift);
+    await doGenerate(data);
   };
 
-  const doGenerate = async (data: IntakeFormData, isWelcomeGift = false) => {
+  const doGenerate = async (data: IntakeFormData) => {
     if (generationInProgress.current) return;
     generationInProgress.current = true;
 
@@ -398,9 +399,25 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
 
-    // If not a welcome gift, check credits
-    if (!isWelcomeGift && freshProfile.credits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
+    // Grant welcome credits if eligible (first generation ever for paid users)
+    const isPaidUser = freshProfile.plan && freshProfile.plan !== 'free';
+    if (isPaidUser) {
+      const welcomeEligible = await checkWelcomeCreditsEligible(currentUser.id);
+      if (welcomeEligible) {
+        await supabase.rpc('add_credits', {
+          p_user_id: currentUser.id, p_amount: 5, p_type: 'admin_gift',
+          p_description: 'Welcome credits (first generation)', p_performed_by: currentUser.id,
+        });
+        toast.success('🎁 5 welcome credits added to your balance!');
+        // Re-fetch profile to get updated credits
+        const { data: updatedProfile } = await supabase
+          .from('profiles').select('credits').eq('id', currentUser.id).maybeSingle();
+        if (updatedProfile) freshProfile.credits = updatedProfile.credits;
+      }
+    }
+
+    if (freshProfile.credits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(Math.floor(freshProfile.credits)) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       generationInProgress.current = false;
       setGenerating(false);
@@ -443,24 +460,19 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits (skip if welcome gift)
-    if (!isWelcomeGift) {
-      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-        p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
-      });
-      if (rpcError || !creditOk) {
-        console.error('deduct_credit error:', rpcError || 'returned false');
-        await supabase.from('projects').delete().eq('id', projectId);
-        toast.error(t('newProject.creditsFailed'));
-        setGenerating(false);
-        generationInProgress.current = false;
-        return;
-      }
-      await refreshProfile();
-    } else {
-      // Log the welcome gift as a transaction for tracking
-      toast.success('🎁 Welcome gift! Your first project is on us.');
+    // Deduct credits
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
+    });
+    if (rpcError || !creditOk) {
+      console.error('deduct_credit error:', rpcError || 'returned false');
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('newProject.creditsFailed'));
+      setGenerating(false);
+      generationInProgress.current = false;
+      return;
     }
+    await refreshProfile();
 
     // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;
@@ -602,10 +614,11 @@ export default function NewProject() {
     }
 
     const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
     const userCredits = profile?.credits ?? 0;
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isWelcomeGift && userCredits < AD_IMAGE_CREDIT_COST) {
+    if (effectiveCredits < AD_IMAGE_CREDIT_COST) {
       toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
       navigate('/choose-plan');
       return;
@@ -676,21 +689,29 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits (skip if welcome gift)
-    if (!isWelcomeGift) {
-      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-        p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
-      });
-      if (rpcError || !creditOk) {
-        await supabase.from('projects').delete().eq('id', projectId);
-        toast.error(t('newProject.creditsFailed'));
-        setGenerating(false);
-        return;
+    // Grant welcome credits if eligible, then deduct
+    const isPaidUser2 = profile?.plan && profile.plan !== 'free';
+    if (isPaidUser2) {
+      const welcomeEligible = await checkWelcomeCreditsEligible(currentUser.id);
+      if (welcomeEligible) {
+        await supabase.rpc('add_credits', {
+          p_user_id: currentUser.id, p_amount: 5, p_type: 'admin_gift',
+          p_description: 'Welcome credits (first generation)', p_performed_by: currentUser.id,
+        });
+        toast.success('🎁 5 welcome credits added to your balance!');
       }
-      await refreshProfile();
-    } else {
-      toast.success('🎁 Welcome gift! Your first project is on us.');
     }
+
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
+    });
+    if (rpcError || !creditOk) {
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('newProject.creditsFailed'));
+      setGenerating(false);
+      return;
+    }
+    await refreshProfile();
 
     // Invoke edge function
     supabase.functions.invoke('generate-ad-image', {

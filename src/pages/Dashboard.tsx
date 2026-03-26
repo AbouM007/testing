@@ -369,41 +369,34 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   );
 }
 
-/* ── Draft Generate Button with welcome gift check ─── */
+/* ── Draft Generate Button with welcome credits check ─── */
 
-function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId, isFirstProject }: {
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
-  onGenerate: (id: string) => void; userId?: string;
+  onGenerate: (id: string) => void; userId?: string; isFirstProject?: boolean;
 }) {
-  const [isGift, setIsGift] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    if (!userId || flow === 'video_ad') { setIsGift(false); return; }
-    // Check if welcome gift eligible
-    supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
-      .neq('status', 'pending_payment')
-      .then(({ count }) => setIsGift((count ?? 0) === 0));
-  }, [userId, flow]);
-
   const isActivating = activatingId === projectId;
-  const label = isGift ? 'Generate Now (Free 🎁)' : `Generate Now (${creditCost} credits)`;
+  const label = `Generate Now (${creditCost} credits)`;
 
   return (
-    <button
-      onClick={() => onGenerate(projectId)}
-      disabled={isActivating || isGift === null}
-      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
-    >
-      {isActivating ? (
-        <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
-      ) : (
-        <><Sparkles className="w-3.5 h-3.5" /> {label}</>
+    <div className="space-y-1.5">
+      {isFirstProject && (
+        <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
+          🎁 Generate this project to receive 5 welcome credits!
+        </div>
       )}
-    </button>
+      <button
+        onClick={() => onGenerate(projectId)}
+        disabled={isActivating}
+        className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
+      >
+        {isActivating ? (
+          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+        ) : (
+          <><Sparkles className="w-3.5 h-3.5" /> {label}</>
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -426,6 +419,7 @@ export default function Dashboard() {
   const [query, setQuery] = useState('');
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
+  const [isFirstProject, setIsFirstProject] = useState(false);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -521,16 +515,22 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
-  /** Check if user qualifies for welcome gift (first LP or Ad Image free) */
-  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
-    const { count, error } = await supabase
-      .from('projects')
-      .select('id', { count: 'exact', head: true })
+  // Check welcome credits eligibility on load
+  useEffect(() => {
+    if (!user) return;
+    checkWelcomeCreditsEligible(user.id).then(setIsFirstProject);
+  }, [user]);
+
+  /** Check if user qualifies for the 5 welcome credits (never received before) */
+  const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from('credit_transactions')
+      .select('id')
       .eq('user_id', userId)
-      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
-      .neq('status', 'pending_payment');
-    if (error) return false;
-    return (count ?? 0) === 0;
+      .eq('type', 'admin_gift')
+      .eq('description', 'Welcome credits (first generation)')
+      .limit(1);
+    return (data?.length ?? 0) === 0;
   };
 
   const handleGenerateDraft = async (projectId: string) => {
@@ -559,16 +559,15 @@ export default function Dashboard() {
       creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
     }
 
-    // Check welcome gift (only for LP and ad_image, not video)
-    const isGiftEligible = (flow !== 'video_ad') && await checkWelcomeGiftEligible(user.id);
+    // Check credits (welcome credits will be granted server-side before deduction)
+    const userCredits = profile?.credits ?? 0;
+    const isWelcomeEligible = await checkWelcomeCreditsEligible(user.id);
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isGiftEligible) {
-      const userCredits = profile?.credits ?? 0;
-      if (userCredits < creditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-        navigate('/choose-plan');
-        return;
-      }
+    if (effectiveCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
     }
 
     setActivatingProjectId(projectId);
@@ -734,7 +733,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && isPaid && (
-                    <DraftGenerateButton projectId={project.id} flow="video_ad" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                    <DraftGenerateButton projectId={project.id} flow="video_ad" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                 </div>
               );
@@ -755,7 +754,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && isPaid && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                 </div>
               );
@@ -856,6 +855,7 @@ export default function Dashboard() {
                       activatingId={activatingProjectId}
                       onGenerate={handleGenerateDraft}
                       userId={user?.id}
+                      isFirstProject={isFirstProject}
                     />
                   )}
                 </div>
