@@ -71,12 +71,12 @@ export function canDownloadFormat(plan?: string | null, format?: string, credits
   return true;
 }
 
-/** Can user publish landing pages? */
+/** Can user publish landing pages? All paid plans can publish. */
 export function canPublish(plan?: string | null, credits?: number): boolean {
   if (isFree(plan) && credits !== undefined) {
     return freeEffectiveTier(credits) === 'full';
   }
-  return isSoloSellerPlus(plan);
+  return !isFree(plan);
 }
 
 /** Can user access CRM features (Pixels, Orders)? */
