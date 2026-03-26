@@ -119,6 +119,14 @@ const translations: Record<Lang, Record<string, string>> = {
     'auth.signUp': 'Sign up',
     'auth.signInLink': 'Sign in',
     'auth.accountCreated': 'Account created! You are now signed in.',
+    'auth.verifyTitle': 'Verify your email',
+    'auth.verifyDesc': 'Enter the verification code we sent to',
+    'auth.otpPlaceholder': 'Paste or type your code',
+    'auth.verifyBtn': 'Verify & Continue',
+    'auth.noCode': "Didn't receive the code?",
+    'auth.sending': 'Sending...',
+    'auth.resend': 'Resend',
+    'auth.backToSignup': '← Back to sign up',
 
     // NewProject
     'new.badge': 'New Project',
