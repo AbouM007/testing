@@ -21,6 +21,7 @@ const items = [
   { title: 'Transactions', url: '/admin/transactions', icon: Receipt },
   { title: 'Blocked Users', url: '/admin/blocked', icon: ShieldBan },
   { title: 'User Behaviour', url: '/admin/behaviour', icon: Activity },
+  { title: 'Tickets', url: '/admin/tickets', icon: MessageCircle },
   { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
 

@@ -83,7 +83,11 @@ const App = () => (
               <Route path="blocked" element={<AdminBlockedUsers />} />
               <Route path="transactions" element={<AdminTransactions />} />
               <Route path="behaviour" element={<AdminBehaviour />} />
+              <Route path="tickets" element={<AdminTickets />} />
             </Route>
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/help" element={<ProtectedRoute><HelpCenter /></ProtectedRoute>} />
             <Route path="/p/:slug" element={<PublicLanding />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
