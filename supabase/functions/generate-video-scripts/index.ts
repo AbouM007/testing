@@ -143,8 +143,11 @@ serve(async (req) => {
       videoType, videoLength, presenterGender, ageRange,
     } = await req.json();
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+    if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
+
+    const KIE_TEXT_BASE = "https://api.kie.ai";
+    const KIE_MODEL = "gemini-2.5-flash";
 
     const resolved = resolveDialect(targetCountry, dialect, language);
     const effectiveLanguage = resolved.language;
