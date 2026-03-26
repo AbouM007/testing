@@ -9,7 +9,9 @@ const corsHeaders = {
 const DEFAULT_THRESHOLD_MINUTES = 45;
 const MIN_THRESHOLD_MINUTES = 15;
 const MAX_THRESHOLD_MINUTES = 240;
-const VIDEO_AD_REFUND_CREDITS = 12;
+function getRefundCredits(videoLength: number): number {
+  return videoLength >= 30 ? 25 : 15;
+}
 
 function clampThreshold(value: number): number {
   if (!Number.isFinite(value)) return DEFAULT_THRESHOLD_MINUTES;
@@ -64,7 +66,7 @@ serve(async (req) => {
 
     const { data: staleProjects, error: staleProjectsError } = await serviceClient
       .from("projects")
-      .select("id, user_id, name, updated_at")
+      .select("id, user_id, name, updated_at, text_content")
       .eq("user_id", user.id)
       .eq("status", "generating")
       .eq("generation_flow", "video_ad")
@@ -114,11 +116,13 @@ serve(async (req) => {
       }
 
       if (!refundedProjectIds.has(project.id)) {
+        const videoLength = (project as any)?.text_content?.intake_inputs?.videoLength || 15;
+        const refundAmount = getRefundCredits(videoLength);
         const { error: refundError } = await serviceClient.rpc("add_credits", {
           p_user_id: project.user_id,
-          p_amount: VIDEO_AD_REFUND_CREDITS,
+          p_amount: refundAmount,
           p_type: "refund",
-          p_description: "Video ad generation timed out — refund",
+          p_description: `Video ad generation timed out — refund (${refundAmount} credits)`,
           p_performed_by: project.user_id,
         });
 

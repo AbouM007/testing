@@ -7,7 +7,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const VIDEO_AD_REFUND_CREDITS = 12;
+// Dynamic refund: look up video length from project to determine 15 or 25 credits
+function getRefundCredits(videoLength: number): number {
+  return videoLength >= 30 ? 25 : 15;
+}
 
 async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: any): Promise<string> {
   const resp = await fetch(videoUrl);
@@ -71,8 +74,10 @@ serve(async (req) => {
       console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}: ${failMsg}`);
 
       const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
+      const videoLength = (proj?.text_content as any)?.intake_inputs?.videoLength || 15;
+      const refundAmount = getRefundCredits(videoLength);
       if (proj?.user_id) {
-        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund` });
+        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund (${refundAmount} credits)` });
       }
       
       // Store error reason in text_content so the frontend can show it
@@ -97,9 +102,11 @@ serve(async (req) => {
 
       if (!videoUrl) {
         console.error(`kie-webhook: no video URL in success payload for project ${projectId} scene ${sceneIndex}`);
-        const { data: proj } = await sb.from("projects").select("user_id").eq("id", projectId).single();
+        const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
+        const videoLength = (proj?.text_content as any)?.intake_inputs?.videoLength || 15;
+        const refundAmount = getRefundCredits(videoLength);
         if (proj?.user_id) {
-          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: "Video generation succeeded but no URL found — refund" });
+          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video generation succeeded but no URL found — refund (${refundAmount} credits)` });
         }
         await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
         return new Response(JSON.stringify({ ok: false, error: "no video URL" }), {
