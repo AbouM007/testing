@@ -203,7 +203,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
       onChange?.(updated);
 
       // Populate dialog with fetched data
-      setFetchedAllImageUrls(data.allImageUrls || []);
+      // Use allImageUrls if available, otherwise fall back to the single imageUrl
+      const imageUrls = (data.allImageUrls && data.allImageUrls.length > 0)
+        ? data.allImageUrls
+        : (data.imageUrl ? [data.imageUrl] : []);
+      setFetchedAllImageUrls(imageUrls);
       setReviewDialogLoading(false);
 
       if (isBadName) {
