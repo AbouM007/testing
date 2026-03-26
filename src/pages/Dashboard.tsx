@@ -28,6 +28,7 @@ interface ProjectRow {
   updated_at: string;
   generation_flow: string | null;
   generated_images: any;
+  text_content: any;
 }
 
 type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
@@ -66,17 +67,24 @@ function imageAdMetrics(id: string) {
   };
 }
 
-function lpMetrics(id: string) {
+function lpMetrics(id: string, lpType?: string) {
+  // Tier multipliers: advanced > detailed > simple
+  const tier = lpType === 'advanced' ? 2 : lpType === 'detailed' ? 1 : 0;
+  const tiers = [
+    // Simple:   CVR 3.5-7%, session 1:20-2:30, addToCart 8-16%, trust 82-89
+    { cvrBase: 3.5, cvrRange: 3.5, sessMinBase: 1, sessMinRange: 1, sessSecBase: 20, sessSecRange: 30, cartBase: 8, cartRange: 8, trustBase: 82, trustRange: 7 },
+    // Detailed: CVR 7-10%, session 2:30-3:40, addToCart 16-22%, trust 89-94
+    { cvrBase: 7, cvrRange: 3, sessMinBase: 2, sessMinRange: 1, sessSecBase: 30, sessSecRange: 30, cartBase: 16, cartRange: 6, trustBase: 89, trustRange: 5 },
+    // Advanced: CVR 10-15%, session 3:30-5:00, addToCart 22-32%, trust 94-99
+    { cvrBase: 10, cvrRange: 5, sessMinBase: 3, sessMinRange: 1, sessSecBase: 30, sessSecRange: 30, cartBase: 22, cartRange: 10, trustBase: 94, trustRange: 5 },
+  ];
+  const t = tiers[tier];
   return {
-    // CVR: 3.5% - 12%
-    cvr: (3.5 + seededValue(id, 11) * 8.5).toFixed(1),
-    // Session duration: 1:20 - 4:30 min
-    sessionMin: Math.floor(1 + seededValue(id, 9) * 3),
-    sessionSec: Math.floor(20 + seededValue(id, 10) * 40),
-    // Add-to-cart rate: 8% - 25%
-    addToCart: (8 + seededValue(id, 12) * 17).toFixed(1),
-    // Trust score: 82 - 97
-    trustScore: Math.floor(82 + seededValue(id, 13) * 15),
+    cvr: (t.cvrBase + seededValue(id, 11) * t.cvrRange).toFixed(1),
+    sessionMin: Math.floor(t.sessMinBase + seededValue(id, 9) * t.sessMinRange),
+    sessionSec: Math.floor(t.sessSecBase + seededValue(id, 10) * t.sessSecRange),
+    addToCart: (t.cartBase + seededValue(id, 12) * t.cartRange).toFixed(1),
+    trustScore: Math.floor(t.trustBase + seededValue(id, 13) * t.trustRange),
   };
 }
 
@@ -449,7 +457,7 @@ export default function Dashboard() {
       const [{ data: projectsData, error: projectsError }] = await Promise.all([
         supabase
           .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
           .order('created_at', { ascending: false }),
       ]);
 
@@ -662,7 +670,7 @@ export default function Dashboard() {
               const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
               const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
               const isReady = project.status === 'ready' || project.status === 'published';
-              const mets = lpMetrics(project.id);
+              const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
 
               return (
                 <div key={project.id} className="relative space-y-2">
