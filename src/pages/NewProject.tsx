@@ -283,6 +283,25 @@ export default function NewProject() {
 
   const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
+  /** Resolve brand colors: if empty (AI mode), call AI to suggest based on product */
+  const resolveBrandColors = async (brandColor: string[] | undefined, productName: string, productDescription: string, imageUrl?: string): Promise<string[]> => {
+    // If user picked colors, use them
+    if (brandColor && brandColor.length > 0) return brandColor;
+    // AI mode: call suggest-brand-colors
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-brand-colors', {
+        body: { productName, productDescription, productImageUrl: imageUrl },
+      });
+      if (!error && data?.colors?.length > 0) {
+        console.log('[AI Colors] Suggested:', data.colors);
+        return data.colors;
+      }
+    } catch (err) {
+      console.warn('[AI Colors] Failed, using fallback:', err);
+    }
+    return ['#1A1A2E'];
+  };
+
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
   const handleSubmit = async (data: IntakeFormData) => {
@@ -388,7 +407,7 @@ export default function NewProject() {
       setGenerating(true);
       setLiveData(data);
 
-      const brandColors = data.brandColor || ['#7C3AED'];
+      const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
       const seed = { ...generateStyleSeed(), hex: brandColors };
 
       // Upload product image if available
@@ -429,7 +448,7 @@ export default function NewProject() {
           user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
           target_country: data.targetCountry, price: data.price, currency: data.currency,
           language: data.language, image_url: productImageUrl || null,
-          brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+          brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors[0] || '#1A1A2E'),
           style_seed: seed as any, sections: [] as any, generated_images: [] as any,
           text_content: {
             intake_inputs: {
@@ -461,7 +480,7 @@ export default function NewProject() {
     setGenerating(true);
     setLiveData(data);
 
-    const brandColors = data.brandColor || ['#7C3AED'];
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
     const seed = { ...generateStyleSeed(), hex: brandColors };
 
     const { data: insertedProject, error: insertError } = await supabase
@@ -470,7 +489,7 @@ export default function NewProject() {
         user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
         target_country: data.targetCountry, price: data.price, currency: data.currency,
         language: data.language, image_url: data.imageUrl || null,
-        brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+        brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors[0] || '#1A1A2E'),
         style_seed: seed as any, sections: [] as any, generated_images: [] as any,
         text_content: {
           intake_inputs: {
@@ -683,7 +702,7 @@ export default function NewProject() {
       return;
     }
 
-    const brandColors = data.brandColor || ['#7C3AED'];
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
 
     // Upload product image
     let productImageUrl: string | undefined = data.imageUrl;
@@ -825,7 +844,7 @@ export default function NewProject() {
       return;
     }
 
-    const brandColors = data.brandColor || ['#7C3AED'];
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
 
     // Upload product image
     let productImageUrl: string | undefined = data.imageUrl;
