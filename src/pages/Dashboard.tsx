@@ -754,7 +754,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && isPaid && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                 </div>
               );
