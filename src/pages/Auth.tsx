@@ -139,7 +139,7 @@ export default function Auth() {
             disabled={verifying || otp.trim().length < 4}
             className="w-full py-3 rounded-xl bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
           >
-            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Verify & Continue'}
+            {verifying ? <Loader2 className="w-4 h-4 animate-spin" /> : (t('auth.verifyBtn') || 'Verify & Continue')}
           </button>
 
           <p className="text-center text-sm text-muted-foreground mt-4">
