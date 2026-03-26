@@ -552,16 +552,15 @@ export default function Dashboard() {
       creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
     }
 
-    // Check welcome gift (only for LP and ad_image, not video)
-    const isGiftEligible = (flow !== 'video_ad') && await checkWelcomeGiftEligible(user.id);
+    // Check credits (welcome credits will be granted server-side before deduction)
+    const userCredits = profile?.credits ?? 0;
+    const isWelcomeEligible = await checkWelcomeCreditsEligible(user.id);
+    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (!isGiftEligible) {
-      const userCredits = profile?.credits ?? 0;
-      if (userCredits < creditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-        navigate('/choose-plan');
-        return;
-      }
+    if (effectiveCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
     }
 
     setActivatingProjectId(projectId);
