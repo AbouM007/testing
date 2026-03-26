@@ -387,7 +387,6 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
-  const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
 
   const [searchParams, setSearchParams] = useSearchParams();
