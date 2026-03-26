@@ -951,7 +951,7 @@ export default function NewProject() {
           generationInProgress.current = false;
           await refreshProfile();
           const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
+          toast.error(reason || t('newProject.videoFailed'));
         }
       } catch {}
     }, 3000);
