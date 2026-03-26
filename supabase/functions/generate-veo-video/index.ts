@@ -108,7 +108,8 @@ serve(async (req) => {
         const { data: proj } = await sb.from("projects").select("user_id").eq("id", reqBody.projectId).single();
 
         if (proj?.user_id) {
-          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed — refund" });
+          const refundAmount = (reqBody.durationSeconds ?? 15) >= 30 ? 25 : 15;
+          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
         }
         await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
         await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video provider error: ${err.message}` });
