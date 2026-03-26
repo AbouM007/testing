@@ -283,24 +283,21 @@ export default function NewProject() {
 
   const handleFormChange = (data: IntakeFormData) => { setLiveData(data); };
 
-  /** Resolve brand colors: if empty (AI mode), extract from product image */
-  const resolveBrandColors = async (brandColor: string[] | undefined, _productName: string, _productDescription: string, imageUrl?: string): Promise<string[]> => {
+  /** Resolve brand colors: if empty (AI mode), call AI to suggest based on product */
+  const resolveBrandColors = async (brandColor: string[] | undefined, productName: string, productDescription: string, imageUrl?: string): Promise<string[]> => {
     if (brandColor && brandColor.length > 0) return brandColor;
-    // Extract dominant colors from product image
-    if (imageUrl) {
-      try {
-        const { extractDominantColors } = await import('@/lib/color-extract');
-        const colors = await extractDominantColors(imageUrl);
-        if (colors.length > 0) {
-          console.log('[Color Extract] From product image:', colors);
-          return colors;
-        }
-      } catch (err) {
-        console.warn('[Color Extract] Failed:', err);
+    try {
+      const { data, error } = await supabase.functions.invoke('suggest-brand-colors', {
+        body: { productName, productDescription, productImageUrl: imageUrl },
+      });
+      if (!error && data?.colors?.length > 0) {
+        console.log('[AI Colors] Suggested:', data.colors);
+        return data.colors;
       }
+    } catch (err) {
+      console.warn('[AI Colors] Failed, using fallback:', err);
     }
     return ['#1A1A2E'];
-  };
   };
 
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
