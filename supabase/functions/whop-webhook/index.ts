@@ -244,17 +244,32 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add credits (first month's worth)
+      // Add credits (first month's worth) — with idempotency check
       const billingLabel = isYearlyPlan ? "yearly" : "monthly";
-      const { error: creditsError } = await supabase.rpc("add_credits", {
-        p_user_id: userId,
-        p_amount: plan.credits,
-        p_type: "plan_purchase",
-        p_description: `${plan.name} plan (Whop, ${billingLabel}) - ${plan.credits} credits`,
-      });
+      const creditDescKey = `${plan.name} plan (Whop, ${billingLabel}) mem:${membershipId}`;
 
-      if (creditsError) {
-        console.error("[whop-webhook] Failed to add credits:", creditsError);
+      // Check if credits were already granted for this exact membership
+      const { data: existingGrant } = await supabase
+        .from("credit_transactions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("type", "plan_purchase")
+        .ilike("description", `%mem:${membershipId}%`)
+        .maybeSingle();
+
+      if (existingGrant) {
+        console.log("[whop-webhook] Credits already granted for membership:", membershipId, "- skipping");
+      } else {
+        const { error: creditsError } = await supabase.rpc("add_credits", {
+          p_user_id: userId,
+          p_amount: plan.credits,
+          p_type: "plan_purchase",
+          p_description: `${creditDescKey} - ${plan.credits} credits`,
+        });
+
+        if (creditsError) {
+          console.error("[whop-webhook] Failed to add credits:", creditsError);
+        }
       }
 
       console.log("[whop-webhook] membership activated:", {
@@ -436,42 +451,34 @@ Deno.serve(async (req) => {
       const membership = body.data || body;
       const userEmail = membership?.user?.email;
       const membershipId = membership?.id;
-      let userId = membership?.metadata?.user_id;
 
-      // Try email matching
-      if (!userId && userEmail) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("email", userEmail)
-          .single();
-        userId = profile?.id;
-      }
-
-      // Try membership ID matching
-      if (!userId && membershipId) {
-        const { data: profile } = await supabase
+      // CRITICAL: Only downgrade if this membership ID matches the one currently stored in the profile.
+      // This prevents old/terminated memberships from accidentally downgrading users who have a newer active subscription.
+      if (membershipId) {
+        const { data: matchedProfile } = await supabase
           .from("profiles")
           .select("id")
           .eq("whop_membership_id", membershipId)
           .single();
-        userId = profile?.id;
-      }
 
-      if (userId) {
-        await supabase
-          .from("profiles")
-          .update({
-            plan: "free",
-            whop_membership_id: null,
-            billing_period: "monthly",
-            last_credit_refresh: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", userId);
-        console.log("[whop-webhook] membership deactivated for user:", userId);
+        if (matchedProfile) {
+          await supabase
+            .from("profiles")
+            .update({
+              plan: "free",
+              whop_membership_id: null,
+              billing_period: "monthly",
+              last_credit_refresh: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", matchedProfile.id);
+          console.log("[whop-webhook] membership deactivated for user:", matchedProfile.id, "membership:", membershipId);
+        } else {
+          console.log("[whop-webhook] Ignoring went_invalid for non-current membership:", membershipId,
+            "email:", userEmail, "— user likely has a newer active membership");
+        }
       } else {
-        console.error("[whop-webhook] Could not find user for deactivation");
+        console.error("[whop-webhook] membership.went_invalid with no membership ID — ignoring");
       }
 
       return new Response(JSON.stringify({ ok: true }), {
