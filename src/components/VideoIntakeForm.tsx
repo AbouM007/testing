@@ -576,7 +576,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</>}
                 </button>
               </div>
             </div>
