@@ -25,8 +25,8 @@ function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; br
   const color = brandHex || '#7C3AED';
   return (
     <div
-      className="w-full relative overflow-hidden"
-      style={{ aspectRatio: '9/16', background: '#1a1a1d' }}
+      className="w-full relative overflow-hidden bg-muted/50"
+      style={{ aspectRatio: '9/16' }}
     >
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, transparent 0%, ${color}08 30%, ${color}12 50%, ${color}08 70%, transparent 100%)` }} />
       <div className="absolute inset-0 animate-shimmer" style={{ background: `linear-gradient(90deg, transparent 0%, ${color}15 50%, transparent 100%)`, backgroundSize: '200% 100%', animation: 'shimmer 2s infinite linear' }} />
@@ -201,7 +201,7 @@ export function LandingPagePreview({
   const BLOCK_LABELS = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
 
   return (
-    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
+    <div className={`w-full font-sans relative ${generatedImages.length > 0 ? '' : 'bg-background'}`} dir={isRTL ? 'rtl' : 'ltr'} style={generatedImages.length > 0 ? { background: '#111113' } : undefined}>
       {showWatermark && generatedImages[0] && (
         <div
           className="fixed left-0 right-0 z-[999]"
@@ -336,7 +336,7 @@ export function LandingPagePreview({
               className="w-full animate-pulse"
               style={{
                 aspectRatio: '9/16',
-                background: `linear-gradient(180deg, #0a0a0a 0%, ${hex}15 50%, #0a0a0a 100%)`,
+                background: `linear-gradient(180deg, hsl(var(--muted)) 0%, ${hex}15 50%, hsl(var(--muted)) 100%)`,
                 margin: 0,
                 padding: 0,
               }}
@@ -362,10 +362,10 @@ export function LandingPagePreview({
       )}
 
       <div
-        className="sticky bottom-0 z-50 p-3"
+        className={`sticky bottom-0 z-50 p-3 ${generatedImages.length > 0 ? '' : 'bg-background'}`}
         style={{
           paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-          background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)',
+          ...(generatedImages.length > 0 ? { background: 'linear-gradient(to top, #0a0a0a, #0a0a0aF0, transparent)' } : {}),
         }}
       >
         <button
