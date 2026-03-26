@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard } from 'lucide-react';
 import { toast } from 'sonner';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
@@ -369,6 +369,44 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   );
 }
 
+/* ── Draft Generate Button with welcome gift check ─── */
+
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
+  projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
+  onGenerate: (id: string) => void; userId?: string;
+}) {
+  const [isGift, setIsGift] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!userId || flow === 'video_ad') { setIsGift(false); return; }
+    // Check if welcome gift eligible
+    supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
+      .neq('status', 'pending_payment')
+      .then(({ count }) => setIsGift((count ?? 0) === 0));
+  }, [userId, flow]);
+
+  const isActivating = activatingId === projectId;
+  const label = isGift ? 'Generate Now (Free 🎁)' : `Generate Now (${creditCost} credits)`;
+
+  return (
+    <button
+      onClick={() => onGenerate(projectId)}
+      disabled={isActivating || isGift === null}
+      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
+    >
+      {isActivating ? (
+        <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+      ) : (
+        <><Sparkles className="w-3.5 h-3.5" /> {label}</>
+      )}
+    </button>
+  );
+}
+
 /* ── Category tab config ─────────────────────────── */
 
 const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
@@ -483,20 +521,54 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
+  /** Check if user qualifies for welcome gift (first LP or Ad Image free) */
+  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
+    const { count, error } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
+      .neq('status', 'pending_payment');
+    if (error) return false;
+    return (count ?? 0) === 0;
+  };
+
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
-    // Check credits client-side first
-    const project = projects.find(p => p.id === projectId);
-    if (!project) return;
-    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-    const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-    const userCredits = profile?.credits ?? 0;
-
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+    const isPaid = profile?.plan && profile.plan !== 'free';
+    if (!isPaid) {
       navigate('/choose-plan');
       return;
+    }
+
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+
+    const flow = project.generation_flow;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+
+    // Determine credit cost
+    let creditCost = 0;
+    if (flow === 'video_ad') {
+      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+      creditCost = videoLength === 30 ? 20 : 12;
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    }
+
+    // Check welcome gift (only for LP and ad_image, not video)
+    const isGiftEligible = (flow !== 'video_ad') && await checkWelcomeGiftEligible(user.id);
+
+    if (!isGiftEligible) {
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
@@ -648,34 +720,65 @@ export default function Dashboard() {
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {activeProjects.map(project => (
-              <VideoAdCard key={project.id} project={project} onDelete={handleDeleteProject} />
-            ))}
+            {activeProjects.map(project => {
+              const isPending = project.status === 'pending_payment' || project.status === 'draft';
+              const isPaid = profile?.plan && profile.plan !== 'free';
+              const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+              const creditCost = videoLength === 30 ? 20 : 12;
+              return (
+                <div key={project.id} className="space-y-2">
+                  <VideoAdCard project={project} onDelete={handleDeleteProject} />
+                  {isPending && !isPaid && (
+                    <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                    </Link>
+                  )}
+                  {isPending && isPaid && (
+                    <DraftGenerateButton projectId={project.id} flow="video_ad" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : activeTab === 'ad_images' ? (
           /* Ad images grid — square cards, image-focused */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {activeProjects.map(project => (
-              <AdImageCard key={project.id} project={project} onDelete={handleDeleteProject} />
-            ))}
+            {activeProjects.map(project => {
+              const isPending = project.status === 'pending_payment' || project.status === 'draft';
+              const isPaid = profile?.plan && profile.plan !== 'free';
+              return (
+                <div key={project.id} className="space-y-2">
+                  <AdImageCard project={project} onDelete={handleDeleteProject} />
+                  {isPending && !isPaid && (
+                    <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                    </Link>
+                  )}
+                  {isPending && isPaid && (
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
           /* Landing pages — original full-featured cards with metrics */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {activeProjects.map(project => {
               const isPending = project.status === 'pending_payment';
+              const isDraft = project.status === 'draft';
+              const showDraftButton = isPending || isDraft;
               const isReady = project.status === 'ready' || project.status === 'published';
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
 
               // Calculate credit cost for this draft
               const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
               const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-              const userCredits = profile?.credits ?? 0;
-              const hasEnoughCredits = userCredits >= creditCost;
+              const isPaid = profile?.plan && profile.plan !== 'free';
 
               return (
                 <div key={project.id} className="relative space-y-2">
-                  {isPending && (
+                  {showDraftButton && (
                     <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
                       <Clock className="w-3 h-3" />
                       Draft
@@ -736,32 +839,24 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {/* Draft: Generate button (has credits) or Choose Plan CTA */}
-                  {isPending && hasEnoughCredits && (
-                    <button
-                      onClick={() => handleGenerateDraft(project.id)}
-                      disabled={activatingProjectId === project.id}
-                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
-                    >
-                      {activatingProjectId === project.id ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          Generating...
-                        </>
-                      ) : (
-                        <>
-                          <Sparkles className="w-3.5 h-3.5" /> Generate Now ({creditCost} credits)
-                        </>
-                      )}
-                    </button>
-                  )}
-                  {isPending && !hasEnoughCredits && (
+                  {/* Draft: "Choose Plan" if free, "Generate Now" if paid */}
+                  {showDraftButton && !isPaid && (
                     <Link
                       to="/choose-plan"
-                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-colors"
+                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
                     >
-                      Get Credits ({creditCost} needed) <ArrowRight className="w-3.5 h-3.5" />
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
+                  )}
+                  {showDraftButton && isPaid && (
+                    <DraftGenerateButton
+                      projectId={project.id}
+                      flow={project.generation_flow}
+                      creditCost={creditCost}
+                      activatingId={activatingProjectId}
+                      onGenerate={handleGenerateDraft}
+                      userId={user?.id}
+                    />
                   )}
                 </div>
               );
