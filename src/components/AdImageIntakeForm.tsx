@@ -122,7 +122,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
   const fetchProductFromUrl = async () => {
     if (!form.productUrl.trim()) return;
     if (/temu\.com/i.test(form.productUrl.trim())) {
-      setFetchError('Temu blocks automated extraction. Please upload the product image and enter details manually.');
+      setFetchError(t('newProject.temuBlocked'));
       setShowManual(true);
       return;
     }
@@ -215,14 +215,14 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
     exit: { x: -40, opacity: 0 },
   };
 
-  const stepLabels = [t('intake.productLink'), 'Ad Settings'];
+  const stepLabels = [t('intake.productLink'), t('ad.adSettings')];
 
   return (
     <div className="w-full max-w-lg mx-auto">
       {isGenerating && (
         <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">{generationStep || 'Generating ad image...'}</p>
+          <p className="text-xs text-muted-foreground">{generationStep || t('ad.generatingAdImage')}</p>
         </div>
       )}
 
@@ -381,7 +381,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
               {/* Image Size Picker */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <RectangleHorizontal className="w-4 h-4" /> Image Size
+                  <RectangleHorizontal className="w-4 h-4" /> {t('ad.imageSize')}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {AD_IMAGE_SIZES.map((size) => {
@@ -470,11 +470,11 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
                 className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
               >
                 {isGenerating ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</>
+                  <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</>
                 ) : retryMode ? (
-                  <><Sparkles className="w-4 h-4" /> Try Again ({AD_IMAGE_CREDIT_COST} credits)</>
+                  <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({AD_IMAGE_CREDIT_COST} {t('intake.credits')})</>
                 ) : (
-                  <><Sparkles className="w-4 h-4" /> Generate Ad Image ({AD_IMAGE_CREDIT_COST} credits)</>
+                  <><Sparkles className="w-4 h-4" /> {t('ad.generateAdImage')} ({AD_IMAGE_CREDIT_COST} {t('intake.credits')})</>
                 )}
               </button>
             </div>

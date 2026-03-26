@@ -327,7 +327,7 @@ export default function NewProject() {
       if (cooldownEnd > new Date()) {
         const remainingMs = cooldownEnd.getTime() - Date.now();
         const remainingMin = Math.ceil(remainingMs / 60000);
-        toast.error(`Try again after ${remainingMin} minute${remainingMin > 1 ? 's' : ''}.`);
+        toast.error(t('newProject.cooldown', { min: String(remainingMin) }));
         return;
       }
     }
@@ -363,7 +363,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error('Please sign in to continue.');
+      toast.error(t('newProject.signIn'));
       generationInProgress.current = false;
       return;
     }
@@ -380,7 +380,7 @@ export default function NewProject() {
 
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
-      toast.error('Unable to load your account. Please try again.');
+      toast.error(t('newProject.loadFailed'));
       generationInProgress.current = false;
       return;
     }
@@ -467,7 +467,7 @@ export default function NewProject() {
 
       if (insertError || !insertedProject) {
         console.error('Failed to create project:', insertError);
-        toast.error('Something went wrong. Please try again.');
+        toast.error(t('newProject.somethingWrong'));
         generationInProgress.current = false;
         return;
       }
@@ -506,7 +506,7 @@ export default function NewProject() {
 
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
-      toast.error('Something went wrong. Please try again.');
+      toast.error(t('newProject.somethingWrong'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -541,7 +541,7 @@ export default function NewProject() {
     if (rpcError || !creditOk) {
       console.error('deduct_credit error:', rpcError || 'returned false');
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error('Unable to process credits. Please try again.');
+      toast.error(t('newProject.creditsFailed'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -660,13 +660,13 @@ export default function NewProject() {
           const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
           const userMessage = isSafe && rawReason
             ? rawReason
-            : 'Something went wrong. Your credits have been refunded. Please try again.';
+            : t('newProject.genFailed');
           toast.error(userMessage);
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
           generationInProgress.current = false;
-          toast.info('Your project is still generating. It will appear in your dashboard when ready.', { duration: 8000 });
+          toast.info(t('newProject.stillGenerating'), { duration: 8000 });
           navigate('/dashboard');
         }
       } catch {}
@@ -689,7 +689,7 @@ export default function NewProject() {
 
     const userCredits = profile?.credits ?? 0;
     if (userCredits < AD_IMAGE_CREDIT_COST) {
-      toast.error(`You need ${AD_IMAGE_CREDIT_COST} credits but have ${userCredits}. Please choose a plan.`);
+      toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
       navigate('/choose-plan');
       return;
     }
@@ -698,7 +698,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error('Please sign in to continue.');
+      toast.error(t('newProject.signIn'));
       setGenerating(false);
       return;
     }
@@ -752,7 +752,7 @@ export default function NewProject() {
       .select('id').single();
 
     if (insertError || !insertedProject) {
-      toast.error('Something went wrong. Please try again.');
+      toast.error(t('newProject.somethingWrong'));
       setGenerating(false);
       return;
     }
@@ -765,7 +765,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error('Unable to process credits. Please try again.');
+      toast.error(t('newProject.creditsFailed'));
       setGenerating(false);
       return;
     }
@@ -801,13 +801,13 @@ export default function NewProject() {
           setGenerationFailed(true);
           generationInProgress.current = false;
           await refreshProfile();
-          toast.error('Ad image generation failed. Credits have been refunded.');
+          toast.error(t('newProject.adFailed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
           setGenerationFailed(true);
           generationInProgress.current = false;
-          toast.error('This is taking longer than expected. Please try again.');
+          toast.error(t('newProject.takingLong'));
         }
       } catch {}
     }, 3000);
@@ -829,7 +829,7 @@ export default function NewProject() {
 
     const userCredits = profile?.credits ?? 0;
     if (userCredits < VIDEO_AD_CREDIT_COST) {
-      toast.error(`You need ${VIDEO_AD_CREDIT_COST} credits but have ${userCredits}.`);
+      toast.error(t('newProject.needCredits', { needed: String(VIDEO_AD_CREDIT_COST), have: String(userCredits) }));
       navigate('/pricing');
       return;
     }
@@ -839,7 +839,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error('Please sign in to continue.');
+      toast.error(t('newProject.signIn'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -900,7 +900,7 @@ export default function NewProject() {
       .select('id').single();
 
     if (insertError || !insertedProject) {
-      toast.error('Something went wrong. Please try again.');
+      toast.error(t('newProject.somethingWrong'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -914,7 +914,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error('Unable to process credits. Please try again.');
+      toast.error(t('newProject.creditsFailed'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -951,7 +951,7 @@ export default function NewProject() {
           generationInProgress.current = false;
           await refreshProfile();
           const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || 'Video ad generation failed. Credits have been refunded.');
+          toast.error(reason || t('newProject.videoFailed'));
         }
       } catch {}
     }, 3000);
@@ -988,7 +988,7 @@ export default function NewProject() {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-sm font-medium text-foreground">{t('gen.preparing') || 'Preparing your landing page...'}</p>
+              <p className="text-sm font-medium text-foreground">{t('newProject.preparing')}</p>
             </div>
           </motion.div>
         )}
@@ -1018,14 +1018,14 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : creationType === 'test_lp' ? 'Landing Page Generator' : t('new.badge')}
+                      {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : creationType === 'test_lp' ? 'Create Landing Page' : t('new.title')}
+                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : creationType === 'test_lp' ? 'Generate a full sales landing page for your product.' : t('new.desc')}
+                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
                   {(creationType === 'lp' || creationType === 'test_lp') ? (

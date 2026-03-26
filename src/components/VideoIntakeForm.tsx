@@ -258,7 +258,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const fetchProductFromUrl = async () => {
     if (!form.productUrl.trim()) return;
     if (/temu\.com/i.test(form.productUrl.trim())) {
-      setFetchError('Temu blocks automated extraction. Please enter details manually.');
+      setFetchError(t('newProject.temuBlocked'));
       setShowManual(true);
       return;
     }
@@ -353,13 +353,13 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
         setStep(2);
       } else throw new Error('No scripts returned');
     } catch (err: any) {
-      toast.error(err?.message || 'Failed to generate scripts');
+      toast.error(err?.message || t('videoIntake.failedScripts'));
     } finally { setLoadingScripts(false); }
   };
 
   const hasProductSource = form.productName.trim().length > 0;
 
-  const stepLabels = ['Product', 'Settings', 'Script & Generate'];
+  const stepLabels = [t('videoIntake.product'), t('videoIntake.settings'), t('videoIntake.scriptGenerate')];
   const slideVariants = { enter: { x: 40, opacity: 0 }, center: { x: 0, opacity: 1 }, exit: { x: -40, opacity: 0 } };
 
   return (
@@ -430,7 +430,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                           </div>
                         ) : (
                           <button onClick={() => setStep(1)} disabled={!hasProductSource} className="w-full flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted disabled:opacity-40">
-                            Next <ArrowRight className="w-4 h-4" />
+                            {t('videoIntake.next')} <ArrowRight className="w-4 h-4" />
                           </button>
                         )}
                       </div>
@@ -464,7 +464,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               {/* Dialect / Language */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Languages className="w-4 h-4" /> Voiceover Language / Dialect
+                  <Languages className="w-4 h-4" /> {t('videoIntake.voiceoverLang')}
                 </label>
                 <select
                   value={form.dialect}
@@ -479,7 +479,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               {/* Video Length */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Video Length</label>
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('videoIntake.videoLength')}</label>
                 <div className="flex gap-2">
                   {VIDEO_LENGTHS.map(vl => (
                     <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoLength === vl.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
@@ -491,11 +491,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               {/* Presenter */}
               <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> Presenter</label>
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> {t('videoIntake.presenter')}</label>
                 <div className="flex gap-2">
                   {(['female', 'male'] as PresenterGender[]).map(g => (
                     <button key={g} onClick={() => update('presenterGender', g)} className={`flex-1 py-2.5 rounded-lg border text-sm font-medium transition-all ${form.presenterGender === g ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
-                      {g === 'female' ? '👩 Female' : '👨 Male'}
+                      {g === 'female' ? t('videoIntake.female') : t('videoIntake.male')}
                     </button>
                   ))}
                 </div>
@@ -510,10 +510,10 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               <div className="flex gap-2 pt-2">
                 <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button onClick={generateScripts} disabled={loadingScripts} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
-                  {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Scripts...</> : <><Sparkles className="w-4 h-4" /> Generate Scripts</>}
+                  {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('videoIntake.generatingScripts')}</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateScripts')}</>}
                 </button>
               </div>
             </div>
@@ -522,8 +522,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           {/* STEP 2: Script Selection + Conversion Overlay + Generate */}
           {step === 2 && (
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Choose a Marketing Strategy</h3>
-              <p className="text-xs text-muted-foreground">Select one of the AI-generated scripts or edit to customize.</p>
+               <h3 className="text-sm font-semibold text-foreground">{t('videoIntake.chooseStrategy')}</h3>
+              <p className="text-xs text-muted-foreground">{t('videoIntake.selectScript')}</p>
               <div className="space-y-3">
                 {(form.scripts || []).map((script, idx) => {
                   const isSelected = form.selectedScript?.title === script.title;
@@ -559,7 +559,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                         ))}
                       </div>
                       <button onClick={() => { setForm(prev => ({ ...prev, selectedScript: script })); setEditingScriptIdx(null); }} className={`mt-3 w-full py-2 rounded-lg text-xs font-medium transition-all ${isSelected ? 'bg-primary text-primary-foreground' : 'bg-secondary border border-border text-foreground hover:bg-muted'}`}>
-                        {isSelected ? '✓ Selected' : 'Select This Script'}
+                        {isSelected ? t('videoIntake.selected') : t('videoIntake.selectThis')}
                       </button>
                     </div>
                   );
@@ -569,14 +569,14 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               <div className="flex gap-2">
                 <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button
                   onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16' } as any)}
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : retryMode ? <><Sparkles className="w-4 h-4" /> Try Again ({VIDEO_AD_CREDIT_COST} credits)</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</>}
                 </button>
               </div>
             </div>
