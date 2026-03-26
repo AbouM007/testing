@@ -807,7 +807,7 @@ export default function NewProject() {
           setGenerating(false);
           setGenerationFailed(true);
           generationInProgress.current = false;
-          toast.error('This is taking longer than expected. Please try again.');
+          toast.error(t('newProject.takingLong'));
         }
       } catch {}
     }, 3000);
