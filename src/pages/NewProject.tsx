@@ -347,7 +347,7 @@ export default function NewProject() {
     // If user has existing projects and not enough credits → block
     if (hasExistingProjects && userCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }));
-      navigate('/pricing');
+      navigate('/choose-plan');
       return;
     }
 
