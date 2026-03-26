@@ -41,6 +41,12 @@ import { FacebookPixel } from "./components/FacebookPixel";
 
 const queryClient = new QueryClient();
 
+/** Forces NewProject to fully remount on every navigation to /new */
+function NewProjectResettable() {
+  const location = useLocation();
+  return <NewProject key={location.key} />;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
