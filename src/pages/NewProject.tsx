@@ -343,7 +343,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error(t('gen.authError'));
+      toast.error('Please sign in to continue.');
       generationInProgress.current = false;
       return;
     }
@@ -360,7 +360,7 @@ export default function NewProject() {
 
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
-      toast.error(t('gen.profileError'));
+      toast.error('Unable to load your account. Please try again.');
       generationInProgress.current = false;
       return;
     }
@@ -447,7 +447,7 @@ export default function NewProject() {
 
       if (insertError || !insertedProject) {
         console.error('Failed to create project:', insertError);
-        toast.error(t('gen.startError'));
+        toast.error('Something went wrong. Please try again.');
         generationInProgress.current = false;
         return;
       }
@@ -486,7 +486,7 @@ export default function NewProject() {
 
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
-      toast.error(t('gen.startError'));
+      toast.error('Something went wrong. Please try again.');
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -521,7 +521,7 @@ export default function NewProject() {
     if (rpcError || !creditOk) {
       console.error('deduct_credit error:', rpcError || 'returned false');
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('gen.creditError'));
+      toast.error('Unable to process credits. Please try again.');
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -632,8 +632,16 @@ export default function NewProject() {
           setGenerationFailed(true);
           generationInProgress.current = false;
           await refreshProfile();
-          const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || t('gen.failed'));
+          const rawReason = (project.text_content as any)?.failureReason || '';
+          // Sanitize: only show user-friendly messages, never technical details
+          const safeMessages = [
+            'overloaded', 'try again', 'failed', 'unavailable', 'please try',
+          ];
+          const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
+          const userMessage = isSafe && rawReason
+            ? rawReason
+            : 'Something went wrong. Your credits have been refunded. Please try again.';
+          toast.error(userMessage);
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
@@ -670,7 +678,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error(t('gen.authError'));
+      toast.error('Please sign in to continue.');
       setGenerating(false);
       return;
     }
@@ -724,7 +732,7 @@ export default function NewProject() {
       .select('id').single();
 
     if (insertError || !insertedProject) {
-      toast.error(t('gen.startError'));
+      toast.error('Something went wrong. Please try again.');
       setGenerating(false);
       return;
     }
@@ -737,7 +745,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('gen.creditError'));
+      toast.error('Unable to process credits. Please try again.');
       setGenerating(false);
       return;
     }
@@ -779,7 +787,7 @@ export default function NewProject() {
           setGenerating(false);
           setGenerationFailed(true);
           generationInProgress.current = false;
-          toast.error(t('gen.tooLong'));
+          toast.error('This is taking longer than expected. Please try again.');
         }
       } catch {}
     }, 3000);
@@ -811,7 +819,7 @@ export default function NewProject() {
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
-      toast.error(t('gen.authError'));
+      toast.error('Please sign in to continue.');
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -872,7 +880,7 @@ export default function NewProject() {
       .select('id').single();
 
     if (insertError || !insertedProject) {
-      toast.error(t('gen.startError'));
+      toast.error('Something went wrong. Please try again.');
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -886,7 +894,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('gen.creditError'));
+      toast.error('Unable to process credits. Please try again.');
       setGenerating(false);
       generationInProgress.current = false;
       return;
