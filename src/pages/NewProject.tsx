@@ -376,6 +376,25 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
+    // Deduct credits (skip if welcome gift)
+    if (!isWelcomeGift) {
+      const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+        p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
+      });
+      if (rpcError || !creditOk) {
+        console.error('deduct_credit error:', rpcError || 'returned false');
+        await supabase.from('projects').delete().eq('id', projectId);
+        toast.error(t('newProject.creditsFailed'));
+        setGenerating(false);
+        generationInProgress.current = false;
+        return;
+      }
+      await refreshProfile();
+    } else {
+      // Log the welcome gift as a transaction for tracking
+      toast.success('🎁 Welcome gift! Your first project is on us.');
+    }
+
     // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;
     let productImageBase64ForEdge: string | undefined;
