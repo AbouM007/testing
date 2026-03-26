@@ -559,7 +559,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                         ))}
                       </div>
                       <button onClick={() => { setForm(prev => ({ ...prev, selectedScript: script })); setEditingScriptIdx(null); }} className={`mt-3 w-full py-2 rounded-lg text-xs font-medium transition-all ${isSelected ? 'bg-primary text-primary-foreground' : 'bg-secondary border border-border text-foreground hover:bg-muted'}`}>
-                        {isSelected ? '✓ Selected' : 'Select This Script'}
+                        {isSelected ? t('videoIntake.selected') : t('videoIntake.selectThis')}
                       </button>
                     </div>
                   );
