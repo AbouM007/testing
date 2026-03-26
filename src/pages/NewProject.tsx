@@ -380,7 +380,7 @@ export default function NewProject() {
 
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
-      toast.error('Unable to load your account. Please try again.');
+      toast.error(t('newProject.loadFailed'));
       generationInProgress.current = false;
       return;
     }
