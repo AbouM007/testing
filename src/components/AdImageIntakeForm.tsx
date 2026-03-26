@@ -496,6 +496,18 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
         </button>
       )}
       <div className="h-20 lg:h-0" />
+
+      <ProductReviewDialog
+        open={reviewDialogOpen}
+        loading={reviewDialogLoading}
+        onClose={() => { setReviewDialogOpen(false); setReviewDialogLoading(false); }}
+        onApprove={handleReviewApprove}
+        productName={form.productName}
+        productDescription={form.productDescription}
+        allImageUrls={fetchedAllImageUrls}
+        bestImageBase64={form.productImageBase64}
+        fetchError={reviewFetchError}
+      />
     </div>
   );
 }
