@@ -451,42 +451,34 @@ Deno.serve(async (req) => {
       const membership = body.data || body;
       const userEmail = membership?.user?.email;
       const membershipId = membership?.id;
-      let userId = membership?.metadata?.user_id;
 
-      // Try email matching
-      if (!userId && userEmail) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("id")
-          .eq("email", userEmail)
-          .single();
-        userId = profile?.id;
-      }
-
-      // Try membership ID matching
-      if (!userId && membershipId) {
-        const { data: profile } = await supabase
+      // CRITICAL: Only downgrade if this membership ID matches the one currently stored in the profile.
+      // This prevents old/terminated memberships from accidentally downgrading users who have a newer active subscription.
+      if (membershipId) {
+        const { data: matchedProfile } = await supabase
           .from("profiles")
           .select("id")
           .eq("whop_membership_id", membershipId)
           .single();
-        userId = profile?.id;
-      }
 
-      if (userId) {
-        await supabase
-          .from("profiles")
-          .update({
-            plan: "free",
-            whop_membership_id: null,
-            billing_period: "monthly",
-            last_credit_refresh: null,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", userId);
-        console.log("[whop-webhook] membership deactivated for user:", userId);
+        if (matchedProfile) {
+          await supabase
+            .from("profiles")
+            .update({
+              plan: "free",
+              whop_membership_id: null,
+              billing_period: "monthly",
+              last_credit_refresh: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", matchedProfile.id);
+          console.log("[whop-webhook] membership deactivated for user:", matchedProfile.id, "membership:", membershipId);
+        } else {
+          console.log("[whop-webhook] Ignoring went_invalid for non-current membership:", membershipId,
+            "email:", userEmail, "— user likely has a newer active membership");
+        }
       } else {
-        console.error("[whop-webhook] Could not find user for deactivation");
+        console.error("[whop-webhook] membership.went_invalid with no membership ID — ignoring");
       }
 
       return new Response(JSON.stringify({ ok: true }), {
