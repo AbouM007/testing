@@ -98,8 +98,11 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
               </>
             ) : (
               <>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600">Old LP</span>
-                <span className="text-xs text-muted-foreground">• {getCreditCost(null, intake)} credits</span>
+                {(() => {
+                  const t = getProjectType(project.generation_flow);
+                  return <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.style}`}>{t.label}</span>;
+                })()}
+                <span className="text-xs text-muted-foreground">• {getCreditCost(project.generation_flow, intake)} credits</span>
               </>
             )}
           </div>
