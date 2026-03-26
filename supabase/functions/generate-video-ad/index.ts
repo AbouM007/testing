@@ -1242,7 +1242,8 @@ serve(async (req) => {
         const sb = createClient(supabaseUrl, supabaseServiceKey);
         const proj = await sb.from("projects").select("user_id").eq("id", _projectId).single();
         if (proj.data) {
-          await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: 12, p_type: "refund", p_description: "Video ad generation failed — refund" });
+          const refundAmount = (body?.videoLength ?? 15) >= 30 ? 25 : 15;
+          await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
         }
         const textContent = (await sb.from("projects").select("text_content").eq("id", _projectId).single())?.data?.text_content || {};
         (textContent as any).failureReason = "Something went wrong during video generation. Please try again in a few minutes.";
