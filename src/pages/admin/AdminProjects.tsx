@@ -184,7 +184,7 @@ const TYPE_STYLES: Record<string, { label: string; style: string }> = {
 
 function getProjectType(flow: string | null) {
   if (flow && TYPE_STYLES[flow]) return TYPE_STYLES[flow];
-  return { label: 'Landing Page', style: 'bg-sky-500/10 text-sky-600' };
+  return { label: 'Old LP', style: 'bg-sky-500/10 text-sky-600' };
 }
 
 function getCreditCost(flow: string | null, intake?: any) {
