@@ -844,7 +844,7 @@ export default function NewProject() {
       return;
     }
 
-    const brandColors = data.brandColor || ['#7C3AED'];
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
 
     // Upload product image
     let productImageUrl: string | undefined = data.imageUrl;
