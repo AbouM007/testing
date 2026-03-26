@@ -907,7 +907,6 @@ export default function NewProject() {
             <VideoPreviewPanel isGenerating={generating} />
           )}
         </div>
-        </div>
       </main>
       )}
     </div>
