@@ -448,7 +448,7 @@ export default function NewProject() {
           user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
           target_country: data.targetCountry, price: data.price, currency: data.currency,
           language: data.language, image_url: productImageUrl || null,
-          brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+          brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors[0] || '#1A1A2E'),
           style_seed: seed as any, sections: [] as any, generated_images: [] as any,
           text_content: {
             intake_inputs: {
