@@ -498,15 +498,28 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
-  const handleStartFreeLp = async (projectId: string) => {
+  const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
+
+    // Check credits client-side first
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+    const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    const userCredits = profile?.credits ?? 0;
+
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
+    }
+
     setActivatingProjectId(projectId);
     try {
       const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
-      setHasUsedFreeLp(true);
       await refreshProfile();
       toast.success(t('dashboard.freeLpStarted'));
     } catch (error) {
