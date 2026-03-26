@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   VideoIntakeFormData, PresenterGender, AgeRange,
