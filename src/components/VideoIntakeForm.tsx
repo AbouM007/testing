@@ -510,10 +510,10 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               <div className="flex gap-2 pt-2">
                 <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button onClick={generateScripts} disabled={loadingScripts} className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50">
-                  {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating Scripts...</> : <><Sparkles className="w-4 h-4" /> Generate Scripts</>}
+                  {loadingScripts ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('videoIntake.generatingScripts')}</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateScripts')}</>}
                 </button>
               </div>
             </div>
