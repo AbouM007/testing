@@ -835,14 +835,16 @@ Return a JSON object:
   "scene2Direction": "brief directing note for scene 2 video generation"
 }`;
 
-    const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const KIE_API_KEY_PLAN = Deno.env.get("KIE_API_KEY");
+    const kieModelPlan = "gemini-2.5-flash";
+    const aiResp = await fetch(`https://api.kie.ai/${kieModelPlan}/v1/chat/completions`, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Authorization": `Bearer ${KIE_API_KEY_PLAN}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: kieModelPlan,
         messages: [
           { role: "system", content: "You are a meticulous video director. Return ONLY valid JSON, no markdown." },
           { role: "user", content: prompt },
