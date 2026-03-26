@@ -369,6 +369,44 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   );
 }
 
+/* ── Draft Generate Button with welcome gift check ─── */
+
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
+  projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
+  onGenerate: (id: string) => void; userId?: string;
+}) {
+  const [isGift, setIsGift] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    if (!userId || flow === 'video_ad') { setIsGift(false); return; }
+    // Check if welcome gift eligible
+    supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp'])
+      .neq('status', 'pending_payment')
+      .then(({ count }) => setIsGift((count ?? 0) === 0));
+  }, [userId, flow]);
+
+  const isActivating = activatingId === projectId;
+  const label = isGift ? 'Generate Now (Free 🎁)' : `Generate Now (${creditCost} credits)`;
+
+  return (
+    <button
+      onClick={() => onGenerate(projectId)}
+      disabled={isActivating || isGift === null}
+      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
+    >
+      {isActivating ? (
+        <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+      ) : (
+        <><Sparkles className="w-3.5 h-3.5" /> {label}</>
+      )}
+    </button>
+  );
+}
+
 /* ── Category tab config ─────────────────────────── */
 
 const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
