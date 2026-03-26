@@ -308,19 +308,8 @@ export default function NewProject() {
       return;
     }
 
-    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+    // LP generation is FREE — skip credit check and deduction
 
-
-    // Unified credit check — block if not enough credits
-    if (freshProfile.credits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
-      navigate('/choose-plan');
-      generationInProgress.current = false;
-      setGenerating(false);
-      return;
-    }
-
-    // User has enough credits — proceed with normal generation flow
     setGenerating(true);
     setLiveData(data);
 
@@ -356,21 +345,6 @@ export default function NewProject() {
     }
 
     const projectId = insertedProject.id;
-
-
-    // Deduct credits for every generation
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
-    });
-    if (rpcError || !creditOk) {
-      console.error('deduct_credit error:', rpcError || 'returned false');
-      await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('newProject.creditsFailed'));
-      setGenerating(false);
-      generationInProgress.current = false;
-      return;
-    }
-    await refreshProfile();
 
     // Upload product image to storage first, then pass URL
     let productImageUrl: string | undefined = data.imageUrl;
