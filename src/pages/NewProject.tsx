@@ -244,6 +244,18 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
+  /** Check if the user qualifies for the welcome-gift (first LP or Ad Image free for new paid subscribers) */
+  const checkWelcomeGiftEligible = async (userId: string): Promise<boolean> => {
+    // Count existing LP and ad_image projects (excluding the one being created)
+    const { count, error } = await supabase
+      .from('projects')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .in('generation_flow', ['subscribe', 'ad_image', 'test_lp']);
+    if (error) return false;
+    return (count ?? 0) === 0; // First project ever → eligible
+  };
+
   const handleSubmit = async (data: IntakeFormData) => {
     setGenerationFailed(false);
     if (!user) {
@@ -271,13 +283,22 @@ export default function NewProject() {
       }
     }
 
-    // LP generation is FREE — no credit check needed
+    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+    const userCredits = profile?.credits ?? 0;
+    const isPaid = profile?.plan && profile.plan !== 'free';
+    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+
+    if (!isWelcomeGift && userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
+      navigate('/choose-plan');
+      return;
+    }
 
     // Show overlay immediately so user sees progress right away
     setGenerating(true);
     setLiveData(data);
 
-    await doGenerate(data);
+    await doGenerate(data, isWelcomeGift);
   };
 
   const doGenerate = async (data: IntakeFormData) => {
