@@ -586,6 +586,13 @@ export default function NewProject() {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
 
+    // Set initial total blocks for test LP progress tracking
+    if (creationType === 'test_lp') {
+      const lpT = data.lpType || 'simple';
+      const blockCount = lpT === 'advanced' ? 5 : lpT === 'detailed' ? 2 : 1;
+      setTestLpProgress({ completed: 0, total: blockCount, thumbnails: [] });
+    }
+
     const maxPolls = 80;
     let polls = 0;
     const pollInterval = setInterval(async () => {
@@ -597,6 +604,19 @@ export default function NewProject() {
           .eq('id', projectId).single();
 
         if (!project) return;
+
+        // Track block completion for test LP
+        if (creationType === 'test_lp') {
+          const images = (project.generated_images as any[]) || [];
+          const completedUrls = images
+            .map((img: any) => typeof img === 'string' ? img : img?.url || img?.publicUrl || '')
+            .filter(Boolean);
+          setTestLpProgress(prev => ({
+            ...prev,
+            completed: completedUrls.length,
+            thumbnails: completedUrls,
+          }));
+        }
 
         if (project.status === 'ready') {
           clearInterval(pollInterval);
@@ -614,7 +634,6 @@ export default function NewProject() {
           clearInterval(pollInterval);
           setGenerating(false);
           generationInProgress.current = false;
-          // Don't show error — project is still generating in background
           toast.info(t('gen.backgroundMessage') || 'Your project is still generating. It will appear in your Projects area when ready.', { duration: 8000 });
           navigate('/dashboard');
         }
