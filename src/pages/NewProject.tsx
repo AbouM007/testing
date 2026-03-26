@@ -217,8 +217,37 @@ export default function NewProject() {
             .from('profiles').select('plan, credits').eq('id', user.id).maybeSingle();
 
           const isPaid = freshProfile?.plan && freshProfile.plan !== 'free';
+
           if (!isPaid) {
-            // Keep pending data so it can resume after plan purchase
+            // Save the project as pending_payment so it appears in the dashboard
+            try {
+              const data = JSON.parse(pendingRaw);
+              const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
+                : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'subscribe';
+
+              await supabase.from('projects').insert({
+                user_id: user.id,
+                name: data.productName || 'Untitled Project',
+                description: data.productDescription || '',
+                target_country: data.targetCountry || 'Morocco',
+                price: data.price || '',
+                currency: data.currency || 'MAD',
+                language: data.language || 'English',
+                image_url: data.imageUrl || null,
+                brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+                style_seed: { hex: data.brandColor || ['#7C3AED'] } as any,
+                sections: [] as any,
+                generated_images: [] as any,
+                text_content: { intake_inputs: data } as any,
+                is_non_latin: false,
+                status: 'pending_payment',
+                generation_flow: flowType,
+              });
+            } catch (err) {
+              console.warn('Failed to save draft project:', err);
+            }
+
+            sessionStorage.removeItem(pendingKey);
             toast.info('Please choose a plan to start generating.');
             navigate('/choose-plan');
             return;
