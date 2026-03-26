@@ -84,7 +84,7 @@ export function canAccessCRM(plan?: string | null, credits?: number): boolean {
   if (isFree(plan) && credits !== undefined) {
     return freeEffectiveTier(credits) === 'full';
   }
-  return isSoloSellerPlus(plan);
+  return !isFree(plan);
 }
 
 /** Can user select the given LP type? */
