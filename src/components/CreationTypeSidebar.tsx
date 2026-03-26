@@ -12,10 +12,10 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', credits: 'Free', requiresAuth: false, adminOnly: false },
+  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', credits: '5+', requiresAuth: false, adminOnly: false },
   { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', credits: '15+', requiresAuth: false, adminOnly: false },
-  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', credits: 'Free', requiresAuth: false, adminOnly: false },
-  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', credits: 'Free', requiresAuth: false, adminOnly: true, hiddenBadge: true },
+  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', credits: '3', requiresAuth: false, adminOnly: false },
+  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
