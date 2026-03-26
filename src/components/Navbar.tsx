@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe } from 'lucide-react';
+import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe, User, Settings, HelpCircle, ChevronDown } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
