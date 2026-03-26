@@ -7,26 +7,41 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const SIZE_MAP: Record<string, { width: number; height: number }> = {
-  "1:1": { width: 1024, height: 1024 },
-  "3:4": { width: 768, height: 1024 },
-  "4:5": { width: 819, height: 1024 },
-  "9:16": { width: 576, height: 1024 },
+// 4K resolution map — true 4K sizes respecting user-chosen aspect ratios
+const SIZE_MAP: Record<string, { width: number; height: number; kieAspect: string }> = {
+  "1:1":  { width: 2048, height: 2048, kieAspect: "1:1" },
+  "3:4":  { width: 1536, height: 2048, kieAspect: "3:4" },
+  "4:5":  { width: 1638, height: 2048, kieAspect: "4:5" },
+  "9:16": { width: 1152, height: 2048, kieAspect: "9:16" },
 };
+
+const KIE_TEXT_BASE = "https://api.kie.ai";
+const KIE_TEXT_MODEL = "gemini-2.5-flash";
+const KIE_IMAGE_MODEL = "nano-banana-2";
+const KIE_RESOLUTION = "4K";
+const KIE_IMAGE_COST_USD = 0.09; // 4K pricing
+
+const MAX_RETRIES = 2;
+const MAX_POLLS = 120;
+const POLL_INTERVAL_MS = 3000;
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let projectId = "";
   try {
+    const body = await req.json();
+    projectId = body.projectId;
     const {
-      projectId, productName, productDescription, targetCountry,
+      productName, productDescription, targetCountry,
       price, currency, language, brandColor, imageSize,
       productImageUrl, productImageBase64,
       offer, delivery, variants, compareToPrice, specialRequest,
-    } = await req.json();
+    } = body;
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
+    const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+    if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -34,8 +49,15 @@ serve(async (req) => {
 
     const dim = SIZE_MAP[imageSize] || SIZE_MAP["1:1"];
     const primaryColor = Array.isArray(brandColor) ? brandColor[0] : (brandColor || "#7C3AED");
+    const accentColors = Array.isArray(brandColor) && brandColor.length > 1 ? brandColor.slice(1) : [];
 
-    // Build extra context from advanced fields
+    const isArabic = /arab|darija/i.test(language);
+    const hasOffer = !!offer;
+    const hasCompare = !!compareToPrice;
+    const hasDelivery = !!delivery;
+    const hasVariants = !!variants;
+
+    // Build extra context
     const extras: string[] = [];
     if (offer) extras.push(`SPECIAL OFFER: ${offer}`);
     if (delivery) extras.push(`DELIVERY: ${delivery}`);
@@ -44,170 +66,277 @@ serve(async (req) => {
     if (specialRequest) extras.push(`SPECIAL REQUEST: ${specialRequest}`);
     const extraContext = extras.length > 0 ? `\n${extras.join("\n")}` : "";
 
-    const hasOffer = !!offer;
-    const hasCompare = !!compareToPrice;
-    const hasDelivery = !!delivery;
-    const hasVariants = !!variants;
+    const kieTextHeaders = {
+      Authorization: `Bearer ${KIE_API_KEY}`,
+      "Content-Type": "application/json",
+    };
 
-    // Determine the RTL/Arabic context
-    const isArabic = /arab|darija/i.test(language);
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // STEP 1: Generate ad copy using KIE Gemini 2.5 Flash
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    console.log(`[AdImage] Step 1: Generating ad copy via KIE ${KIE_TEXT_MODEL} for project ${projectId}`);
 
-    // Build the image generation prompt
-    const productImgRef = productImageUrl || productImageBase64;
-    const messages: any[] = [];
-
-    const prompt = `You are a world-class performance marketing designer. Create a COMPLETE, ready-to-publish social media ad image — the kind that gets thousands of clicks on Facebook/Instagram/TikTok. This must contain ALL the information a buyer needs to take action, not just a pretty picture.
+    const adCopyPrompt = `Create compelling ad copy for this product in ${language}:
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
-SELLING PRICE: ${price} ${currency}${hasCompare ? `\nORIGINAL PRICE (show crossed out): ${compareToPrice} ${currency}` : ""}
+PRICE: ${price} ${currency}${hasCompare ? `\nORIGINAL PRICE: ${compareToPrice} ${currency}` : ""}
 TARGET MARKET: ${targetCountry}
-LANGUAGE: ${language} — ALL visible text MUST be written in ${language}. ZERO English words.
-BRAND COLOR: ${primaryColor}
-ASPECT RATIO: ${imageSize} (${dim.width}×${dim.height} pixels)${extraContext}
+LANGUAGE: ${language}${extraContext}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-LAYOUT — INFORMATION-RICH AD CREATIVE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Return ONLY a JSON object with these fields:
+{
+  "headline": "Bold attention-grabbing headline (5-8 words) in ${language}",
+  "subheadline": "Supporting benefit text (10-15 words) in ${language}",
+  "cta": "Call-to-action text in ${language}",
+  "badge": "${hasOffer ? offer : "A short urgency badge text"} in ${language}",
+  "sellingPoints": ["3 short selling points in ${language}"]${hasCompare ? `,\n  "discountPercent": "${Math.round((1 - parseFloat(price) / parseFloat(compareToPrice)) * 100)}%"` : ""}
+}
 
-This is NOT a minimalist brand image. This is a CONVERSION-FOCUSED ad that must include:
+ALL text MUST be in ${language}. ZERO English words.`;
 
-▸ ZONE 1 — TOP SECTION (attention grabber):
-  - Bold, compelling headline (5-8 words) in ${language} — make it benefit-driven
-  - ${hasOffer ? `Prominent offer/discount banner: "${offer}"` : "An urgency element (limited stock, trending, best seller badge)"}
+    let adCopy: any = {};
+    try {
+      const textRes = await fetch(`${KIE_TEXT_BASE}/${KIE_TEXT_MODEL}/v1/chat/completions`, {
+        method: "POST",
+        headers: kieTextHeaders,
+        body: JSON.stringify({
+          model: KIE_TEXT_MODEL,
+          messages: [
+            { role: "system", content: "You are an expert e-commerce copywriter. Return ONLY valid JSON, no markdown, no explanation." },
+            { role: "user", content: adCopyPrompt },
+          ],
+          temperature: 0.7,
+        }),
+      });
 
-▸ ZONE 2 — CENTER (hero product):
-  - Product image takes ~45-50% of the frame
-  - Three-point cinematic lighting: key light 45°, soft fill, rim/edge light for separation
-  - Shallow depth-of-field, product razor-sharp, background softly blurred
-  - If a product image is provided, composite it professionally with dramatic studio lighting
-  - Show the product at its most appealing angle
+      if (textRes.ok) {
+        const textData = await textRes.json();
+        const raw = textData.choices?.[0]?.message?.content || "";
+        const cleaned = raw.replace(/```json\s*/g, "").replace(/```/g, "").trim();
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          adCopy = JSON.parse(jsonMatch[0]);
+          console.log(`[AdImage] Ad copy generated: headline="${adCopy.headline?.slice(0, 40)}"`);
+        }
+      } else {
+        console.warn(`[AdImage] Text generation failed [${textRes.status}], using fallback copy`);
+      }
 
-▸ ZONE 3 — PRICE SECTION (conversion driver):
-  - Large, unmissable price: "${price} ${currency}" in a bold badge/ribbon/circle using brand color
-  ${hasCompare ? `- Show original price "${compareToPrice} ${currency}" with a clear strikethrough line next to/above the new price` : ""}
-  ${hasCompare ? `- Add a percentage discount badge (calculate: ${Math.round((1 - parseFloat(price) / parseFloat(compareToPrice)) * 100)}% OFF)` : ""}
-  - Price must be the SECOND most prominent element after the product
+      // Log text generation cost
+      if (projectId) {
+        sb.from("generation_costs").insert({
+          project_id: projectId, call_type: "ad_copy", model: KIE_TEXT_MODEL,
+          block_index: 0, cost_usd: 0.001, // minimal text cost
+        }).then(() => {});
+      }
+    } catch (e) {
+      console.warn("[AdImage] Text generation error, proceeding with inline prompt:", e);
+    }
 
-▸ ZONE 4 — BOTTOM SECTION (trust & action):
-  - Clear CTA button or badge in ${language} (e.g., "${isArabic ? "اطلب الآن" : "Order Now"}", "${isArabic ? "اشتري الآن" : "Buy Now"}")
-  ${hasDelivery ? `- Delivery info icon + text: "${delivery}"` : "- Add a small delivery/shipping icon with generic fast delivery text in " + language}
-  ${hasVariants ? `- Show available variants: "${variants}"` : ""}
+    // Fallback ad copy if AI didn't produce it
+    const headline = adCopy.headline || (isArabic ? "عرض حصري لا يُفوّت!" : "Don't Miss This Deal!");
+    const subheadline = adCopy.subheadline || "";
+    const cta = adCopy.cta || (isArabic ? "اطلب الآن" : "Order Now");
+    const badge = adCopy.badge || "";
+    const discountPercent = adCopy.discountPercent || "";
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-VISUAL STYLE
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // STEP 2: Build image prompt and generate via KIE Nano Banana 2
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-BACKGROUND:
-- Rich gradient or textured background derived from brand color ${primaryColor}
-- Dark-to-light sweep or radial glow behind the product — NOT flat, NOT white
-- Subtle geometric shapes, light rays, or bokeh particles for depth and premium feel
+    const imagePrompt = `Create a premium 4K social media ad image for e-commerce. This must be a COMPLETE, READY-TO-PUBLISH marketing creative.
 
-TYPOGRAPHY:
-- All text must look TYPESET — clean, geometric, professional sans-serif letterforms
-- Headline: Extra-bold/black weight, large size, high contrast against background
-- Price: Oversized numbers, bold weight, inside a colored shape (pill, circle, starburst, or ribbon)
-- CTA: Medium weight, inside a button-like shape with rounded corners
-- Supporting text (delivery, variants): Small but crisp and readable
-- PERFECT LEGIBILITY on mobile screens — generous spacing, no text over busy areas
-${isArabic ? "- Arabic text: proper RTL flow, connected letterforms, Naskh or modern Kufi style" : ""}
-- Total text elements: 5-7 pieces of information (headline, price, CTA, delivery, offer/badge, optional subtitle)
+PRODUCT: "${productName}"
+AD COPY:
+- HEADLINE: "${headline}"
+${subheadline ? `- SUBHEADLINE: "${subheadline}"` : ""}
+- PRICE: "${price} ${currency}"${hasCompare ? ` (original: "${compareToPrice} ${currency}" shown crossed out, ${discountPercent} OFF badge)` : ""}
+- CTA BUTTON: "${cta}"
+${badge ? `- PROMO BADGE: "${badge}"` : ""}
+${hasDelivery ? `- DELIVERY INFO: "${delivery}"` : ""}
+${hasVariants ? `- VARIANTS: "${variants}"` : ""}
 
-COLOR SYSTEM:
-- Primary: ${primaryColor} for price badges, CTA buttons, accent shapes
-- Derive a lighter tint for subtle backgrounds and a darker shade for text shadows
-- Use white or very light text on dark/colored backgrounds for maximum contrast
-- Add a subtle glow or shadow behind text blocks for readability
+BRAND COLOR: ${primaryColor}${accentColors.length > 0 ? ` with accent colors: ${accentColors.join(", ")}` : ""}
+IMAGE SIZE: ${dim.width}×${dim.height}px (${imageSize} aspect ratio)
+LANGUAGE: ALL text is in ${language}${isArabic ? " — RTL layout, proper Arabic connected letterforms" : ""}
 
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-QUALITY STANDARDS
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-- This should look like a professional Facebook/Instagram ad from a top e-commerce brand
-- Information-dense but NOT cluttered — use visual hierarchy and spacing
-- Every text element must be PERFECTLY READABLE at phone screen size
-- No artifacts, no blurry text, no garbled characters
-- The ad must be COMPLETE — a user seeing this image alone should know: what the product is, how much it costs, any active offer, and how to order
-- Think of ads you see from successful Shopify/e-commerce brands — that level of completeness`;
+━━━ LAYOUT ZONES ━━━
+▸ TOP: Bold headline "${headline}" + ${badge ? `promo badge "${badge}"` : "urgency badge (trending/bestseller)"}
+▸ CENTER (45-50%): Product hero shot — cinematic three-point lighting, sharp focus, softly blurred background
+▸ PRICE AREA: Large "${price} ${currency}" in bold badge using ${primaryColor}${hasCompare ? ` + crossed-out "${compareToPrice}" + ${discountPercent} OFF discount badge` : ""}
+▸ BOTTOM: CTA button "${cta}" in ${primaryColor}${hasDelivery ? ` + delivery icon "${delivery}"` : ""}
+
+━━━ VISUAL STYLE ━━━
+- Rich gradient/textured background from ${primaryColor} — dark-to-light sweep, NOT flat white
+- Subtle geometric shapes, light rays, bokeh particles for depth
+- Typography: professional sans-serif, extra-bold headlines, oversized price numbers
+- Price inside a colored shape (pill/circle/starburst) using ${primaryColor}
+- CTA inside a button shape with rounded corners
+- PERFECT text legibility at mobile size — generous spacing, no text over busy areas
+- Studio-quality product photography with dramatic lighting
+- Professional Facebook/Instagram ad level quality
+- Information-dense but NOT cluttered — clear visual hierarchy`;
+
+    // Handle product image reference
+    const productImgRef = productImageUrl || productImageBase64;
+    const imageInputs: string[] = [];
 
     if (productImgRef) {
-      messages.push({
-        role: "user",
-        content: [
-          { type: "text", text: prompt },
-          { type: "image_url", image_url: { url: productImgRef } },
-        ],
-      });
-    } else {
-      messages.push({ role: "user", content: prompt });
-    }
-
-    console.log(`Generating ad image for project ${projectId}, size: ${imageSize}`);
-
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-3.1-flash-image-preview",
-        messages,
-        modalities: ["image", "text"],
-      }),
-    });
-
-    if (!aiResponse.ok) {
-      const errText = await aiResponse.text();
-      console.error("AI gateway error:", aiResponse.status, errText);
-
-      // Refund credits on failure
-      await sb.rpc("add_credits", {
-        p_user_id: (await sb.from("projects").select("user_id").eq("id", projectId).single()).data?.user_id,
-        p_amount: 3,
-        p_type: "refund",
-        p_description: "Ad image generation failed — refund",
-      });
-      await sb.from("projects").update({ status: "failed" }).eq("id", projectId);
-
-      return new Response(JSON.stringify({ error: "AI generation failed" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const aiData = await aiResponse.json();
-    const generatedImageBase64 = aiData.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-
-    if (!generatedImageBase64) {
-      console.error("No image in AI response");
-      await sb.from("projects").update({ status: "failed" }).eq("id", projectId);
-      // Refund
-      const proj = await sb.from("projects").select("user_id").eq("id", projectId).single();
-      if (proj.data) {
-        await sb.rpc("add_credits", {
-          p_user_id: proj.data.user_id,
-          p_amount: 3,
-          p_type: "refund",
-          p_description: "Ad image generation failed — no image returned",
-        });
+      if (productImgRef.startsWith("data:")) {
+        // Upload base64 to storage for KIE
+        try {
+          const comma = productImgRef.indexOf(",");
+          const b64 = productImgRef.slice(comma + 1).replace(/[\s\r\n]/g, "");
+          const binaryStr = atob(b64);
+          const bytes = new Uint8Array(binaryStr.length);
+          for (let j = 0; j < binaryStr.length; j++) bytes[j] = binaryStr.charCodeAt(j);
+          const tempPath = `ad-images/${projectId}/product-ref.png`;
+          await sb.storage.from("landing-images").upload(tempPath, bytes.buffer, {
+            contentType: "image/png", upsert: true,
+          });
+          const { data: tempUrl } = sb.storage.from("landing-images").getPublicUrl(tempPath);
+          imageInputs.push(tempUrl.publicUrl);
+        } catch (e) {
+          console.warn("[AdImage] Failed to upload base64 reference:", e);
+        }
+      } else {
+        imageInputs.push(productImgRef);
       }
-      return new Response(JSON.stringify({ error: "No image generated" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
     }
 
-    // Upload to storage
-    const base64Data = generatedImageBase64.replace(/^data:image\/\w+;base64,/, "");
-    const imageBytes = Uint8Array.from(atob(base64Data), (c) => c.charCodeAt(0));
+    console.log(`[AdImage] Step 2: Generating 4K image via KIE ${KIE_IMAGE_MODEL} (${dim.width}×${dim.height})`);
+
+    let resultImageUrl = "";
+
+    for (let attempt = 1; attempt <= MAX_RETRIES + 1; attempt++) {
+      try {
+        const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${KIE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: KIE_IMAGE_MODEL,
+            input: {
+              prompt: imagePrompt,
+              image_input: imageInputs.length > 0 ? imageInputs : undefined,
+              aspect_ratio: dim.kieAspect,
+              resolution: KIE_RESOLUTION,
+              output_format: "png",
+            },
+          }),
+        });
+
+        if (!createResp.ok) {
+          const errText = await createResp.text().catch(() => "");
+          console.error(`[AdImage] createTask failed [${createResp.status}]: ${errText.slice(0, 300)}`);
+
+          if (createResp.status === 402) {
+            throw new Error("Image generation service credits exhausted. Please try again later.");
+          }
+          if (createResp.status === 429) {
+            if (attempt <= MAX_RETRIES) { await sleep(5000 * attempt); continue; }
+            throw new Error("Image generation service is busy. Please try again shortly.");
+          }
+          if (attempt <= MAX_RETRIES) { await sleep(3000 * attempt); continue; }
+          throw new Error(`Image generation failed after ${attempt} attempts`);
+        }
+
+        const createData = await createResp.json();
+        const taskId = createData?.data?.taskId;
+        if (!taskId) {
+          if (attempt <= MAX_RETRIES) { await sleep(3000); continue; }
+          throw new Error("Image generation failed — no task ID returned");
+        }
+
+        console.log(`[AdImage] Task ${taskId} created, polling for completion...`);
+
+        // Poll for result
+        for (let p = 0; p < MAX_POLLS; p++) {
+          await sleep(POLL_INTERVAL_MS);
+
+          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+            headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+          });
+
+          if (!pollResp.ok) {
+            if (p % 10 === 0) console.warn(`[AdImage] Poll failed [${pollResp.status}]`);
+            continue;
+          }
+
+          const pollData = await pollResp.json();
+          const state = pollData?.data?.state || pollData?.data?.status;
+
+          if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
+            if (p % 10 === 0) console.log(`[AdImage] Task ${taskId} — ${state} (poll ${p + 1}/${MAX_POLLS})`);
+            continue;
+          }
+
+          if (state === "fail" || state === "failed" || state === "error") {
+            console.error(`[AdImage] Task failed:`, pollData?.data?.errorMsg || "unknown");
+            break;
+          }
+
+          if (state === "success" || state === "completed") {
+            const resultJsonStr = pollData?.data?.resultJson;
+            if (resultJsonStr) {
+              try {
+                const resultJson = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
+                resultImageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || "";
+              } catch { /* ignore */ }
+            }
+            if (!resultImageUrl) {
+              resultImageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || "";
+            }
+            break;
+          }
+
+          if (p % 10 === 0) console.log(`[AdImage] Unknown state "${state}" (poll ${p + 1})`);
+        }
+
+        if (resultImageUrl) break;
+
+        if (attempt <= MAX_RETRIES) {
+          console.warn(`[AdImage] Attempt ${attempt} failed, retrying...`);
+          await sleep(3000 * attempt);
+          continue;
+        }
+        throw new Error("Image generation timed out");
+      } catch (e: any) {
+        if (attempt > MAX_RETRIES) throw e;
+        console.warn(`[AdImage] Attempt ${attempt} error:`, e.message);
+        await sleep(3000 * attempt);
+      }
+    }
+
+    if (!resultImageUrl) {
+      throw new Error("No image generated after all attempts");
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // STEP 3: Download from KIE and upload to our storage (streaming)
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    console.log(`[AdImage] Downloading 4K image from KIE: ${resultImageUrl.slice(0, 100)}`);
+
+    const imgResp = await fetch(resultImageUrl);
+    if (!imgResp.ok || !imgResp.body) {
+      throw new Error(`Failed to download generated image: ${imgResp.status}`);
+    }
+
     const storagePath = `ad-images/${projectId}/ad.png`;
+    const contentType = imgResp.headers.get("content-type") || "image/png";
 
     const { error: uploadErr } = await sb.storage
       .from("landing-images")
-      .upload(storagePath, imageBytes, { contentType: "image/png", upsert: true });
+      .upload(storagePath, imgResp.body, {
+        contentType, upsert: true, cacheControl: "3600", duplex: "half",
+      } as any);
 
     if (uploadErr) {
-      console.error("Upload error:", uploadErr);
+      console.error("[AdImage] Upload error:", uploadErr);
+      throw new Error("Failed to save generated image");
     }
 
     const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
@@ -216,26 +345,58 @@ QUALITY STANDARDS
     // Update project
     await sb.from("projects").update({
       status: "ready",
-      generated_images: [{ url: publicUrl, size: imageSize, type: "ad" }],
+      generated_images: [{ url: publicUrl, size: imageSize, type: "ad", resolution: "4K" }],
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Log cost
+    // Log image generation cost
     await sb.from("generation_costs").insert({
       project_id: projectId,
-      model: "google/gemini-3.1-flash-image-preview",
+      model: KIE_IMAGE_MODEL,
       call_type: "ad_image",
       block_index: 0,
+      cost_usd: KIE_IMAGE_COST_USD,
+      raw_usage: { provider: "kie.ai", resolution: KIE_RESOLUTION },
     });
 
-    console.log(`Ad image generated for ${projectId}: ${publicUrl}`);
+    console.log(`[AdImage] 4K ad image ready for ${projectId}: ${publicUrl}`);
 
     return new Response(JSON.stringify({ success: true, imageUrl: publicUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (err) {
+  } catch (err: any) {
     console.error("generate-ad-image error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+
+    // Refund credits and mark failed
+    try {
+      if (projectId) {
+        const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+        const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const sb = createClient(supabaseUrl, supabaseServiceKey);
+
+        const { data: proj } = await sb.from("projects").select("user_id").eq("id", projectId).single();
+        if (proj?.user_id) {
+          await sb.rpc("add_credits", {
+            p_user_id: proj.user_id, p_amount: 3,
+            p_type: "refund", p_description: "Ad image generation failed — refund",
+          });
+        }
+        await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", projectId);
+        await sb.from("generation_failures").insert({
+          project_id: projectId, user_id: proj?.user_id || "",
+          error_summary: `Ad image error: ${err.message?.slice(0, 200)}`,
+        });
+      }
+    } catch (cleanupErr) {
+      console.error("Cleanup error:", cleanupErr);
+    }
+
+    // User-friendly error message
+    const userMessage = /credit|payment|402/i.test(err.message)
+      ? "Image generation service is temporarily unavailable. Please try again later."
+      : "Ad image generation failed. Your credits have been refunded. Please try again.";
+
+    return new Response(JSON.stringify({ error: userMessage, code: "generation_error" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

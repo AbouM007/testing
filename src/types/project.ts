@@ -39,10 +39,10 @@ export type LandingPageType = 'simple' | 'detailed' | 'advanced';
 export type AdImageSize = '1:1' | '3:4' | '4:5' | '9:16';
 
 export const AD_IMAGE_SIZES: { value: AdImageSize; label: string; description: string; width: number; height: number }[] = [
-  { value: '1:1', label: 'Square', description: 'Facebook / Instagram Feed', width: 1024, height: 1024 },
-  { value: '3:4', label: 'Portrait', description: 'Pinterest / Feed Ads', width: 768, height: 1024 },
-  { value: '4:5', label: 'Tall', description: 'Instagram / Facebook Feed', width: 819, height: 1024 },
-  { value: '9:16', label: 'Story', description: 'Stories / Reels / TikTok', width: 576, height: 1024 },
+  { value: '1:1', label: 'Square', description: 'Facebook / Instagram Feed', width: 2048, height: 2048 },
+  { value: '3:4', label: 'Portrait', description: 'Pinterest / Feed Ads', width: 1536, height: 2048 },
+  { value: '4:5', label: 'Tall', description: 'Instagram / Facebook Feed', width: 1638, height: 2048 },
+  { value: '9:16', label: 'Story', description: 'Stories / Reels / TikTok', width: 1152, height: 2048 },
 ];
 
 export const AD_IMAGE_CREDIT_COST = 3;
