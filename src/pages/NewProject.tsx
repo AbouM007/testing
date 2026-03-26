@@ -184,33 +184,13 @@ export default function NewProject() {
     const hasPending = sessionStorage.getItem('pendingGenerationData');
     if (hasPending) return;
 
-    const minCreditCost = creationType === 'ad' ? AD_IMAGE_CREDIT_COST : creationType === 'video' ? VIDEO_AD_CREDIT_COST : 5;
     const userCredits = profile.credits ?? 0;
-    const userPlan = profile.plan || 'free';
 
-    const checkAccess = async () => {
-      // Free users with < 5 credits are fully locked → redirect to choose plan
-      if ((userPlan === 'free' || userPlan === '') && userCredits < minCreditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(minCreditCost), have: String(userCredits) }) || 'You need more credits to generate a landing page. Please choose a plan.');
-        navigate('/choose-plan');
-        return;
-      }
-
-      // Check if user already has projects (first LP may be free in some flows)
-      const { count } = await supabase
-        .from('projects')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id);
-
-      const hasExistingProjects = (count ?? 0) > 0;
-
-      // If user has existing projects and insufficient credits, block access
-      if (hasExistingProjects && userCredits < minCreditCost) {
-        toast.error(t('gen.insufficientCredits', { needed: String(minCreditCost), have: String(userCredits) }) || 'You need more credits to generate a landing page.');
-        navigate('/choose-plan');
-      }
-    };
-    checkAccess();
+    // If user has less than 3 credits (minimum for any creation type), block /new entirely
+    if (userCredits < 3) {
+      toast.error(t('gen.insufficientCredits', { needed: '3', have: String(userCredits) }) || 'You need at least 3 credits to create anything. Please get more credits.');
+      navigate('/choose-plan');
+    }
   }, [user, profile, onboardingFlow, navigate, generating, creationType, postAuthProcessing]);
 
   useEffect(() => {
