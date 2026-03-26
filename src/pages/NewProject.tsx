@@ -926,6 +926,8 @@ export default function NewProject() {
               />
             ) : creationType === 'video' ? (
               <VideoGeneratingFullOverlay />
+            ) : creationType === 'ad_image' ? (
+              <AdImageGeneratingOverlay />
             ) : (
               <GeneratingOverlay />
             )}
