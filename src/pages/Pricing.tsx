@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Gift } from 'lucide-react';
@@ -110,10 +108,8 @@ export default function Pricing() {
   const { isRTL } = useLanguage();
 
   return (
-    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
-      <Navbar />
-
-      <main className="pt-20 pb-24">
+    <div dir={isRTL ? 'rtl' : 'ltr'}>
+      <main className="pb-24">
         {/* Animated free banner */}
         <div className="relative border-b border-border overflow-hidden bg-gradient-to-r from-amber-500/5 via-primary/5 to-amber-500/5">
           <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 animate-banner-glow" />
@@ -192,7 +188,6 @@ export default function Pricing() {
         </p>
       </main>
 
-      <Footer />
     </div>
   );
 }

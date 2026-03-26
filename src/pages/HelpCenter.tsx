@@ -2,8 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Plus, Send, Loader2, MessageCircle, Clock, CheckCircle2, XCircle, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
@@ -158,9 +156,8 @@ export default function HelpCenter() {
     const isClosed = selectedTicket.status === 'closed' || selectedTicket.status === 'solved';
 
     return (
-      <div className="min-h-screen bg-background flex flex-col">
-        <Navbar />
-        <main className="flex-1 pt-24 pb-4 px-6 max-w-3xl mx-auto w-full flex flex-col">
+      <div className="flex flex-col flex-1">
+        <main className="flex-1 max-w-3xl mx-auto w-full flex flex-col">
           <button onClick={() => setSelectedTicket(null)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-4 transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to Tickets
           </button>
@@ -221,9 +218,8 @@ export default function HelpCenter() {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
-      <main className="flex-1 pt-24 pb-16 px-6 max-w-3xl mx-auto w-full">
+    <div>
+      <main className="max-w-3xl mx-auto w-full">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
@@ -305,7 +301,6 @@ export default function HelpCenter() {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

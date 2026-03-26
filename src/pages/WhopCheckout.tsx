@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { WhopCheckoutEmbed } from '@whop/checkout/react';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';
@@ -164,9 +162,8 @@ export default function WhopCheckout() {
 
   if (loading || !checkoutData) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
+      <div>
+        <main className="max-w-xl mx-auto">
           <div className="h-6 w-28 bg-muted rounded animate-pulse mb-6" />
           <div className="rounded-2xl border border-border bg-card p-6 mb-6 animate-pulse">
             <div className="h-6 w-40 bg-muted rounded mb-2" />
@@ -181,9 +178,8 @@ export default function WhopCheckout() {
   }
 
   return (
-    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
-      <Navbar />
-      <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
+    <div dir={isRTL ? 'rtl' : 'ltr'}>
+      <main className="max-w-xl mx-auto">
         <motion.button
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
@@ -299,7 +295,6 @@ export default function WhopCheckout() {
           </div>
         </motion.div>
       </main>
-      <Footer />
     </div>
   );
 }

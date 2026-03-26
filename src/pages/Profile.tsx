@@ -2,8 +2,6 @@ import { useState, useEffect } from 'react';
 import { User, Mail, Phone, MapPin, Save, Loader2, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
@@ -61,9 +59,8 @@ export default function Profile() {
   };
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
-      <Navbar />
-      <main className="flex-1 pt-24 pb-16 px-6 max-w-2xl mx-auto w-full">
+    <div>
+      <main className="max-w-2xl mx-auto w-full">
         <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back to Dashboard
         </Link>
@@ -135,7 +132,6 @@ export default function Profile() {
           </Button>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

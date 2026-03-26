@@ -1,0 +1,131 @@
+import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield } from 'lucide-react';
+import { NavLink } from '@/components/NavLink';
+import { useLocation } from 'react-router-dom';
+import { useAuth } from '@/hooks/useAuth';
+import { useAdminCheck } from '@/hooks/useAdminCheck';
+import { useLanguage } from '@/contexts/LanguageContext';
+import logo from '@/assets/logo.png';
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
+} from '@/components/ui/sidebar';
+
+export function AppSidebar() {
+  const { state } = useSidebar();
+  const collapsed = state === 'collapsed';
+  const { pathname } = useLocation();
+  const { profile } = useAuth();
+  const { isAdmin } = useAdminCheck();
+  const { t } = useLanguage();
+
+  const mainLinks = [
+    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
+    { to: '/new', label: t('nav.new'), icon: Plus },
+    { to: '/pricing', label: 'Plans', icon: Coins },
+  ];
+
+  const accountLinks = [
+    { to: '/profile', label: 'Profile', icon: User },
+    { to: '/settings', label: 'Settings', icon: Settings },
+    { to: '/help', label: 'Help Center', icon: HelpCircle },
+  ];
+
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarContent>
+        {/* Logo */}
+        <div className={`flex items-center gap-2 px-4 py-4 ${collapsed ? 'justify-center px-2' : ''}`}>
+          <img src={logo} alt="PageZ" className="w-7 h-7 rounded-lg object-contain shrink-0" />
+          {!collapsed && <span className="text-lg font-bold tracking-tight text-foreground">PageZ</span>}
+        </div>
+
+        {/* Credits badge */}
+        {profile && !collapsed && (
+          <div className="px-4 pb-2">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+              <Coins className="w-4 h-4" />
+              {profile.credits} credits
+            </div>
+          </div>
+        )}
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Menu</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mainLinks.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.to}
+                      end
+                      className="hover:bg-muted/50"
+                      activeClassName="bg-primary/10 text-primary font-medium"
+                    >
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {!collapsed && <span>{item.label}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Account</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {accountLinks.map((item) => (
+                <SidebarMenuItem key={item.to}>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to={item.to}
+                      end
+                      className="hover:bg-muted/50"
+                      activeClassName="bg-primary/10 text-primary font-medium"
+                    >
+                      <item.icon className="mr-2 h-4 w-4" />
+                      {!collapsed && <span>{item.label}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        {isAdmin && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Admin</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild>
+                    <NavLink
+                      to="/admin"
+                      end={false}
+                      className="hover:bg-destructive/10 text-destructive"
+                      activeClassName="bg-destructive/10 text-destructive font-medium"
+                    >
+                      <Shield className="mr-2 h-4 w-4" />
+                      {!collapsed && <span>{t('nav.admin')}</span>}
+                    </NavLink>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
+      </SidebarContent>
+    </Sidebar>
+  );
+}
