@@ -128,7 +128,7 @@ export default function Auth() {
             <Input
               value={otp}
               onChange={e => setOtp(e.target.value)}
-              placeholder="Paste or type your code"
+              placeholder={t('auth.otpPlaceholder') || 'Paste or type your code'}
               autoComplete="one-time-code"
               className="h-12 text-center text-base tracking-[0.2em]"
             />
