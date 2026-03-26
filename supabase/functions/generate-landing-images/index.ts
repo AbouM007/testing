@@ -2668,33 +2668,13 @@ ${productRef}`,
     ];
 
     const selectedType = (lpType || 'simple') as string;
-    const isTestLpSimple = useKieAi && selectedType === 'simple';
-    const isTestLpDetailed = useKieAi && selectedType === 'detailed';
-    const isTestLpAdvanced = useKieAi && selectedType === 'advanced';
-    let imagePrompts = isTestLpSimple ? testLpSimplePrompt
-        : isTestLpDetailed ? testLpDetailedPrompt
-        : isTestLpAdvanced ? testLpAdvancedPrompt
-        : selectedType === 'advanced' ? advancedPrompts
+    let imagePrompts = selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: aspect_ratio and resolution for each block
-    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] = isTestLpSimple
-      ? [{ aspect_ratio: '1:8', resolution: '4K' }]
-      : isTestLpDetailed
-      ? [
-          { aspect_ratio: '9:16', resolution: '4K' },
-          { aspect_ratio: '1:8', resolution: '4K' },
-        ]
-      : isTestLpAdvanced
-      ? [
-          { aspect_ratio: '9:16', resolution: '4K' },
-          { aspect_ratio: '9:16', resolution: '4K' },
-          { aspect_ratio: '9:16', resolution: '4K' },
-          { aspect_ratio: '9:16', resolution: '4K' },
-          { aspect_ratio: '9:16', resolution: '4K' },
-        ]
-      : imagePrompts.map(() => ({ aspect_ratio: '1:8', resolution: '2K' }));
+    // Per-block Kie.ai config: unified 6:19 aspect ratio at 5K for all tiers
+    const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
+      imagePrompts.map(() => ({ aspect_ratio: '6:19', resolution: '5K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
