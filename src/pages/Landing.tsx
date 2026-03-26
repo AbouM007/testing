@@ -1,6 +1,10 @@
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { Sparkles, Zap, Globe, ArrowRight, LayoutGrid, Clock, MousePointer, ShoppingCart, Timer } from 'lucide-react';
+import {
+  Sparkles, Zap, Globe, ArrowRight, LayoutTemplate, Clock,
+  MousePointer, ShoppingCart, Timer, Video, ImageIcon, Layers,
+  Target, Languages, Palette, Download, Play
+} from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
@@ -35,42 +39,63 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
 
   return (
     <div style={mobileWrapper}>
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '200px' }}
-      transition={{ duration: 0.7, delay }}
-      className="flex flex-col items-center gap-2 sm:gap-3"
-    >
-      <div
-        className="relative rounded-[2rem] sm:rounded-[2.5rem] p-[4px] sm:p-[6px] shadow-2xl cursor-pointer"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
-          boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
-        }}
+      <motion.div
+        initial={{ opacity: 0, y: 40 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: '200px' }}
+        transition={{ duration: 0.7, delay }}
+        className="flex flex-col items-center gap-2 sm:gap-3"
       >
-        <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-        <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
-          <div
-            className="absolute top-0 left-0 w-full"
-            style={{
-              animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
-              animationPlayState: hovered ? 'paused' : 'running',
-            }}
-          >
-            <img src={image} alt={name} className="w-full" loading="lazy" />
+        <div
+          className="relative rounded-[2rem] sm:rounded-[2.5rem] p-[4px] sm:p-[6px] shadow-2xl cursor-pointer"
+          onMouseEnter={() => setHovered(true)}
+          onMouseLeave={() => setHovered(false)}
+          style={{
+            background: 'linear-gradient(145deg, #2a2a2e, #1a1a1e)',
+            boxShadow: `0 25px 60px -15px ${color}30, 0 0 80px ${color}10`,
+          }}
+        >
+          <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
+          <div className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden bg-black w-[150px] h-[300px] sm:w-[280px] sm:h-[570px]">
+            <div
+              className="absolute top-0 left-0 w-full"
+              style={{
+                animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
+                animationPlayState: hovered ? 'paused' : 'running',
+              }}
+            >
+              <img src={image} alt={name} className="w-full" loading="lazy" />
+            </div>
           </div>
+          <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
         </div>
-        <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
-      </div>
-      <div className="text-center">
-        <p className="text-[10px] sm:text-sm font-semibold text-foreground">{name}</p>
-        <p className="text-[8px] sm:text-xs text-muted-foreground mt-0.5 hidden sm:block">{generatedIn}</p>
+        <div className="text-center">
+          <p className="text-[10px] sm:text-sm font-semibold text-foreground">{name}</p>
+          <p className="text-[8px] sm:text-xs text-muted-foreground mt-0.5 hidden sm:block">{generatedIn}</p>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+function ServiceCard({ icon: Icon, title, description, color, delay = 0 }: { icon: any; title: string; description: string; color: string; delay?: number }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay, duration: 0.6 }}
+      className="group relative glass rounded-2xl p-6 sm:p-8 hover:glow-primary transition-all duration-500 overflow-hidden"
+    >
+      <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: `radial-gradient(circle at 50% 0%, ${color}15 0%, transparent 70%)` }} />
+      <div className="relative z-10">
+        <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-5" style={{ background: `${color}15` }}>
+          <Icon className="w-7 h-7" style={{ color }} />
+        </div>
+        <h3 className="text-lg font-bold text-foreground mb-2">{title}</h3>
+        <p className="text-sm text-muted-foreground leading-relaxed">{description}</p>
       </div>
     </motion.div>
-    </div>
   );
 }
 
@@ -81,18 +106,46 @@ export default function Landing() {
   const { scrollYProgress } = useScroll({ target: showcaseRef, offset: ['start end', 'end start'] });
   const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
 
-  const features = [
-    { icon: Sparkles, title: t('landing.feat1Title'), desc: t('landing.feat1Desc') },
-    { icon: Zap, title: t('landing.feat2Title'), desc: t('landing.feat2Desc') },
-    { icon: Globe, title: t('landing.feat3Title'), desc: t('landing.feat3Desc') },
-    { icon: LayoutGrid, title: t('landing.feat4Title'), desc: t('landing.feat4Desc') },
-  ];
+  const trackCTA = () => {
+    window.fbq?.('track', 'ViewContent');
+    (window as any).ttq?.track('ViewContent');
+  };
 
   const stats = [
     { icon: Timer, value: '<60s', label: t('landing.generationTime') },
-    { icon: MousePointer, value: '3–5', label: t('landing.cinematicBlocks') },
+    { icon: Layers, value: '3', label: t('landing.servicesCount') },
     { icon: Globe, value: '150+', label: t('landing.countries') },
-    { icon: ShoppingCart, value: '∞', label: t('landing.products') },
+    { icon: Languages, value: '40+', label: t('landing.languages') },
+  ];
+
+  const services = [
+    {
+      icon: LayoutTemplate,
+      title: t('landing.serviceLpTitle'),
+      description: t('landing.serviceLpDesc'),
+      color: '#7C3AED',
+    },
+    {
+      icon: Video,
+      title: t('landing.serviceVideoTitle'),
+      description: t('landing.serviceVideoDesc'),
+      color: '#3B82F6',
+    },
+    {
+      icon: ImageIcon,
+      title: t('landing.serviceAdTitle'),
+      description: t('landing.serviceAdDesc'),
+      color: '#F97316',
+    },
+  ];
+
+  const features = [
+    { icon: Sparkles, title: t('landing.feat1Title'), desc: t('landing.feat1Desc') },
+    { icon: Target, title: t('landing.feat2Title'), desc: t('landing.feat2Desc') },
+    { icon: Globe, title: t('landing.feat3Title'), desc: t('landing.feat3Desc') },
+    { icon: Palette, title: t('landing.feat4Title'), desc: t('landing.feat4Desc') },
+    { icon: Languages, title: t('landing.feat5Title'), desc: t('landing.feat5Desc') },
+    { icon: Download, title: t('landing.feat6Title'), desc: t('landing.feat6Desc') },
   ];
 
   const steps = [
@@ -105,32 +158,47 @@ export default function Landing() {
     <div className="min-h-screen bg-background">
       <Navbar />
       <main className="pt-16">
-        {/* Hero — compact, no full-screen height */}
+        {/* Hero */}
         <section className="relative flex flex-col items-center justify-center text-center px-6 pt-16 pb-14 sm:pt-24 sm:pb-20 overflow-hidden">
           <div className="absolute inset-0 page-gradient" />
           <div className="absolute inset-0 opacity-30" style={{ backgroundImage: 'radial-gradient(circle at 20% 50%, hsl(var(--neon) / 0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, hsl(var(--neon-cyan) / 0.1) 0%, transparent 50%)' }} />
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="relative z-10 max-w-3xl mx-auto">
+          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8 }} className="relative z-10 max-w-4xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-6">
               <Sparkles className="w-3.5 h-3.5" />
               {t('landing.badge')}
             </div>
             <h1 className="text-4xl sm:text-6xl font-black text-foreground leading-tight tracking-tighter mb-5">
               {t('landing.heroTitle1')}
+              <br className="hidden sm:block" />
               <span className="text-primary">{t('landing.heroTitle2')}</span>
             </h1>
             <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">{t('landing.heroDesc')}</p>
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link to="/new" onClick={() => { window.fbq?.('track', 'ViewContent'); (window as any).ttq?.track('ViewContent'); }} className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
+              <Link to="/new" onClick={trackCTA} className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 hover:scale-105 transition-all">
                 <Sparkles className="w-4 h-4" /> {t('landing.createFirst')}
               </Link>
               <Link to="/dashboard" className="flex items-center gap-2 px-7 py-3.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all">
                 {t('landing.viewProjects')} <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+
+            {/* Mini service pills */}
+            <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5, duration: 0.6 }} className="flex flex-wrap items-center justify-center gap-2 mt-8">
+              {[
+                { icon: LayoutTemplate, label: t('landing.pillLp'), color: '#7C3AED' },
+                { icon: Video, label: t('landing.pillVideo'), color: '#3B82F6' },
+                { icon: ImageIcon, label: t('landing.pillAd'), color: '#F97316' },
+              ].map(({ icon: PIcon, label, color }) => (
+                <div key={label} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-card/50 text-xs font-medium text-muted-foreground">
+                  <PIcon className="w-3.5 h-3.5" style={{ color }} />
+                  {label}
+                </div>
+              ))}
+            </motion.div>
           </motion.div>
         </section>
 
-        {/* Stats — tighter */}
+        {/* Stats */}
         <section className="py-10 sm:py-12 px-6 border-y border-border bg-card/50">
           <div className="max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6">
             {stats.map(({ icon: Icon, value, label }, i) => (
@@ -143,8 +211,29 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Showcase — tighter padding */}
-        <section ref={showcaseRef} className="relative py-16 sm:py-20 px-6 overflow-hidden">
+        {/* Services — the 3 pillars */}
+        <section className="py-16 sm:py-20 px-6">
+          <div className="max-w-5xl mx-auto">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
+              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium mb-4">
+                <Layers className="w-3.5 h-3.5" />
+                {t('landing.servicesBadge')}
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tighter mb-3">
+                {t('landing.servicesTitle1')}<span className="text-primary">{t('landing.servicesTitle2')}</span>
+              </h2>
+              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base">{t('landing.servicesDesc')}</p>
+            </motion.div>
+            <div className="grid sm:grid-cols-3 gap-5">
+              {services.map((service, i) => (
+                <ServiceCard key={service.title} {...service} delay={i * 0.15} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Showcase — LP examples */}
+        <section ref={showcaseRef} className="relative py-16 sm:py-20 px-6 overflow-hidden bg-card/30">
           <motion.div className="absolute inset-0 pointer-events-none" style={{ y: bgY }}>
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full opacity-20 blur-3xl" style={{ background: 'radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%)' }} />
           </motion.div>
@@ -164,28 +253,17 @@ export default function Landing() {
                 <IPhoneMockup key={item.name} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
               ))}
             </div>
-            <motion.div initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.5 }} className="flex items-center justify-center mt-8">
-              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-2xl bg-card border border-border shadow-lg">
-                <div className="flex -space-x-2">
-                  {['#7C3AED', '#3B82F6', '#F97316'].map((c) => (<div key={c} className="w-6 h-6 rounded-full border-2 border-card" style={{ background: c }} />))}
-                </div>
-                <div className="text-start">
-                  <p className="text-sm font-semibold text-foreground">{t('landing.stylesAvailable')}</p>
-                  <p className="text-xs text-muted-foreground">{t('landing.stylesList')}</p>
-                </div>
-              </div>
-            </motion.div>
           </div>
         </section>
 
-        {/* Features — tighter */}
-        <section className="py-14 sm:py-18 px-6 bg-card">
+        {/* Features grid */}
+        <section className="py-14 sm:py-18 px-6">
           <div className="max-w-5xl mx-auto">
             <h2 className="text-center text-2xl sm:text-3xl font-bold text-foreground mb-3 tracking-tight">{t('landing.featuresTitle')}</h2>
             <p className="text-center text-muted-foreground mb-10 max-w-xl mx-auto text-sm">{t('landing.featuresDesc')}</p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {features.map(({ icon: Icon, title, desc }, i) => (
-                <motion.div key={title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }} className="glass rounded-xl p-5 hover:glow-primary transition-all duration-300">
+                <motion.div key={title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }} className="glass rounded-xl p-5 hover:glow-primary transition-all duration-300">
                   <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center mb-3"><Icon className="w-5 h-5 text-primary" /></div>
                   <h3 className="font-semibold text-foreground mb-1.5 text-sm">{title}</h3>
                   <p className="text-xs text-muted-foreground leading-relaxed">{desc}</p>
@@ -195,8 +273,8 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* How It Works — tighter */}
-        <section className="py-14 sm:py-18 px-6">
+        {/* How It Works */}
+        <section className="py-14 sm:py-18 px-6 bg-card/50">
           <div className="max-w-4xl mx-auto">
             <h2 className="text-center text-2xl sm:text-3xl font-bold text-foreground mb-10 tracking-tight">{t('landing.howItWorks')}</h2>
             <div className="grid sm:grid-cols-3 gap-6">
@@ -213,12 +291,12 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* CTA — compact */}
+        {/* CTA */}
         <section className="py-14 sm:py-18 px-6 text-center">
           <div className="max-w-2xl mx-auto">
             <h2 className="text-2xl sm:text-4xl font-black text-foreground mb-3 tracking-tight">{t('landing.ctaTitle')}</h2>
             <p className="text-muted-foreground mb-6 text-sm sm:text-base">{t('landing.ctaDesc')}</p>
-            <Link to="/new" onClick={() => { window.fbq?.('track', 'ViewContent'); (window as any).ttq?.track('ViewContent'); }} className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
+            <Link to="/new" onClick={trackCTA} className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-primary text-primary-foreground font-semibold hover:bg-primary/90 hover:scale-105 transition-all text-sm">
               <Sparkles className="w-4 h-4" /> {t('landing.ctaButton')}
             </Link>
           </div>
