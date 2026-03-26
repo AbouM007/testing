@@ -10,9 +10,9 @@ import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/contexts/LanguageContext';
-import exampleLp1 from '@/assets/example-lp-1.png';
-import exampleLp2 from '@/assets/example-lp-2.png';
-import exampleLp3 from '@/assets/example-lp-3.png';
+import exampleLp1 from '@/assets/example-lp-1.jpg';
+import exampleLp2 from '@/assets/example-lp-2.jpg';
+import exampleLp3 from '@/assets/example-lp-3.jpg';
 
 const showcaseItems = [
   { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
