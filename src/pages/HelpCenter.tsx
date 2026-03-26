@@ -301,7 +301,6 @@ export default function HelpCenter() {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

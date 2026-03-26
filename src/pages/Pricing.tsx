@@ -188,7 +188,6 @@ export default function Pricing() {
         </p>
       </main>
 
-      <Footer />
     </div>
   );
 }

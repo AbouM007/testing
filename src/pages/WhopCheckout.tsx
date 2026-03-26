@@ -295,7 +295,6 @@ export default function WhopCheckout() {
           </div>
         </motion.div>
       </main>
-      <Footer />
     </div>
   );
 }

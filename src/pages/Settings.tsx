@@ -143,7 +143,6 @@ export default function Settings() {
           </div>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

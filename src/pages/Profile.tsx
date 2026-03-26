@@ -132,7 +132,6 @@ export default function Profile() {
           </Button>
         </div>
       </main>
-      <Footer />
     </div>
   );
 }

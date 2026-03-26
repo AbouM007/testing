@@ -908,7 +908,6 @@ export default function NewProject() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Navbar />
       <AuthModal
         open={showAuthModal}
         onClose={() => { setShowAuthModal(false); pendingFormData.current = null; }}
