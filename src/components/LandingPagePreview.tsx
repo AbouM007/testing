@@ -202,7 +202,7 @@ export function LandingPagePreview({
   const BLOCK_LABELS = lang === 'ar' ? BLOCK_LABELS_LOADING_AR : BLOCK_LABELS_LOADING_EN;
 
   return (
-    <div className="w-full font-sans relative" dir={isRTL ? 'rtl' : 'ltr'} style={{ background: '#111113' }}>
+    <div className={`w-full font-sans relative ${generatedImages.length > 0 ? '' : 'bg-background'}`} dir={isRTL ? 'rtl' : 'ltr'} style={generatedImages.length > 0 ? { background: '#111113' } : undefined}>
       {showWatermark && generatedImages[0] && (
         <div
           className="fixed left-0 right-0 z-[999]"
