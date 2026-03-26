@@ -368,14 +368,16 @@ Return a JSON object:
   ]
 }`;
 
-      const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+      const kieModel = "gemini-2.5-flash";
+      const aiResp = await fetch(`https://api.kie.ai/${kieModel}/v1/chat/completions`, {
         method: "POST",
         headers: {
-          "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+          "Authorization": `Bearer ${KIE_API_KEY}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemini-2.5-flash",
+          model: kieModel,
           messages: [
             { role: "system", content: "You are a meticulous video director. Return ONLY valid JSON, no markdown." },
             { role: "user", content: choreographyPrompt },
@@ -390,6 +392,19 @@ Return a JSON object:
         if (jsonMatch) {
           const parsed = JSON.parse(jsonMatch[0]);
           const segments = parsed.segments || [];
+
+          // Log choreography cost
+          const usage = aiData.usage;
+          if (sb && projectId) {
+            await sb.from("generation_costs").insert({
+              project_id: projectId,
+              model: "kie-gemini-2.5-flash",
+              call_type: "kie_text_choreography",
+              input_tokens: usage?.prompt_tokens || 0,
+              output_tokens: usage?.completion_tokens || 0,
+              cost_usd: 0.002,
+            });
+          }
 
           choreography = "\nDETAILED SECOND-BY-SECOND DIRECTION (follow this EXACTLY):\n";
           for (const seg of segments) {
@@ -820,14 +835,16 @@ Return a JSON object:
   "scene2Direction": "brief directing note for scene 2 video generation"
 }`;
 
-    const aiResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const KIE_API_KEY_PLAN = Deno.env.get("KIE_API_KEY");
+    const kieModelPlan = "gemini-2.5-flash";
+    const aiResp = await fetch(`https://api.kie.ai/${kieModelPlan}/v1/chat/completions`, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${LOVABLE_API_KEY}`,
+        "Authorization": `Bearer ${KIE_API_KEY_PLAN}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
+        model: kieModelPlan,
         messages: [
           { role: "system", content: "You are a meticulous video director. Return ONLY valid JSON, no markdown." },
           { role: "user", content: prompt },
@@ -935,6 +952,22 @@ serve(async (req) => {
     // Get product image
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
     const productImageUrl = existingProject?.image_url || null;
+
+    // Log KIE text costs for script + timeline generation (done client-side before orchestrator)
+    await Promise.all([
+      sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_script",
+        cost_usd: 0.003,
+      }),
+      sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_timeline",
+        cost_usd: 0.003,
+      }),
+    ]);
 
     // ─── 30s+ videos: 2-scene pipeline ───
     if (effectiveVideoLength >= 30) {
