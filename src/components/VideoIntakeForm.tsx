@@ -386,7 +386,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </label>
                 <p className="text-xs text-muted-foreground">{t('intake.productLinkDesc')}</p>
                 <div className="flex gap-2">
-                  <input value={form.productUrl} onChange={e => update('productUrl', e.target.value)} onKeyDown={e => e.key === 'Enter' && fetchProductFromUrl()} placeholder="https://..." className="flex-1 px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
+                  <input value={form.productUrl} onChange={e => update('productUrl', e.target.value)} onKeyDown={e => e.key === 'Enter' && fetchProductFromUrl()} placeholder="https://alicasa.ma/product/..." className="flex-1 px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm" />
                   <button onClick={fetchProductFromUrl} disabled={!form.productUrl.trim() || fetching} className="px-4 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-all flex items-center gap-1.5 whitespace-nowrap">
                     {fetching ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
                     {fetching ? t('intake.fetching') : t('intake.start')}

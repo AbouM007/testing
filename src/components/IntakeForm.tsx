@@ -331,7 +331,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                     value={form.productUrl}
                     onChange={e => update('productUrl', e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && fetchProductFromUrl()}
-                    placeholder="https://www.alibaba.com/product/..."
+                    placeholder="https://alicasa.ma/product/..."
                     className="flex-1 px-4 py-3 rounded-lg bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all text-sm"
                   />
                   <button
