@@ -6,103 +6,103 @@
 
 @layer base {
   :root {
-    --background: 0 0% 97%;
-    --foreground: 220 20% 8%;
+    --background: 100 5% 96%;
+    --foreground: 150 10% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 220 20% 8%;
+    --card-foreground: 150 10% 10%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 220 20% 8%;
+    --popover-foreground: 150 10% 10%;
 
-    --primary: 262 80% 58%;
+    --primary: 145 72% 40%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 220 14% 92%;
-    --secondary-foreground: 220 20% 8%;
+    --secondary: 150 8% 90%;
+    --secondary-foreground: 150 10% 10%;
 
-    --muted: 220 14% 94%;
-    --muted-foreground: 220 10% 46%;
+    --muted: 150 8% 93%;
+    --muted-foreground: 150 5% 45%;
 
-    --accent: 262 80% 58%;
+    --accent: 145 72% 40%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
-    --ring: 262 80% 58%;
+    --border: 150 8% 86%;
+    --input: 150 8% 86%;
+    --ring: 145 72% 40%;
 
     --radius: 0.75rem;
 
     /* Pagez custom tokens */
-    --neon: 262 80% 58%;
-    --neon-cyan: 188 100% 50%;
-    --neon-pink: 320 80% 58%;
-    --canvas-bg: 0 0% 97%;
-    --gradient-hero: linear-gradient(135deg, hsl(262 80% 58% / 0.15), hsl(188 100% 50% / 0.08));
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(220 14% 96%));
-    --shadow-glow: 0 0 40px hsl(262 80% 58% / 0.25);
-    --shadow-card: 0 4px 24px hsl(220 20% 8% / 0.08);
+    --neon: 145 72% 40%;
+    --neon-cyan: 160 90% 42%;
+    --neon-pink: 145 60% 50%;
+    --canvas-bg: 100 5% 96%;
+    --gradient-hero: linear-gradient(135deg, hsl(145 72% 40% / 0.1), hsl(160 90% 42% / 0.06));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(150 8% 97%));
+    --shadow-glow: 0 0 40px hsl(145 72% 40% / 0.2);
+    --shadow-card: 0 4px 24px hsl(150 10% 10% / 0.06);
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 220 10% 30%;
-    --sidebar-primary: 262 80% 58%;
+    --sidebar-background: 0 0% 99%;
+    --sidebar-foreground: 150 5% 35%;
+    --sidebar-primary: 145 72% 40%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 14% 94%;
-    --sidebar-accent-foreground: 220 20% 8%;
-    --sidebar-border: 220 13% 88%;
-    --sidebar-ring: 262 80% 58%;
+    --sidebar-accent: 150 8% 93%;
+    --sidebar-accent-foreground: 150 10% 10%;
+    --sidebar-border: 150 8% 88%;
+    --sidebar-ring: 145 72% 40%;
   }
 
   .dark {
-    --background: 225 20% 6%;
-    --foreground: 210 20% 94%;
+    --background: 150 12% 5%;
+    --foreground: 140 10% 92%;
 
-    --card: 225 18% 9%;
-    --card-foreground: 210 20% 94%;
+    --card: 150 10% 8%;
+    --card-foreground: 140 10% 92%;
 
-    --popover: 225 18% 9%;
-    --popover-foreground: 210 20% 94%;
+    --popover: 150 10% 8%;
+    --popover-foreground: 140 10% 92%;
 
-    --primary: 262 80% 65%;
+    --primary: 145 80% 42%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 225 15% 14%;
-    --secondary-foreground: 210 20% 94%;
+    --secondary: 150 10% 13%;
+    --secondary-foreground: 140 10% 92%;
 
-    --muted: 225 15% 12%;
-    --muted-foreground: 215 12% 55%;
+    --muted: 150 10% 11%;
+    --muted-foreground: 145 6% 50%;
 
-    --accent: 188 100% 50%;
-    --accent-foreground: 225 20% 6%;
+    --accent: 145 80% 42%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 225 15% 16%;
-    --input: 225 15% 16%;
-    --ring: 262 80% 65%;
+    --border: 150 10% 15%;
+    --input: 150 10% 15%;
+    --ring: 145 80% 42%;
 
-    /* Pagez dark tokens */
-    --neon: 262 80% 65%;
-    --neon-cyan: 188 100% 50%;
-    --neon-pink: 320 80% 65%;
-    --canvas-bg: 225 20% 6%;
-    --gradient-hero: linear-gradient(135deg, hsl(262 80% 65% / 0.2), hsl(188 100% 50% / 0.1));
-    --gradient-card: linear-gradient(145deg, hsl(225 18% 10%), hsl(225 18% 8%));
-    --shadow-glow: 0 0 60px hsl(262 80% 65% / 0.3);
-    --shadow-card: 0 4px 32px hsl(225 20% 3% / 0.6);
+    /* Pagez dark tokens — Black & Green */
+    --neon: 145 80% 42%;
+    --neon-cyan: 160 90% 45%;
+    --neon-pink: 145 60% 55%;
+    --canvas-bg: 150 12% 5%;
+    --gradient-hero: linear-gradient(135deg, hsl(145 80% 42% / 0.15), hsl(160 90% 45% / 0.08));
+    --gradient-card: linear-gradient(145deg, hsl(150 10% 9%), hsl(150 10% 7%));
+    --shadow-glow: 0 0 60px hsl(145 80% 42% / 0.25);
+    --shadow-card: 0 4px 32px hsl(150 12% 3% / 0.6);
 
-    --sidebar-background: 225 18% 8%;
-    --sidebar-foreground: 210 15% 70%;
-    --sidebar-primary: 262 80% 65%;
+    --sidebar-background: 150 10% 7%;
+    --sidebar-foreground: 145 8% 65%;
+    --sidebar-primary: 145 80% 42%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 225 15% 13%;
-    --sidebar-accent-foreground: 210 20% 94%;
-    --sidebar-border: 225 15% 14%;
-    --sidebar-ring: 262 80% 65%;
+    --sidebar-accent: 150 10% 12%;
+    --sidebar-accent-foreground: 140 10% 92%;
+    --sidebar-border: 150 10% 13%;
+    --sidebar-ring: 145 80% 42%;
   }
 }
 
@@ -115,12 +115,18 @@
     @apply bg-background text-foreground;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter', -apple-system, sans-serif;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+
+  p {
+    line-height: 1.65;
   }
 }
 
@@ -162,7 +168,7 @@
   }
 
   .page-gradient {
-    background: radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--neon) / 0.15), transparent);
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--neon) / 0.12), transparent);
   }
 }
 
@@ -180,9 +186,6 @@
     transform: translateY(0);
   }
   100% {
-    /* Scroll so the bottom of the image aligns with the bottom of the viewport.
-       The container clips overflow, so we translate by -(imageHeight - containerHeight).
-       Using calc with a CSS var set on the wrapper for the container height. */
     transform: translateY(var(--scroll-distance, -70%));
   }
 }
