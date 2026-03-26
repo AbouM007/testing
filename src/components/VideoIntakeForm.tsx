@@ -193,6 +193,10 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchError, setFetchError] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [reviewMode, setReviewMode] = useState(false);
+  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
+  const [reviewDialogLoading, setReviewDialogLoading] = useState(false);
+  const [reviewFetchError, setReviewFetchError] = useState('');
+  const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
   
