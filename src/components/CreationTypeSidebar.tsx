@@ -11,7 +11,7 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', locked: false, adminOnly: false },
+  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', locked: false, adminOnly: true, hiddenBadge: true },
   { type: 'test_lp' as const, label: 'Test LP', icon: FlaskConical, desc: 'Test landing page (same flow, safe to experiment)', locked: false, adminOnly: true },
   { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', locked: false, adminOnly: false },
   { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', locked: true, adminOnly: false },
@@ -88,6 +88,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                 {isLocked && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20">
                     Beta
+                  </Badge>
+                )}
+                {'hiddenBadge' in item && item.hiddenBadge && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
+                    Hidden
                   </Badge>
                 )}
               </div>
