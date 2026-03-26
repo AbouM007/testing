@@ -660,7 +660,7 @@ export default function NewProject() {
           const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
           const userMessage = isSafe && rawReason
             ? rawReason
-            : 'Something went wrong. Your credits have been refunded. Please try again.';
+            : t('newProject.genFailed');
           toast.error(userMessage);
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
