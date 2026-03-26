@@ -244,17 +244,32 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add credits (first month's worth)
+      // Add credits (first month's worth) — with idempotency check
       const billingLabel = isYearlyPlan ? "yearly" : "monthly";
-      const { error: creditsError } = await supabase.rpc("add_credits", {
-        p_user_id: userId,
-        p_amount: plan.credits,
-        p_type: "plan_purchase",
-        p_description: `${plan.name} plan (Whop, ${billingLabel}) - ${plan.credits} credits`,
-      });
+      const creditDescKey = `${plan.name} plan (Whop, ${billingLabel}) mem:${membershipId}`;
 
-      if (creditsError) {
-        console.error("[whop-webhook] Failed to add credits:", creditsError);
+      // Check if credits were already granted for this exact membership
+      const { data: existingGrant } = await supabase
+        .from("credit_transactions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("type", "plan_purchase")
+        .ilike("description", `%mem:${membershipId}%`)
+        .maybeSingle();
+
+      if (existingGrant) {
+        console.log("[whop-webhook] Credits already granted for membership:", membershipId, "- skipping");
+      } else {
+        const { error: creditsError } = await supabase.rpc("add_credits", {
+          p_user_id: userId,
+          p_amount: plan.credits,
+          p_type: "plan_purchase",
+          p_description: `${creditDescKey} - ${plan.credits} credits`,
+        });
+
+        if (creditsError) {
+          console.error("[whop-webhook] Failed to add credits:", creditsError);
+        }
       }
 
       console.log("[whop-webhook] membership activated:", {
