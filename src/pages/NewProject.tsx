@@ -801,7 +801,7 @@ export default function NewProject() {
           setGenerationFailed(true);
           generationInProgress.current = false;
           await refreshProfile();
-          toast.error('Ad image generation failed. Credits have been refunded.');
+          toast.error(t('newProject.adFailed'));
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
