@@ -199,36 +199,7 @@ export default function NewProject() {
           pendingFormData.current = null;
 
           const checkAndGenerate = async () => {
-            const credits = profile?.credits ?? 0;
-            const lpType = data.lpType || 'simple';
-            const creditCost = LP_TYPES.find(lp => lp.value === lpType)?.credits || 5;
-
-            if (onboardingFlow === 'watermark') {
-              const { count } = await supabase
-                .from('projects')
-                .select('id', { count: 'exact', head: true })
-                .eq('user_id', user.id);
-              if ((count ?? 0) > 0 && credits < creditCost) {
-                toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(credits) }));
-                navigate('/choose-plan');
-                return;
-              }
-              doGenerate(data);
-              return;
-            }
-
-            // Subscribe flow: check credits
-            const { count } = await supabase
-              .from('projects')
-              .select('id', { count: 'exact', head: true })
-              .eq('user_id', user.id);
-
-            if (credits <= 0 && (count ?? 0) > 0) {
-              toast.info(t('gen.needPlan') || 'You need a plan to generate. Redirecting...');
-              navigate('/choose-plan');
-              return;
-            }
-
+            // Credits are checked inside doGenerate with fresh profile data
             doGenerate(data);
           };
           checkAndGenerate();
