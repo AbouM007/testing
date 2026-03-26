@@ -5,13 +5,14 @@ import { Sparkles, Loader2, AlertTriangle, Wand2, Image, Save, CreditCard } from
 import { Navbar } from '@/components/Navbar';
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
+import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
-import { IntakeFormData, LP_TYPES, AdIntakeFormData, AD_IMAGE_CREDIT_COST, VideoIntakeFormData, VIDEO_AD_CREDIT_COST } from '@/types/project';
+import { IntakeFormData, LP_TYPES, AdIntakeFormData, AD_IMAGE_CREDIT_COST, VideoIntakeFormData, VIDEO_AD_CREDIT_COST, AdImageSize } from '@/types/project';
 import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -168,6 +169,8 @@ export default function NewProject() {
     language: 'Arabic (Darija)', brandColor: ['#7C3AED'], lpType: 'simple',
   });
   const [postAuthProcessing, setPostAuthProcessing] = useState(false);
+  const [adImageSize, setAdImageSize] = useState<AdImageSize>('1:1');
+  const [adProductName, setAdProductName] = useState('');
   const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
 
   // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
@@ -1028,7 +1031,7 @@ export default function NewProject() {
                   {(creationType === 'lp' || creationType === 'test_lp') ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
-                    <AdImageIntakeForm onSubmit={handleAdSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   ) : (
                     <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   )}
@@ -1053,14 +1056,8 @@ export default function NewProject() {
           )}
 
           {creationType === 'ad' && (
-            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative items-center justify-center">
-              <div className="text-center p-8 space-y-4">
-                <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
-                  <Image className="w-8 h-8 text-primary" />
-                </div>
-                <h3 className="text-lg font-bold text-foreground">Ad Preview</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">Your generated ad image will appear here after generation.</p>
-              </div>
+            <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative items-center justify-center p-8">
+              <AdPreviewMockup imageSize={adImageSize} productName={adProductName} />
             </div>
           )}
 
