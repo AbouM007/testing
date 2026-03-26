@@ -213,6 +213,17 @@ Deno.serve(async (req) => {
 
       const now = new Date().toISOString();
 
+      // ─── Cancel any existing old Whop membership to prevent double-billing ───
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("whop_membership_id")
+        .eq("id", userId)
+        .single();
+
+      if (existingProfile?.whop_membership_id && existingProfile.whop_membership_id !== membershipId) {
+        await terminateOldMembership(existingProfile.whop_membership_id, membershipId);
+      }
+
       // Update profile with billing period tracking
       const { error: profileError } = await supabase
         .from("profiles")
