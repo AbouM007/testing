@@ -586,7 +586,9 @@ RULES: Product stays identical throughout. Visible always. Face visible during A
   return prompt;
 }
 
-/* ── Generate first frame image ──────────────────────────── */
+/* ── Generate first frame image (with overall timeout) ──────────────────────────── */
+
+const FIRST_FRAME_TIMEOUT_MS = 35000; // 35s hard limit per frame
 
 async function generateFirstFrame(args: {
   projectId: string;
@@ -601,7 +603,35 @@ async function generateFirstFrame(args: {
   aspectRatio: string;
   frameDescription: string;
   storageSuffix: string;
-  referenceFrameUrl?: string; // Pass scene 1's frame for character consistency in scene 2
+  referenceFrameUrl?: string;
+  sb: any;
+}): Promise<string | null> {
+  // Race the actual work against a hard timeout
+  return Promise.race([
+    _generateFirstFrameInner(args),
+    new Promise<null>((resolve) => {
+      setTimeout(() => {
+        console.warn(`[FirstFrame] Hard timeout (${FIRST_FRAME_TIMEOUT_MS / 1000}s) for ${args.storageSuffix}`);
+        resolve(null);
+      }, FIRST_FRAME_TIMEOUT_MS);
+    }),
+  ]);
+}
+
+async function _generateFirstFrameInner(args: {
+  projectId: string;
+  productImageUrl: string;
+  productName: string;
+  productDescription: string;
+  presenterGender: string;
+  ageRange: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  aspectRatio: string;
+  frameDescription: string;
+  storageSuffix: string;
+  referenceFrameUrl?: string;
   sb: any;
 }): Promise<string | null> {
   const { projectId, productImageUrl, productName, productDescription, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
@@ -668,8 +698,8 @@ async function generateFirstFrame(args: {
 
     console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
 
-    // Step 2: Poll for completion (max ~180 seconds)
-    const MAX_POLLS = 60;
+    // Step 2: Poll for completion (max ~30 seconds — keep it short to avoid edge function timeouts)
+    const MAX_POLLS = 10;
     const POLL_INTERVAL_MS = 3000;
 
     for (let i = 0; i < MAX_POLLS; i++) {
@@ -994,39 +1024,41 @@ serve(async (req) => {
       const scene1Direction = scenePlan?.scene1Direction || "Presenter introduces and shows the product enthusiastically";
       const scene2Direction = scenePlan?.scene2Direction || "Presenter demonstrates and uses the product, then delivers CTA";
 
-      // Step 2: Generate both first frames in sequence (scene 2 uses scene 1 as reference)
+      // Step 2: Generate both first frames IN PARALLEL (faster, avoids timeout)
+      // Note: scene 2 won't reference scene 1's frame for character consistency,
+      // but this is a worthwhile trade-off to prevent edge function timeouts.
       let firstFrame1Url: string | null = null;
       let firstFrame2Url: string | null = null;
 
       if (productImageUrl) {
-        // Generate frame 1
-        firstFrame1Url = await generateFirstFrame({
-          projectId,
-          productImageUrl,
-          productName, productDescription: description,
-          presenterGender: presenterGender || "female",
-          ageRange: ageRange || "25-35",
-          language, dialect, targetCountry,
-          aspectRatio: veoAspectRatio,
-          frameDescription: scene1FrameDesc,
-          storageSuffix: "first-frame-scene1.png",
-          sb,
-        });
-
-        // Generate frame 2 (same person, different angle)
-        firstFrame2Url = await generateFirstFrame({
-          projectId,
-          productImageUrl,
-          productName, productDescription: description,
-          presenterGender: presenterGender || "female",
-          ageRange: ageRange || "25-35",
-          language, dialect, targetCountry,
-          aspectRatio: veoAspectRatio,
-          frameDescription: scene2FrameDesc,
-          storageSuffix: "first-frame-scene2.png",
-          referenceFrameUrl: firstFrame1Url || undefined,
-          sb,
-        });
+        const [frame1Result, frame2Result] = await Promise.all([
+          generateFirstFrame({
+            projectId,
+            productImageUrl,
+            productName, productDescription: description,
+            presenterGender: presenterGender || "female",
+            ageRange: ageRange || "25-35",
+            language, dialect, targetCountry,
+            aspectRatio: veoAspectRatio,
+            frameDescription: scene1FrameDesc,
+            storageSuffix: "first-frame-scene1.png",
+            sb,
+          }),
+          generateFirstFrame({
+            projectId,
+            productImageUrl,
+            productName, productDescription: description,
+            presenterGender: presenterGender || "female",
+            ageRange: ageRange || "25-35",
+            language, dialect, targetCountry,
+            aspectRatio: veoAspectRatio,
+            frameDescription: scene2FrameDesc,
+            storageSuffix: "first-frame-scene2.png",
+            sb,
+          }),
+        ]);
+        firstFrame1Url = frame1Result;
+        firstFrame2Url = frame2Result;
       }
 
       // Resilient fallback: if one succeeds, use it for both; only fall back to product image if both fail
