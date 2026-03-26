@@ -28,6 +28,7 @@ interface ProjectRow {
   updated_at: string;
   generation_flow: string | null;
   generated_images: any;
+  text_content: any;
 }
 
 type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
