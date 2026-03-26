@@ -597,7 +597,7 @@ export default function NewProject() {
       setTestLpProgress({ completed: 0, total: blockCount, thumbnails: [] });
     }
 
-    const maxPolls = 80;
+    const maxPolls = 120;
     let polls = 0;
     const pollInterval = setInterval(async () => {
       polls++;
