@@ -911,7 +911,7 @@ export default function NewProject() {
 
     // Deduct credits
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: VIDEO_AD_CREDIT_COST,
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoCreditCost,
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);
