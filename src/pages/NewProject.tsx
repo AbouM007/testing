@@ -8,6 +8,7 @@ import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
+import { VideoGeneratingFullOverlay } from '@/components/VideoGeneratingFullOverlay';
 import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { MobileCreationPicker } from '@/components/MobileCreationPicker';
@@ -913,7 +914,7 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-          {generating && creationType !== 'video' && (
+          {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             {creationType === 'test_lp' ? (
               <TestLpGeneratingOverlay
@@ -922,6 +923,8 @@ export default function NewProject() {
                 totalBlocks={testLpProgress.total}
                 generatedThumbnails={testLpProgress.thumbnails}
               />
+            ) : creationType === 'video' ? (
+              <VideoGeneratingFullOverlay />
             ) : (
               <GeneratingOverlay />
             )}
@@ -959,11 +962,7 @@ export default function NewProject() {
               <CreationTypeSidebar value={creationType} onChange={(type) => { setCreationType(type); }} />
             </div>
 
-            {/* Show generation steps when video is generating */}
-            {creationType === 'video' && generating && (
-              <VideoGeneratingSteps />
-            )}
-            <div className="p-8 lg:p-12" style={{ display: (creationType === 'video' && generating) ? 'none' : undefined }}>
+            <div className="p-8 lg:p-12">
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                   <div className="flex items-center gap-2 mb-2">
                     <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center">
