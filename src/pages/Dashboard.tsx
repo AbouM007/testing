@@ -617,9 +617,8 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main className="pt-24 pb-16 px-6 max-w-7xl mx-auto">
+    <div>
+      <div className="max-w-7xl mx-auto">
         {/* Credits banner */}
         {profile && (
           <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
