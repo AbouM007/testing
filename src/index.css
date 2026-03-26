@@ -180,7 +180,10 @@
     transform: translateY(0);
   }
   100% {
-    transform: translateY(-50%);
+    /* Scroll so the bottom of the image aligns with the bottom of the viewport.
+       The container clips overflow, so we translate by -(imageHeight - containerHeight).
+       Using calc with a CSS var set on the wrapper for the container height. */
+    transform: translateY(var(--scroll-distance, -70%));
   }
 }
 
