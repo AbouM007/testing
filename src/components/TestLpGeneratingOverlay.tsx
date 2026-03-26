@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Wand2, Image, CheckCircle2, Loader2, Sparkles, FileText, ShieldCheck, AlertTriangle, Layers } from 'lucide-react';
+import { Image, CheckCircle2, FileText, ShieldCheck, AlertTriangle } from 'lucide-react';
 
 type PipelineStage = 'copy' | 'qa' | 'images' | 'done';
 
@@ -11,20 +11,20 @@ interface TestLpGeneratingOverlayProps {
   generatedThumbnails?: string[];
 }
 
-const LP_CONFIG: Record<string, { label: string; icon: string; blocks: number; description: string }> = {
-  simple: { label: 'Simple', icon: '⚡', blocks: 1, description: '1 high-density block' },
-  detailed: { label: 'Detailed', icon: '📋', blocks: 2, description: '2 blocks (Hero + Body)' },
-  advanced: { label: 'Advanced', icon: '🚀', blocks: 5, description: '5-block sales funnel' },
+const LP_CONFIG: Record<string, { label: string; icon: string; description: string }> = {
+  simple: { label: 'Simple', icon: '⚡', description: '1 high-density block' },
+  detailed: { label: 'Detailed', icon: '📋', description: '2 blocks (Hero + Body)' },
+  advanced: { label: 'Advanced', icon: '🚀', description: '5-block sales funnel' },
 };
 
 const PIPELINE_STEPS = [
   { id: 'copy' as const, icon: FileText, label: 'Writing Copy', sublabel: 'AI is crafting persuasive sales copy in your chosen dialect…' },
   { id: 'qa' as const, icon: ShieldCheck, label: 'Quality Check', sublabel: 'Validating language, dialect consistency & color rules…' },
-  { id: 'images' as const, icon: Image, label: 'Generating Images', sublabel: 'Rendering 4K cinematic blocks with Nano Banana 2…' },
+  { id: 'images' as const, icon: Image, label: 'Generating Images', sublabel: 'Rendering 4K cinematic blocks…' },
   { id: 'done' as const, icon: CheckCircle2, label: 'Finalizing', sublabel: 'Assembling your landing page…' },
 ];
 
-export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, generatedThumbnails = [] }: TestLpGeneratingOverlayProps) {
+export function TestLpGeneratingOverlay({ lpType }: TestLpGeneratingOverlayProps) {
   const config = LP_CONFIG[lpType] || LP_CONFIG.simple;
   const [elapsedMs, setElapsedMs] = useState(0);
   const [tipIndex, setTipIndex] = useState(0);
@@ -48,29 +48,31 @@ export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, 
     return () => clearInterval(interval);
   }, []);
 
-  // Determine current pipeline stage based on elapsed time and completed blocks
+  // Fake staged progress: copy 0-12s, qa 12-20s, images 20-90s, then hold at ~92%
   const stage: PipelineStage = useMemo(() => {
-    if (completedBlocks >= totalBlocks && totalBlocks > 0) return 'done';
-    if (completedBlocks > 0) return 'images';
-    if (elapsedMs < 8000) return 'copy';
-    if (elapsedMs < 14000) return 'qa';
+    if (elapsedMs < 12000) return 'copy';
+    if (elapsedMs < 20000) return 'qa';
     return 'images';
-  }, [elapsedMs, completedBlocks, totalBlocks]);
+  }, [elapsedMs]);
 
-  const elapsed = Math.floor(elapsedMs / 1000);
-  const minutes = Math.floor(elapsed / 60);
-  const seconds = elapsed % 60;
-  const timeStr = minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
-
-  // Progress: copy=10%, qa=20%, images=20%+60%*(completed/total), done=100%
+  // Smooth fake progress that feels natural
   const progress = useMemo(() => {
-    if (stage === 'done') return 100;
-    if (stage === 'copy') return Math.min(10, (elapsedMs / 8000) * 10);
-    if (stage === 'qa') return 10 + Math.min(10, ((elapsedMs - 8000) / 6000) * 10);
-    // images stage
-    const baseImageProgress = totalBlocks > 0 ? (completedBlocks / totalBlocks) * 60 : 0;
-    return 20 + baseImageProgress;
-  }, [stage, elapsedMs, completedBlocks, totalBlocks]);
+    if (elapsedMs < 12000) {
+      // Copy: 0→15% over 12s with ease-out feel
+      return Math.min(15, (elapsedMs / 12000) * 15);
+    }
+    if (elapsedMs < 20000) {
+      // QA: 15→28% over 8s
+      return 15 + Math.min(13, ((elapsedMs - 12000) / 8000) * 13);
+    }
+    // Images: 28→92% over ~70s, slowing down as it goes
+    const imageElapsed = elapsedMs - 20000;
+    const imageDuration = 70000;
+    const t = Math.min(1, imageElapsed / imageDuration);
+    // Ease-out curve: fast start, slow finish
+    const eased = 1 - Math.pow(1 - t, 2.5);
+    return 28 + eased * 64;
+  }, [elapsedMs]);
 
   return (
     <div className="h-full flex flex-col items-center justify-center gap-6 p-8 text-center relative overflow-hidden">
@@ -90,15 +92,15 @@ export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, 
         />
       ))}
 
-      {/* Test LP badge */}
+      {/* LP type badge */}
       <motion.div
         initial={{ opacity: 0, scale: 0.8 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500/10 border border-amber-500/20"
+        className="flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20"
       >
         <span className="text-lg">{config.icon}</span>
-        <span className="text-sm font-bold text-amber-400">🧪 Test LP — {config.label}</span>
-        <span className="text-xs text-amber-400/70">{config.description}</span>
+        <span className="text-sm font-bold text-primary">{config.label} LP</span>
+        <span className="text-xs text-primary/60">{config.description}</span>
       </motion.div>
 
       {/* Main icon with pulse */}
@@ -119,7 +121,6 @@ export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, 
               {stage === 'copy' && <FileText className="w-8 h-8 text-primary" />}
               {stage === 'qa' && <ShieldCheck className="w-8 h-8 text-primary" />}
               {stage === 'images' && <Image className="w-8 h-8 text-primary" />}
-              {stage === 'done' && <CheckCircle2 className="w-8 h-8 text-emerald-400" />}
             </motion.div>
           </AnimatePresence>
         </motion.div>
@@ -191,71 +192,16 @@ export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, 
         })}
       </div>
 
-      {/* Block progress (during image generation) */}
-      {stage === 'images' && totalBlocks > 1 && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center gap-3"
-        >
-          {Array.from({ length: totalBlocks }).map((_, i) => {
-            const isDone = i < completedBlocks;
-            const isActive = i === completedBlocks;
-            const thumb = generatedThumbnails[i];
-            return (
-              <motion.div
-                key={i}
-                className={`relative w-12 h-12 rounded-lg overflow-hidden border-2 transition-all ${
-                  isDone ? 'border-emerald-500/50 shadow-sm shadow-emerald-500/10'
-                    : isActive ? 'border-primary/50 shadow-sm shadow-primary/10'
-                    : 'border-border/30 bg-muted/20'
-                }`}
-                animate={isActive ? { borderColor: ['hsl(var(--primary) / 0.3)', 'hsl(var(--primary) / 0.7)', 'hsl(var(--primary) / 0.3)'] } : {}}
-                transition={{ duration: 1.5, repeat: Infinity }}
-              >
-                {thumb ? (
-                  <img src={thumb} alt={`Block ${i + 1}`} className="w-full h-full object-cover" />
-                ) : isActive ? (
-                  <div className="w-full h-full flex items-center justify-center bg-primary/5">
-                    <Loader2 className="w-4 h-4 text-primary animate-spin" />
-                  </div>
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Layers className="w-4 h-4 text-muted-foreground/20" />
-                  </div>
-                )}
-                {isDone && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/10">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  </div>
-                )}
-                <span className="absolute bottom-0 inset-x-0 text-[8px] font-bold text-center bg-black/50 text-white py-0.5">
-                  {i + 1}
-                </span>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      )}
-
       {/* Progress bar */}
       <div className="w-80 space-y-2">
         <div className="flex justify-between text-[10px] text-muted-foreground font-medium">
-          <span>
-            {stage === 'images' && totalBlocks > 0
-              ? `Block ${Math.min(completedBlocks + 1, totalBlocks)}/${totalBlocks}`
-              : stage === 'done' ? 'Complete!' : PIPELINE_STEPS.find(s => s.id === stage)?.label}
-          </span>
+          <span>{PIPELINE_STEPS.find(s => s.id === stage)?.label}</span>
           <span>{Math.round(progress)}%</span>
         </div>
         <div className="w-full h-2.5 bg-muted/50 rounded-full overflow-hidden border border-border/30">
           <motion.div
             className="h-full rounded-full relative overflow-hidden"
-            style={{
-              background: stage === 'done'
-                ? 'hsl(142 76% 36%)'
-                : 'hsl(var(--primary))',
-            }}
+            style={{ background: 'hsl(var(--primary))' }}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5, ease: 'easeOut' }}
           >
@@ -285,13 +231,10 @@ export function TestLpGeneratingOverlay({ lpType, completedBlocks, totalBlocks, 
         </AnimatePresence>
       </div>
 
-      {/* Timer + Warning */}
-      <div className="flex flex-col items-center gap-3">
-        <span className="text-xs font-mono text-muted-foreground/50">⏱ {timeStr}</span>
-        <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/5 border border-destructive/10">
-          <AlertTriangle className="w-3.5 h-3.5 text-destructive/60 shrink-0" />
-          <p className="text-[11px] text-destructive/60 font-medium">Don't close this page while generating</p>
-        </div>
+      {/* Warning */}
+      <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-destructive/5 border border-destructive/10">
+        <AlertTriangle className="w-3.5 h-3.5 text-destructive/60 shrink-0" />
+        <p className="text-[11px] text-destructive/60 font-medium">Don't close this page while generating</p>
       </div>
     </div>
   );
