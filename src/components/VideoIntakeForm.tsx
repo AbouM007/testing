@@ -464,7 +464,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               {/* Dialect / Language */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Languages className="w-4 h-4" /> Voiceover Language / Dialect
+                  <Languages className="w-4 h-4" /> {t('videoIntake.voiceoverLang')}
                 </label>
                 <select
                   value={form.dialect}
