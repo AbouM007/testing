@@ -555,11 +555,27 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                               : 'border-border bg-secondary hover:border-muted-foreground/30'
                         }`}
                       >
+                        {lpType.value === 'advanced' && !isLocked && (
+                          <span className="absolute -top-2 end-2 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500 text-white shadow-sm">
+                            ✓ 0 errors
+                          </span>
+                        )}
                         <div className="flex items-center justify-between mb-0.5">
-                          <p className={`text-sm font-semibold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>
-                            {lpType.label}
-                            {isLocked && <Lock className="w-3 h-3 inline ms-1 -mt-0.5" />}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className={`text-sm font-semibold ${isLocked ? 'text-muted-foreground' : 'text-foreground'}`}>
+                              {lpType.label}
+                              {isLocked && <Lock className="w-3 h-3 inline ms-1 -mt-0.5" />}
+                            </p>
+                            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                              lpType.value === 'advanced'
+                                ? 'bg-emerald-500/15 text-emerald-600'
+                                : lpType.value === 'detailed'
+                                  ? 'bg-blue-500/15 text-blue-600'
+                                  : 'bg-muted text-muted-foreground'
+                            }`}>
+                              {lpType.value === 'advanced' ? '⭐ Best' : lpType.value === 'detailed' ? '✦ Better' : 'Good'}
+                            </span>
+                          </div>
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
                             isLocked
                               ? 'bg-muted text-muted-foreground'
