@@ -638,7 +638,7 @@ export default function NewProject() {
           clearInterval(pollInterval);
           setGenerating(false);
           generationInProgress.current = false;
-          toast.info(t('gen.backgroundMessage') || 'Your project is still generating. It will appear in your Projects area when ready.', { duration: 8000 });
+          toast.info('Your project is still generating. It will appear in your dashboard when ready.', { duration: 8000 });
           navigate('/dashboard');
         }
       } catch {}
