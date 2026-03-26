@@ -3,7 +3,7 @@ import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   VideoIntakeFormData, PresenterGender, AgeRange,
-  AGE_RANGES, VIDEO_AD_CREDIT_COST, VideoScript,
+  AGE_RANGES, getVideoAdCreditCost, VideoScript,
 } from '@/types/project';
 import { COUNTRY_DATA } from '@/lib/country-data';
 import {
