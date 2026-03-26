@@ -1,4 +1,4 @@
-import { Users, LayoutGrid, BarChart3, Tag, CreditCard, ArrowLeft, ShieldBan, Receipt, Activity } from 'lucide-react';
+import { Users, LayoutGrid, BarChart3, Tag, CreditCard, ArrowLeft, ShieldBan, Receipt, Activity, MessageCircle } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import {
@@ -21,6 +21,7 @@ const items = [
   { title: 'Transactions', url: '/admin/transactions', icon: Receipt },
   { title: 'Blocked Users', url: '/admin/blocked', icon: ShieldBan },
   { title: 'User Behaviour', url: '/admin/behaviour', icon: Activity },
+  { title: 'Tickets', url: '/admin/tickets', icon: MessageCircle },
   { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
 

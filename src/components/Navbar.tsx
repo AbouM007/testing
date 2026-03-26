@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe } from 'lucide-react';
+import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe, User, Settings, HelpCircle, ChevronDown } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
@@ -65,13 +66,41 @@ export function Navbar() {
                   <span>{t('nav.admin')}</span>
                 </Link>
               )}
-              <button
-                onClick={signOut}
-                className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
-                title={t('nav.signOut')}
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center gap-1.5 p-1.5 rounded-lg hover:bg-secondary transition-colors text-foreground">
+                    <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center">
+                      {profile.avatar_url ? (
+                        <img src={profile.avatar_url} alt="" className="w-7 h-7 rounded-full object-cover" />
+                      ) : (
+                        <User className="w-3.5 h-3.5 text-primary" />
+                      )}
+                    </div>
+                    <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile" className="flex items-center gap-2 cursor-pointer">
+                      <User className="w-4 h-4" /> My Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/settings" className="flex items-center gap-2 cursor-pointer">
+                      <Settings className="w-4 h-4" /> Settings
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/help" className="flex items-center gap-2 cursor-pointer">
+                      <HelpCircle className="w-4 h-4" /> Help Center
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={signOut} className="flex items-center gap-2 text-destructive focus:text-destructive cursor-pointer">
+                    <LogOut className="w-4 h-4" /> {t('nav.signOut')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           )}
 
@@ -160,6 +189,20 @@ export function Navbar() {
                 <Shield className="w-4 h-4" />
                 {t('nav.admin')}
               </Link>
+            )}
+
+            {user && (
+              <>
+                <Link to="/profile" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <User className="w-4 h-4" /> My Profile
+                </Link>
+                <Link to="/settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <Settings className="w-4 h-4" /> Settings
+                </Link>
+                <Link to="/help" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+                  <HelpCircle className="w-4 h-4" /> Help Center
+                </Link>
+              </>
             )}
 
             <div className="border-t border-border/50 my-2" />

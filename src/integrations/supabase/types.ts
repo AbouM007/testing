@@ -354,6 +354,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          address: string | null
           avatar_url: string | null
           billing_period: string
           created_at: string
@@ -368,6 +369,7 @@ export type Database = {
           last_credit_refresh: string | null
           paddle_customer_id: string | null
           paddle_subscription_id: string | null
+          phone: string | null
           plan: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -375,6 +377,7 @@ export type Database = {
           whop_membership_id: string | null
         }
         Insert: {
+          address?: string | null
           avatar_url?: string | null
           billing_period?: string
           created_at?: string
@@ -389,6 +392,7 @@ export type Database = {
           last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
+          phone?: string | null
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -396,6 +400,7 @@ export type Database = {
           whop_membership_id?: string | null
         }
         Update: {
+          address?: string | null
           avatar_url?: string | null
           billing_period?: string
           created_at?: string
@@ -410,6 +415,7 @@ export type Database = {
           last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
+          phone?: string | null
           plan?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -526,6 +532,33 @@ export type Database = {
         }
         Relationships: []
       }
+      support_tickets: {
+        Row: {
+          created_at: string
+          id: string
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -549,6 +582,41 @@ export type Database = {
           reason?: string
         }
         Relationships: []
+      }
+      ticket_messages: {
+        Row: {
+          created_at: string
+          id: string
+          is_admin: boolean
+          message: string
+          sender_id: string
+          ticket_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          message: string
+          sender_id: string
+          ticket_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_admin?: boolean
+          message?: string
+          sender_id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
