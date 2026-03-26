@@ -6,103 +6,103 @@
 
 @layer base {
   :root {
-    --background: 100 5% 96%;
-    --foreground: 150 10% 10%;
+    --background: 0 0% 98%;
+    --foreground: 0 0% 9%;
 
     --card: 0 0% 100%;
-    --card-foreground: 150 10% 10%;
+    --card-foreground: 0 0% 9%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 150 10% 10%;
+    --popover-foreground: 0 0% 9%;
 
-    --primary: 145 72% 40%;
+    --primary: 152 60% 36%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 150 8% 90%;
-    --secondary-foreground: 150 10% 10%;
+    --secondary: 160 10% 92%;
+    --secondary-foreground: 0 0% 15%;
 
-    --muted: 150 8% 93%;
-    --muted-foreground: 150 5% 45%;
+    --muted: 160 8% 93%;
+    --muted-foreground: 0 0% 40%;
 
-    --accent: 145 72% 40%;
+    --accent: 152 55% 38%;
     --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 150 8% 86%;
-    --input: 150 8% 86%;
-    --ring: 145 72% 40%;
+    --border: 0 0% 88%;
+    --input: 0 0% 88%;
+    --ring: 152 60% 36%;
 
     --radius: 0.75rem;
 
     /* Pagez custom tokens */
-    --neon: 145 72% 40%;
-    --neon-cyan: 160 90% 42%;
-    --neon-pink: 145 60% 50%;
-    --canvas-bg: 100 5% 96%;
-    --gradient-hero: linear-gradient(135deg, hsl(145 72% 40% / 0.1), hsl(160 90% 42% / 0.06));
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(150 8% 97%));
-    --shadow-glow: 0 0 40px hsl(145 72% 40% / 0.2);
-    --shadow-card: 0 4px 24px hsl(150 10% 10% / 0.06);
+    --neon: 152 60% 36%;
+    --neon-cyan: 168 70% 40%;
+    --neon-pink: 152 50% 45%;
+    --canvas-bg: 0 0% 98%;
+    --gradient-hero: linear-gradient(135deg, hsl(152 60% 36% / 0.08), hsl(168 70% 40% / 0.04));
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%), hsl(160 8% 97%));
+    --shadow-glow: 0 0 40px hsl(152 60% 36% / 0.15);
+    --shadow-card: 0 4px 24px hsl(0 0% 0% / 0.05);
 
     --sidebar-background: 0 0% 99%;
-    --sidebar-foreground: 150 5% 35%;
-    --sidebar-primary: 145 72% 40%;
+    --sidebar-foreground: 0 0% 35%;
+    --sidebar-primary: 152 60% 36%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 150 8% 93%;
-    --sidebar-accent-foreground: 150 10% 10%;
-    --sidebar-border: 150 8% 88%;
-    --sidebar-ring: 145 72% 40%;
+    --sidebar-accent: 160 8% 94%;
+    --sidebar-accent-foreground: 0 0% 9%;
+    --sidebar-border: 0 0% 90%;
+    --sidebar-ring: 152 60% 36%;
   }
 
   .dark {
-    --background: 150 12% 5%;
-    --foreground: 140 10% 92%;
+    --background: 160 8% 7%;
+    --foreground: 0 0% 93%;
 
-    --card: 150 10% 8%;
-    --card-foreground: 140 10% 92%;
+    --card: 160 6% 10%;
+    --card-foreground: 0 0% 93%;
 
-    --popover: 150 10% 8%;
-    --popover-foreground: 140 10% 92%;
+    --popover: 160 6% 10%;
+    --popover-foreground: 0 0% 93%;
 
-    --primary: 145 80% 42%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 152 68% 46%;
+    --primary-foreground: 0 0% 5%;
 
-    --secondary: 150 10% 13%;
-    --secondary-foreground: 140 10% 92%;
+    --secondary: 160 6% 15%;
+    --secondary-foreground: 0 0% 88%;
 
-    --muted: 150 10% 11%;
-    --muted-foreground: 145 6% 50%;
+    --muted: 160 6% 13%;
+    --muted-foreground: 0 0% 55%;
 
-    --accent: 145 80% 42%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 152 68% 46%;
+    --accent-foreground: 0 0% 5%;
 
-    --destructive: 0 72% 50%;
+    --destructive: 0 65% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 150 10% 15%;
-    --input: 150 10% 15%;
-    --ring: 145 80% 42%;
+    --border: 160 5% 18%;
+    --input: 160 5% 18%;
+    --ring: 152 68% 46%;
 
     /* Pagez dark tokens — Black & Green */
-    --neon: 145 80% 42%;
-    --neon-cyan: 160 90% 45%;
-    --neon-pink: 145 60% 55%;
-    --canvas-bg: 150 12% 5%;
-    --gradient-hero: linear-gradient(135deg, hsl(145 80% 42% / 0.15), hsl(160 90% 45% / 0.08));
-    --gradient-card: linear-gradient(145deg, hsl(150 10% 9%), hsl(150 10% 7%));
-    --shadow-glow: 0 0 60px hsl(145 80% 42% / 0.25);
-    --shadow-card: 0 4px 32px hsl(150 12% 3% / 0.6);
+    --neon: 152 68% 46%;
+    --neon-cyan: 168 70% 48%;
+    --neon-pink: 152 55% 52%;
+    --canvas-bg: 160 8% 7%;
+    --gradient-hero: linear-gradient(135deg, hsl(152 68% 46% / 0.1), hsl(168 70% 48% / 0.05));
+    --gradient-card: linear-gradient(145deg, hsl(160 6% 11%), hsl(160 6% 9%));
+    --shadow-glow: 0 0 50px hsl(152 68% 46% / 0.2);
+    --shadow-card: 0 4px 32px hsl(0 0% 0% / 0.4);
 
-    --sidebar-background: 150 10% 7%;
-    --sidebar-foreground: 145 8% 65%;
-    --sidebar-primary: 145 80% 42%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 150 10% 12%;
-    --sidebar-accent-foreground: 140 10% 92%;
-    --sidebar-border: 150 10% 13%;
-    --sidebar-ring: 145 80% 42%;
+    --sidebar-background: 160 6% 9%;
+    --sidebar-foreground: 0 0% 65%;
+    --sidebar-primary: 152 68% 46%;
+    --sidebar-primary-foreground: 0 0% 5%;
+    --sidebar-accent: 160 6% 14%;
+    --sidebar-accent-foreground: 0 0% 93%;
+    --sidebar-border: 160 5% 16%;
+    --sidebar-ring: 152 68% 46%;
   }
 }
 
@@ -122,17 +122,18 @@
     font-family: 'Inter', -apple-system, sans-serif;
     font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.15;
+    line-height: 1.2;
   }
 
   p {
-    line-height: 1.65;
+    line-height: 1.7;
   }
 }
 
 @layer utilities {
   .glass {
-    @apply backdrop-blur-xl bg-card/60 border border-border/50;
+    @apply backdrop-blur-xl border border-border/50;
+    background: hsl(var(--card) / 0.7);
   }
 
   .glass-dark {
@@ -168,7 +169,7 @@
   }
 
   .page-gradient {
-    background: radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--neon) / 0.12), transparent);
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, hsl(var(--neon) / 0.1), transparent);
   }
 }
 
