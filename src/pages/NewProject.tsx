@@ -376,7 +376,7 @@ export default function NewProject() {
             lpType: data.lpType || 'simple',
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: isWatermarkFlow ? 'watermark' : 'subscribe',
+        is_non_latin: false, status: 'generating', generation_flow: 'subscribe',
       })
       .select('id').single();
 
