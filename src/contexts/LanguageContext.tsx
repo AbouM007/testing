@@ -419,9 +419,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.pending_payment': 'waiting for payment',
 
     // ChoosePlan
-    'choosePlan.freeBanner': '🎁 Your first landing page is FREE!',
+    'choosePlan.freeBanner': '🎁 Get 5 welcome credits FREE on your first project!',
     'choosePlan.title': 'Choose Your Plan',
-    'choosePlan.desc': 'Pick a plan to get started. Your plan activates instantly and you can launch your first free landing page right away.',
+    'choosePlan.desc': 'Pick a plan to get started. Your plan activates instantly and you receive 5 free welcome credits on your first generation!',
     'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
     'choosePlan.footer': 'Your plan is activated automatically after payment. Head to your dashboard to generate your first landing page!',
     'choosePlan.currentPlan': 'Current plan',
@@ -872,9 +872,9 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.pending_payment': 'بانتظار الدفع',
 
     // ChoosePlan
-    'choosePlan.freeBanner': '🎁 صفحة الهبوط الأولى مجانية!',
+    'choosePlan.freeBanner': '🎁 احصل على 5 كريديت ترحيبية مجاناً عند أول مشروع!',
     'choosePlan.title': 'اختر خطتك',
-    'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً ويمكنك إنشاء صفحة الهبوط المجانية الأولى مباشرة.',
+    'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً وتحصل على 5 كريديت ترحيبية مجانية عند أول إنشاء!',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
     'choosePlan.footer': 'يتم تفعيل خطتك تلقائياً بعد الدفع. توجه إلى لوحة المشاريع لإنشاء صفحة الهبوط الأولى!',
     'choosePlan.currentPlan': 'الخطة الحالية',
