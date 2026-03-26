@@ -162,9 +162,8 @@ export default function WhopCheckout() {
 
   if (loading || !checkoutData) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
+      <div>
+        <main className="max-w-xl mx-auto">
           <div className="h-6 w-28 bg-muted rounded animate-pulse mb-6" />
           <div className="rounded-2xl border border-border bg-card p-6 mb-6 animate-pulse">
             <div className="h-6 w-40 bg-muted rounded mb-2" />
