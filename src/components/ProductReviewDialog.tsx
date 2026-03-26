@@ -36,6 +36,7 @@ export function ProductReviewDialog({
   fetchError,
 }: ProductReviewDialogProps) {
   const { lang } = useLanguage();
+  const isMobile = useIsMobile();
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDesc);
   const [selectedUrls, setSelectedUrls] = useState<Set<string>>(new Set());
