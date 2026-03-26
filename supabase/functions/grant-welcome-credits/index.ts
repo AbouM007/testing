@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
       p_user_id: requester.id,
       p_amount: 5,
       p_type: 'admin_gift',
-      p_description: 'Welcome credits (watermark flow)',
+      p_description: 'Welcome credits (first generation)',
       p_performed_by: requester.id,
     });
 
