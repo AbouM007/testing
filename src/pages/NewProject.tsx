@@ -1018,14 +1018,14 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : creationType === 'test_lp' ? '🧪 Test LP Generator' : t('new.badge')}
+                      {creationType === 'ad' ? 'Ad Image Generator' : creationType === 'video' ? 'Video Ad Generator' : creationType === 'test_lp' ? 'Landing Page Generator' : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : creationType === 'test_lp' ? '🧪 Test Landing Page' : t('new.title')}
+                    {creationType === 'ad' ? 'Create Ad Image' : creationType === 'video' ? 'Create Video Ad' : creationType === 'test_lp' ? 'Create Landing Page' : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : creationType === 'test_lp' ? 'Test the full LP generation flow without affecting production.' : t('new.desc')}
+                    {creationType === 'ad' ? 'Generate a professional ad creative for your product campaigns.' : creationType === 'video' ? 'Generate AI-powered video ads with custom scripts and timelines.' : creationType === 'test_lp' ? 'Generate a full sales landing page for your product.' : t('new.desc')}
                   </p>
 
                   {(creationType === 'lp' || creationType === 'test_lp') ? (
