@@ -98,8 +98,11 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
               </>
             ) : (
               <>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/10 text-sky-600">Old LP</span>
-                <span className="text-xs text-muted-foreground">• {getCreditCost(null, intake)} credits</span>
+                {(() => {
+                  const t = getProjectType(project.generation_flow);
+                  return <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.style}`}>{t.label}</span>;
+                })()}
+                <span className="text-xs text-muted-foreground">• {getCreditCost(project.generation_flow, intake)} credits</span>
               </>
             )}
           </div>
@@ -180,6 +183,7 @@ const STATUS_STYLES: Record<string, string> = {
 const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
   video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
+  test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
 };
 
 function getProjectType(flow: string | null) {
