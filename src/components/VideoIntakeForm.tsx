@@ -569,14 +569,14 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               <div className="flex gap-2">
                 <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
-                  <ArrowLeft className="w-4 h-4" /> Back
+                  <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button
                   onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16' } as any)}
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Generating...</> : retryMode ? <><Sparkles className="w-4 h-4" /> Try Again ({VIDEO_AD_CREDIT_COST} credits)</> : <><Sparkles className="w-4 h-4" /> Generate Video ({VIDEO_AD_CREDIT_COST} credits)</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({VIDEO_AD_CREDIT_COST} {t('intake.credits')})</>}
                 </button>
               </div>
             </div>
