@@ -936,6 +936,22 @@ serve(async (req) => {
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
     const productImageUrl = existingProject?.image_url || null;
 
+    // Log KIE text costs for script + timeline generation (done client-side before orchestrator)
+    await Promise.all([
+      sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_script",
+        cost_usd: 0.003,
+      }),
+      sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_timeline",
+        cost_usd: 0.003,
+      }),
+    ]);
+
     // ─── 30s+ videos: 2-scene pipeline ───
     if (effectiveVideoLength >= 30) {
       console.log(`[Orchestrator] 30s video — using 2-scene pipeline for project ${projectId}`);
