@@ -337,14 +337,14 @@ ${prompt}
 
 REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
 
-        const retryResp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        const retryResp = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            Authorization: `Bearer ${KIE_API_KEY}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "google/gemini-2.5-flash",
+            model: KIE_MODEL,
             messages: [
               { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
               { role: "user", content: retryPrompt },
