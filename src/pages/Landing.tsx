@@ -16,8 +16,8 @@ import exampleLp3 from '@/assets/example-lp-3.webp';
 
 const showcaseItems = [
   { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { name: 'Shoe Cabinet', color: '#22996E', image: exampleLp2 },
-  { name: 'Security Safe Box', color: '#8B5CF6', image: exampleLp3 },
+  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
+  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
