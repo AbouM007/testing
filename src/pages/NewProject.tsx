@@ -12,7 +12,7 @@ import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
-import { IntakeFormData, LP_TYPES, AdIntakeFormData, AD_IMAGE_CREDIT_COST, VideoIntakeFormData, VIDEO_AD_CREDIT_COST, AdImageSize } from '@/types/project';
+import { IntakeFormData, LP_TYPES, AdIntakeFormData, AD_IMAGE_CREDIT_COST, VideoIntakeFormData, VIDEO_AD_CREDIT_COST, getVideoAdCreditCost, AdImageSize } from '@/types/project';
 import { generateStyleSeed, generateMockSections } from '@/lib/mock-data';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -827,9 +827,10 @@ export default function NewProject() {
       return;
     }
 
+    const videoCreditCost = getVideoAdCreditCost(data.videoLength || 15);
     const userCredits = profile?.credits ?? 0;
-    if (userCredits < VIDEO_AD_CREDIT_COST) {
-      toast.error(t('newProject.needCredits', { needed: String(VIDEO_AD_CREDIT_COST), have: String(userCredits) }));
+    if (userCredits < videoCreditCost) {
+      toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
       navigate('/pricing');
       return;
     }
@@ -910,7 +911,7 @@ export default function NewProject() {
 
     // Deduct credits
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: VIDEO_AD_CREDIT_COST,
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoCreditCost,
     });
     if (rpcError || !creditOk) {
       await supabase.from('projects').delete().eq('id', projectId);

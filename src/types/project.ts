@@ -54,7 +54,12 @@ export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing';
 export type PresenterGender = 'male' | 'female';
 export type AgeRange = '18-25' | '25-35' | '35-45' | '45+';
 
-export const VIDEO_AD_CREDIT_COST = 12;
+export const VIDEO_AD_CREDIT_COST_15 = 15;
+export const VIDEO_AD_CREDIT_COST_30 = 25;
+export const VIDEO_AD_CREDIT_COST = 15; // minimum (for access checks)
+export function getVideoAdCreditCost(videoLength: number): number {
+  return videoLength >= 30 ? VIDEO_AD_CREDIT_COST_30 : VIDEO_AD_CREDIT_COST_15;
+}
 
 export const VIDEO_SIZES: { value: VideoAdSize; label: string; description: string }[] = [
   { value: '9:16', label: 'Story / Vertical', description: 'Stories, Reels, TikTok' },
