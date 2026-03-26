@@ -271,15 +271,7 @@ export default function NewProject() {
       }
     }
 
-    const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
-    const userCredits = profile?.credits ?? 0;
-
-    // If user doesn't have enough credits → show message and redirect
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
-      navigate('/choose-plan');
-      return;
-    }
+    // LP generation is FREE — no credit check needed
 
     // Show overlay immediately so user sees progress right away
     setGenerating(true);
