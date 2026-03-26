@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { WhopCheckoutEmbed } from '@whop/checkout/react';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, Loader2, RefreshCw } from 'lucide-react';

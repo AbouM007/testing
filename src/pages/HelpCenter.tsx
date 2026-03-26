@@ -2,8 +2,6 @@ import { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Plus, Send, Loader2, MessageCircle, Clock, CheckCircle2, XCircle, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Navbar } from '@/components/Navbar';
-import { Footer } from '@/components/Footer';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
