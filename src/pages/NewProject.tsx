@@ -529,7 +529,20 @@ export default function NewProject() {
       return;
     }
 
-    // Ad Image generation is FREE — no credit check needed
+    if (profile?.generation_blocked) {
+      toast.error(t('gen.blocked') || 'Generation is temporarily unavailable.');
+      return;
+    }
+
+    const isPaid = profile?.plan && profile.plan !== 'free';
+    const isWelcomeGift = isPaid && await checkWelcomeGiftEligible(user.id);
+    const userCredits = profile?.credits ?? 0;
+
+    if (!isWelcomeGift && userCredits < AD_IMAGE_CREDIT_COST) {
+      toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
+      navigate('/choose-plan');
+      return;
+    }
 
     setGenerating(true);
 
