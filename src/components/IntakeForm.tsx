@@ -525,14 +525,20 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
-                    const isLockedByCredits = lpType.value !== 'simple' && effectiveCredits < lpType.credits;
-                    const isLocked = isLockedByCredits;
+                    const isGuest = userPlan === 'free' && userCredits === 0 && onboardingFlow !== 'watermark';
+                    const isLockedByAuth = lpType.value !== 'simple' && isGuest;
+                    const isLockedByCredits = !isLockedByAuth && lpType.value !== 'simple' && effectiveCredits < lpType.credits;
+                    const isLocked = isLockedByAuth || isLockedByCredits;
                     const isSelected = form.lpType === lpType.value;
                     return (
                       <button
                         key={lpType.value}
                         type="button"
                         onClick={() => {
+                          if (isLockedByAuth) {
+                            toast.error('Only available for registered users. Please sign up or log in first.');
+                            return;
+                          }
                           if (isLockedByCredits) {
                             toast.error(t('intake.creditsNeeded', { needed: String(lpType.credits), label: lpType.label, have: String(effectiveCredits) }));
                             return;

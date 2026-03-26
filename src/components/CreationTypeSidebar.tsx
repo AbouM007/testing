@@ -2,6 +2,7 @@ import { LayoutTemplate, ImageIcon, Video, Lock, Zap } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
+import { toast } from 'sonner';
 
 export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp';
 
@@ -11,44 +12,58 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', credits: '5+', locked: false, adminOnly: false },
-  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', credits: '15+', locked: false, adminOnly: false },
-  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', credits: '3', locked: false, adminOnly: false },
-  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', credits: '5+', locked: false, adminOnly: true, hiddenBadge: true },
+  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', credits: '5+', requiresAuth: false, adminOnly: false },
+  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', credits: '15+', requiresAuth: true, adminOnly: false },
+  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', credits: '3', requiresAuth: true, adminOnly: false },
+  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
   const isMobile = useIsMobile();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const isAdmin = profile?.is_admin === true;
+  const isLoggedIn = !!user;
 
   const visibleItems = items.filter(item => !item.adminOnly || isAdmin);
+
+  const handleClick = (item: typeof items[0]) => {
+    if (item.requiresAuth && !isLoggedIn) {
+      toast.error('Only available for registered users. Please sign up or log in first.');
+      return;
+    }
+    onChange(item.type);
+  };
 
   if (isMobile) {
     return (
       <div className="flex gap-2 p-2.5 px-3">
         {visibleItems.map((item) => {
           const active = value === item.type;
-          const isLocked = item.locked && !isAdmin;
+          const isLocked = item.requiresAuth && !isLoggedIn;
           return (
             <button
               key={item.type}
-              onClick={() => !isLocked && onChange(item.type)}
-              disabled={isLocked}
+              onClick={() => handleClick(item)}
               className={`flex-1 relative flex flex-col items-center gap-1 py-2.5 px-2 rounded-xl text-[11px] font-semibold transition-all border ${
                 isLocked
-                  ? 'bg-muted/50 text-muted-foreground/50 cursor-not-allowed border-transparent'
+                  ? 'bg-muted/50 text-muted-foreground/50 border-border/50'
                   : active
                     ? 'bg-primary text-primary-foreground shadow-lg border-primary'
                     : 'bg-card text-muted-foreground hover:text-foreground border-border hover:border-primary/30'
               }`}
             >
-              <item.icon className={`w-4 h-4 ${active ? '' : 'opacity-70'}`} />
+              {isLocked ? (
+                <Lock className="w-4 h-4 opacity-50" />
+              ) : (
+                <item.icon className={`w-4 h-4 ${active ? '' : 'opacity-70'}`} />
+              )}
               <span className="leading-tight">{item.label}</span>
               <span className={`inline-flex items-center gap-0.5 text-[9px] font-bold rounded-full px-1.5 py-0.5 ${
-                active
-                  ? 'bg-primary-foreground/20 text-primary-foreground'
-                  : 'bg-muted text-muted-foreground'
+                isLocked
+                  ? 'bg-muted/50 text-muted-foreground/50'
+                  : active
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
               }`}>
                 <Zap className="w-2.5 h-2.5" />
                 {item.credits}
@@ -65,12 +80,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Create</p>
       {visibleItems.map((item) => {
         const active = value === item.type;
-        const isLocked = item.locked && !isAdmin;
+        const isLocked = item.requiresAuth && !isLoggedIn;
         return (
           <button
             key={item.type}
-            onClick={() => !isLocked && onChange(item.type)}
-            disabled={isLocked}
+            onClick={() => handleClick(item)}
             className={`w-full flex items-start gap-3 p-3 rounded-lg text-left transition-all ${
               isLocked
                 ? 'opacity-50 cursor-not-allowed border border-transparent'
@@ -93,8 +107,9 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                   {item.label}
                 </p>
                 {isLocked && (
-                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20">
-                    Beta
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
+                    <Lock className="w-2.5 h-2.5 mr-0.5" />
+                    Login
                   </Badge>
                 )}
                 {'hiddenBadge' in item && item.hiddenBadge && (
@@ -104,16 +119,14 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
-                {isLocked ? 'Coming soon' : item.desc}
+                {isLocked ? 'Sign up to unlock this feature' : item.desc}
               </p>
-              {!isLocked && (
-                <span className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold rounded-full px-2 py-0.5 ${
-                  active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
-                }`}>
-                  <Zap className="w-3 h-3" />
-                  {item.credits} credits
-                </span>
-              )}
+              <span className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold rounded-full px-2 py-0.5 ${
+                isLocked ? 'bg-muted/50 text-muted-foreground/50' : active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+              }`}>
+                <Zap className="w-3 h-3" />
+                {item.credits} credits
+              </span>
             </div>
           </button>
         );
