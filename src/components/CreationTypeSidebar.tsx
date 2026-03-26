@@ -90,6 +90,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                     Beta
                   </Badge>
                 )}
+                {'hiddenBadge' in item && item.hiddenBadge && (
+                  <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
+                    Hidden
+                  </Badge>
+                )}
               </div>
               <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
                 {isLocked ? 'Coming soon — currently in beta testing' : item.desc}
