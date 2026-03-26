@@ -632,8 +632,16 @@ export default function NewProject() {
           setGenerationFailed(true);
           generationInProgress.current = false;
           await refreshProfile();
-          const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || t('gen.failed'));
+          const rawReason = (project.text_content as any)?.failureReason || '';
+          // Sanitize: only show user-friendly messages, never technical details
+          const safeMessages = [
+            'overloaded', 'try again', 'failed', 'unavailable', 'please try',
+          ];
+          const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
+          const userMessage = isSafe && rawReason
+            ? rawReason
+            : 'Something went wrong. Your credits have been refunded. Please try again.';
+          toast.error(userMessage);
         } else if (polls >= maxPolls) {
           clearInterval(pollInterval);
           setGenerating(false);
