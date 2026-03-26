@@ -222,7 +222,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
       {isGenerating && (
         <div className="mb-6 rounded-xl border border-border bg-secondary/60 backdrop-blur px-4 py-3 flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-          <p className="text-xs text-muted-foreground">{generationStep || 'Generating ad image...'}</p>
+          <p className="text-xs text-muted-foreground">{generationStep || t('ad.generatingAdImage')}</p>
         </div>
       )}
 
