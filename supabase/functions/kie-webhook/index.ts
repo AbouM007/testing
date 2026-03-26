@@ -74,8 +74,10 @@ serve(async (req) => {
       console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}: ${failMsg}`);
 
       const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
+      const videoLength = (proj?.text_content as any)?.intake_inputs?.videoLength || 15;
+      const refundAmount = getRefundCredits(videoLength);
       if (proj?.user_id) {
-        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: VIDEO_AD_REFUND_CREDITS, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund` });
+        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund (${refundAmount} credits)` });
       }
       
       // Store error reason in text_content so the frontend can show it
