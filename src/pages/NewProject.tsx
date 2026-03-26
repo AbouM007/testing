@@ -900,7 +900,7 @@ export default function NewProject() {
       .select('id').single();
 
     if (insertError || !insertedProject) {
-      toast.error('Something went wrong. Please try again.');
+      toast.error(t('newProject.somethingWrong'));
       setGenerating(false);
       generationInProgress.current = false;
       return;
