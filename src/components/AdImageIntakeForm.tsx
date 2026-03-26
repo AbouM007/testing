@@ -215,7 +215,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
     exit: { x: -40, opacity: 0 },
   };
 
-  const stepLabels = [t('intake.productLink'), 'Ad Settings'];
+  const stepLabels = [t('intake.productLink'), t('ad.adSettings')];
 
   return (
     <div className="w-full max-w-lg mx-auto">
