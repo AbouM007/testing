@@ -827,6 +827,15 @@ export default function NewProject() {
         )}
       </AnimatePresence>
 
+      {/* Mobile: full-screen type picker before form */}
+      {isMobile && !mobileTypeChosen && !generating && !postAuthProcessing && (
+        <div className="flex-1 flex flex-col pt-14">
+          <MobileCreationPicker onSelect={(type) => { setCreationType(type); setMobileTypeChosen(true); }} />
+        </div>
+      )}
+
+      {/* Main content — hidden on mobile until type is chosen */}
+      {(!isMobile || mobileTypeChosen || generating || postAuthProcessing) && (
       <main className="pt-14 h-screen flex overflow-hidden">
         {/* Creation Type Sidebar – desktop only */}
         <div className="hidden md:block">
@@ -837,7 +846,7 @@ export default function NewProject() {
           <div className="w-full lg:w-1/2 overflow-y-auto border-e border-border">
             {/* Creation Type Toggle – mobile only, pinned below navbar */}
             <div className="md:hidden sticky top-0 z-20 bg-background/95 backdrop-blur-md border-b border-border">
-              <CreationTypeSidebar value={creationType} onChange={setCreationType} />
+              <CreationTypeSidebar value={creationType} onChange={(type) => { setCreationType(type); }} />
             </div>
 
             {/* Show generation steps when video is generating */}
