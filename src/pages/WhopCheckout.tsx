@@ -178,9 +178,8 @@ export default function WhopCheckout() {
   }
 
   return (
-    <div className="min-h-screen bg-background" dir={isRTL ? 'rtl' : 'ltr'}>
-      <Navbar />
-      <main className="pt-24 pb-16 px-4 sm:px-6 max-w-xl mx-auto">
+    <div dir={isRTL ? 'rtl' : 'ltr'}>
+      <main className="max-w-xl mx-auto">
         <motion.button
           initial={{ opacity: 0, x: -8 }}
           animate={{ opacity: 1, x: 0 }}
