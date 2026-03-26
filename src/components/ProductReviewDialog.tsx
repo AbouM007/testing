@@ -100,6 +100,7 @@ export function ProductReviewDialog({
   };
 
   const handleApprove = () => {
+    if (totalSelected === 0) return;
     onApprove({
       productName: name,
       productDescription: description,
