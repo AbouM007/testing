@@ -522,8 +522,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           {/* STEP 2: Script Selection + Conversion Overlay + Generate */}
           {step === 2 && (
             <div className="space-y-4">
-              <h3 className="text-sm font-semibold text-foreground">Choose a Marketing Strategy</h3>
-              <p className="text-xs text-muted-foreground">Select one of the AI-generated scripts or edit to customize.</p>
+               <h3 className="text-sm font-semibold text-foreground">{t('videoIntake.chooseStrategy')}</h3>
+              <p className="text-xs text-muted-foreground">{t('videoIntake.selectScript')}</p>
               <div className="space-y-3">
                 {(form.scripts || []).map((script, idx) => {
                   const isSelected = form.selectedScript?.title === script.title;
