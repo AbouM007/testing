@@ -12,7 +12,7 @@ interface CreationTypeSidebarProps {
 
 const items = [
   { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', locked: false, adminOnly: true, hiddenBadge: true },
-  { type: 'test_lp' as const, label: 'Landing Page', icon: FlaskConical, desc: 'Full sales page with multiple blocks', locked: false, adminOnly: true },
+  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', locked: false, adminOnly: true },
   { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', locked: false, adminOnly: false },
   { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', locked: true, adminOnly: false },
 ];
