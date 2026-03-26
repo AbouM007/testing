@@ -1206,7 +1206,7 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
 
     const isTestLpSingleBlock = false; // Test LP now uses same flow as standard LP
     const isSimpleProModel = false;
-    const vStitchAspect = '9:30';
+    const vStitchAspect = '6:19';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
