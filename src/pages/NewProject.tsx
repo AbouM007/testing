@@ -369,7 +369,7 @@ export default function NewProject() {
     await doGenerate(data);
   };
 
-  const doGenerate = async (data: IntakeFormData, isWelcomeGift = false) => {
+  const doGenerate = async (data: IntakeFormData) => {
     if (generationInProgress.current) return;
     generationInProgress.current = true;
 
