@@ -666,7 +666,25 @@ const translations: Record<Lang, Record<string, string>> = {
     'video.videoPreview': 'معاينة الفيديو',
     'video.willAppear': 'سيظهر إعلان الفيديو المُنشأ بالذكاء الاصطناعي هنا',
 
-    // Ad Image Intake
+    // Ad Image Overlay
+    'adOverlay.badge': 'إنشاء صورة إعلانية',
+    'adOverlay.analyzing': 'تحليل منتجك...',
+    'adOverlay.analyzingSub': 'فهم منتجك وهوية علامتك التجارية',
+    'adOverlay.composing': 'تصميم التخطيط...',
+    'adOverlay.composingSub': 'تصميم التكوين المثالي للإعلان حسب الشكل المختار',
+    'adOverlay.rendering': 'التصيير بدقة 4K...',
+    'adOverlay.renderingSub': 'إنشاء تصميمك الإبداعي عالي الدقة بالذكاء الاصطناعي',
+    'adOverlay.enhancing': 'تحسين التفاصيل...',
+    'adOverlay.enhancingSub': 'تطبيق التصحيح اللوني النهائي والتحسين',
+    'adOverlay.dontClose': 'لا تغادر هذه الصفحة — قد يتوقف الإنشاء.',
+    'adOverlay.tip1': '🖼️ التصميمات الإعلانية عالية الجودة تزيد نسبة النقر حتى 65%',
+    'adOverlay.tip2': '📐 نسبة الأبعاد الصحيحة تعزز التفاعل على كل منصة',
+    'adOverlay.tip3': '🎨 ألوان العلامة التجارية المتناسقة تزيد التعرف بنسبة 80%',
+    'adOverlay.tip4': '⚡ دقة 4K تضمن وضوح إعلاناتك على أي شاشة',
+    'adOverlay.tip5': '🎯 صور المنتج النظيفة تحقق تحويلات أعلى 3 مرات',
+    'adOverlay.tip6': '💡 الإعلانات المُنشأة بالذكاء الاصطناعي محسّنة لخوارزميات التواصل الاجتماعي',
+
+
     'ad.adSettings': 'إعدادات الإعلان',
     'ad.generatingAdImage': 'جاري إنشاء صورة الإعلان...',
     'ad.imageSize': 'حجم الصورة',
