@@ -20,6 +20,9 @@ interface ProductReviewDialogProps {
   fetchError?: string;
 }
 
+// Show only the top product images (first ~8 are usually the main gallery)
+const MAX_VISIBLE_IMAGES = 8;
+
 export function ProductReviewDialog({
   open,
   loading = false,
@@ -39,7 +42,6 @@ export function ProductReviewDialog({
   const [uploadPreviews, setUploadPreviews] = useState<string[]>([]);
   const [failedUrls, setFailedUrls] = useState<Set<string>>(new Set());
 
-  // Sync when data arrives from fetch
   useEffect(() => {
     if (initialName) setName(initialName);
   }, [initialName]);
@@ -107,7 +109,10 @@ export function ProductReviewDialog({
   };
 
   const totalSelected = selectedUrls.size + uploadedFiles.length;
-  const visibleUrls = allImageUrls.filter(u => !failedUrls.has(u));
+  // Only show the top product images, filter out broken ones
+  const visibleUrls = allImageUrls
+    .filter(u => !failedUrls.has(u))
+    .slice(0, MAX_VISIBLE_IMAGES);
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
@@ -130,7 +135,7 @@ export function ProductReviewDialog({
           </p>
         </DialogHeader>
 
-        <div className="p-5 space-y-5">
+        <div className="p-5 space-y-4">
           {/* Loading state */}
           {loading && (
             <div className="flex flex-col items-center justify-center py-12 gap-4">
@@ -160,6 +165,32 @@ export function ProductReviewDialog({
           {/* Content - only show when not loading */}
           {!loading && (
             <>
+              {/* Action buttons + Upload — pinned at top for easy access */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleApprove}
+                  disabled={!name.trim()}
+                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUpload}
+                  className="flex items-center gap-1.5 px-4 py-3 rounded-lg border border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground transition-colors text-sm"
+                >
+                  <ImagePlus className="w-4 h-4" />
+                  {lang === 'ar' ? 'رفع صور' : 'Upload'}
+                </button>
+                <button
+                  onClick={onClose}
+                  className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
+                >
+                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                </button>
+              </div>
+
               {/* Product text fields */}
               <div className="space-y-3">
                 <div className="space-y-1.5">
@@ -187,7 +218,7 @@ export function ProductReviewDialog({
                 </div>
               </div>
 
-              {/* Image selection */}
+              {/* Image selection — limited to main product images */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
@@ -201,11 +232,28 @@ export function ProductReviewDialog({
 
                 {visibleUrls.length === 0 && uploadPreviews.length === 0 && (
                   <p className="text-xs text-muted-foreground py-4 text-center">
-                    {lang === 'ar' ? 'لم يتم العثور على صور، يمكنك رفع صورك' : 'No images found. You can upload your own below.'}
+                    {lang === 'ar' ? 'لم يتم العثور على صور، يمكنك رفع صورك' : 'No images found. You can upload your own above.'}
                   </p>
                 )}
 
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 max-h-[280px] overflow-y-auto rounded-lg">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {/* Uploaded images first */}
+                  {uploadPreviews.map((preview, i) => (
+                    <div key={`upload-${i}`} className="relative aspect-square rounded-lg overflow-hidden border-2 border-primary ring-2 ring-primary/30">
+                      <img src={preview} alt={`Upload ${i + 1}`} className="w-full h-full object-cover" />
+                      <button
+                        onClick={() => removeUpload(i)}
+                        className="absolute top-1 end-1 p-1 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                      <div className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded bg-primary/90 text-primary-foreground text-[9px] font-medium">
+                        {lang === 'ar' ? 'مرفوع' : 'Uploaded'}
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Fetched product images */}
                   {visibleUrls.map((url, i) => {
                     const isSelected = selectedUrls.has(url);
                     return (
@@ -231,57 +279,10 @@ export function ProductReviewDialog({
                             <CheckCircle2 className="w-6 h-6 text-primary drop-shadow-md" />
                           </div>
                         )}
-                        <span className="absolute bottom-1 end-1 text-[10px] bg-background/80 backdrop-blur-sm rounded px-1 py-0.5 text-foreground opacity-0 group-hover:opacity-100 transition-opacity">
-                          #{i + 1}
-                        </span>
                       </button>
                     );
                   })}
-
-                  {/* Uploaded images */}
-                  {uploadPreviews.map((preview, i) => (
-                    <div key={`upload-${i}`} className="relative aspect-square rounded-lg overflow-hidden border-2 border-primary ring-2 ring-primary/30">
-                      <img src={preview} alt={`Upload ${i + 1}`} className="w-full h-full object-cover" />
-                      <button
-                        onClick={() => removeUpload(i)}
-                        className="absolute top-1 end-1 p-1 rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-destructive hover:text-destructive-foreground transition-colors"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                      <div className="absolute bottom-1 start-1 px-1.5 py-0.5 rounded bg-primary/90 text-primary-foreground text-[9px] font-medium">
-                        {lang === 'ar' ? 'مرفوع' : 'Uploaded'}
-                      </div>
-                    </div>
-                  ))}
                 </div>
-
-                {/* Upload more button */}
-                <button
-                  type="button"
-                  onClick={handleUpload}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg border-2 border-dashed border-border hover:border-primary/50 text-muted-foreground hover:text-foreground transition-colors text-sm"
-                >
-                  <ImagePlus className="w-4 h-4" />
-                  {lang === 'ar' ? 'رفع صور إضافية' : 'Upload more images'}
-                </button>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex gap-2 pt-2">
-                <button
-                  onClick={handleApprove}
-                  disabled={!name.trim()}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {lang === 'ar' ? 'موافقة والمتابعة' : 'Approve & Continue'}
-                </button>
-                <button
-                  onClick={onClose}
-                  className="px-5 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted transition-all"
-                >
-                  {lang === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
               </div>
             </>
           )}
