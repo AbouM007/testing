@@ -720,16 +720,46 @@ export default function Dashboard() {
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {activeProjects.map(project => (
-              <VideoAdCard key={project.id} project={project} onDelete={handleDeleteProject} />
-            ))}
+            {activeProjects.map(project => {
+              const isPending = project.status === 'pending_payment' || project.status === 'draft';
+              const isPaid = profile?.plan && profile.plan !== 'free';
+              const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+              const creditCost = videoLength === 30 ? 20 : 12;
+              return (
+                <div key={project.id} className="space-y-2">
+                  <VideoAdCard project={project} onDelete={handleDeleteProject} />
+                  {isPending && !isPaid && (
+                    <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                    </Link>
+                  )}
+                  {isPending && isPaid && (
+                    <DraftGenerateButton projectId={project.id} flow="video_ad" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : activeTab === 'ad_images' ? (
           /* Ad images grid — square cards, image-focused */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {activeProjects.map(project => (
-              <AdImageCard key={project.id} project={project} onDelete={handleDeleteProject} />
-            ))}
+            {activeProjects.map(project => {
+              const isPending = project.status === 'pending_payment' || project.status === 'draft';
+              const isPaid = profile?.plan && profile.plan !== 'free';
+              return (
+                <div key={project.id} className="space-y-2">
+                  <AdImageCard project={project} onDelete={handleDeleteProject} />
+                  {isPending && !isPaid && (
+                    <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                    </Link>
+                  )}
+                  {isPending && isPaid && (
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
+                  )}
+                </div>
+              );
+            })}
           </div>
         ) : (
           /* Landing pages — original full-featured cards with metrics */
