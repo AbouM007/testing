@@ -116,11 +116,13 @@ serve(async (req) => {
       }
 
       if (!refundedProjectIds.has(project.id)) {
+        const videoLength = (project as any)?.text_content?.intake_inputs?.videoLength || 15;
+        const refundAmount = getRefundCredits(videoLength);
         const { error: refundError } = await serviceClient.rpc("add_credits", {
           p_user_id: project.user_id,
-          p_amount: VIDEO_AD_REFUND_CREDITS,
+          p_amount: refundAmount,
           p_type: "refund",
-          p_description: "Video ad generation timed out — refund",
+          p_description: `Video ad generation timed out — refund (${refundAmount} credits)`,
           p_performed_by: project.user_id,
         });
 
