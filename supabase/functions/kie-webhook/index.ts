@@ -7,7 +7,10 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
-const VIDEO_AD_REFUND_CREDITS = 12;
+// Dynamic refund: look up video length from project to determine 15 or 25 credits
+function getRefundCredits(videoLength: number): number {
+  return videoLength >= 30 ? 25 : 15;
+}
 
 async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: any): Promise<string> {
   const resp = await fetch(videoUrl);
