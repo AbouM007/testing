@@ -480,12 +480,10 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               {/* Video Length */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> Video Length</label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="flex gap-2">
                   {VIDEO_LENGTHS.map(vl => (
-                    <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`p-4 rounded-xl border text-center transition-all ${form.videoLength === vl.value ? 'border-primary/50 bg-primary/10 ring-1 ring-primary/20' : 'border-border hover:bg-muted/50'}`}>
-                      <p className="text-2xl mb-1">{vl.icon}</p>
-                      <p className="text-sm font-bold text-foreground">{vl.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{vl.description}</p>
+                    <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoLength === vl.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                      {vl.label}
                     </button>
                   ))}
                 </div>
