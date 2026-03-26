@@ -173,25 +173,8 @@ export default function NewProject() {
   const [adProductName, setAdProductName] = useState('');
   const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
 
-  // Block access if user doesn't have enough credits (minimum 5 for simplest LP)
-  // But NOT during active generation (credits are already deducted)
-  useEffect(() => {
-    if (!user || !profile) return;
-    if (generating || generationInProgress.current) return; // Don't redirect during generation
-    if (postAuthProcessing) return; // Don't redirect during post-auth processing (project being saved)
-    
-    // Allow if there's pending generation data (first-time signup flow)
-    const hasPending = sessionStorage.getItem('pendingGenerationData');
-    if (hasPending) return;
-
-    const userCredits = profile.credits ?? 0;
-
-    // If user has less than 3 credits (minimum for any creation type), block /new entirely
-    if (userCredits < 3) {
-      toast.error(t('gen.insufficientCredits', { needed: '3', have: String(userCredits) }) || 'You need at least 3 credits to create anything. Please get more credits.');
-      navigate('/choose-plan');
-    }
-  }, [user, profile, onboardingFlow, navigate, generating, creationType, postAuthProcessing]);
+  // No credit-gate on page entry — all users can browse the creation flow.
+  // Credits are checked only when the user clicks the final Generate button.
 
   useEffect(() => {
     const stored = sessionStorage.getItem('pendingGenerationData');
