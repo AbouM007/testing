@@ -381,7 +381,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
               {/* Image Size Picker */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <RectangleHorizontal className="w-4 h-4" /> Image Size
+                  <RectangleHorizontal className="w-4 h-4" /> {t('ad.imageSize')}
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {AD_IMAGE_SIZES.map((size) => {
