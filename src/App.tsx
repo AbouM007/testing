@@ -25,6 +25,7 @@ import AdminPaymentMethods from "./pages/admin/AdminPaymentMethods";
 import AdminBlockedUsers from "./pages/admin/AdminBlockedUsers";
 import AdminTransactions from "./pages/admin/AdminTransactions";
 import AdminBehaviour from "./pages/admin/AdminBehaviour";
+import AdminTickets from "./pages/admin/AdminTickets";
 import { SiteVisitTracker } from "./components/SiteVisitTracker";
 import { PresenceTracker } from "./components/PresenceTracker";
 import PublicLanding from "./pages/PublicLanding";
