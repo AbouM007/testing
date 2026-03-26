@@ -7,6 +7,7 @@ import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
 import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
+import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { AuthModal } from '@/components/AuthModal';
