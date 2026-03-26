@@ -386,7 +386,6 @@ export default function Dashboard() {
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
-  const [hasUsedFreeLp, setHasUsedFreeLp] = useState(false);
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
 
@@ -433,16 +432,10 @@ export default function Dashboard() {
     const fetchProjects = async () => {
       setLoading(true);
 
-      const [{ data: cleanupData, error: cleanupError }, { data: freeLpBonusData, error: freeLpBonusError }] = await Promise.all([
+      const [{ data: cleanupData, error: cleanupError }] = await Promise.all([
         supabase.functions.invoke('cleanup-stale-generations', {
           body: { thresholdMinutes: 45 },
         }),
-        supabase
-          .from('credit_transactions')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('description', 'Free first landing page bonus')
-          .limit(1),
       ]);
 
       if (cleanupError) {
@@ -454,24 +447,16 @@ export default function Dashboard() {
         );
       }
 
-      const [{ data: projectsData, error: projectsError }] = await Promise.all([
-        supabase
-          .from('projects')
-          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
-          .order('created_at', { ascending: false }),
-      ]);
+      const { data: projectsData, error: projectsError } = await supabase
+        .from('projects')
+        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
+        .order('created_at', { ascending: false });
 
       if (projectsError) {
         console.error('Failed to load projects', projectsError);
         setProjects([]);
       } else {
         setProjects((projectsData as ProjectRow[]) || []);
-      }
-
-      if (freeLpBonusError) {
-        console.error('Failed to load free LP usage state', freeLpBonusError);
-      } else {
-        setHasUsedFreeLp((freeLpBonusData?.length ?? 0) > 0);
       }
 
       setLoading(false);
@@ -498,15 +483,28 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user]);
 
-  const handleStartFreeLp = async (projectId: string) => {
+  const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
+
+    // Check credits client-side first
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+    const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    const userCredits = profile?.credits ?? 0;
+
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
+    }
+
     setActivatingProjectId(projectId);
     try {
       const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
-      setHasUsedFreeLp(true);
       await refreshProfile();
       toast.success(t('dashboard.freeLpStarted'));
     } catch (error) {
@@ -666,18 +664,21 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {activeProjects.map(project => {
               const isPending = project.status === 'pending_payment';
-              const canStartFreeLpWatermark = onboardingFlow === 'watermark' && isPending;
-              const canStartFreeLp = (onboardingFlow === 'subscribe' && isPending && !hasUsedFreeLp && (profile?.plan ?? 'free') !== 'free') || canStartFreeLpWatermark;
-              const showChoosePlanCta = onboardingFlow === 'subscribe' && isPending && !canStartFreeLp && (profile?.plan ?? 'free') === 'free';
               const isReady = project.status === 'ready' || project.status === 'published';
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
+
+              // Calculate credit cost for this draft
+              const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+              const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+              const userCredits = profile?.credits ?? 0;
+              const hasEnoughCredits = userCredits >= creditCost;
 
               return (
                 <div key={project.id} className="relative space-y-2">
                   {isPending && (
                     <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
                       <Clock className="w-3 h-3" />
-                      {t('dashboard.pendingPayment')}
+                      Draft
                     </div>
                   )}
                   <ProjectCard
@@ -735,32 +736,31 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {canStartFreeLp && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center px-4 pointer-events-none">
-                      <button
-                        onClick={() => handleStartFreeLp(project.id)}
-                        disabled={activatingProjectId === project.id}
-                        className="pointer-events-auto flex items-center justify-center gap-2 w-full max-w-xs py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg disabled:opacity-70 disabled:pointer-events-none"
-                      >
-                        {activatingProjectId === project.id ? (
-                          <>
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            {t('dashboard.generatingFreeLp')}
-                          </>
-                        ) : (
-                          <>
-                            {t('dashboard.generateFreeLpNow')} <ArrowRight className="w-3.5 h-3.5" />
-                          </>
-                        )}
-                      </button>
-                    </div>
+                  {/* Draft: Generate button (has credits) or Choose Plan CTA */}
+                  {isPending && hasEnoughCredits && (
+                    <button
+                      onClick={() => handleGenerateDraft(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
+                    >
+                      {activatingProjectId === project.id ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <Sparkles className="w-3.5 h-3.5" /> Generate Now ({creditCost} credits)
+                        </>
+                      )}
+                    </button>
                   )}
-                  {showChoosePlanCta && (
+                  {isPending && !hasEnoughCredits && (
                     <Link
                       to="/choose-plan"
-                      className="mt-2 flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-colors"
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-colors"
                     >
-                      {t('dashboard.choosePlan')} <ArrowRight className="w-3.5 h-3.5" />
+                      Get Credits ({creditCost} needed) <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
                   )}
                 </div>

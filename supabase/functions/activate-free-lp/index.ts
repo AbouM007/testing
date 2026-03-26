@@ -70,17 +70,12 @@ Deno.serve(async (req) => {
 
     const { data: profile, error: profileError } = await adminClient
       .from('profiles')
-      .select('plan')
+      .select('plan, credits')
       .eq('id', requester.id)
       .single();
 
     if (profileError || !profile) {
       throw profileError ?? new Error('Profile not found');
-    }
-
-    // In subscribe flow, require a plan; in watermark flow, allow free users
-    if (!isWatermarkFlow && (profile.plan || 'free') === 'free') {
-      return json({ error: 'Please activate a plan first' }, 403);
     }
 
     // In watermark flow, grant welcome credits if user hasn't received them yet
@@ -126,9 +121,11 @@ Deno.serve(async (req) => {
     const lpType = intakeInputs.lpType || 'simple';
     const creditCost = getCreditCost(lpType);
 
-    if (!isWatermarkFlow) {
-      // Subscribe flow: grant a one-time free LP bonus
-      const { data: existingFreeBonus, error: existingBonusError } = await adminClient
+    // For subscribe flow with free users who haven't used their free LP bonus yet,
+    // grant the one-time bonus credits first
+    const isFreeUser = (profile.plan || 'free') === 'free';
+    if (!isWatermarkFlow && isFreeUser) {
+      const { data: existingFreeBonus } = await adminClient
         .from('credit_transactions')
         .select('id')
         .eq('user_id', requester.id)
@@ -136,22 +133,19 @@ Deno.serve(async (req) => {
         .eq('description', 'Free first landing page bonus')
         .limit(1);
 
-      if (existingBonusError) throw existingBonusError;
-      if ((existingFreeBonus?.length ?? 0) > 0) {
-        return json({ error: 'Your free LP was already used' }, 409);
+      if ((existingFreeBonus?.length ?? 0) === 0) {
+        // Grant free LP bonus for first-time free users
+        await adminClient.rpc('add_credits', {
+          p_user_id: requester.id,
+          p_amount: creditCost,
+          p_type: 'admin_gift',
+          p_description: 'Free first landing page bonus',
+          p_performed_by: requester.id,
+        });
       }
-
-      const { error: bonusError } = await adminClient.rpc('add_credits', {
-        p_user_id: requester.id,
-        p_amount: creditCost,
-        p_type: 'admin_gift',
-        p_description: 'Free first landing page bonus',
-        p_performed_by: requester.id,
-      });
-      if (bonusError) throw bonusError;
     }
 
-    // Check user has enough credits (from welcome credits in watermark flow, or from bonus/plan in subscribe flow)
+    // Re-fetch credits after potential bonus
     const { data: currentProfile } = await adminClient
       .from('profiles')
       .select('credits')
@@ -159,7 +153,7 @@ Deno.serve(async (req) => {
       .single();
 
     if (!currentProfile || currentProfile.credits < creditCost) {
-      return json({ error: 'Insufficient credits' }, 403);
+      return json({ error: `Insufficient credits. You need ${creditCost} credits but have ${currentProfile?.credits ?? 0}.` }, 403);
     }
 
     const { data: deducted, error: deductError } = await adminClient.rpc('deduct_credit', {
@@ -169,7 +163,7 @@ Deno.serve(async (req) => {
     });
 
     if (deductError) throw deductError;
-    if (!deducted) throw new Error('Could not apply free LP credits');
+    if (!deducted) throw new Error('Could not deduct credits');
 
     const { error: statusError } = await adminClient
       .from('projects')
@@ -180,8 +174,6 @@ Deno.serve(async (req) => {
     if (statusError) throw statusError;
 
     // Fire-and-forget: trigger generation without waiting for completion.
-    // The generate-landing-images function manages its own status updates (ready/failed).
-    // Waiting here caused timeouts that falsely set status to 'failed' while generation continued.
     fetch(`${SUPABASE_URL}/functions/v1/generate-landing-images`, {
       method: 'POST',
       headers: {

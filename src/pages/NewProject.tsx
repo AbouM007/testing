@@ -247,7 +247,7 @@ export default function NewProject() {
                 .eq('user_id', user.id);
               if ((count ?? 0) > 0 && credits < creditCost) {
                 toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(credits) }));
-                navigate('/pricing');
+                navigate('/choose-plan');
                 return;
               }
               doGenerate(data);
@@ -347,7 +347,7 @@ export default function NewProject() {
     // If user has existing projects and not enough credits → block
     if (hasExistingProjects && userCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }));
-      navigate('/pricing');
+      navigate('/choose-plan');
       return;
     }
 
@@ -398,7 +398,7 @@ export default function NewProject() {
         .eq('user_id', currentUser.id);
       if ((existingCount ?? 0) > 0 && freshProfile.credits < creditCost) {
         toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(freshProfile.credits) }));
-        navigate('/pricing');
+        navigate('/choose-plan');
         generationInProgress.current = false;
         return;
       }
@@ -832,7 +832,7 @@ export default function NewProject() {
     const userCredits = profile?.credits ?? 0;
     if (userCredits < videoCreditCost) {
       toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
-      navigate('/pricing');
+      navigate('/choose-plan');
       return;
     }
 
