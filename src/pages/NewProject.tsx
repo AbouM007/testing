@@ -827,9 +827,10 @@ export default function NewProject() {
       return;
     }
 
+    const videoCreditCost = getVideoAdCreditCost(data.videoLength || 15);
     const userCredits = profile?.credits ?? 0;
-    if (userCredits < VIDEO_AD_CREDIT_COST) {
-      toast.error(t('newProject.needCredits', { needed: String(VIDEO_AD_CREDIT_COST), have: String(userCredits) }));
+    if (userCredits < videoCreditCost) {
+      toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
       navigate('/pricing');
       return;
     }
