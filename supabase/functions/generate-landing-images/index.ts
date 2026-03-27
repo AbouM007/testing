@@ -2400,7 +2400,7 @@ ${productRef}`,
 
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
-            generationFailed = true;
+            return '';
             return '';
           }
 
