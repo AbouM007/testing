@@ -2305,7 +2305,6 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
