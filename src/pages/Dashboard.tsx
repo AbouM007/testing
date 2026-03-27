@@ -614,6 +614,13 @@ export default function Dashboard() {
   const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
   const activeProjects = categorized[activeTab];
 
+  // Reset page when tab or query changes
+  useEffect(() => { setCurrentPage(1); }, [activeTab, query]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(activeProjects.length / perPage));
+  const paginatedProjects = activeProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
+
   const handleDeleteProject = (id: string) => {
     setProjects(prev => prev.filter(p => p.id !== id));
   };
