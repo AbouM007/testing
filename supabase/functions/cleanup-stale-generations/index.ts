@@ -177,7 +177,6 @@ Deno.serve(async (req) => {
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceRoleKey);
     const cutoffIso = new Date(Date.now() - STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
-    const videoCutoffIso = new Date(Date.now() - VIDEO_STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
 
     // Find ALL stale generating projects (any flow)
     // Use a wider cutoff first, then filter by flow-specific thresholds
