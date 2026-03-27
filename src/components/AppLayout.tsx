@@ -24,7 +24,7 @@ export default function AppLayout() {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="h-14 flex items-center justify-between border-b border-border bg-card px-4 shrink-0">
             <SidebarTrigger />
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2" dir="ltr">
               <ThemeToggle />
               <LanguageSwitcher />
               {user && profile && (
