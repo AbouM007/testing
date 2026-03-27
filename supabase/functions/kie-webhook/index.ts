@@ -73,23 +73,31 @@ serve(async (req) => {
       
       console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}: ${failMsg}`);
 
-      const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
-      const videoLength = (proj?.text_content as any)?.intake_inputs?.videoLength || 15;
-      const refundAmount = getRefundCredits(videoLength);
-      if (proj?.user_id) {
-        await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed (scene ${sceneIndex + 1}) — refund (${refundAmount} credits)` });
+      const { data: proj } = await sb.from("projects").select("user_id, text_content, status").eq("id", projectId).single();
+      
+      // Only refund ONCE: skip if project is already marked as failed (another scene already triggered the refund)
+      const alreadyFailed = proj?.status === "failed";
+      
+      if (!alreadyFailed) {
+        const videoLength = (proj?.text_content as any)?.intake_inputs?.videoLength || 15;
+        const refundAmount = getRefundCredits(videoLength);
+        if (proj?.user_id) {
+          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
+        }
+        
+        // Store error reason in text_content so the frontend can show it
+        const textContent = (proj?.text_content || {}) as Record<string, any>;
+        textContent.failureReason = userFriendlyError;
+        
+        await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", projectId);
+        await sb.from("generation_failures").insert({
+          project_id: projectId,
+          user_id: proj?.user_id || "",
+          error_summary: `Kie.ai Sora2 failed (scene ${sceneIndex + 1}/${totalScenes}): ${failMsg}`,
+        });
+      } else {
+        console.log(`kie-webhook: project ${projectId} already failed, skipping duplicate refund for scene ${sceneIndex}`);
       }
-      
-      // Store error reason in text_content so the frontend can show it
-      const textContent = (proj?.text_content || {}) as Record<string, any>;
-      textContent.failureReason = userFriendlyError;
-      
-      await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", projectId);
-      await sb.from("generation_failures").insert({
-        project_id: projectId,
-        user_id: proj?.user_id || "",
-        error_summary: `Kie.ai Sora2 failed (scene ${sceneIndex + 1}/${totalScenes}): ${failMsg}`,
-      });
 
       return new Response(JSON.stringify({ ok: true, status: "failed" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
