@@ -1,33 +1,39 @@
 
 
-## Plan: Unify all LP tiers to 6:19 aspect ratio at 5K with 3/4/5 blocks
+## Plan: Per-Block Retry Without Aborting Other Blocks
 
-### Summary
-Change all three LP tiers (Simple, Detailed, Advanced) to generate blocks at **6:19 aspect ratio** and **5K resolution**. Simple = 3 blocks, Detailed = 4 blocks, Advanced = 5 blocks. All existing design rules (V-Stitch, color enforcement, RTL, etc.) remain intact.
+### Problem
+Currently, when any single block fails in an LP generation, the `generationFailed` flag is set to `true`, which immediately cancels all other blocks running in parallel. The entire project is then marked as failed and refunded — even though the other blocks might have succeeded or could succeed with a retry.
 
-### Current State
-- The V-Stitch aspect ratio is set to `9:30` (line 1209)
-- Standard prompts (`simplePrompts`, `detailedPrompts`, `advancedPrompts`) already have 3/4/5 blocks and are the ones actually used for `test_lp` flow
-- Legacy "test LP" prompts (`testLpSimplePrompt`, `testLpDetailedPrompt`, `testLpAdvancedPrompt`) use different aspect ratios (1:8, 9:16) but are only selected when `useKieAi && selectedType === 'simple|detailed|advanced'`
-- The `kieBlockConfigs` array defines per-block configs but the actual `generateOne` function doesn't use them (it uses Lovable AI/Gemini now)
+### Solution
+Change the retry logic so each block is independently resilient. A single block's failure does not poison the entire generation. Only after ALL blocks complete (each with up to 3 attempts) do we check if any block is still missing — and only then fail the project and refund.
 
 ### Changes
 
 **File: `supabase/functions/generate-landing-images/index.ts`**
 
-1. **Change `vStitchAspect` from `'9:30'` to `'6:19'`** (line 1209) — this propagates to all `vStitch`-based prompts automatically
-2. **Remove the test LP prompt bypass** — update the prompt selection logic (lines 2670-2697) so `test_lp` flow always uses the standard `simplePrompts`/`detailedPrompts`/`advancedPrompts` (which already have 3/4/5 blocks with the V-Stitch system), instead of the legacy `testLpSimplePrompt`/`testLpDetailedPrompt`/`testLpAdvancedPrompt`
-3. **Update `kieBlockConfigs`** to use `6:19` and `5K` for all blocks across all tiers (even though not actively used by `generateOne`, keeping them consistent avoids confusion)
-4. **Update prompt text references** — any hardcoded mentions of "9:30", "9:16", "1:8", "2K", or "4K" resolution within the standard prompts and test LP advanced prompts should be updated to "6:19" and "5K"
+1. **Increase `MAX_IMAGE_RETRIES` from 2 to 2** — Already 3 total attempts (attempt 1 + 2 retries). This matches the user's request of "3 tries."
 
-**File: `src/types/project.ts`** — No changes needed (block counts already match: 3/4/5)
+2. **Remove the `generationFailed` flag from individual block generators** — Instead of setting a shared `generationFailed = true` when a block fails, each `generateOne` / `generateOneKie` function should simply return `''` (empty string) after exhausting retries. Remove all `generationFailed = true` lines from within the block generators, except for truly fatal errors (402 credits exhausted).
+
+3. **Remove early-exit checks `if (generationFailed) return ''`** inside block generators and the parallel dispatcher — so other blocks keep running even if one fails.
+
+4. **Keep `generationFailed` only for fatal errors** — 402 (provider credits exhausted) should still abort everything since retrying won't help.
+
+5. **Update `runPostGeneration`** — Instead of checking the `generationFailed` flag, check `generatedImages.every(img => !!img)`. If any image is empty after all blocks finish, mark the project as failed and refund. If all images are present, mark as ready (no refund).
+
+6. **Update parallel dispatchers (both Kie.ai background and Gemini sync paths)** — Remove `if (generationFailed) return` from the `.map()` calls so all blocks run to completion independently.
 
 ### What stays the same
-- All V-Stitch design rules (gradient overlaps, color enforcement, background continuity)
-- RTL/language handling
-- Credit costs (5/8/10)
-- Color palette enforcement
-- Black-bar trimming
-- Style reference passing between blocks
-- All prompt content (sections, zones, typography) — only the aspect ratio and resolution labels change
+- Video ad generation (`kie-webhook`, `generate-veo-video`) — already has the single-refund guard; retry logic is provider-side (Kie.ai handles retries internally for video).
+- Ad image generation — separate flow, not affected.
+- Credit deduction — still happens before generation starts.
+- Refund — still only happens once if the project ends up in `failed` status.
+- Cooldown/block logic — unchanged, runs in `runPostGeneration` only on failure.
+
+### Technical Details
+- ~50 lines changed across the `generateOne`, `generateOneKie`, and parallel dispatch sections.
+- The `generationFailed` variable becomes a "fatal abort" flag only (renamed conceptually), used exclusively for 402 errors.
+- Each block function returns `''` on failure (after 3 attempts) without setting the shared flag.
+- Post-generation determines success/failure by checking if all `generatedImages` entries are non-empty.
 
