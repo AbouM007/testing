@@ -32,11 +32,7 @@ export function AppSidebar() {
     { to: '/pricing', label: 'Plans', icon: Coins },
   ];
 
-  const accountLinks = [
-    { to: '/profile', label: 'Profile', icon: User },
-    { to: '/settings', label: 'Settings', icon: Settings },
-    { to: '/help', label: 'Help Center', icon: HelpCircle },
-  ];
+  const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
 
   return (
     <Sidebar collapsible="icon">
