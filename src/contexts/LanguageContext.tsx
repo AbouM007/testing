@@ -247,6 +247,8 @@ const translations: Record<Lang, Record<string, string>> = {
     // Creation sidebar
     'creation.title': 'Create',
     'creation.whatCreate': 'What do you want to create?',
+    'creation.chooseType': 'Choose a type to get started',
+    'creation.signUpUnlockShort': 'Sign up to unlock',
     'creation.landingPage': 'Landing Page',
     'creation.landingPageDesc': 'Full sales page with multiple blocks',
     'creation.videoAd': 'Video Ad',
