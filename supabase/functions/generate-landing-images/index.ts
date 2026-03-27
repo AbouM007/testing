@@ -2436,7 +2436,7 @@ ${productRef}`,
         }
       }
 
-      generationFailed = true;
+      return '';
       return '';
     };
 
