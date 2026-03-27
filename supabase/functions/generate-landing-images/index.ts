@@ -1982,7 +1982,8 @@ ${productRef}`,
       }
     };
 
-    let generationFailed = false;
+    // fatalImageError is only set for truly fatal errors (402 billing, missing API key, unsupported format)
+    // Individual block failures do NOT set this — they just return '' after exhausting retries
     let fatalImageError = false;
     let lastBlockError = '';
     let failureStatus = 500;
