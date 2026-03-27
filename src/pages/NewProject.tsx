@@ -549,34 +549,9 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Ad gen invoke error:', err));
 
-    // Poll for completion
-    const maxPolls = 40;
-    let polls = 0;
-    const pollInterval = setInterval(async () => {
-      polls++;
-      try {
-        const { data: project } = await supabase.from('projects').select('status').eq('id', projectId).single();
-        if (!project) return;
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          toast.error(t('newProject.adFailed'));
-        } else if (polls >= maxPolls) {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          toast.error(t('newProject.takingLong'));
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const handleVideoSubmit = async (data: VideoIntakeFormData) => {
