@@ -189,12 +189,13 @@ Deno.serve(async (req) => {
 
     if (staleErr) throw staleErr;
 
-    // Filter: video_ad projects get the longer threshold since they use webhook callbacks
+    // Filter: video_ad projects are NEVER auto-cleaned — they use kie-webhook callbacks
     const staleProjects = (allStaleProjects || []).filter((p) => {
       if (p.generation_flow === 'video_ad') {
-        return p.updated_at < videoCutoffIso;
+        console.log(`[Cleanup] Skipping video_ad project ${p.id} — handled by kie-webhook`);
+        return false;
       }
-      return true; // LP and other flows already filtered by cutoffIso
+      return true;
     });
 
     if (!staleProjects?.length) {
