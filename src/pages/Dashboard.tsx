@@ -725,7 +725,7 @@ export default function Dashboard() {
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {activeProjects.map(project => {
+            {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
