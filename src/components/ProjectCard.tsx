@@ -236,9 +236,21 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     { key: 'pixel_google' as const, label: 'Google Pixel (GA4)', placeholder: 'e.g. G-XXXXXXXXXX', icon: '🔍' },
   ];
 
+  const isGenerating = project.status === 'generating';
+  const isFailed = (project.status as string) === 'failed';
+  const isReady = project.status === 'ready' || project.status === 'published';
+
+  const wrapperClass = isGenerating
+    ? 'ring-2 ring-primary/50 animate-pulse-border scale-[1.02] z-10'
+    : isFailed
+    ? 'ring-2 ring-destructive/40'
+    : isReady
+    ? 'ring-2 ring-emerald-500/50'
+    : '';
+
   return (
     <>
-      <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5">
+      <div className={`group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5 ${wrapperClass}`}>
         {/* LP Preview thumbnail */}
         <Link to={`/project/${project.id}`} className="block relative aspect-[16/10] bg-muted overflow-hidden">
           {project.imageUrl ? (
@@ -269,8 +281,17 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
             </span>
           </div>
 
+          {/* Ready badge */}
+          {isReady && (
+            <div className="absolute top-3 end-3">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white">
+                ✅ Ready
+              </span>
+            </div>
+          )}
+
           {/* Hover overlay */}
-          {(project.status === 'ready' || project.status === 'published') && (
+          {isReady && (
             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
               <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
                 <ExternalLink className="w-5 h-5 text-foreground" />
@@ -279,10 +300,18 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           )}
 
           {/* Generating overlay */}
-          {project.status === 'generating' && (
-            <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2">
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
-              <span className="text-xs font-semibold text-primary">Generating...</span>
+          {isGenerating && (
+            <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
+              <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
+              <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">Generating...</span>
+            </div>
+          )}
+
+          {/* Failed overlay */}
+          {isFailed && (
+            <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
+              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">Failed</span>
+              <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">Credits Refunded</span>
             </div>
           )}
         </Link>
