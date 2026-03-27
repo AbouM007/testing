@@ -28,9 +28,7 @@ export default function AppLayout() {
                 <SidebarTrigger />
               </div>
 
-              <div className="flex min-w-0 items-center justify-end gap-2 shrink-0">
-                <ThemeToggle />
-                <LanguageSwitcher />
+              <div className="flex min-w-0 items-center justify-end shrink-0">
                 {user && profile && (
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -46,7 +44,7 @@ export default function AppLayout() {
                         )}
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuContent align="end" className="w-52">
                       <div className="px-2 py-1.5 text-sm font-medium text-foreground truncate">
                         {profile.full_name || profile.email || 'My Account'}
                       </div>
@@ -66,6 +64,15 @@ export default function AppLayout() {
                           <HelpCircle className="w-4 h-4" /> Help Center
                         </Link>
                       </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <div className="flex items-center justify-between px-2 py-1.5">
+                        <span className="text-sm text-muted-foreground">Theme</span>
+                        <ThemeToggle />
+                      </div>
+                      <div className="flex items-center justify-between px-2 py-1.5">
+                        <span className="text-sm text-muted-foreground">Language</span>
+                        <LanguageSwitcher />
+                      </div>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem onClick={signOut} className="text-destructive focus:text-destructive cursor-pointer">
                         <LogOut className="w-4 h-4 mr-2" /> Sign out
