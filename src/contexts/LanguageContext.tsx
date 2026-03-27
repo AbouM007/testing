@@ -247,6 +247,8 @@ const translations: Record<Lang, Record<string, string>> = {
     // Creation sidebar
     'creation.title': 'Create',
     'creation.whatCreate': 'What do you want to create?',
+    'creation.chooseType': 'Choose a type to get started',
+    'creation.signUpUnlockShort': 'Sign up to unlock',
     'creation.landingPage': 'Landing Page',
     'creation.landingPageDesc': 'Full sales page with multiple blocks',
     'creation.videoAd': 'Video Ad',
@@ -735,6 +737,8 @@ const translations: Record<Lang, Record<string, string>> = {
     // Creation sidebar
     'creation.title': 'إنشاء',
     'creation.whatCreate': 'ماذا تريد أن تنشئ؟',
+    'creation.chooseType': 'اختر نوعًا للبدء',
+    'creation.signUpUnlockShort': 'سجّل للفتح',
     'creation.landingPage': 'صفحة هبوط',
     'creation.landingPageDesc': 'صفحة بيع كاملة بعدة أقسام',
     'creation.videoAd': 'فيديو إعلاني',
