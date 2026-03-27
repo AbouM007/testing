@@ -2673,7 +2673,7 @@ ${productRef}`,
     console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
     generatedImages[0] = await generateBlock(imagePrompts[0], 0);
 
-    if (!generatedImages[0] || generationFailed) {
+    if (!generatedImages[0]) {
       console.error('Block 1 (style anchor) failed — cannot continue');
     } else if (TOTAL_BLOCKS > 1) {
       try {
