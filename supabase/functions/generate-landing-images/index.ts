@@ -2710,7 +2710,7 @@ ${productRef}`,
     await runPostGeneration(generatedImages);
 
     const allImagesOk = generatedImages.every(img => !!img);
-    if (generationFailed || !allImagesOk) {
+    if (!allImagesOk) {
       return new Response(JSON.stringify({
         error: lastBlockError || 'Generation failed. Credits have been refunded.',
         refunded: true,
