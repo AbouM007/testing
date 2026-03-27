@@ -17,6 +17,7 @@ import {
 
 export default function AppLayout() {
   const { user, profile, signOut } = useAuth();
+  const { isRTL } = useLanguage();
 
   return (
     <SidebarProvider>
