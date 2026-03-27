@@ -2367,7 +2367,7 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
+            return '';
             return '';
           }
 
