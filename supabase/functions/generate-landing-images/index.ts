@@ -2032,7 +2032,7 @@ ${productRef}`,
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
-          if (generationFailed) return '';
+          if (fatalImageError) return '';
 
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
