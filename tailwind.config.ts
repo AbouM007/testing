@@ -86,6 +86,10 @@ export default {
           "0%, 100%": { opacity: "0.5" },
           "50%": { opacity: "1" },
         },
+        "pulse-border": {
+          "0%, 100%": { borderColor: "hsl(var(--primary) / 0.3)", boxShadow: "0 0 12px hsl(var(--primary) / 0.1)" },
+          "50%": { borderColor: "hsl(var(--primary) / 0.7)", boxShadow: "0 0 24px hsl(var(--primary) / 0.25)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
