@@ -6,8 +6,7 @@ const corsHeaders = {
 };
 
 const STALE_THRESHOLD_MINUTES = 5;
-// Video ads use kie-webhook callbacks and can take 2-15 minutes — use a longer threshold
-const VIDEO_STALE_THRESHOLD_MINUTES = 30;
+// Video ads use kie-webhook callbacks — never auto-clean them (only kie-webhook marks them failed)
 
 function getRefundAmount(project: any): number {
   const flow = project.generation_flow || 'subscribe';
