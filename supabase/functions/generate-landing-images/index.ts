@@ -2285,7 +2285,6 @@ ${productRef}`,
                 continue;
               }
               return '';
-              return '';
             }
 
             lastBlockError = `Kie.ai error ${createResp.status}: ${errText.slice(0, 150)}`;
@@ -2293,7 +2292,6 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            return '';
             return '';
           }
 
@@ -2306,7 +2304,6 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            return '';
             return '';
           }
 
@@ -2369,7 +2366,6 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           // Download image from Kie and upload to our storage (skip fixBlackBars — not needed for Kie, and 4K images can exceed memory)
@@ -2382,14 +2378,12 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           // Stream the body directly to storage to avoid holding the full 4K image in memory
           const imgBody = imgResp.body;
           if (!imgBody) {
             console.error(`[KieLP] Block ${idx + 1} no response body`);
-            return '';
             return '';
           }
 
@@ -2401,7 +2395,6 @@ ${productRef}`,
 
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
-            return '';
             return '';
           }
 
@@ -2433,11 +2426,9 @@ ${productRef}`,
             continue;
           }
           return '';
-          return '';
         }
       }
 
-      return '';
       return '';
     };
 
