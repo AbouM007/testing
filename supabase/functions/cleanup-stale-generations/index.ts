@@ -21,6 +21,146 @@ function getRefundAmount(project: any): number {
   return 5;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Try to recover a Kie.ai LP project by checking if tasks completed
+async function tryRecoverKieProject(
+  project: any,
+  serviceClient: any,
+): Promise<boolean> {
+  const kieTasks = project.text_content?.kie_tasks;
+  if (!kieTasks || typeof kieTasks !== 'object') return false;
+
+  const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
+  if (!KIE_API_KEY) return false;
+
+  const taskEntries = Object.entries(kieTasks).filter(([_, v]) => typeof v === 'string' && v.length > 0);
+  if (taskEntries.length === 0) return false;
+
+  // Determine expected block count from LP type
+  const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+  const expectedBlocks = lpType === 'advanced' ? 5 : lpType === 'detailed' ? 4 : 3;
+  if (taskEntries.length < expectedBlocks) {
+    console.log(`[Recovery] Project ${project.id}: only ${taskEntries.length}/${expectedBlocks} task IDs saved — can't recover`);
+    return false;
+  }
+
+  console.log(`[Recovery] Project ${project.id}: checking ${taskEntries.length} Kie.ai tasks...`);
+
+  const imageUrls: Record<string, string> = {};
+  let allCompleted = true;
+
+  for (const [blockIdx, taskId] of taskEntries) {
+    try {
+      const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+        headers: { 'Authorization': `Bearer ${KIE_API_KEY}` },
+      });
+      if (!pollResp.ok) {
+        console.warn(`[Recovery] Block ${blockIdx} poll failed: ${pollResp.status}`);
+        allCompleted = false;
+        break;
+      }
+      const pollData = await pollResp.json();
+      const state = pollData?.data?.state || pollData?.data?.status;
+
+      if (state === 'success' || state === 'completed') {
+        let resultUrl = '';
+        const resultJsonStr = pollData?.data?.resultJson;
+        if (resultJsonStr) {
+          try {
+            const rj = typeof resultJsonStr === 'string' ? JSON.parse(resultJsonStr) : resultJsonStr;
+            resultUrl = rj?.resultUrls?.[0] || rj?.url || '';
+          } catch { /* ignore */ }
+        }
+        if (!resultUrl) {
+          resultUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || '';
+        }
+        if (resultUrl) {
+          imageUrls[blockIdx] = resultUrl;
+        } else {
+          allCompleted = false;
+          break;
+        }
+      } else {
+        console.log(`[Recovery] Block ${blockIdx} state: ${state} — not completed`);
+        allCompleted = false;
+        break;
+      }
+    } catch (e) {
+      console.error(`[Recovery] Block ${blockIdx} check error:`, e);
+      allCompleted = false;
+      break;
+    }
+  }
+
+  if (!allCompleted || Object.keys(imageUrls).length < expectedBlocks) {
+    console.log(`[Recovery] Project ${project.id}: not all blocks completed — will fail`);
+    return false;
+  }
+
+  // All blocks completed! Download and upload to our storage
+  console.log(`[Recovery] Project ${project.id}: all ${expectedBlocks} blocks completed in Kie.ai! Downloading...`);
+
+  const runId = crypto.randomUUID();
+  const generatedImages: string[] = new Array(expectedBlocks).fill('');
+
+  for (const [blockIdx, kieUrl] of Object.entries(imageUrls)) {
+    const idx = parseInt(blockIdx, 10);
+    try {
+      const imgResp = await fetch(kieUrl);
+      if (!imgResp.ok || !imgResp.body) {
+        console.error(`[Recovery] Block ${idx} download failed: ${imgResp.status}`);
+        return false;
+      }
+
+      const storagePath = `runs/${runId}/section-${idx + 1}.png`;
+      const contentType = imgResp.headers.get('content-type') || 'image/png';
+      const { error: uploadError } = await serviceClient.storage.from('landing-images').upload(storagePath, imgResp.body, {
+        contentType, upsert: true, cacheControl: '3600', duplex: 'half',
+      } as any);
+
+      if (uploadError) {
+        console.error(`[Recovery] Block ${idx} upload error:`, uploadError);
+        return false;
+      }
+
+      const { data: urlData } = serviceClient.storage.from('landing-images').getPublicUrl(storagePath);
+      generatedImages[idx] = urlData.publicUrl;
+      console.log(`[Recovery] Block ${idx + 1} uploaded: ${urlData.publicUrl.slice(0, 80)}`);
+    } catch (e) {
+      console.error(`[Recovery] Block ${idx} error:`, e);
+      return false;
+    }
+  }
+
+  if (!generatedImages.every(img => !!img)) {
+    console.error(`[Recovery] Not all images uploaded for project ${project.id}`);
+    return false;
+  }
+
+  // Update project to ready — sections and text_content were pre-saved
+  const { error: updateError } = await serviceClient.from('projects').update({
+    generated_images: generatedImages,
+    status: 'ready',
+    updated_at: new Date().toISOString(),
+  }).eq('id', project.id).eq('status', 'generating');
+
+  if (updateError) {
+    console.error(`[Recovery] Failed to update project ${project.id}:`, updateError);
+    return false;
+  }
+
+  // Clear failure history and cooldowns on success
+  await serviceClient.from('generation_failures').delete().eq('user_id', project.user_id);
+  await serviceClient.from('profiles').update({
+    generation_cooldown_until: null,
+    updated_at: new Date().toISOString(),
+  }).eq('id', project.user_id);
+
+  console.log(`✅ [Recovery] Project ${project.id} recovered successfully!`);
+  return true;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -64,8 +204,25 @@ Deno.serve(async (req) => {
 
     const refundedProjectIds = new Set((refundRows ?? []).map((row) => row.project_id).filter(Boolean));
     const cleanedProjectIds: string[] = [];
+    const recoveredProjectIds: string[] = [];
 
     for (const project of staleProjects) {
+      // Try recovery first for Kie.ai LP projects
+      const isKieLp = !project.generation_flow || project.generation_flow === 'test_lp' || project.generation_flow === 'subscribe';
+      if (isKieLp && project.text_content?.kie_tasks) {
+        try {
+          const recovered = await tryRecoverKieProject(project, serviceClient);
+          if (recovered) {
+            recoveredProjectIds.push(project.id);
+            console.log(`[Cleanup] Project ${project.id} recovered from Kie.ai — skipping failure`);
+            continue;
+          }
+        } catch (e) {
+          console.error(`[Cleanup] Recovery attempt failed for ${project.id}:`, e);
+        }
+      }
+
+      // Recovery failed or not applicable — mark as failed
       const { data: updated, error: updateError } = await serviceClient
         .from("projects")
         .update({ status: "failed", updated_at: new Date().toISOString() })
@@ -95,8 +252,13 @@ Deno.serve(async (req) => {
       cleanedProjectIds.push(project.id);
     }
 
-    console.log(`Cleaned ${cleanedProjectIds.length} stale project(s): ${cleanedProjectIds.join(', ')}`);
-    return new Response(JSON.stringify({ cleanedCount: cleanedProjectIds.length, projectIds: cleanedProjectIds }), {
+    console.log(`Cleaned ${cleanedProjectIds.length}, recovered ${recoveredProjectIds.length} stale project(s)`);
+    return new Response(JSON.stringify({
+      cleanedCount: cleanedProjectIds.length,
+      recoveredCount: recoveredProjectIds.length,
+      projectIds: cleanedProjectIds,
+      recoveredIds: recoveredProjectIds,
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
