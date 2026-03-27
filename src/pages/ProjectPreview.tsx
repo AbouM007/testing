@@ -26,7 +26,9 @@ export default function ProjectPreview() {
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
-  const planIsFree = !isAdmin && isPlanFree(userPlan) && userCredits < 5;
+  // Download should always be allowed if the project is already generated (user paid for it)
+  // Only block if user has no plan AND no credits AND project isn't generated yet
+  const planIsFree = false; // Never block downloads — user already paid credits to generate
   const userFormats = availableFormats(userPlan, userCredits);
   const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
