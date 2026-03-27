@@ -128,6 +128,15 @@ async function tryRecoverKieProject(
       const { data: urlData } = serviceClient.storage.from('landing-images').getPublicUrl(storagePath);
       generatedImages[idx] = urlData.publicUrl;
       console.log(`[Recovery] Block ${idx + 1} uploaded: ${urlData.publicUrl.slice(0, 80)}`);
+
+      // Log image generation cost (4K = $0.09)
+      await serviceClient.from('generation_costs').insert({
+        project_id: project.id,
+        model: 'nano-banana-2',
+        call_type: 'image',
+        block_index: idx,
+        cost_usd: 0.09,
+      });
     } catch (e) {
       console.error(`[Recovery] Block ${idx} error:`, e);
       return false;
