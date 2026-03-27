@@ -251,6 +251,7 @@ Deno.serve(async (req) => {
           variants: intakeInputs.variants || '',
           compareToPrice: intakeInputs.compareToPrice || '',
           specialRequest: intakeInputs.specialRequest || '',
+          generationFlow: project.generation_flow || 'subscribe',
         }),
       }).catch((err) => {
         console.error('Fire-and-forget generation trigger error:', err);

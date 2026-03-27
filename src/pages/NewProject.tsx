@@ -448,7 +448,7 @@ export default function NewProject() {
             lpType: data.lpType || 'simple',
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: 'subscribe',
+        is_non_latin: false, status: 'generating', generation_flow: creationType === 'test_lp' ? 'test_lp' : 'subscribe',
       })
       .select('id').single();
 
