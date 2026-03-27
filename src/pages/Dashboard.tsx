@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -418,6 +418,8 @@ export default function Dashboard() {
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
   const [isFirstProject, setIsFirstProject] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [perPage, setPerPage] = useState(6);
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -612,6 +614,13 @@ export default function Dashboard() {
   const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
   const activeProjects = categorized[activeTab];
 
+  // Reset page when tab or query changes
+  useEffect(() => { setCurrentPage(1); }, [activeTab, query]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(activeProjects.length / perPage));
+  const paginatedProjects = activeProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
+
   const handleDeleteProject = (id: string) => {
     setProjects(prev => prev.filter(p => p.id !== id));
   };
@@ -716,7 +725,7 @@ export default function Dashboard() {
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {activeProjects.map(project => {
+            {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
@@ -739,7 +748,7 @@ export default function Dashboard() {
         ) : activeTab === 'ad_images' ? (
           /* Ad images grid — square cards, image-focused */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {activeProjects.map(project => {
+            {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
               return (
@@ -760,14 +769,12 @@ export default function Dashboard() {
         ) : (
           /* Landing pages — original full-featured cards with metrics */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {activeProjects.map(project => {
+            {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment';
               const isDraft = project.status === 'draft';
               const showDraftButton = isPending || isDraft;
               const isReady = project.status === 'ready' || project.status === 'published';
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
-
-              // Calculate credit cost for this draft
               const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
               const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
               const isPaid = profile?.plan && profile.plan !== 'free';
@@ -809,7 +816,6 @@ export default function Dashboard() {
                     onDelete={handleDeleteProject}
                   />
 
-                  {/* LP estimated metrics */}
                   <div className="rounded-xl border border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 p-3 space-y-2.5">
                     <div className="grid grid-cols-4 gap-2">
                       {(isReady ? [
@@ -835,7 +841,6 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {/* Draft: "Choose Plan" if free, "Generate Now" if paid */}
                   {showDraftButton && !isPaid && (
                     <Link
                       to="/choose-plan"
@@ -858,6 +863,66 @@ export default function Dashboard() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* Pagination controls */}
+        {activeProjects.length > perPage && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-border">
+            {/* Per-page selector */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Show</span>
+              {[6, 12, 24].map(n => (
+                <button
+                  key={n}
+                  onClick={() => { setPerPage(n); setCurrentPage(1); }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    perPage === n
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+              <span className="text-xs text-muted-foreground">per page</span>
+            </div>
+
+            {/* Page navigation */}
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="p-2 rounded-lg border border-border bg-background text-foreground hover:bg-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                <button
+                  key={page}
+                  onClick={() => setCurrentPage(page)}
+                  className={`w-9 h-9 rounded-lg text-sm font-semibold transition-all ${
+                    currentPage === page
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : 'bg-background border border-border text-muted-foreground hover:text-foreground hover:bg-secondary'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+              <button
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="p-2 rounded-lg border border-border bg-background text-foreground hover:bg-secondary disabled:opacity-30 disabled:pointer-events-none transition-colors"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Info text */}
+            <span className="text-xs text-muted-foreground">
+              {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, activeProjects.length)} of {activeProjects.length}
+            </span>
           </div>
         )}
       </div>
