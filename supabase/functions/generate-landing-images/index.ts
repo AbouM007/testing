@@ -2697,7 +2697,7 @@ ${productRef}`,
       let nextIndex = 1;
       await Promise.all(
         Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+          while (nextIndex < imagePrompts.length && !fatalImageError) {
             const i = nextIndex++;
             const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
             generatedImages[i] = result;
