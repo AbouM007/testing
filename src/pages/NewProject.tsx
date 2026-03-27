@@ -327,6 +327,7 @@ export default function NewProject() {
 
   const handleSubmit = async (data: IntakeFormData) => {
     setGenerationFailed(false);
+    console.log('[GEN-DEBUG] handleSubmit called, user:', !!user, 'generating:', generating, 'generationInProgress:', generationInProgress.current);
     if (!user) {
       pendingFormData.current = data;
       const { imageFile, productImageBase64, ...serializableData } = data;
@@ -337,6 +338,7 @@ export default function NewProject() {
 
     // Check if user is blocked from generating
     if (profile?.generation_blocked) {
+      console.log('[GEN-DEBUG] BLOCKED: generation_blocked is true');
       toast.error(t('gen.blocked') || 'Generation is temporarily unavailable for your account. Please contact support.');
       return;
     }
@@ -347,6 +349,7 @@ export default function NewProject() {
       if (cooldownEnd > new Date()) {
         const remainingMs = cooldownEnd.getTime() - Date.now();
         const remainingMin = Math.ceil(remainingMs / 60000);
+        console.log('[GEN-DEBUG] BLOCKED: cooldown active, remaining:', remainingMin, 'min, cooldownEnd:', profile.generation_cooldown_until);
         toast.error(t('newProject.cooldown', { min: String(remainingMin) }));
         return;
       }
@@ -359,6 +362,7 @@ export default function NewProject() {
     const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
     if (effectiveCredits < creditCost) {
+      console.log('[GEN-DEBUG] BLOCKED: insufficient credits, need:', creditCost, 'have:', effectiveCredits);
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
@@ -367,13 +371,18 @@ export default function NewProject() {
     // Show overlay immediately so user sees progress right away
     setGenerating(true);
     setLiveData(data);
+    console.log('[GEN-DEBUG] handleSubmit passed all checks, calling doGenerate');
 
     await doGenerate(data);
   };
 
   const doGenerate = async (data: IntakeFormData) => {
-    if (generationInProgress.current) return;
+    if (generationInProgress.current) {
+      console.log('[GEN-DEBUG] BLOCKED: generationInProgress.current is already true');
+      return;
+    }
     generationInProgress.current = true;
+    console.log('[GEN-DEBUG] doGenerate started');
 
     const { data: { user: currentUser } } = await supabase.auth.getUser();
     if (!currentUser) {
@@ -394,6 +403,7 @@ export default function NewProject() {
 
     if (!freshProfile) {
       console.error('Profile not found after retries for user:', currentUser.id);
+      console.log('[GEN-DEBUG] BLOCKED: freshProfile is null after retries');
       toast.error(t('newProject.loadFailed'));
       generationInProgress.current = false;
       return;
@@ -454,6 +464,7 @@ export default function NewProject() {
 
     if (insertError || !insertedProject) {
       console.error('Failed to create project:', insertError);
+      console.log('[GEN-DEBUG] BLOCKED: project insert failed:', insertError?.message);
       toast.error(t('newProject.somethingWrong'));
       setGenerating(false);
       generationInProgress.current = false;
@@ -468,6 +479,7 @@ export default function NewProject() {
     });
     if (rpcError || !creditOk) {
       console.error('deduct_credit error:', rpcError || 'returned false');
+      console.log('[GEN-DEBUG] BLOCKED: credit deduction failed');
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error(t('newProject.creditsFailed'));
       setGenerating(false);
@@ -522,6 +534,7 @@ export default function NewProject() {
       console.warn('Image upload error, falling back:', err);
     }
 
+    console.log('[GEN-DEBUG] Invoking generate-landing-images edge function for project:', projectId);
     supabase.functions.invoke('generate-landing-images', {
       body: {
         projectId, productName: data.productName, productDescription: data.productDescription,
