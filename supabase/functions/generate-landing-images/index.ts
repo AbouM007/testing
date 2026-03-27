@@ -2426,7 +2426,6 @@ ${productRef}`,
             continue;
           }
           return '';
-          return '';
         }
       }
 
