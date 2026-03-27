@@ -705,6 +705,10 @@ export type Database = {
           read_ct: number
         }[]
       }
+      save_kie_task: {
+        Args: { p_block_index: number; p_project_id: string; p_task_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

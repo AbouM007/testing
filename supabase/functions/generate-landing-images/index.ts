@@ -2309,6 +2309,17 @@ ${productRef}`,
 
           console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
 
+          // Save task ID to project for recovery if function dies
+          if (projectId) {
+            storageClient.rpc('save_kie_task', {
+              p_project_id: projectId,
+              p_block_index: idx,
+              p_task_id: taskId,
+            }).then(({ error }: any) => {
+              if (error) console.warn(`[KieLP] Failed to save task ID for block ${idx + 1}:`, error);
+            });
+          }
+
           // Poll for completion (max ~300 seconds — 2K images can take 2-4 min)
           const MAX_POLLS = 45;
           const POLL_INTERVAL_MS = 2000;
@@ -2594,6 +2605,40 @@ ${productRef}`,
     //  Returns response immediately — frontend polls DB for status
     // ══════════════════════════════════════════════════════
     if (useKieAi) {
+      // Pre-save text content and sections so recovery can reconstruct the project if function dies
+      if (projectId) {
+        const preSections = selectedType === 'simple'
+          ? [
+              { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
+              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
+              { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+            ]
+          : selectedType === 'detailed'
+          ? [
+              { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
+              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+              { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            ]
+          : [
+              { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
+              { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
+              { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
+              { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            ];
+
+        const existingTc = await storageClient.from('projects').select('text_content').eq('id', projectId).single();
+        const existingIntake = existingTc?.data?.text_content?.intake_inputs || {};
+
+        await storageClient.from('projects').update({
+          sections: preSections,
+          text_content: { ...tc, intake_inputs: existingIntake, kie_tasks: {} },
+          is_non_latin: isRTL,
+        }).eq('id', projectId);
+        console.log(`[KieLP] Pre-saved text content and sections for recovery`);
+      }
+
       const backgroundWork = (async () => {
         try {
           const generatedImages: string[] = new Array(TOTAL_BLOCKS).fill('');
