@@ -1876,9 +1876,10 @@ ${productRef}`,
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: 9:16 at 4K for all tiers (Simple=3, Detailed=4, Advanced=5 blocks)
+    // Per-block Kie.ai config: 9:16 — Simple=1K, Detailed/Advanced=4K
+    const blockResolution = selectedType === 'simple' ? '1K' : '4K';
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '4K' }));
+      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: blockResolution }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
