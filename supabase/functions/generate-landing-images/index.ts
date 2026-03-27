@@ -2271,7 +2271,7 @@ ${productRef}`,
               failureStatus = 402;
               shouldApplyCooldown = false;
               shouldCountTowardFailureBlock = false;
-              generationFailed = true;
+              fatalImageError = true;
               return '';
             }
             if (createResp.status === 429) {
