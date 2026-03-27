@@ -6,6 +6,7 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogOut, User, Settings, HelpCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '@/contexts/LanguageContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,13 +17,14 @@ import {
 
 export default function AppLayout() {
   const { user, profile, signOut } = useAuth();
+  const { isRTL } = useLanguage();
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="min-h-screen flex w-full bg-background" dir="ltr">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between" dir="ltr">
+          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between">
             <SidebarTrigger />
             <div className="shrink-0">
               {user && profile && (
@@ -78,7 +80,7 @@ export default function AppLayout() {
               )}
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-6 overflow-auto">
+          <main className="flex-1 p-4 md:p-6 overflow-auto" dir={isRTL ? 'rtl' : 'ltr'}>
             <Outlet />
           </main>
         </div>
