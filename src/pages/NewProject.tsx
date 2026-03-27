@@ -418,67 +418,9 @@ export default function NewProject() {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
 
-    // Set initial total blocks for test LP progress tracking
-    if (creationType === 'test_lp') {
-      const lpT = data.lpType || 'simple';
-      const blockCount = lpT === 'advanced' ? 5 : lpT === 'detailed' ? 2 : 1;
-      setTestLpProgress({ completed: 0, total: blockCount, thumbnails: [] });
-    }
-
-    const maxPolls = 120;
-    let polls = 0;
-    const pollInterval = setInterval(async () => {
-      polls++;
-      try {
-        const { data: project } = await supabase
-          .from('projects')
-          .select('status, sections, generated_images, text_content, is_non_latin')
-          .eq('id', projectId).single();
-
-        if (!project) return;
-
-        // Track block completion for test LP
-        if (creationType === 'test_lp') {
-          const images = (project.generated_images as any[]) || [];
-          const completedUrls = images
-            .map((img: any) => typeof img === 'string' ? img : img?.url || img?.publicUrl || '')
-            .filter(Boolean);
-          setTestLpProgress(prev => ({
-            ...prev,
-            completed: completedUrls.length,
-            thumbnails: completedUrls,
-          }));
-        }
-
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          const rawReason = (project.text_content as any)?.failureReason || '';
-          // Sanitize: only show user-friendly messages, never technical details
-          const safeMessages = [
-            'overloaded', 'try again', 'failed', 'unavailable', 'please try',
-          ];
-          const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
-          const userMessage = isSafe && rawReason
-            ? rawReason
-            : t('newProject.genFailed');
-          toast.error(userMessage);
-        } else if (polls >= maxPolls) {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          generationInProgress.current = false;
-          toast.info(t('newProject.stillGenerating'), { duration: 8000 });
-          navigate('/dashboard');
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately — project shows as "generating" there
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const handleAdSubmit = async (data: AdIntakeFormData) => {
