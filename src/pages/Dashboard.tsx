@@ -748,7 +748,7 @@ export default function Dashboard() {
         ) : activeTab === 'ad_images' ? (
           /* Ad images grid — square cards, image-focused */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {activeProjects.map(project => {
+            {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
               return (
