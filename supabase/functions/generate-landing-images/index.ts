@@ -2396,7 +2396,6 @@ ${productRef}`,
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
             return '';
-            return '';
           }
 
           const { data: urlData } = storageClient.storage.from('landing-images').getPublicUrl(storagePath);
