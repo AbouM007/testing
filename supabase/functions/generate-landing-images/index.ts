@@ -2293,7 +2293,6 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           const createData = await createResp.json();
