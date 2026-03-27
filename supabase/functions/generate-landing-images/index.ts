@@ -2285,7 +2285,6 @@ ${productRef}`,
                 continue;
               }
               return '';
-              return '';
             }
 
             lastBlockError = `Kie.ai error ${createResp.status}: ${errText.slice(0, 150)}`;
