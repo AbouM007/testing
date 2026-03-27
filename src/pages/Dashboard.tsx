@@ -129,8 +129,16 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
     }
   };
 
+  const wrapperClass = isGenerating
+    ? 'ring-2 ring-primary/50 animate-pulse-border scale-[1.03] z-10'
+    : isFailed
+    ? 'ring-2 ring-destructive/40'
+    : isReady
+    ? 'ring-2 ring-emerald-500/50'
+    : '';
+
   return (
-    <div className="group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5">
+    <div className={`group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5 ${wrapperClass}`}>
       {/* Thumbnail */}
       <Link to={`/project/${project.id}`} className="block relative aspect-[9/14] bg-muted overflow-hidden">
         {thumbnailUrl ? (
@@ -141,14 +149,15 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           </div>
         )}
         {isGenerating && (
-          <div className="absolute inset-0 bg-background/80 backdrop-blur-sm flex flex-col items-center justify-center gap-2">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            <span className="text-xs font-semibold text-primary">Generating...</span>
+          <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
+            <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
+            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">Generating...</span>
           </div>
         )}
         {isFailed && (
-          <div className="absolute top-2 start-2">
-            <span className="px-2 py-1 rounded-full text-[10px] font-semibold bg-destructive/15 text-destructive">Failed</span>
+          <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
+            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">Failed</span>
+            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">Credits Refunded</span>
           </div>
         )}
         {isReady && videoUrl && (
@@ -162,7 +171,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isReady && (
           <div className="absolute top-2 end-2">
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
-              <TrendingUp className="w-2.5 h-2.5" /> Winner
+              ✅ Ready
             </span>
           </div>
         )}
