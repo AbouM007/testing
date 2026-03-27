@@ -2309,6 +2309,17 @@ ${productRef}`,
 
           console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
 
+          // Save task ID to project for recovery if function dies
+          if (projectId) {
+            storageClient.rpc('save_kie_task', {
+              p_project_id: projectId,
+              p_block_index: idx,
+              p_task_id: taskId,
+            }).then(({ error }: any) => {
+              if (error) console.warn(`[KieLP] Failed to save task ID for block ${idx + 1}:`, error);
+            });
+          }
+
           // Poll for completion (max ~300 seconds — 2K images can take 2-4 min)
           const MAX_POLLS = 45;
           const POLL_INTERVAL_MS = 2000;
