@@ -2094,6 +2094,12 @@ ${productRef}`,
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
             }
 
+            // Fatal billing error — abort all blocks immediately
+            if (isBillingError) {
+              fatalImageError = true;
+              return '';
+            }
+
             if (isRetryable && attempt <= MAX_IMAGE_RETRIES) {
               const delay = getRetryDelay(attempt, res.status);
               console.warn(`Retrying block ${idx + 1} in ${delay}ms after status ${res.status}`);
@@ -2101,7 +2107,6 @@ ${productRef}`,
               continue;
             }
 
-            generationFailed = true;
             if (isFatalImageError) fatalImageError = true;
             return '';
           }
