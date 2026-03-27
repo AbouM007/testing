@@ -398,6 +398,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.linkCopied': 'Link copied!',
     'preview.notFound': 'Project not found',
     'preview.noImages': 'No images to download',
+    'preview.preparingDownload': 'Preparing download...',
     'preview.downloadedAs': 'Downloaded as {format}',
     'preview.downloadFailed': 'Download failed',
     'preview.publishSuccess': 'Landing page published!',
