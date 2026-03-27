@@ -8,6 +8,7 @@ const corsHeaders = {
 };
 
 const KIE_API_URL = "https://api.kie.ai/api/v1/jobs/createTask";
+const MAX_SUBMISSION_RETRIES = 3;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -58,7 +59,6 @@ serve(async (req) => {
       upload_method: "s3",
     };
 
-    // Add the product image as first frame for image-to-video
     if (useImageToVideo) {
       input.image_urls = [referenceImageUrl];
     }
@@ -73,53 +73,123 @@ serve(async (req) => {
     console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
     console.log(`[Kie/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
-    const resp = await fetch(KIE_API_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(kieBody),
-    });
+    // ── RETRY SUBMISSION UP TO 3 TIMES ──
+    let lastError = "";
+    for (let attempt = 1; attempt <= MAX_SUBMISSION_RETRIES; attempt++) {
+      try {
+        const resp = await fetch(KIE_API_URL, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${KIE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(kieBody),
+        });
 
-    if (!resp.ok) {
-      const errText = await resp.text();
-      console.error(`Kie.ai submit failed [${resp.status}]:`, errText);
-      throw new Error(`Kie.ai submit error [${resp.status}]: ${errText}`);
+        if (!resp.ok) {
+          const errText = await resp.text();
+          lastError = `Kie.ai submit error [${resp.status}]: ${errText}`;
+          console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
+          
+          // Don't retry on 4xx client errors (except 429 rate limit)
+          if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
+            break;
+          }
+          
+          // Wait before retry (exponential backoff)
+          if (attempt < MAX_SUBMISSION_RETRIES) {
+            const waitMs = attempt * 3000;
+            console.log(`[Kie/${model}] Waiting ${waitMs}ms before retry...`);
+            await new Promise(r => setTimeout(r, waitMs));
+          }
+          continue;
+        }
+
+        const data = await resp.json();
+        const taskId = data?.data?.taskId || data?.taskId || "unknown";
+        console.log(`[Kie/${model}] Task submitted (attempt ${attempt}): ${taskId}`);
+
+        return new Response(
+          JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      } catch (fetchErr) {
+        lastError = `Network error: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`;
+        console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
+        if (attempt < MAX_SUBMISSION_RETRIES) {
+          await new Promise(r => setTimeout(r, attempt * 3000));
+        }
+      }
     }
 
-    const data = await resp.json();
-    const taskId = data?.data?.taskId || data?.taskId || "unknown";
-    console.log(`[Kie/${model}] Task submitted: ${taskId}`);
-
-    return new Response(
-      JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
+    // All submission retries failed — throw to trigger error handling
+    throw new Error(`All ${MAX_SUBMISSION_RETRIES} submission attempts failed. Last error: ${lastError}`);
   } catch (err) {
     console.error("generate-veo-video error:", err);
 
-    // Cleanup: refund credits and mark project failed (only for single-scene or if this is a critical failure)
+    // DON'T fail the project here — the kie-webhook retry mechanism handles retries.
+    // Only log the error. The project stays in "generating" status.
+    // If the submission fails, the webhook won't fire, but the kie-webhook retry
+    // won't trigger either. In that case, we need to explicitly trigger a retry.
     try {
       if (reqBody?.projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
         const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
         const sb = createClient(supabaseUrl, supabaseServiceKey);
-        const { data: proj } = await sb.from("projects").select("user_id").eq("id", reqBody.projectId).single();
+        
+        const { data: proj } = await sb.from("projects").select("user_id, text_content, status").eq("id", reqBody.projectId).single();
+        
+        // If project already failed, skip
+        if (proj?.status === "failed") {
+          console.log(`generate-veo-video: project ${reqBody.projectId} already failed, skipping`);
+        } else {
+          // Simulate a webhook failure to trigger the retry mechanism in kie-webhook
+          const textContent = (proj?.text_content || {}) as Record<string, any>;
+          const pipeline = textContent.pipeline || {};
+          const retries = pipeline.retries || {};
+          const sceneKey = String(reqBody.sceneIndex ?? 0);
+          const currentRetryCount = retries[sceneKey] || 0;
 
-        if (proj?.user_id) {
-          const refundAmount = (reqBody.durationSeconds ?? 15) >= 30 ? 25 : 15;
-          await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
+          if (currentRetryCount < 5) {
+            // Increment retry and re-fire after a delay
+            retries[sceneKey] = currentRetryCount + 1;
+            pipeline.retries = retries;
+            textContent.pipeline = pipeline;
+            await sb.from("projects").update({ text_content: textContent, updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
+
+            console.log(`generate-veo-video: submission failed, scheduling retry ${currentRetryCount + 1}/5 for scene ${sceneKey}`);
+
+            // Re-fire self after a delay
+            const selfUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+            EdgeRuntime.waitUntil(
+              new Promise(r => setTimeout(r, 10000)).then(() =>
+                fetch(selfUrl, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
+                  body: JSON.stringify(reqBody),
+                }).catch(e => console.error("Self-retry failed:", e))
+              )
+            );
+          } else {
+            // All retries exhausted — now fail the project
+            console.error(`generate-veo-video: all retries exhausted for project ${reqBody.projectId} scene ${sceneKey}`);
+            const videoLength = textContent?.intake_inputs?.videoLength || 15;
+            const refundAmount = videoLength >= 30 ? 25 : 15;
+            if (proj?.user_id) {
+              await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad submission failed after retries — refund (${refundAmount} credits)` });
+            }
+            textContent.failureReason = "Video generation service is temporarily unavailable. Please try again later.";
+            await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
+            await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video submission failed after all retries: ${err.message}` });
+          }
         }
-        await sb.from("projects").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
-        await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video provider error: ${err.message}` });
       }
     } catch (cleanupErr) {
-      console.error("Cleanup error:", cleanupErr);
+      console.error("Error handling failed:", cleanupErr);
     }
 
     return new Response(
-      JSON.stringify({ error: "Video generation failed. Please try again later.", code: "generation_error" }),
+      JSON.stringify({ error: "Video generation submission failed. Retrying automatically.", code: "submission_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
