@@ -19,10 +19,10 @@ export default function AppLayout() {
 
   return (
     <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
+      <div className="min-h-screen flex w-full bg-background" dir="ltr">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between" dir="ltr">
+          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between">
             <SidebarTrigger />
             <div className="shrink-0">
               {user && profile && (
