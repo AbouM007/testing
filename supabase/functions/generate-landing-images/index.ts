@@ -1999,7 +1999,7 @@ ${productRef}`,
     };
 
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
-      if (generationFailed) return '';
+      if (fatalImageError) return '';
 
       // Test LP now uses Gemini (same as standard LP) — Kie.ai path disabled
 
