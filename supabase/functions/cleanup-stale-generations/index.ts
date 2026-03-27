@@ -5,7 +5,7 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const STALE_THRESHOLD_MINUTES = 10;
+const STALE_THRESHOLD_MINUTES = 5;
 
 function getRefundAmount(project: any): number {
   const flow = project.generation_flow || 'subscribe';
