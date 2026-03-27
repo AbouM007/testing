@@ -2430,7 +2430,6 @@ ${productRef}`,
       }
 
       return '';
-      return '';
     };
 
     const TOTAL_BLOCKS = imagePrompts.length;
