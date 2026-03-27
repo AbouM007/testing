@@ -2,39 +2,37 @@ import { motion } from 'framer-motion';
 import { LayoutTemplate, ImageIcon, Video, Lock, Zap, ChevronRight } from 'lucide-react';
 import { CreationType } from '@/components/CreationTypeSidebar';
 import { useAuth } from '@/hooks/useAuth';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
 const items = [
   {
     type: 'test_lp' as const,
-    label: 'Landing Page',
+    labelKey: 'creation.landingPage',
     icon: LayoutTemplate,
-    desc: 'Full sales page with multiple blocks',
+    descKey: 'creation.landingPageDesc',
     credits: '5+',
     requiresAuth: false,
-    gradient: 'from-violet-500/20 to-fuchsia-500/20',
     iconBg: 'bg-violet-500/15',
     iconColor: 'text-violet-500',
   },
   {
     type: 'video' as const,
-    label: 'Video Ad',
+    labelKey: 'creation.videoAd',
     icon: Video,
-    desc: 'AI-generated video ad with script',
+    descKey: 'creation.videoAdDesc',
     credits: '15+',
     requiresAuth: false,
-    gradient: 'from-blue-500/20 to-cyan-500/20',
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
   },
   {
     type: 'ad' as const,
-    label: 'Ad Image',
+    labelKey: 'creation.adImage',
     icon: ImageIcon,
-    desc: 'Single ad creative for campaigns',
+    descKey: 'creation.adImageDesc',
     credits: '3',
     requiresAuth: false,
-    gradient: 'from-amber-500/20 to-orange-500/20',
     iconBg: 'bg-amber-500/15',
     iconColor: 'text-amber-500',
   },
@@ -46,11 +44,12 @@ interface MobileCreationPickerProps {
 
 export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const isLoggedIn = !!user;
 
   const handleClick = (item: typeof items[0]) => {
     if (item.requiresAuth && !isLoggedIn) {
-      toast.error('Only available for registered users. Please sign up or log in first.');
+      toast.error(t('creation.loginRequired'));
       return;
     }
     onSelect(item.type);
@@ -66,10 +65,10 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
       >
         <div className="text-center mb-8">
           <h1 className="text-2xl font-black text-foreground tracking-tight">
-            What do you want to create?
+            {t('creation.whatCreate')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Choose a type to get started
+            {t('creation.chooseType')}
           </p>
         </div>
 
@@ -100,10 +99,10 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
 
               <div className="flex-1 text-start min-w-0">
                 <p className={`text-sm font-bold ${isLocked ? 'text-muted-foreground/60' : 'text-foreground'}`}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                  {isLocked ? 'Sign up to unlock' : item.desc}
+                  {isLocked ? t('creation.signUpUnlockShort') : t(item.descKey)}
                 </p>
               </div>
 
