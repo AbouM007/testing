@@ -2450,8 +2450,8 @@ ${productRef}`,
     // ── Helper: run post-generation logic (DB update, refund, etc.) ──
     const runPostGeneration = async (generatedImages: string[]) => {
       const allImagesOk = generatedImages.every(img => !!img);
-      if (generationFailed || !allImagesOk) {
-        console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
+      if (!allImagesOk) {
+        console.error(`Generation failed for project ${projectId}: missing images (${generatedImages.filter(img => !img).length}/${generatedImages.length} blocks failed)`);
 
         if (projectId) {
           await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
