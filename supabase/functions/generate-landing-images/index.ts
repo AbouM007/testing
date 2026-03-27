@@ -2310,8 +2310,8 @@ ${productRef}`,
           console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
 
           // Poll for completion (max ~300 seconds — 2K images can take 2-4 min)
-          const MAX_POLLS = 100;
-          const POLL_INTERVAL_MS = 3000;
+          const MAX_POLLS = 45;
+          const POLL_INTERVAL_MS = 2000;
           let resultImageUrl = '';
 
           for (let p = 0; p < MAX_POLLS; p++) {
