@@ -737,6 +737,8 @@ const translations: Record<Lang, Record<string, string>> = {
     // Creation sidebar
     'creation.title': 'إنشاء',
     'creation.whatCreate': 'ماذا تريد أن تنشئ؟',
+    'creation.chooseType': 'اختر نوعًا للبدء',
+    'creation.signUpUnlockShort': 'سجّل للفتح',
     'creation.landingPage': 'صفحة هبوط',
     'creation.landingPageDesc': 'صفحة بيع كاملة بعدة أقسام',
     'creation.videoAd': 'فيديو إعلاني',
