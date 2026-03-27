@@ -178,15 +178,25 @@ Deno.serve(async (req) => {
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceRoleKey);
     const cutoffIso = new Date(Date.now() - STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
+    const videoCutoffIso = new Date(Date.now() - VIDEO_STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
 
     // Find ALL stale generating projects (any flow)
-    const { data: staleProjects, error: staleErr } = await serviceClient
+    // Use a wider cutoff first, then filter by flow-specific thresholds
+    const { data: allStaleProjects, error: staleErr } = await serviceClient
       .from("projects")
       .select("id, user_id, name, updated_at, text_content, generation_flow")
       .eq("status", "generating")
       .lt("updated_at", cutoffIso);
 
     if (staleErr) throw staleErr;
+
+    // Filter: video_ad projects get the longer threshold since they use webhook callbacks
+    const staleProjects = (allStaleProjects || []).filter((p) => {
+      if (p.generation_flow === 'video_ad') {
+        return p.updated_at < videoCutoffIso;
+      }
+      return true; // LP and other flows already filtered by cutoffIso
+    });
 
     if (!staleProjects?.length) {
       console.log("No stale generating projects found.");
