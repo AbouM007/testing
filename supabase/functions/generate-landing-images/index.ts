@@ -2317,7 +2317,7 @@ ${productRef}`,
           let resultImageUrl = '';
 
           for (let p = 0; p < MAX_POLLS; p++) {
-            if (generationFailed) return '';
+            if (fatalImageError) return '';
             await sleep(POLL_INTERVAL_MS);
 
             const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
