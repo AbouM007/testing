@@ -2366,7 +2366,6 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           // Download image from Kie and upload to our storage (skip fixBlackBars — not needed for Kie, and 4K images can exceed memory)
