@@ -2502,7 +2502,7 @@ ${productRef}`,
             console.warn(`Applied ${cooldownMinutes}min cooldown to user ${callerUserId}`);
           }
 
-          if (recentFailures && recentFailures.length >= 3) {
+          if (recentFailures && recentFailures.length >= 11) {
             const { data: successBetween } = await storageClient
               .from('projects')
               .select('id')
@@ -2516,11 +2516,11 @@ ${productRef}`,
                 .from('profiles')
                 .update({
                   generation_blocked: true,
-                  generation_block_reason: 'Auto-blocked: 3 consecutive generation failures',
+                  generation_block_reason: 'Auto-blocked: 11 consecutive generation failures',
                   updated_at: new Date().toISOString(),
                 })
                 .eq('id', callerUserId);
-              console.warn(`User ${callerUserId} auto-blocked after 3 consecutive failures`);
+              console.warn(`User ${callerUserId} auto-blocked after 11 consecutive failures`);
             }
           }
         }
