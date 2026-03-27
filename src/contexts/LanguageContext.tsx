@@ -888,6 +888,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'preview.linkCopied': 'تم نسخ الرابط!',
     'preview.notFound': 'المشروع غير موجود',
     'preview.noImages': 'لا توجد صور للتحميل',
+    'preview.preparingDownload': 'جاري تحضير التحميل...',
     'preview.downloadedAs': 'تم التحميل كـ {format}',
     'preview.downloadFailed': 'فشل التحميل',
     'preview.publishSuccess': 'تم نشر صفحة الهبوط!',
