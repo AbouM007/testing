@@ -1,16 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles, Loader2, AlertTriangle, Wand2, Image, Save, CreditCard } from 'lucide-react';
+import { Sparkles, Loader2, AlertTriangle, CreditCard } from 'lucide-react';
 
 import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
-import { VideoGeneratingSteps, VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
-import { VideoGeneratingFullOverlay } from '@/components/VideoGeneratingFullOverlay';
-import { TestLpGeneratingOverlay } from '@/components/TestLpGeneratingOverlay';
-import { AdImageGeneratingOverlay } from '@/components/AdImageGeneratingOverlay';
+import { VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { MobileCreationPicker } from '@/components/MobileCreationPicker';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -23,136 +20,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
-
-function GeneratingOverlay() {
-  const { t } = useLanguage();
-  const GENERATION_STEPS = [
-    { icon: Wand2, label: t('gen.step1'), tip: t('gen.step1tip'), duration: 4000 },
-    { icon: Wand2, label: t('gen.step2'), tip: t('gen.step2tip'), duration: 6000 },
-    { icon: Image, label: t('gen.step3'), tip: t('gen.step3tip'), duration: 12000 },
-    { icon: Image, label: t('gen.step4'), tip: t('gen.step4tip'), duration: 8000 },
-    { icon: Save, label: t('gen.step5'), tip: t('gen.step5tip'), duration: 5000 },
-  ];
-
-  const FUN_FACTS = [
-    t('gen.fact1'), t('gen.fact2'), t('gen.fact3'), t('gen.fact4'),
-    t('gen.fact5'), t('gen.fact6'), t('gen.fact7'),
-  ];
-
-  const [stepIndex, setStepIndex] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [factIndex, setFactIndex] = useState(0);
-  const [particles] = useState(() =>
-    Array.from({ length: 20 }, (_, i) => ({
-      id: i, x: Math.random() * 100, y: Math.random() * 100,
-      size: Math.random() * 4 + 2, delay: Math.random() * 3, duration: Math.random() * 3 + 2,
-    }))
-  );
-
-  useEffect(() => {
-    let elapsed = 0;
-    const totalDuration = GENERATION_STEPS.reduce((s, st) => s + st.duration, 0);
-    const interval = setInterval(() => {
-      elapsed += 100;
-      setProgress(Math.min(92, (elapsed / totalDuration) * 100));
-      let acc = 0;
-      for (let i = 0; i < GENERATION_STEPS.length; i++) {
-        acc += GENERATION_STEPS[i].duration;
-        if (elapsed < acc) { setStepIndex(i); break; }
-        if (i === GENERATION_STEPS.length - 1) setStepIndex(i);
-      }
-    }, 100);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setFactIndex(prev => (prev + 1) % FUN_FACTS.length);
-    }, 5000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const currentStep = GENERATION_STEPS[stepIndex];
-  const StepIcon = currentStep.icon;
-
-  return (
-    <div className="h-full flex flex-col items-center justify-center gap-5 p-8 text-center relative overflow-hidden">
-      {particles.map(p => (
-        <motion.div
-          key={p.id}
-          className="absolute rounded-full bg-primary/20"
-          style={{ width: p.size, height: p.size, left: `${p.x}%`, top: `${p.y}%` }}
-          animate={{ y: [0, -30, 0], opacity: [0, 0.6, 0], scale: [0.5, 1, 0.5] }}
-          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: 'easeInOut' }}
-        />
-      ))}
-
-      <div className="relative">
-        <div className="w-20 h-20 rounded-2xl bg-primary/10 flex items-center justify-center">
-          <AnimatePresence mode="wait">
-            <motion.div key={stepIndex} initial={{ opacity: 0, scale: 0.5, rotate: -20 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} exit={{ opacity: 0, scale: 0.5, rotate: 20 }} transition={{ duration: 0.3 }}>
-              <StepIcon className="w-8 h-8 text-primary" />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-        {[0, 0.5, 1].map((delay) => (
-          <motion.div key={delay} className="absolute -inset-2 rounded-2xl border-2 border-primary/15" animate={{ scale: [1, 1.2, 1], opacity: [0.4, 0, 0.4] }} transition={{ duration: 2, delay, repeat: Infinity }} />
-        ))}
-      </div>
-
-      <div className="space-y-1.5">
-        <AnimatePresence mode="wait">
-          <motion.p key={stepIndex} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="text-base font-semibold text-foreground">
-            {currentStep.label}
-          </motion.p>
-        </AnimatePresence>
-        <AnimatePresence mode="wait">
-          <motion.p key={`tip-${stepIndex}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="text-xs text-muted-foreground max-w-xs">
-            {currentStep.tip}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-
-      <div className="w-72 space-y-1.5">
-        <div className="flex justify-between text-[10px] text-muted-foreground font-medium">
-          <span>{t('gen.stepOf', { current: String(stepIndex + 1), total: String(GENERATION_STEPS.length) })}</span>
-          <span>{Math.round(progress)}%</span>
-        </div>
-        <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-          <motion.div className="h-full rounded-full relative overflow-hidden" style={{ background: 'hsl(var(--primary))' }} animate={{ width: `${progress}%` }} transition={{ duration: 0.3 }}>
-            <motion.div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%)' }} animate={{ x: ['-100%', '200%'] }} transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }} />
-          </motion.div>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {GENERATION_STEPS.map((step, i) => {
-          const Icon = step.icon;
-          return (
-            <motion.div key={i} className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-300 ${i < stepIndex ? 'bg-primary/20' : i === stepIndex ? 'bg-primary/15 ring-1 ring-primary/30' : 'bg-muted/50'}`} animate={i === stepIndex ? { scale: [1, 1.1, 1] } : {}} transition={{ duration: 1.5, repeat: Infinity }}>
-              <Icon className={`w-3.5 h-3.5 ${i <= stepIndex ? 'text-primary' : 'text-muted-foreground/30'}`} />
-            </motion.div>
-          );
-        })}
-      </div>
-
-      <div className="h-8 flex items-center">
-        <AnimatePresence mode="wait">
-          <motion.p key={factIndex} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.4 }} className="text-xs text-muted-foreground/70">
-            {FUN_FACTS[factIndex]}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-
-      <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-destructive/5 border border-destructive/10">
-        <AlertTriangle className="w-4 h-4 text-destructive/70 shrink-0" />
-        <p className="text-xs text-destructive/70 font-medium">{t('gen.dontLeave')}</p>
-      </div>
-
-      <p className="text-xs text-muted-foreground/50">{t('gen.usuallyTakes')}</p>
-    </div>
-  );
-}
 
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
@@ -177,7 +44,7 @@ export default function NewProject() {
   const [postAuthProcessing, setPostAuthProcessing] = useState(false);
   const [adImageSize, setAdImageSize] = useState<AdImageSize>('1:1');
   const [adProductName, setAdProductName] = useState('');
-  const [testLpProgress, setTestLpProgress] = useState<{ completed: number; total: number; thumbnails: string[] }>({ completed: 0, total: 0, thumbnails: [] });
+  
 
   // No credit-gate on page entry — all users can browse the creation flow.
   // Credits are checked only when the user clicks the final Generate button.
@@ -551,67 +418,9 @@ export default function NewProject() {
       console.warn('Edge function invoke returned error (may be timeout, checking poll):', err);
     });
 
-    // Set initial total blocks for test LP progress tracking
-    if (creationType === 'test_lp') {
-      const lpT = data.lpType || 'simple';
-      const blockCount = lpT === 'advanced' ? 5 : lpT === 'detailed' ? 2 : 1;
-      setTestLpProgress({ completed: 0, total: blockCount, thumbnails: [] });
-    }
-
-    const maxPolls = 120;
-    let polls = 0;
-    const pollInterval = setInterval(async () => {
-      polls++;
-      try {
-        const { data: project } = await supabase
-          .from('projects')
-          .select('status, sections, generated_images, text_content, is_non_latin')
-          .eq('id', projectId).single();
-
-        if (!project) return;
-
-        // Track block completion for test LP
-        if (creationType === 'test_lp') {
-          const images = (project.generated_images as any[]) || [];
-          const completedUrls = images
-            .map((img: any) => typeof img === 'string' ? img : img?.url || img?.publicUrl || '')
-            .filter(Boolean);
-          setTestLpProgress(prev => ({
-            ...prev,
-            completed: completedUrls.length,
-            thumbnails: completedUrls,
-          }));
-        }
-
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          const rawReason = (project.text_content as any)?.failureReason || '';
-          // Sanitize: only show user-friendly messages, never technical details
-          const safeMessages = [
-            'overloaded', 'try again', 'failed', 'unavailable', 'please try',
-          ];
-          const isSafe = safeMessages.some(k => rawReason.toLowerCase().includes(k));
-          const userMessage = isSafe && rawReason
-            ? rawReason
-            : t('newProject.genFailed');
-          toast.error(userMessage);
-        } else if (polls >= maxPolls) {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          generationInProgress.current = false;
-          toast.info(t('newProject.stillGenerating'), { duration: 8000 });
-          navigate('/dashboard');
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately — project shows as "generating" there
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const handleAdSubmit = async (data: AdIntakeFormData) => {
@@ -740,34 +549,9 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Ad gen invoke error:', err));
 
-    // Poll for completion
-    const maxPolls = 40;
-    let polls = 0;
-    const pollInterval = setInterval(async () => {
-      polls++;
-      try {
-        const { data: project } = await supabase.from('projects').select('status').eq('id', projectId).single();
-        if (!project) return;
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          toast.error(t('newProject.adFailed'));
-        } else if (polls >= maxPolls) {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          toast.error(t('newProject.takingLong'));
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const handleVideoSubmit = async (data: VideoIntakeFormData) => {
@@ -892,27 +676,9 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
-    // Poll for completion — stay on the generation screen until the video is actually ready
-    let didShowLongWaitNotice = false;
-    const pollInterval = setInterval(async () => {
-      try {
-        const { data: project } = await supabase.from('projects').select('status, text_content').eq('id', projectId).single();
-        if (!project) return;
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || t('newProject.videoFailed'));
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const previewSections = liveData.productName
@@ -927,24 +693,6 @@ export default function NewProject() {
         onAuthenticated={handleAuthSuccess}
       />
       <AnimatePresence>
-          {generating && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
-            {creationType === 'test_lp' ? (
-              <TestLpGeneratingOverlay
-                lpType={liveData.lpType || 'simple'}
-                completedBlocks={testLpProgress.completed}
-                totalBlocks={testLpProgress.total}
-                generatedThumbnails={testLpProgress.thumbnails}
-              />
-            ) : creationType === 'video' ? (
-              <VideoGeneratingFullOverlay />
-            ) : creationType === 'ad' ? (
-              <AdImageGeneratingOverlay />
-            ) : (
-              <GeneratingOverlay />
-            )}
-          </motion.div>
-        )}
         {postAuthProcessing && !generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center">
             <div className="flex flex-col items-center gap-4">
