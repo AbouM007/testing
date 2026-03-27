@@ -771,7 +771,97 @@ export default function Dashboard() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment';
-...
+              const isDraft = project.status === 'draft';
+              const showDraftButton = isPending || isDraft;
+              const isReady = project.status === 'ready' || project.status === 'published';
+              const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
+              const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+              const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+              const isPaid = profile?.plan && profile.plan !== 'free';
+
+              return (
+                <div key={project.id} className="relative space-y-2">
+                  {showDraftButton && (
+                    <div className="absolute -top-2 start-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-600 text-xs font-semibold">
+                      <Clock className="w-3 h-3" />
+                      Draft
+                    </div>
+                  )}
+                  <ProjectCard
+                    project={{
+                      id: project.id,
+                      name: project.name,
+                      description: project.description,
+                      targetCountry: project.target_country,
+                      price: project.price,
+                      currency: project.currency,
+                      language: project.language,
+                      imageUrl: (() => {
+                        const imgs = project.generated_images as any;
+                        if (Array.isArray(imgs) && imgs.length > 0) {
+                          return typeof imgs[0] === 'string' ? imgs[0] : imgs[0]?.url || project.image_url || undefined;
+                        }
+                        return project.image_url || undefined;
+                      })(),
+                      styleSeed: { hex: project.brand_color || '#7C3AED', lightingStyle: 'studio', cameraAngle: 'front', mood: 'premium' },
+                      sections: [],
+                      status: project.status as any,
+                      slug: project.slug || undefined,
+                      createdAt: project.created_at,
+                      updatedAt: project.updated_at,
+                    }}
+                    onStatusChange={(id, status) => {
+                      setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
+                    }}
+                    onDelete={handleDeleteProject}
+                  />
+
+                  <div className="rounded-xl border border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 p-3 space-y-2.5">
+                    <div className="grid grid-cols-4 gap-2">
+                      {(isReady ? [
+                        { label: 'CVR', value: `${mets.cvr}%`, bg: 'bg-emerald-500/15', color: 'text-emerald-500', icon: '📈' },
+                        { label: 'Session', value: `${mets.sessionMin}:${String(mets.sessionSec).padStart(2, '0')}`, bg: 'bg-indigo-500/15', color: 'text-indigo-500', icon: '⏱' },
+                        { label: 'Add to Cart', value: `${mets.addToCart}%`, bg: 'bg-blue-500/15', color: 'text-blue-500', icon: '🛒' },
+                        { label: 'Trust', value: `${mets.trustScore}%`, bg: 'bg-amber-500/15', color: 'text-amber-500', icon: '⭐' },
+                      ] : [
+                        { label: 'CVR', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '📈' },
+                        { label: 'Session', value: '0:00', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '⏱' },
+                        { label: 'Add to Cart', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '🛒' },
+                        { label: 'Trust', value: '0%', bg: 'bg-secondary', color: 'text-muted-foreground', icon: '⭐' },
+                      ]).map(m => (
+                        <div key={m.label} className={`flex flex-col items-center py-2 px-1 rounded-xl ${m.bg}`}>
+                          <span className="text-sm leading-none mb-1">{m.icon}</span>
+                          <span className={`text-sm font-black ${m.color}`}>{m.value}</span>
+                          <span className="text-[9px] font-medium text-muted-foreground mt-0.5">{m.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+                      *Estimated potential — actual results vary by traffic & offer
+                    </p>
+                  </div>
+
+                  {showDraftButton && !isPaid && (
+                    <Link
+                      to="/choose-plan"
+                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                    </Link>
+                  )}
+                  {showDraftButton && isPaid && (
+                    <DraftGenerateButton
+                      projectId={project.id}
+                      flow={project.generation_flow}
+                      creditCost={creditCost}
+                      activatingId={activatingProjectId}
+                      onGenerate={handleGenerateDraft}
+                      userId={user?.id}
+                      isFirstProject={isFirstProject}
+                    />
+                  )}
+                </div>
+              );
             })}
           </div>
         )}
