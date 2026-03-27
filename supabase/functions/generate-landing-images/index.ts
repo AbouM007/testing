@@ -2185,7 +2185,6 @@ ${productRef}`,
         }
       }
 
-      generationFailed = true;
       return '';
     };
 
