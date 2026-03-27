@@ -737,7 +737,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.whatCreate': 'ماذا تريد أن تنشئ؟',
     'creation.landingPage': 'صفحة هبوط',
     'creation.landingPageDesc': 'صفحة بيع كاملة بعدة أقسام',
-    'creation.videoAd': 'إعلان فيديو',
+    'creation.videoAd': 'فيديو إعلاني',
     'creation.videoAdDesc': 'إعلان فيديو بالذكاء الاصطناعي مع سيناريو',
     'creation.adImage': 'صورة إعلان',
     'creation.adImageDesc': 'تصميم إعلاني واحد للحملات',
