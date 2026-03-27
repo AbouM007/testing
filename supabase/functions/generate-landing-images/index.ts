@@ -2388,7 +2388,7 @@ ${productRef}`,
           const imgBody = imgResp.body;
           if (!imgBody) {
             console.error(`[KieLP] Block ${idx + 1} no response body`);
-            generationFailed = true;
+            return '';
             return '';
           }
 
