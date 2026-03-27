@@ -2385,7 +2385,6 @@ ${productRef}`,
           if (!imgBody) {
             console.error(`[KieLP] Block ${idx + 1} no response body`);
             return '';
-            return '';
           }
 
           const storagePath = `runs/${runId}/section-${idx + 1}.png`;
