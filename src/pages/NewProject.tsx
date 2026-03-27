@@ -419,7 +419,19 @@ export default function NewProject() {
     });
 
     // Redirect to dashboard immediately — project shows as "generating" there
-    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    toast.success(t('newProject.generationStarted') || 'Generation started!', {
+      description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
+      duration: 5000,
+      icon: '🚀',
+      style: {
+        background: 'hsl(var(--primary))',
+        color: 'hsl(var(--primary-foreground))',
+        border: '1px solid hsl(var(--primary))',
+        fontSize: '14px',
+        fontWeight: 600,
+      },
+      descriptionClassName: '!text-primary-foreground/80',
+    });
     navigate('/dashboard');
   };
 
@@ -550,7 +562,19 @@ export default function NewProject() {
     }).catch(err => console.warn('Ad gen invoke error:', err));
 
     // Redirect to dashboard immediately
-    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    toast.success(t('newProject.generationStarted') || 'Generation started!', {
+      description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
+      duration: 5000,
+      icon: '🚀',
+      style: {
+        background: 'hsl(var(--primary))',
+        color: 'hsl(var(--primary-foreground))',
+        border: '1px solid hsl(var(--primary))',
+        fontSize: '14px',
+        fontWeight: 600,
+      },
+      descriptionClassName: '!text-primary-foreground/80',
+    });
     navigate('/dashboard');
   };
 
@@ -677,7 +701,19 @@ export default function NewProject() {
     }).catch(err => console.warn('Video gen invoke error:', err));
 
     // Redirect to dashboard immediately
-    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    toast.success(t('newProject.generationStarted') || 'Generation started!', {
+      description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
+      duration: 5000,
+      icon: '🚀',
+      style: {
+        background: 'hsl(var(--primary))',
+        color: 'hsl(var(--primary-foreground))',
+        border: '1px solid hsl(var(--primary))',
+        fontSize: '14px',
+        fontWeight: 600,
+      },
+      descriptionClassName: '!text-primary-foreground/80',
+    });
     navigate('/dashboard');
   };
 
