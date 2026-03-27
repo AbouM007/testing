@@ -2378,7 +2378,6 @@ ${productRef}`,
               continue;
             }
             return '';
-            return '';
           }
 
           // Stream the body directly to storage to avoid holding the full 4K image in memory
