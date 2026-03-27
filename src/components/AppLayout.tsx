@@ -44,7 +44,7 @@ export default function AppLayout() {
                         )}
                       </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-52" dir="ltr">
+                    <DropdownMenuContent align="end" className="w-52">
                       <div className="px-2 py-1.5 text-sm font-medium text-foreground truncate">
                         {profile.full_name || profile.email || 'My Account'}
                       </div>
