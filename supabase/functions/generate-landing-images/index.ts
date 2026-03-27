@@ -2240,7 +2240,7 @@ ${productRef}`,
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
-          if (generationFailed) return '';
+          if (fatalImageError) return '';
 
           console.log(`[KieLP] Block ${idx + 1} attempt ${attempt} — submitting to Kie.ai ${kieModel}...`);
 
