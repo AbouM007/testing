@@ -107,18 +107,29 @@ export default function AdminTransactions() {
 
   const getPlanName = (tx: TransactionRow): string => {
     const desc = (tx.description || '').toLowerCase();
-    for (const plan of ['expert', 'pro', 'starter', 'tester']) {
+    // Check for top-up pattern first
+    const topUpMatch = desc.match(/whop top-up/);
+    if (topUpMatch) return 'Credit Top-up';
+    // Match against actual plan names from DB
+    for (const [planName] of Object.entries(planPrices)) {
+      if (desc.includes(planName)) return planName.charAt(0).toUpperCase() + planName.slice(1);
+    }
+    // Fallback legacy names
+    for (const plan of ['expert', 'pro', 'starter', 'tester', 'seller', 'growth', 'agency']) {
       if (desc.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
     }
     return tx.description || '—';
   };
 
   const getPaidAmount = (tx: TransactionRow): string => {
-    const desc = (tx.description || '').toLowerCase();
-    for (const plan of ['expert', 'pro', 'starter', 'tester']) {
-      if (desc.includes(plan) && planPrices[plan]) {
-        return `$${planPrices[plan]}`;
-      }
+    const desc = (tx.description || '');
+    // Check for top-up with explicit $ amount
+    const dollarMatch = desc.match(/\$(\d+(?:\.\d+)?)/);
+    if (dollarMatch) return `$${dollarMatch[1]}`;
+    // Match against plan prices from DB
+    const descLower = desc.toLowerCase();
+    for (const [planName, price] of Object.entries(planPrices)) {
+      if (descLower.includes(planName)) return `$${price}`;
     }
     return '—';
   };
