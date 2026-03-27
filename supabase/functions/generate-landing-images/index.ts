@@ -1982,7 +1982,8 @@ ${productRef}`,
       }
     };
 
-    let generationFailed = false;
+    // fatalImageError is only set for truly fatal errors (402 billing, missing API key, unsupported format)
+    // Individual block failures do NOT set this — they just return '' after exhausting retries
     let fatalImageError = false;
     let lastBlockError = '';
     let failureStatus = 500;
@@ -1999,7 +2000,7 @@ ${productRef}`,
     };
 
     const generateOne = async (prompt: string, idx: number, styleReferenceUrl?: string) => {
-      if (generationFailed) return '';
+      if (fatalImageError) return '';
 
       // Test LP now uses Gemini (same as standard LP) — Kie.ai path disabled
 
@@ -2032,7 +2033,7 @@ ${productRef}`,
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
-          if (generationFailed) return '';
+          if (fatalImageError) return '';
 
           const controller = new AbortController();
           const t = setTimeout(() => controller.abort(), 90_000);
@@ -2094,6 +2095,12 @@ ${productRef}`,
               }).then(({ error }: any) => { if (error) console.error('Failed attempt cost log error:', error); });
             }
 
+            // Fatal billing error — abort all blocks immediately
+            if (isBillingError) {
+              fatalImageError = true;
+              return '';
+            }
+
             if (isRetryable && attempt <= MAX_IMAGE_RETRIES) {
               const delay = getRetryDelay(attempt, res.status);
               console.warn(`Retrying block ${idx + 1} in ${delay}ms after status ${res.status}`);
@@ -2101,7 +2108,6 @@ ${productRef}`,
               continue;
             }
 
-            generationFailed = true;
             if (isFatalImageError) fatalImageError = true;
             return '';
           }
@@ -2117,7 +2123,6 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
             return '';
           }
 
@@ -2129,7 +2134,6 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
             return '';
           }
 
@@ -2178,24 +2182,22 @@ ${productRef}`,
             continue;
           }
 
-          generationFailed = true;
           return '';
         }
       }
 
-      generationFailed = true;
       return '';
     };
 
     // ── Kie.ai Nano Banana 2 generator (Test LP only) ──
     const generateOneKie = async (prompt: string, idx: number, styleReferenceUrl?: string): Promise<string> => {
-      if (generationFailed) return '';
+      if (fatalImageError) return '';
 
       const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
       if (!KIE_API_KEY) {
         console.error('[KieLP] KIE_API_KEY not configured');
         lastBlockError = 'Kie.ai API key not configured';
-        generationFailed = true;
+        fatalImageError = true;
         return '';
       }
 
@@ -2239,7 +2241,7 @@ ${productRef}`,
 
       for (let attempt = 1; attempt <= MAX_IMAGE_RETRIES + 1; attempt++) {
         try {
-          if (generationFailed) return '';
+          if (fatalImageError) return '';
 
           console.log(`[KieLP] Block ${idx + 1} attempt ${attempt} — submitting to Kie.ai ${kieModel}...`);
 
@@ -2270,7 +2272,7 @@ ${productRef}`,
               failureStatus = 402;
               shouldApplyCooldown = false;
               shouldCountTowardFailureBlock = false;
-              generationFailed = true;
+              fatalImageError = true;
               return '';
             }
             if (createResp.status === 429) {
@@ -2282,7 +2284,7 @@ ${productRef}`,
                 await sleep(getRetryDelay(attempt, 429));
                 continue;
               }
-              generationFailed = true;
+              return '';
               return '';
             }
 
@@ -2291,7 +2293,7 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2304,7 +2306,7 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2316,7 +2318,7 @@ ${productRef}`,
           let resultImageUrl = '';
 
           for (let p = 0; p < MAX_POLLS; p++) {
-            if (generationFailed) return '';
+            if (fatalImageError) return '';
             await sleep(POLL_INTERVAL_MS);
 
             const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
@@ -2366,7 +2368,7 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2379,7 +2381,7 @@ ${productRef}`,
               await sleep(getRetryDelay(attempt));
               continue;
             }
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2387,7 +2389,7 @@ ${productRef}`,
           const imgBody = imgResp.body;
           if (!imgBody) {
             console.error(`[KieLP] Block ${idx + 1} no response body`);
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2399,7 +2401,7 @@ ${productRef}`,
 
           if (uploadError) {
             console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
-            generationFailed = true;
+            return '';
             return '';
           }
 
@@ -2430,12 +2432,12 @@ ${productRef}`,
             await sleep(getRetryDelay(attempt));
             continue;
           }
-          generationFailed = true;
+          return '';
           return '';
         }
       }
 
-      generationFailed = true;
+      return '';
       return '';
     };
 
@@ -2448,8 +2450,8 @@ ${productRef}`,
     // ── Helper: run post-generation logic (DB update, refund, etc.) ──
     const runPostGeneration = async (generatedImages: string[]) => {
       const allImagesOk = generatedImages.every(img => !!img);
-      if (generationFailed || !allImagesOk) {
-        console.error(`Generation failed for project ${projectId}: ${generationFailed ? 'generationFailed flag' : 'missing images'}`);
+      if (!allImagesOk) {
+        console.error(`Generation failed for project ${projectId}: missing images (${generatedImages.filter(img => !img).length}/${generatedImages.length} blocks failed)`);
 
         if (projectId) {
           await storageClient.from('projects').update({ status: 'failed', updated_at: new Date().toISOString() }).eq('id', projectId);
@@ -2609,7 +2611,7 @@ ${productRef}`,
             console.log(`🧪 Kie.ai parallel mode: generating ${TOTAL_BLOCKS} blocks simultaneously via ${flowLabel}...`);
             await Promise.all(
               imagePrompts.map(async (prompt, i) => {
-                if (generationFailed) return;
+                if (fatalImageError) return;
                 const result = await generateBlock(prompt, i);
                 generatedImages[i] = result;
               })
@@ -2671,7 +2673,7 @@ ${productRef}`,
     console.log(`Generating Block 1 (style anchor) via ${flowLabel}...`);
     generatedImages[0] = await generateBlock(imagePrompts[0], 0);
 
-    if (!generatedImages[0] || generationFailed) {
+    if (!generatedImages[0]) {
       console.error('Block 1 (style anchor) failed — cannot continue');
     } else if (TOTAL_BLOCKS > 1) {
       try {
@@ -2695,7 +2697,7 @@ ${productRef}`,
       let nextIndex = 1;
       await Promise.all(
         Array.from({ length: Math.min(IMAGE_CONCURRENCY, TOTAL_BLOCKS - 1) }).map(async () => {
-          while (nextIndex < imagePrompts.length && !fatalImageError && !generationFailed) {
+          while (nextIndex < imagePrompts.length && !fatalImageError) {
             const i = nextIndex++;
             const result = await generateBlock(imagePrompts[i], i, block1ReferenceUrl || undefined);
             generatedImages[i] = result;
@@ -2708,7 +2710,7 @@ ${productRef}`,
     await runPostGeneration(generatedImages);
 
     const allImagesOk = generatedImages.every(img => !!img);
-    if (generationFailed || !allImagesOk) {
+    if (!allImagesOk) {
       return new Response(JSON.stringify({
         error: lastBlockError || 'Generation failed. Credits have been refunded.',
         refunded: true,
