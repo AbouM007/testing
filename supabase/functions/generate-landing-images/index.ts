@@ -2244,7 +2244,17 @@ ${productRef}`,
         try {
           if (fatalImageError) return '';
 
-          console.log(`[KieLP] Block ${idx + 1} attempt ${attempt} — submitting to Kie.ai ${kieModel}...`);
+          console.log(`[KieLP] Block ${idx + 1} attempt ${attempt} — submitting to Kie.ai ${kieModel} with webhook callback...`);
+
+          // Build webhook callback URL so Kie.ai notifies us when done — no polling needed
+          const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+          const webhookParams = new URLSearchParams({
+            projectId: projectId!,
+            blockIndex: String(idx),
+            totalBlocks: String(TOTAL_BLOCKS),
+            runId,
+          });
+          const callBackUrl = `${SUPABASE_URL}/functions/v1/kie-lp-webhook?${webhookParams.toString()}`;
 
           const createResp = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
             method: 'POST',
@@ -2254,6 +2264,7 @@ ${productRef}`,
             },
             body: JSON.stringify({
               model: kieModel,
+              callBackUrl,
               input: {
                 prompt: fullPrompt,
                 image_input: imageInputs.length > 0 ? imageInputs : undefined,
@@ -2308,9 +2319,9 @@ ${productRef}`,
             return '';
           }
 
-          console.log(`[KieLP] Block ${idx + 1} task ${taskId} created, polling...`);
+          console.log(`[KieLP] Block ${idx + 1} task ${taskId} created with callback — no polling needed`);
 
-          // Save task ID to project for recovery if function dies
+          // Save task ID to project for recovery if webhook fails
           if (projectId) {
             storageClient.rpc('save_kie_task', {
               p_project_id: projectId,
@@ -2321,128 +2332,8 @@ ${productRef}`,
             });
           }
 
-          // Poll for completion inside the edge-function budget.
-          // If Kie is still running after this window, do NOT submit a duplicate task.
-          // Return a pending sentinel and let the recovery worker finish the project.
-          const MAX_POLLS = 45;
-          const POLL_INTERVAL_MS = 2000;
-          let resultImageUrl = '';
-          let taskEndedInPendingState = false;
-          let lastKnownState = 'queued';
-
-          for (let p = 0; p < MAX_POLLS; p++) {
-            if (fatalImageError) return '';
-            await sleep(POLL_INTERVAL_MS);
-
-            const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
-              headers: { 'Authorization': `Bearer ${KIE_API_KEY}` },
-            });
-
-            if (!pollResp.ok) {
-              if (p % 5 === 0) console.warn(`[KieLP] Block ${idx + 1} poll failed [${pollResp.status}]`);
-              continue;
-            }
-
-            const pollData = await pollResp.json();
-            const state = pollData?.data?.state || pollData?.data?.status;
-            if (typeof state === 'string' && state.length > 0) {
-              lastKnownState = state;
-            }
-
-            if (state === 'waiting' || state === 'processing' || state === 'running' || state === 'queued') {
-              taskEndedInPendingState = true;
-              if (p % 5 === 0) console.log(`[KieLP] Block ${idx + 1} task ${taskId} — ${state} (poll ${p + 1}/${MAX_POLLS})`);
-              continue;
-            }
-
-            if (state === 'fail' || state === 'failed' || state === 'error') {
-              console.error(`[KieLP] Block ${idx + 1} task ${taskId} failed:`, pollData?.data?.errorMsg || 'unknown');
-              lastBlockError = `Kie.ai generation failed: ${pollData?.data?.errorMsg || 'unknown'}`;
-              break;
-            }
-
-            if (state === 'success' || state === 'completed') {
-              // Extract image URL
-              const resultJsonStr = pollData?.data?.resultJson;
-              if (resultJsonStr) {
-                try {
-                  const resultJson = typeof resultJsonStr === 'string' ? JSON.parse(resultJsonStr) : resultJsonStr;
-                  resultImageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || '';
-                } catch { /* ignore */ }
-              }
-              if (!resultImageUrl) {
-                resultImageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || '';
-              }
-              taskEndedInPendingState = false;
-              break;
-            }
-
-            if (p % 5 === 0) console.log(`[KieLP] Block ${idx + 1} unknown state "${state}" (poll ${p + 1}/${MAX_POLLS})`);
-          }
-
-          if (!resultImageUrl) {
-            if (taskEndedInPendingState) {
-              console.warn(`[KieLP] Block ${idx + 1} task ${taskId} still ${lastKnownState} after ${MAX_POLLS} polls — deferring to recovery worker instead of retrying`);
-              lastBlockError = `Kie.ai task still ${lastKnownState}`;
-              return KIE_PENDING_SENTINEL;
-            }
-
-            console.error(`[KieLP] Block ${idx + 1} — no image URL after polling`);
-            if (attempt <= MAX_IMAGE_RETRIES) {
-              await sleep(getRetryDelay(attempt));
-              continue;
-            }
-            return '';
-          }
-
-          // Download image from Kie and upload to our storage (skip fixBlackBars — not needed for Kie, and 4K images can exceed memory)
-          console.log(`[KieLP] Block ${idx + 1} downloading from Kie: ${resultImageUrl.slice(0, 100)}`);
-          const imgResp = await fetch(resultImageUrl);
-          if (!imgResp.ok) {
-            console.error(`[KieLP] Block ${idx + 1} download failed: ${imgResp.status}`);
-            if (attempt <= MAX_IMAGE_RETRIES) {
-              await sleep(getRetryDelay(attempt));
-              continue;
-            }
-            return '';
-          }
-
-          // Stream the body directly to storage to avoid holding the full 4K image in memory
-          const imgBody = imgResp.body;
-          if (!imgBody) {
-            console.error(`[KieLP] Block ${idx + 1} no response body`);
-            return '';
-          }
-
-          const storagePath = `runs/${runId}/section-${idx + 1}.png`;
-          const contentType = imgResp.headers.get('content-type') || 'image/png';
-          const { error: uploadError } = await storageClient.storage.from('landing-images').upload(storagePath, imgBody, {
-            contentType, upsert: true, cacheControl: '3600', duplex: 'half',
-          } as any);
-
-          if (uploadError) {
-            console.error(`[KieLP] Block ${idx + 1} upload error:`, uploadError);
-            return '';
-          }
-
-          const { data: urlData } = storageClient.storage.from('landing-images').getPublicUrl(storagePath);
-          console.log(`[KieLP] Block ${idx + 1} success: ${urlData.publicUrl.slice(0, 80)}`);
-
-          // Log cost
-          if (projectId) {
-            storageClient.from('generation_costs').insert({
-              project_id: projectId,
-              call_type: 'image',
-              model: kieModel,
-              block_index: idx,
-              input_tokens: 0,
-              output_tokens: 0,
-              raw_usage: { provider: 'kie.ai', taskId },
-              cost_usd: KIE_COST_USD,
-            }).then(({ error }: any) => { if (error) console.error('Kie cost log error:', error); });
-          }
-
-          return urlData.publicUrl;
+          // Return sentinel — the kie-lp-webhook will handle completion
+          return KIE_PENDING_SENTINEL;
         } catch (e: any) {
           console.error(`[KieLP] Block ${idx + 1} attempt ${attempt} error:`, e);
           const msg = e?.message || String(e);
