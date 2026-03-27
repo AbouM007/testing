@@ -6,8 +6,7 @@ const corsHeaders = {
 };
 
 const STALE_THRESHOLD_MINUTES = 5;
-// Video ads use kie-webhook callbacks and can take 2-15 minutes — use a longer threshold
-const VIDEO_STALE_THRESHOLD_MINUTES = 30;
+// Video ads use kie-webhook callbacks — never auto-clean them (only kie-webhook marks them failed)
 
 function getRefundAmount(project: any): number {
   const flow = project.generation_flow || 'subscribe';
@@ -178,7 +177,6 @@ Deno.serve(async (req) => {
 
     const serviceClient = createClient(supabaseUrl, supabaseServiceRoleKey);
     const cutoffIso = new Date(Date.now() - STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
-    const videoCutoffIso = new Date(Date.now() - VIDEO_STALE_THRESHOLD_MINUTES * 60 * 1000).toISOString();
 
     // Find ALL stale generating projects (any flow)
     // Use a wider cutoff first, then filter by flow-specific thresholds
@@ -190,12 +188,13 @@ Deno.serve(async (req) => {
 
     if (staleErr) throw staleErr;
 
-    // Filter: video_ad projects get the longer threshold since they use webhook callbacks
+    // Filter: video_ad projects are NEVER auto-cleaned — they use kie-webhook callbacks
     const staleProjects = (allStaleProjects || []).filter((p) => {
       if (p.generation_flow === 'video_ad') {
-        return p.updated_at < videoCutoffIso;
+        console.log(`[Cleanup] Skipping video_ad project ${p.id} — handled by kie-webhook`);
+        return false;
       }
-      return true; // LP and other flows already filtered by cutoffIso
+      return true;
     });
 
     if (!staleProjects?.length) {
