@@ -2611,7 +2611,7 @@ ${productRef}`,
             console.log(`🧪 Kie.ai parallel mode: generating ${TOTAL_BLOCKS} blocks simultaneously via ${flowLabel}...`);
             await Promise.all(
               imagePrompts.map(async (prompt, i) => {
-                if (generationFailed) return;
+                if (fatalImageError) return;
                 const result = await generateBlock(prompt, i);
                 generatedImages[i] = result;
               })
