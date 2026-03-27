@@ -3,6 +3,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp';
 
@@ -12,15 +13,16 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'test_lp' as const, label: 'Landing Page', icon: LayoutTemplate, desc: 'Full sales page with multiple blocks', credits: '5+', requiresAuth: false, adminOnly: false },
-  { type: 'video' as const, label: 'Video Ad', icon: Video, desc: 'AI-generated video ad with script', credits: '15+', requiresAuth: false, adminOnly: false },
-  { type: 'ad' as const, label: 'Ad Image', icon: ImageIcon, desc: 'Single ad creative for campaigns', credits: '3', requiresAuth: false, adminOnly: false },
-  { type: 'lp' as const, label: 'Old LP', icon: LayoutTemplate, desc: 'Original landing page generation flow', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
+  { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false },
+  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false },
+  { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false },
+  { type: 'lp' as const, labelKey: 'creation.oldLp', icon: LayoutTemplate, descKey: 'creation.oldLpDesc', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
   const isMobile = useIsMobile();
   const { profile, user } = useAuth();
+  const { t } = useLanguage();
   const isAdmin = profile?.is_admin === true;
   const isLoggedIn = !!user;
 
@@ -28,7 +30,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
 
   const handleClick = (item: typeof items[0]) => {
     if (item.requiresAuth && !isLoggedIn) {
-      toast.error('Only available for registered users. Please sign up or log in first.');
+      toast.error(t('creation.loginRequired'));
       return;
     }
     onChange(item.type);
@@ -37,7 +39,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   if (isMobile) {
     return (
       <div className="px-3 pt-3 pb-1">
-        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">What do you want to create?</p>
+        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-2 px-1">{t('creation.whatCreate')}</p>
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
           {visibleItems.map((item) => {
             const active = value === item.type;
@@ -68,7 +70,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                   )}
                 </div>
                 <div className="flex flex-col items-start">
-                  <span className="leading-tight">{item.label}</span>
+                  <span className="leading-tight">{t(item.labelKey)}</span>
                   <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold mt-0.5 ${
                     isLocked
                       ? 'text-muted-foreground/40'
@@ -77,7 +79,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                         : 'text-muted-foreground'
                   }`}>
                     <Zap className="w-2.5 h-2.5" />
-                    {item.credits} credits
+                    {item.credits} {t('creation.credits')}
                   </span>
                 </div>
                 {isLocked && (
@@ -93,7 +95,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
 
   return (
     <div className="w-56 shrink-0 border-e border-border bg-card/50 p-4 space-y-1.5">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Create</p>
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">{t('creation.title')}</p>
       {visibleItems.map((item) => {
         const active = value === item.type;
         const isLocked = item.requiresAuth && !isLoggedIn;
@@ -120,28 +122,28 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
                 <p className={`text-sm font-medium ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </p>
                 {isLocked && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
                     <Lock className="w-2.5 h-2.5 mr-0.5" />
-                    Login
+                    {t('creation.login')}
                   </Badge>
                 )}
                 {'hiddenBadge' in item && item.hiddenBadge && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
-                    Hidden
+                    {t('creation.hidden')}
                   </Badge>
                 )}
               </div>
               <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
-                {isLocked ? 'Sign up to unlock this feature' : item.desc}
+                {isLocked ? t('creation.signUpUnlock') : t(item.descKey)}
               </p>
               <span className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold rounded-full px-2 py-0.5 ${
                 isLocked ? 'bg-muted/50 text-muted-foreground/50' : active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
               }`}>
                 <Zap className="w-3 h-3" />
-                {item.credits} credits
+                {item.credits} {t('creation.credits')}
               </span>
             </div>
           </button>
