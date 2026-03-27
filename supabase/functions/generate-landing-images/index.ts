@@ -2190,13 +2190,13 @@ ${productRef}`,
 
     // ── Kie.ai Nano Banana 2 generator (Test LP only) ──
     const generateOneKie = async (prompt: string, idx: number, styleReferenceUrl?: string): Promise<string> => {
-      if (generationFailed) return '';
+      if (fatalImageError) return '';
 
       const KIE_API_KEY = Deno.env.get('KIE_API_KEY');
       if (!KIE_API_KEY) {
         console.error('[KieLP] KIE_API_KEY not configured');
         lastBlockError = 'Kie.ai API key not configured';
-        generationFailed = true;
+        fatalImageError = true;
         return '';
       }
 
