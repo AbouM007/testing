@@ -676,27 +676,9 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('Video gen invoke error:', err));
 
-    // Poll for completion — stay on the generation screen until the video is actually ready
-    let didShowLongWaitNotice = false;
-    const pollInterval = setInterval(async () => {
-      try {
-        const { data: project } = await supabase.from('projects').select('status, text_content').eq('id', projectId).single();
-        if (!project) return;
-        if (project.status === 'ready') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          navigate(`/project/${projectId}`);
-        } else if (project.status === 'failed') {
-          clearInterval(pollInterval);
-          setGenerating(false);
-          setGenerationFailed(true);
-          generationInProgress.current = false;
-          await refreshProfile();
-          const reason = (project.text_content as any)?.failureReason;
-          toast.error(reason || t('newProject.videoFailed'));
-        }
-      } catch {}
-    }, 3000);
+    // Redirect to dashboard immediately
+    toast.success(t('newProject.generationStarted') || 'Generation started! You can track progress in your dashboard.');
+    navigate('/dashboard');
   };
 
   const previewSections = liveData.productName
