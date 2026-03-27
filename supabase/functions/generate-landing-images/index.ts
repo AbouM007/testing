@@ -1993,6 +1993,7 @@ ${productRef}`,
 
     const IMAGE_CONCURRENCY = 2;
     const MAX_IMAGE_RETRIES = 2;
+    const KIE_PENDING_SENTINEL = '__KIE_TASK_STILL_RUNNING__';
     const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
     const getRetryDelay = (attempt: number, status?: number) => {
       if (status === 429) return 10000 * attempt; // 10s, 20s, 30s, 40s
@@ -2320,10 +2321,14 @@ ${productRef}`,
             });
           }
 
-          // Poll for completion (max ~300 seconds — 2K images can take 2-4 min)
+          // Poll for completion inside the edge-function budget.
+          // If Kie is still running after this window, do NOT submit a duplicate task.
+          // Return a pending sentinel and let the recovery worker finish the project.
           const MAX_POLLS = 45;
           const POLL_INTERVAL_MS = 2000;
           let resultImageUrl = '';
+          let taskEndedInPendingState = false;
+          let lastKnownState = 'queued';
 
           for (let p = 0; p < MAX_POLLS; p++) {
             if (fatalImageError) return '';
@@ -2340,8 +2345,12 @@ ${productRef}`,
 
             const pollData = await pollResp.json();
             const state = pollData?.data?.state || pollData?.data?.status;
+            if (typeof state === 'string' && state.length > 0) {
+              lastKnownState = state;
+            }
 
             if (state === 'waiting' || state === 'processing' || state === 'running' || state === 'queued') {
+              taskEndedInPendingState = true;
               if (p % 5 === 0) console.log(`[KieLP] Block ${idx + 1} task ${taskId} — ${state} (poll ${p + 1}/${MAX_POLLS})`);
               continue;
             }
@@ -2364,6 +2373,7 @@ ${productRef}`,
               if (!resultImageUrl) {
                 resultImageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || '';
               }
+              taskEndedInPendingState = false;
               break;
             }
 
@@ -2371,6 +2381,12 @@ ${productRef}`,
           }
 
           if (!resultImageUrl) {
+            if (taskEndedInPendingState) {
+              console.warn(`[KieLP] Block ${idx + 1} task ${taskId} still ${lastKnownState} after ${MAX_POLLS} polls — deferring to recovery worker instead of retrying`);
+              lastBlockError = `Kie.ai task still ${lastKnownState}`;
+              return KIE_PENDING_SENTINEL;
+            }
+
             console.error(`[KieLP] Block ${idx + 1} — no image URL after polling`);
             if (attempt <= MAX_IMAGE_RETRIES) {
               await sleep(getRetryDelay(attempt));
@@ -2451,7 +2467,21 @@ ${productRef}`,
 
     // ── Helper: run post-generation logic (DB update, refund, etc.) ──
     const runPostGeneration = async (generatedImages: string[]) => {
-      const allImagesOk = generatedImages.every(img => !!img);
+      const pendingImagesCount = generatedImages.filter((img) => img === KIE_PENDING_SENTINEL).length;
+      const allImagesOk = generatedImages.every(img => !!img && img !== KIE_PENDING_SENTINEL);
+
+      if (useKieAi && pendingImagesCount > 0) {
+        console.warn(`Project ${projectId} still has ${pendingImagesCount}/${generatedImages.length} Kie.ai task(s) running — keeping status as generating`);
+        if (projectId) {
+          await storageClient
+            .from('projects')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('id', projectId)
+            .eq('status', 'generating');
+        }
+        return;
+      }
+
       if (!allImagesOk) {
         console.error(`Generation failed for project ${projectId}: missing images (${generatedImages.filter(img => !img).length}/${generatedImages.length} blocks failed)`);
 
