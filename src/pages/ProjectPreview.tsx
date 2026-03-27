@@ -253,72 +253,110 @@ export default function ProjectPreview() {
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
-    const images = localImages.filter(Boolean).map(img => typeof img === 'string' ? img : (img as any)?.url).filter(Boolean);
-    if (!images.length) { toast.error(t('preview.noImages')); return; }
+    const imageUrls = localImages
+      .filter(Boolean)
+      .map((img) => (typeof img === 'string' ? img : (img as any)?.url))
+      .filter(Boolean) as string[];
+
+    if (!imageUrls.length) {
+      toast.error(t('preview.noImages'));
+      return;
+    }
+
+    const toastId = 'lp-download';
+    const safeName = (project?.name || 'landing-page').replace(/[^a-z0-9-_]+/gi, '-').replace(/-+/g, '-').replace(/(^-|-$)/g, '');
+    const MAX_CANVAS_EDGE = 16384;
+    const MAX_CANVAS_AREA = 268_000_000;
+
     setDownloading(true);
-    toast.info(t('preview.preparingDownload') || 'Preparing download...');
+    toast.loading(t('preview.preparingDownload') || 'Preparing download...', { id: toastId });
+
+    const blobUrls: string[] = [];
+
     try {
       const loadImage = async (url: string): Promise<HTMLImageElement> => {
-        // Fetch as blob to avoid CORS canvas tainting
-        const res = await fetch(url, { mode: 'cors' });
+        const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
         if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
+
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
+        blobUrls.push(blobUrl);
+
         return new Promise((resolve, reject) => {
           const img = new window.Image();
           img.crossOrigin = 'anonymous';
-          img.onload = () => { URL.revokeObjectURL(blobUrl); resolve(img); };
-          img.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('Failed to load image')); };
+          img.onload = () => resolve(img);
+          img.onerror = () => reject(new Error('Failed to load image'));
           img.src = blobUrl;
         });
       };
 
-      const loadedImages = await Promise.all(images.map(loadImage));
-      const width = Math.max(...loadedImages.map(img => img.width));
-      const totalHeight = loadedImages.reduce((sum, img) => sum + (img.height * (width / img.width)), 0);
+      const loadedImages = await Promise.all(imageUrls.map(loadImage));
+      const sourceWidth = Math.max(...loadedImages.map((img) => img.naturalWidth || img.width));
+      const sourceHeight = loadedImages.reduce((sum, img) => sum + ((img.naturalHeight || img.height) * (sourceWidth / (img.naturalWidth || img.width))), 0);
 
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = totalHeight;
-      const ctx = canvas.getContext('2d')!;
+      const baseScale = Math.min(
+        1,
+        MAX_CANVAS_EDGE / sourceWidth,
+        MAX_CANVAS_EDGE / sourceHeight,
+        Math.sqrt(MAX_CANVAS_AREA / (sourceWidth * sourceHeight))
+      );
 
-      let y = 0;
-      for (const img of loadedImages) {
-        const scaledHeight = img.height * (width / img.width);
-        ctx.drawImage(img, 0, y, width, scaledHeight);
-        y += scaledHeight;
-      }
-
+      const exportAttempts = [baseScale, baseScale * 0.8, baseScale * 0.65].filter((value, index, arr) => value > 0 && arr.indexOf(value) === index);
       const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), mimeType, 0.95));
-      
-      if (!blob) {
-        // Fallback: try PNG if requested format isn't supported
-        const fallbackBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
-        if (!fallbackBlob) throw new Error('Canvas export failed');
-        const link = document.createElement('a');
-        link.download = `${project?.name || 'landing-page'}.png`;
-        link.href = URL.createObjectURL(fallbackBlob);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-        toast.success(t('preview.downloadedAs', { format: 'PNG' }));
-        return;
+
+      let exportedBlob: Blob | null = null;
+      let exportedFormat = format;
+
+      for (const scale of exportAttempts) {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.floor(sourceWidth * scale));
+        canvas.height = Math.max(1, Math.floor(sourceHeight * scale));
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) continue;
+
+        let y = 0;
+        for (const img of loadedImages) {
+          const imgWidth = img.naturalWidth || img.width;
+          const imgHeight = img.naturalHeight || img.height;
+          const scaledHeight = imgHeight * (canvas.width / imgWidth);
+          ctx.drawImage(img, 0, y, canvas.width, scaledHeight);
+          y += scaledHeight;
+        }
+
+        exportedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), mimeType, 0.95));
+        if (exportedBlob) break;
+
+        exportedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+        if (exportedBlob) {
+          exportedFormat = 'png';
+          break;
+        }
       }
 
+      if (!exportedBlob) {
+        throw new Error('Canvas export failed');
+      }
+
+      const downloadUrl = URL.createObjectURL(exportedBlob);
       const link = document.createElement('a');
-      link.download = `${project?.name || 'landing-page'}.${format}`;
-      link.href = URL.createObjectURL(blob);
+      link.href = downloadUrl;
+      link.download = `${safeName}.${exportedFormat}`;
+      link.style.display = 'none';
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      toast.success(t('preview.downloadedAs', { format: format.toUpperCase() }));
+      requestAnimationFrame(() => {
+        document.body.removeChild(link);
+      });
+      setTimeout(() => URL.revokeObjectURL(downloadUrl), 4000);
+
+      toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }), { id: toastId });
     } catch (err) {
       console.error('Download failed:', err);
-      toast.error(t('preview.downloadFailed') || 'Download failed. Please try again.');
+      toast.error(t('preview.downloadFailed') || 'Download failed. Please try again.', { id: toastId });
     } finally {
+      blobUrls.forEach((url) => URL.revokeObjectURL(url));
       setDownloading(false);
     }
   }, [localImages, project?.name, t]);
