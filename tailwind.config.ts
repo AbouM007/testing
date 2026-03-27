@@ -101,6 +101,7 @@ export default {
         "glow-border": "glow-border 3s ease-in-out infinite",
         "shine": "shine 2s ease-in-out infinite",
         "banner-glow": "banner-glow 2s ease-in-out infinite",
+        "pulse-border": "pulse-border 2s ease-in-out infinite",
       },
     },
   },
