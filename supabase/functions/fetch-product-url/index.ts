@@ -670,7 +670,7 @@ serve(async (req) => {
     const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
     const isTemuSite = /temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
-    const needsFirecrawl = isJsHeavySite; // Temu/Amazon work better with direct fetch
+    const needsFirecrawl = isJsHeavySite || isAmazonSite; // Amazon blocks direct server-side fetch
     const FIRECRAWL_API_KEY = Deno.env.get('FIRECRAWL_API_KEY');
 
     // ── Step 1: Fetch the page HTML ──
