@@ -298,13 +298,6 @@ serve(async (req) => {
           block_index: sceneIndex,
           cost_usd: 0.175,
         });
-        await sb.from("generation_costs").insert({
-          project_id: projectId,
-          model: isVeoCost ? "grok-imagine" : "sora-2",
-          call_type: isVeoCost ? "kie_grok_imagine_video" : "kie_sora2_video",
-          block_index: sceneIndex,
-          cost_usd: isVeoCost ? 0.15 : 0.175,
-        });
 
         // If all scenes are done, trigger server-side merge
         if (completedScenes >= totalScenes) {
