@@ -97,7 +97,8 @@ serve(async (req) => {
         }
 
         const data = await resp.json();
-        const taskId = data?.data?.taskId || data?.taskId || "unknown";
+        console.log(`[Kie/VEO3.1] Full API response:`, JSON.stringify(data).substring(0, 500));
+        const taskId = data?.data?.taskId || data?.taskId || data?.id || "unknown";
         console.log(`[Kie/VEO3.1] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(
