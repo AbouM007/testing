@@ -1598,8 +1598,8 @@ SCENE COMPOSITION (top to bottom):
 ▸ TRUST BADGES (65%-100%):
 - Guarantee heading: bold.
 - THREE TRUST CARDS in horizontal row:
-  * Each: glassmorphism card, rounded corners, ${hex} icon circle (shield/truck/lock), bold title, one-line description.
-  * Cards together form a "confidence strip" — professional and reassuring.
+  * Each: glassmorphism card, ${hex} icon circle, bold title ONLY. No description.
+  * Cards form a clean "confidence strip."
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
