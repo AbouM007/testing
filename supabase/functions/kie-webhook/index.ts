@@ -57,10 +57,11 @@ async function fireGrokExtend(args: {
   projectId: string;
   kieTaskId: string;
   prompt: string;
+  extend_times: string;
   sceneIndex: number;
   totalScenes: number;
 }): Promise<void> {
-  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, sceneIndex, totalScenes } = args;
+  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, extend_times, sceneIndex, totalScenes } = args;
   const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
   if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
@@ -73,12 +74,12 @@ async function fireGrokExtend(args: {
       task_id: kieTaskId,
       prompt: prompt.substring(0, 5000),
       extend_at: "0",
-      extend_times: "10",
+      extend_times: extend_times,
     },
     callBackUrl,
   };
 
-  console.log(`[GrokExtend] Firing extend for project ${projectId}, task ${kieTaskId}`);
+  console.log(`[GrokExtend] Firing extend (${extend_times}s) for project ${projectId}, task ${kieTaskId}`);
 
   const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
     method: "POST",
