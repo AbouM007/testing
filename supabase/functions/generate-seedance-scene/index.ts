@@ -10,6 +10,28 @@ const corsHeaders = {
 const KIE_API_URL = "https://api.kie.ai/api/v1/jobs/createTask";
 const MAX_SUBMISSION_RETRIES = 3;
 
+function extractTaskId(data: any): string | null {
+  const candidates = [
+    data?.data?.taskId,
+    data?.taskId,
+    data?.data?.task_id,
+    data?.task_id,
+    data?.data?.id,
+    data?.id,
+  ];
+
+  for (const candidate of candidates) {
+    if (typeof candidate === "string") {
+      const trimmed = candidate.trim();
+      if (trimmed && trimmed.toLowerCase() !== "unknown" && trimmed.toLowerCase() !== "null") {
+        return trimmed;
+      }
+    }
+  }
+
+  return null;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -105,8 +127,33 @@ serve(async (req) => {
           continue;
         }
 
-        const data = await resp.json();
-        const taskId = data?.data?.taskId || data?.taskId || "unknown";
+        const rawText = await resp.text();
+        console.log(`[Kie/Seedance2/${model}] Raw submit response (attempt ${attempt}): ${rawText.substring(0, 500)}`);
+
+        let data: any;
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch (parseErr) {
+          lastError = `Kie.ai submit returned non-JSON success payload: ${rawText.substring(0, 300)}`;
+          console.error(`[Kie/Seedance2/${model}] Could not parse success payload:`, parseErr);
+
+          if (attempt < MAX_SUBMISSION_RETRIES) {
+            await new Promise(r => setTimeout(r, attempt * 3000));
+          }
+          continue;
+        }
+
+        const taskId = extractTaskId(data);
+        if (!taskId) {
+          lastError = `Kie.ai submit returned 200 but no valid taskId: ${rawText.substring(0, 300)}`;
+          console.error(`[Kie/Seedance2/${model}] Missing valid taskId in submit response`, data);
+
+          if (attempt < MAX_SUBMISSION_RETRIES) {
+            await new Promise(r => setTimeout(r, attempt * 3000));
+          }
+          continue;
+        }
+
         console.log(`[Kie/Seedance2/${model}] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(

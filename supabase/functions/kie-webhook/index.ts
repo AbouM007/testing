@@ -37,6 +37,14 @@ function extractVideoUrl(payload: any): string | null {
   return payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
 }
 
+function getRetryFunctionName(project: any, pipeline: Record<string, any>): string {
+  if (project?.generation_flow === "seedance_video_ad" || pipeline?.pipelineModel === "seedance") {
+    return "generate-seedance-scene";
+  }
+
+  return "generate-veo-video";
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -68,7 +76,7 @@ serve(async (req) => {
       const failMsg = payload?.data?.failMsg || payload?.data?.errorMsg || payload?.error || "unknown error";
       console.error(`kie-webhook: task ${taskId} failed for project ${projectId} scene ${sceneIndex}: ${failMsg}`);
 
-      const { data: proj } = await sb.from("projects").select("user_id, text_content, status, generated_images").eq("id", projectId).single();
+      const { data: proj } = await sb.from("projects").select("user_id, text_content, status, generated_images, generation_flow").eq("id", projectId).single();
       
       // Already failed by another scene — skip
       if (proj?.status === "failed") {
@@ -109,12 +117,13 @@ serve(async (req) => {
         const aspectRatio = pipeline.aspectRatio || "9:16";
         const durationSeconds = sceneConfig?.durationSeconds || 15;
 
-        console.log(`kie-webhook: retrying scene ${sceneIndex} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES}) for project ${projectId}`);
+        const retryFunctionName = getRetryFunctionName(proj, pipeline);
+        console.log(`kie-webhook: retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES}) for project ${projectId}`);
 
         // Fire the video generation job again
-        const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+        const retryFunctionUrl = `${supabaseUrl}/functions/v1/${retryFunctionName}`;
         EdgeRuntime.waitUntil(
-          fetch(veoFunctionUrl, {
+          fetch(retryFunctionUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
             body: JSON.stringify({
@@ -174,7 +183,7 @@ serve(async (req) => {
       if (!videoUrl) {
         console.error(`kie-webhook: no video URL in success payload for project ${projectId} scene ${sceneIndex}`);
         // Treat missing URL as a failure — trigger retry
-        const { data: proj } = await sb.from("projects").select("user_id, text_content, status, generated_images").eq("id", projectId).single();
+      const { data: proj } = await sb.from("projects").select("user_id, text_content, status, generated_images, generation_flow").eq("id", projectId).single();
         if (proj?.status === "failed") {
           return new Response(JSON.stringify({ ok: false, error: "no video URL, project already failed" }), {
             status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -198,9 +207,10 @@ serve(async (req) => {
           const images = (proj?.generated_images as any[]) || [];
           const sceneImage = images[sceneIndex];
 
-          console.log(`kie-webhook: no video URL, retrying scene ${sceneIndex} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES})`);
+          const retryFunctionName = getRetryFunctionName(proj, pipeline);
+          console.log(`kie-webhook: no video URL, retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES})`);
           EdgeRuntime.waitUntil(
-            fetch(`${supabaseUrl}/functions/v1/generate-veo-video`, {
+            fetch(`${supabaseUrl}/functions/v1/${retryFunctionName}`, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
               body: JSON.stringify({
