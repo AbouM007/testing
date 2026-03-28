@@ -188,7 +188,7 @@ interface VideoIntakeFormProps {
   
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isVeo = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
