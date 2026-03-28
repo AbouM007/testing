@@ -65,6 +65,7 @@ const App = () => (
         <TikTokPixel />
         <FacebookPixel />
         <BrowserRouter>
+          <RebrandBanner />
           <MaintenanceGuard>
           <Routes>
             {/* Public pages (no sidebar) */}
