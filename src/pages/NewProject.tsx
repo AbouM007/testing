@@ -924,7 +924,7 @@ export default function NewProject() {
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
+                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'veo' ? t('newProject.veoTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
                     {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
