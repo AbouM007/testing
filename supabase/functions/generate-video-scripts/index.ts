@@ -236,7 +236,7 @@ Write the narration as a CONTINUOUS flow that covers all 3 segments. The narrati
 - Middle ~${videoLength >= 30 ? "33" : "27"}% covers the product demo (B-roll, voiceover only)
 - Final ~${videoLength >= 30 ? "33" : "27"}% covers the CTA (A-roll)
 The narration must flow naturally across all segments with no abrupt breaks.
-` : ""}`
+` : ""}
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product to determine HOW the presenter should physically interact with it:
 - Skincare/beauty → applies on face/hands
