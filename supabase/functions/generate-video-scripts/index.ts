@@ -147,7 +147,7 @@ serve(async (req) => {
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
     const KIE_TEXT_BASE = "https://api.kie.ai";
-    const KIE_MODEL = "gemini-2.5-flash";
+    const KIE_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-pro"];
 
     const resolved = resolveDialect(targetCountry, dialect, language);
     const effectiveLanguage = resolved.language;
