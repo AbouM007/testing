@@ -67,11 +67,11 @@ serve(async (req) => {
     }
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
-    // Seedance 1.5 Pro — single model, mode determined by presence of image_urls
+    // Seedance 1.5 Pro — use documented KIE payload fields
     const useImageToVideo = !!referenceImageUrl;
     const model = "bytedance/seedance-1.5-pro";
 
-    // Seedance 2.0 prompt length limit — truncate to stay safe
+    // Seedance 1.5 Pro prompt length limit — truncate to stay safe
     const maxPromptLength = 950;
     const trimmedPrompt = prompt.length > maxPromptLength
       ? prompt.substring(0, maxPromptLength).replace(/\s+\S*$/, '') + '...'
@@ -80,13 +80,14 @@ serve(async (req) => {
     const input: any = {
       prompt: trimmedPrompt,
       aspect_ratio: kieAspectRatio,
-      n_frames: kieDuration,
-      remove_watermark: true,
-      upload_method: "s3",
+      duration: kieDuration,
+      resolution: "720p",
+      generate_audio: false,
+      fixed_lens: false,
     };
 
     if (useImageToVideo) {
-      input.image_urls = [referenceImageUrl];
+      input.input_urls = [referenceImageUrl];
     }
 
     const kieBody = {
