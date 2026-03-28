@@ -122,10 +122,8 @@ serve(async (req) => {
   } catch (err) {
     console.error("generate-veo-video error:", err);
 
-    // DON'T fail the project here — the kie-webhook retry mechanism handles retries.
-    // Only log the error. The project stays in "generating" status.
-    // If the submission fails, the webhook won't fire, but the kie-webhook retry
-    // won't trigger either. In that case, we need to explicitly trigger a retry.
+    // Submission itself failed (not a KIE status failure — KIE never got the task).
+    // Fail the project and refund credits immediately.
     try {
       if (reqBody?.projectId) {
         const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
@@ -134,49 +132,20 @@ serve(async (req) => {
         
         const { data: proj } = await sb.from("projects").select("user_id, text_content, status").eq("id", reqBody.projectId).single();
         
-        // If project already failed, skip
         if (proj?.status === "failed") {
           console.log(`generate-veo-video: project ${reqBody.projectId} already failed, skipping`);
         } else {
-          // Simulate a webhook failure to trigger the retry mechanism in kie-webhook
           const textContent = (proj?.text_content || {}) as Record<string, any>;
-          const pipeline = textContent.pipeline || {};
-          const retries = pipeline.retries || {};
-          const sceneKey = String(reqBody.sceneIndex ?? 0);
-          const currentRetryCount = retries[sceneKey] || 0;
-
-          if (currentRetryCount < 5) {
-            // Increment retry and re-fire after a delay
-            retries[sceneKey] = currentRetryCount + 1;
-            pipeline.retries = retries;
-            textContent.pipeline = pipeline;
-            await sb.from("projects").update({ text_content: textContent, updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
-
-            console.log(`generate-veo-video: submission failed, scheduling retry ${currentRetryCount + 1}/5 for scene ${sceneKey}`);
-
-            // Re-fire self after a delay
-            const selfUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
-            EdgeRuntime.waitUntil(
-              new Promise(r => setTimeout(r, 10000)).then(() =>
-                fetch(selfUrl, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
-                  body: JSON.stringify(reqBody),
-                }).catch(e => console.error("Self-retry failed:", e))
-              )
-            );
-          } else {
-            // All retries exhausted — now fail the project
-            console.error(`generate-veo-video: all retries exhausted for project ${reqBody.projectId} scene ${sceneKey}`);
-            const videoLength = textContent?.intake_inputs?.videoLength || 15;
-            const refundAmount = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
-            if (proj?.user_id) {
-              await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad submission failed after retries — refund (${refundAmount} credits)` });
-            }
-            textContent.failureReason = "Video generation service is temporarily unavailable. Please try again later.";
-            await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
-            await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video submission failed after all retries: ${err.message}` });
+          const videoLength = textContent?.intake_inputs?.videoLength || 10;
+          const refundAmount = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
+          
+          if (proj?.user_id) {
+            await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video submission failed — refund (${refundAmount} credits)` });
           }
+          textContent.failureReason = "Video generation service is temporarily unavailable. Please try again later.";
+          await sb.from("projects").update({ status: "failed", text_content: textContent, updated_at: new Date().toISOString() }).eq("id", reqBody.projectId);
+          await sb.from("generation_failures").insert({ project_id: reqBody.projectId, user_id: proj?.user_id || "", error_summary: `Video submission failed after ${MAX_SUBMISSION_RETRIES} HTTP attempts: ${err.message}` });
+          console.error(`generate-veo-video: project ${reqBody.projectId} marked failed, credits refunded`);
         }
       }
     } catch (cleanupErr) {
@@ -184,7 +153,7 @@ serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ error: "Video generation submission failed. Retrying automatically.", code: "submission_error" }),
+      JSON.stringify({ error: "Video generation submission failed.", code: "submission_error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }

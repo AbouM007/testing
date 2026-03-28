@@ -588,9 +588,8 @@ RULES: Product stays identical throughout. Visible always. Face visible during A
   return prompt;
 }
 
-/* ── Generate first frame image (with overall timeout + 3 retries) ──────────────────────────── */
+/* ── Generate first frame image (status-based: retry only on explicit KIE failure) ──────── */
 
-const FIRST_FRAME_TIMEOUT_MS = 70000; // 70s hard limit per attempt — Nano Banana 2 typically takes 40-60s
 const FIRST_FRAME_MAX_RETRIES = 3;
 
 async function generateFirstFrame(args: {
@@ -612,28 +611,45 @@ async function generateFirstFrame(args: {
   for (let attempt = 1; attempt <= FIRST_FRAME_MAX_RETRIES; attempt++) {
     console.log(`[FirstFrame] Attempt ${attempt}/${FIRST_FRAME_MAX_RETRIES} for ${args.storageSuffix}`);
 
-    const result = await Promise.race([
-      _generateFirstFrameInner(args),
-      new Promise<null>((resolve) => {
-        setTimeout(() => {
-          console.warn(`[FirstFrame] Hard timeout (${FIRST_FRAME_TIMEOUT_MS / 1000}s) on attempt ${attempt}`);
-          resolve(null);
-        }, FIRST_FRAME_TIMEOUT_MS);
-      }),
-    ]);
+    const result = await _generateFirstFrameInner(args);
 
-    if (result) return result;
+    if (result.status === "success") return result.url;
 
-    if (attempt < FIRST_FRAME_MAX_RETRIES) {
-      const waitMs = attempt * 3000;
-      console.log(`[FirstFrame] Attempt ${attempt} failed, waiting ${waitMs}ms before retry...`);
-      await new Promise(r => setTimeout(r, waitMs));
+    if (result.status === "kie_failed") {
+      // KIE explicitly declared failure — retry
+      console.warn(`[FirstFrame] KIE declared failure on attempt ${attempt}: ${result.reason}`);
+      if (attempt < FIRST_FRAME_MAX_RETRIES) {
+        const waitMs = attempt * 3000;
+        console.log(`[FirstFrame] Waiting ${waitMs}ms before retry...`);
+        await new Promise(r => setTimeout(r, waitMs));
+      }
+      continue;
     }
+
+    // For "error" (network/parse errors) — also retry
+    if (result.status === "error") {
+      console.warn(`[FirstFrame] Error on attempt ${attempt}: ${result.reason}`);
+      if (attempt < FIRST_FRAME_MAX_RETRIES) {
+        await new Promise(r => setTimeout(r, attempt * 3000));
+      }
+      continue;
+    }
+
+    // "still_processing" — KIE hasn't declared success or failure after long polling
+    // Don't retry, just fall back to product image
+    console.warn(`[FirstFrame] Task still processing after extended polling — falling back to product image`);
+    return null;
   }
 
   console.warn(`[FirstFrame] All ${FIRST_FRAME_MAX_RETRIES} attempts failed for ${args.storageSuffix} — falling back to product image`);
   return null;
 }
+
+type FirstFrameResult =
+  | { status: "success"; url: string }
+  | { status: "kie_failed"; reason: string }
+  | { status: "still_processing"; reason: string }
+  | { status: "error"; reason: string };
 
 async function _generateFirstFrameInner(args: {
   projectId: string;
@@ -650,12 +666,12 @@ async function _generateFirstFrameInner(args: {
   storageSuffix: string;
   referenceFrameUrl?: string;
   sb: any;
-}): Promise<string | null> {
+}): Promise<FirstFrameResult> {
   const { projectId, productImageUrl, productName, productDescription, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, frameDescription, storageSuffix, referenceFrameUrl, sb } = args;
   const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
   if (!KIE_API_KEY) {
     console.warn("[FirstFrame] KIE_API_KEY not configured, skipping first frame generation");
-    return null;
+    return { status: "error", reason: "KIE_API_KEY not configured" };
   }
 
   try {
@@ -703,45 +719,56 @@ async function _generateFirstFrameInner(args: {
     if (!createResp.ok) {
       const errText = await createResp.text();
       console.warn(`[FirstFrame] Kie createTask failed [${createResp.status}]: ${errText.substring(0, 300)}`);
-      return null;
+      return { status: "error", reason: `createTask failed [${createResp.status}]` };
     }
 
     const createData = await createResp.json();
     const taskId = createData?.data?.taskId;
     if (!taskId) {
       console.warn(`[FirstFrame] No taskId returned from Kie:`, JSON.stringify(createData).substring(0, 300));
-      return null;
+      return { status: "error", reason: "No taskId returned" };
     }
 
-    console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
+    console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result (status-based, no timeout)...`);
 
-    // Step 2: Poll for completion (max ~60 seconds — Nano Banana 2 typically takes 40-60s)
-    const MAX_POLLS = 15;
-    const POLL_INTERVAL_MS = 4000;
+    // Step 2: Poll until KIE declares success or failure (no arbitrary timeout)
+    // Max 45 polls × 5s = 225s — generous window, but won't poll forever
+    const MAX_POLLS = 45;
+    const POLL_INTERVAL_MS = 5000;
 
     for (let i = 0; i < MAX_POLLS; i++) {
       await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
 
-      const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
-        headers: { "Authorization": `Bearer ${KIE_API_KEY}` },
-      });
+      let pollData: any;
+      try {
+        const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+          headers: { "Authorization": `Bearer ${KIE_API_KEY}` },
+        });
 
-      if (!pollResp.ok) {
-        console.warn(`[FirstFrame] Poll failed [${pollResp.status}]`);
+        if (!pollResp.ok) {
+          console.warn(`[FirstFrame] Poll failed [${pollResp.status}], continuing...`);
+          continue;
+        }
+
+        pollData = await pollResp.json();
+      } catch (pollErr) {
+        console.warn(`[FirstFrame] Poll network error, continuing...`, pollErr);
         continue;
       }
 
-      const pollData = await pollResp.json();
       const state = pollData?.data?.state || pollData?.data?.status;
 
+      // Still working — keep polling
       if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
-        if (i % 5 === 0) console.log(`[FirstFrame] Task ${taskId} still ${state} (poll ${i + 1}/${MAX_POLLS})`);
+        if (i % 10 === 0) console.log(`[FirstFrame] Task ${taskId} still ${state} (poll ${i + 1}/${MAX_POLLS})`);
         continue;
       }
 
+      // KIE explicitly declared failure — return so we can retry
       if (state === "fail" || state === "failed" || state === "error") {
-        console.warn(`[FirstFrame] Kie task ${taskId} failed:`, pollData?.data?.errorMsg || "unknown");
-        return null;
+        const reason = pollData?.data?.errorMsg || pollData?.data?.failMsg || "unknown";
+        console.warn(`[FirstFrame] Kie task ${taskId} FAILED: ${reason}`);
+        return { status: "kie_failed", reason };
       }
 
       if (state === "success" || state === "completed") {
@@ -765,7 +792,7 @@ async function _generateFirstFrameInner(args: {
 
         if (!imageUrl) {
           console.warn(`[FirstFrame] Task succeeded but no image URL found:`, JSON.stringify(pollData?.data).substring(0, 300));
-          return null;
+          return { status: "error", reason: "Task succeeded but no image URL" };
         }
 
         console.log(`[FirstFrame] Kie task ${taskId} succeeded, downloading image...`);
@@ -774,7 +801,7 @@ async function _generateFirstFrameInner(args: {
         const imgResp = await fetch(imageUrl);
         if (!imgResp.ok) {
           console.warn(`[FirstFrame] Failed to download image from ${imageUrl}: ${imgResp.status}`);
-          return null;
+          return { status: "error", reason: `Download failed [${imgResp.status}]` };
         }
         const imageBytes = new Uint8Array(await imgResp.arrayBuffer());
         const storagePath = `video-ads/${projectId}/${storageSuffix}`;
@@ -796,19 +823,20 @@ async function _generateFirstFrameInner(args: {
           cost_usd: 0.04,
         });
 
-        return urlData.publicUrl;
+        return { status: "success", url: urlData.publicUrl };
       }
 
       // Unknown state — keep polling
-      if (i % 5 === 0) console.log(`[FirstFrame] Task ${taskId} unknown state "${state}" (poll ${i + 1}/${MAX_POLLS})`);
+      if (i % 10 === 0) console.log(`[FirstFrame] Task ${taskId} unknown state "${state}" (poll ${i + 1}/${MAX_POLLS})`);
     }
 
-    console.warn(`[FirstFrame] Kie task ${taskId} timed out after ${MAX_POLLS * POLL_INTERVAL_MS / 1000}s`);
-    return null;
+    // Poll limit reached without a terminal state — task still processing
+    console.warn(`[FirstFrame] Kie task ${taskId} still processing after ${MAX_POLLS * POLL_INTERVAL_MS / 1000}s — not retrying`);
+    return { status: "still_processing", reason: `Still processing after ${MAX_POLLS * POLL_INTERVAL_MS / 1000}s` };
   } catch (frameErr) {
     console.warn(`[FirstFrame] Error generating ${storageSuffix}:`, frameErr);
+    return { status: "error", reason: frameErr instanceof Error ? frameErr.message : String(frameErr) };
   }
-  return null;
 }
 
 /* ── AI scene planner for 30s videos ──────────────────── */
