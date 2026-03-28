@@ -912,9 +912,13 @@ function fireVeoJob(args: {
   referenceImageUrl: string | null;
   sceneIndex: number;
   totalScenes: number;
+  pipelineModel?: string;
 }) {
-  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes } = args;
-  const veoFunctionUrl = `${supabaseUrl}/functions/v1/generate-veo-video`;
+  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes, pipelineModel } = args;
+  
+  // Route to the correct scene function based on pipelineModel
+  const functionName = pipelineModel === "seedance" ? "generate-seedance-scene" : "generate-veo-video";
+  const veoFunctionUrl = `${supabaseUrl}/functions/v1/${functionName}`;
   const veoBody = {
     projectId,
     prompt,
@@ -926,7 +930,8 @@ function fireVeoJob(args: {
   };
 
   const label = referenceImageUrl ? "image-to-video" : "text-to-video";
-  console.log(`[Sora2] Firing ${label} scene ${sceneIndex + 1}/${totalScenes} for project ${projectId} (${durationSeconds}s, ${aspectRatio})`);
+  const modelLabel = pipelineModel === "seedance" ? "Seedance2" : "Sora2";
+  console.log(`[${modelLabel}] Firing ${label} scene ${sceneIndex + 1}/${totalScenes} for project ${projectId} (${durationSeconds}s, ${aspectRatio})`);
 
   return fetch(veoFunctionUrl, {
     method: "POST",
@@ -935,10 +940,10 @@ function fireVeoJob(args: {
   })
     .then(async (response) => {
       const responseText = await response.text();
-      if (!response.ok) throw new Error(`Kie.ai start failed [${response.status}]: ${responseText}`);
-      console.log(`Kie.ai scene ${sceneIndex} acknowledged [${response.status}]: ${responseText.slice(0, 300)}`);
+      if (!response.ok) throw new Error(`${modelLabel} start failed [${response.status}]: ${responseText}`);
+      console.log(`${modelLabel} scene ${sceneIndex} acknowledged [${response.status}]: ${responseText.slice(0, 300)}`);
     })
-    .catch((err) => console.error(`Kie.ai scene ${sceneIndex} error:`, err));
+    .catch((err) => console.error(`${modelLabel} scene ${sceneIndex} error:`, err));
 }
 
 /* ── Main orchestrator ──────────────────────────────── */
@@ -953,7 +958,7 @@ serve(async (req) => {
       projectId, productName, productDescription, description: descAlias, price, currency, brandColor,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoType, videoSize, videoLength, presenterGender, ageRange,
-      script,
+      script, pipelineModel: requestedPipelineModel,
     } = body;
     _projectId = projectId;
 
@@ -1119,7 +1124,7 @@ serve(async (req) => {
             totalScenes: 2,
             sceneConfigs,
             aspectRatio: veoAspectRatio,
-            pipelineModel: "sora2",
+            pipelineModel: requestedPipelineModel || "sora2",
             completedScenes: 0,
           },
         },
@@ -1149,17 +1154,19 @@ serve(async (req) => {
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt1, aspectRatio: veoAspectRatio, durationSeconds: 15,
             referenceImageUrl: firstFrame1Url || productImageUrl, sceneIndex: 0, totalScenes: 2,
+            pipelineModel: requestedPipelineModel,
           }),
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt2, aspectRatio: veoAspectRatio, durationSeconds: 15,
             referenceImageUrl: firstFrame2Url || firstFrame1Url || productImageUrl, sceneIndex: 1, totalScenes: 2,
+            pipelineModel: requestedPipelineModel,
           }),
         ])
       );
 
       console.log(`Video ad orchestrator done. 2-scene pipeline queued for 30s video.`);
-      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 2, pipelineModel: "sora2" }), {
+      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 2, pipelineModel: requestedPipelineModel || "sora2" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -1208,7 +1215,7 @@ serve(async (req) => {
           totalScenes: 1,
           sceneConfigs: [sceneConfig],
           aspectRatio: veoAspectRatio,
-          pipelineModel: "sora2",
+          pipelineModel: requestedPipelineModel || "sora2",
         },
       },
       generated_images: [{
@@ -1226,11 +1233,13 @@ serve(async (req) => {
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,
         referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
+        pipelineModel: requestedPipelineModel,
       })
     );
 
-    console.log(`Video ad orchestrator done. Single Sora2 video queued.`);
-    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "sora2" }), {
+    const modelLabel = requestedPipelineModel || "sora2";
+    console.log(`Video ad orchestrator done. Single ${modelLabel} video queued.`);
+    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: modelLabel }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
