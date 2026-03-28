@@ -132,6 +132,129 @@ function cleanNarrationText(text: string): string {
   return cleaned;
 }
 
+function timestampToSeconds(timestamp?: string): number {
+  if (!timestamp) return 0;
+  const parts = timestamp.split(":").map((p) => Number(p.trim()));
+  if (parts.length === 2) return (parts[0] || 0) * 60 + (parts[1] || 0);
+  return Number(timestamp) || 0;
+}
+
+type TimelineEntry = {
+  timestamp?: string;
+  visual?: string;
+  textOverlay?: string;
+  narration?: string;
+  transition?: string;
+};
+
+type SceneWindow = {
+  kind: "aroll" | "broll";
+  start: number;
+  end: number;
+};
+
+type ScenePlan = {
+  kind: "aroll" | "broll";
+  start: number;
+  end: number;
+  duration: number;
+  narration: string;
+  visual: string;
+  textOverlay?: string;
+  transition?: string;
+  backgroundUrl: string;
+};
+
+function getSceneWindows(videoLength: number): SceneWindow[] {
+  return videoLength >= 30
+    ? [
+        { kind: "aroll", start: 0, end: 10 },
+        { kind: "broll", start: 10, end: 20 },
+        { kind: "aroll", start: 20, end: 30 },
+      ]
+    : [
+        { kind: "aroll", start: 0, end: 4 },
+        { kind: "broll", start: 4, end: 10 },
+        { kind: "aroll", start: 10, end: 15 },
+      ];
+}
+
+function splitNarrationIntoChunks(narration: string, chunkCount: number): string[] {
+  const cleaned = cleanNarrationText(narration);
+  if (!cleaned) return Array.from({ length: chunkCount }, () => "");
+
+  const pipeParts = cleaned.split("||").map((part) => cleanNarrationText(part)).filter(Boolean);
+  if (pipeParts.length === chunkCount) return pipeParts;
+  if (pipeParts.length === 2 && chunkCount === 3) {
+    return [pipeParts[0], "", pipeParts[1]];
+  }
+
+  const sentences = cleaned
+    .split(/(?<=[.!?؟])\s+/)
+    .map((part) => cleanNarrationText(part))
+    .filter(Boolean);
+
+  if (sentences.length >= chunkCount) {
+    const buckets = Array.from({ length: chunkCount }, () => [] as string[]);
+    sentences.forEach((sentence, index) => {
+      buckets[Math.min(index, chunkCount - 1)].push(sentence);
+    });
+    return buckets.map((bucket) => bucket.join(" ").trim());
+  }
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const approxChunkSize = Math.max(1, Math.ceil(words.length / chunkCount));
+  return Array.from({ length: chunkCount }, (_, index) =>
+    words.slice(index * approxChunkSize, (index + 1) * approxChunkSize).join(" ").trim()
+  );
+}
+
+function buildScenePlans(args: {
+  timeline?: TimelineEntry[];
+  narration: string;
+  videoLength: number;
+  arollBackgroundUrl: string;
+  brollBackgroundUrl: string;
+}): ScenePlan[] {
+  const { timeline = [], narration, videoLength, arollBackgroundUrl, brollBackgroundUrl } = args;
+  const windows = getSceneWindows(videoLength);
+  const normalizedTimeline = timeline
+    .map((entry) => ({
+      ...entry,
+      startSec: timestampToSeconds(entry.timestamp),
+      narration: cleanNarrationText(entry.narration || ""),
+      visual: (entry.visual || "").trim(),
+      textOverlay: (entry.textOverlay || "").trim(),
+      transition: (entry.transition || "").trim(),
+    }))
+    .sort((a, b) => a.startSec - b.startSec);
+
+  const fallbackChunks = splitNarrationIntoChunks(narration, windows.length);
+
+  return windows.map((window, index) => {
+    const sceneEntries = normalizedTimeline.filter((entry) => entry.startSec >= window.start && entry.startSec < window.end);
+    const sceneNarration = cleanNarrationText(
+      sceneEntries.map((entry) => entry.narration).filter(Boolean).join(" ") || fallbackChunks[index] || ""
+    );
+    const sceneVisual = sceneEntries.map((entry) => entry.visual).filter(Boolean).join(" | ").trim()
+      || (window.kind === "broll"
+        ? "Product-only B-roll scene focused on the product details and usage"
+        : "Presenter speaking directly to camera while showing the product naturally");
+
+    return {
+      kind: window.kind,
+      start: window.start,
+      end: window.end,
+      duration: window.end - window.start,
+      narration: sceneNarration,
+      visual: sceneVisual,
+      textOverlay: sceneEntries.map((entry) => entry.textOverlay).find(Boolean),
+      transition: sceneEntries.map((entry) => entry.transition).find(Boolean),
+      backgroundUrl: window.kind === "broll" ? brollBackgroundUrl : arollBackgroundUrl,
+    };
+  });
+}
+
 /* ── HeyGen voice selection ── */
 
 // Map our language names to HeyGen language codes
