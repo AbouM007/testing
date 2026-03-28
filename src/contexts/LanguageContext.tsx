@@ -739,6 +739,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // NewProject page
     'newProject.adBadge': 'منشئ صور الإعلانات',
     'newProject.videoBadge': 'منشئ إعلانات الفيديو',
+    'newProject.newVideoBadge': 'منشئ إعلانات الفيديو الجديد',
     'newProject.lpBadge': 'منشئ صفحات الهبوط',
     // Creation sidebar
     'creation.title': 'إنشاء',
