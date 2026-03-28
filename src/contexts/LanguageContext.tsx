@@ -753,6 +753,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.adImageDesc': 'تصميم إعلاني واحد للحملات',
     'creation.oldLp': 'صفحة قديمة',
     'creation.oldLpDesc': 'تدفق إنشاء الصفحة الأصلي',
+    'creation.newVideoAd': 'فيديو إعلاني جديد',
+    'creation.newVideoAdDesc': 'تدفق إعلان فيديو تجريبي جديد',
     'creation.credits': 'أرصدة',
     'creation.login': 'دخول',
     'creation.hidden': 'مخفي',
