@@ -634,109 +634,87 @@ If any answer is no, rewrite before returning.
 
 Return ONLY valid JSON (no markdown fences):
 {
-  "productLabel": "<VERY short product name in ${language}, max 1-3 words. Translate generic English names; keep only true global brand tokens unchanged>",
+  "productLabel": "<VERY short product name in ${language}, max 1-2 words>",
   "hero": {
-    "headline": "<2-5 words, premium and emotionally compelling, FULLY in ${language}, NOT just the raw product title>",
-    "subtitle": "<short premium benefit line in ${language}, max 10 words>",
-    "tagline": "<short polished value line in ${language}, max 8 words>"
+    "headline": "<2-4 words, emotionally compelling, in ${language}>",
+    "subtitle": "<short benefit line in ${language}, max 6 words>"
   },
   "featureZoom": {
-    "headline": "<max 4 words about a real key feature, in ${language}>",
-    "subtitle": "<short supporting line, max 8 words, in ${language}>",
-    "detail": "<short premium detail, max 10 words, in ${language}>"
+    "headline": "<max 3 words about a key feature, in ${language}>"
   },
   "features": {
-    "title": "<features section title in ${language}, max 4 words>",
-    "f1": "<real product benefit, max 4 words, NO emoji>",
-    "f1desc": "<compact benefit detail, max 8 words>",
-    "f2": "<real product benefit, max 4 words, NO emoji>",
-    "f2desc": "<compact benefit detail, max 8 words>",
-    "f3": "<real product benefit, max 4 words, NO emoji>",
-    "f3desc": "<compact benefit detail, max 8 words>",
-    "f4": "<real product benefit, max 4 words, NO emoji>",
-    "f4desc": "<compact benefit detail, max 8 words>"
+    "title": "<features title in ${language}, max 3 words>",
+    "f1": "<benefit, max 3 words, NO emoji>",
+    "f2": "<benefit, max 3 words, NO emoji>",
+    "f3": "<benefit, max 3 words, NO emoji>",
+    "f4": "<benefit, max 3 words, NO emoji>"
   },
   "beforeAfter": {
     "beforeLabel": "<'Before' in ${language}>",
     "afterLabel": "<'After' in ${language}>",
-    "problemLine": "<short believable problem statement in ${language}, max 5 words>",
-    "problemDetail": "<compact clarification, max 8 words>",
-    "solutionLine": "<short believable solution statement in ${language}, max 5 words>",
-    "solutionDetail": "<compact clarification, max 8 words>"
+    "problemLine": "<short problem in ${language}, max 4 words>",
+    "solutionLine": "<short solution in ${language}, max 4 words>"
   },
   "socialProof": {
-    "title": "<customer reviews/testimonials section title in ${language}, max 4 words>",
-    "subtitle": "<short trust-building subtitle in ${language}, max 6 words>",
-    "quote1": "<short natural customer endorsement in ${language}, clear and error-free>",
+    "title": "<reviews title in ${language}, max 3 words>",
+    "quote1": "<ultra-short endorsement in ${language}, max 5 words>",
     "name1": "<local name>",
-    "quote2": "<short natural customer endorsement in ${language}, clear and error-free>",
+    "quote2": "<ultra-short endorsement in ${language}, max 5 words>",
     "name2": "<local name>",
-    "quote3": "<short natural customer endorsement in ${language}, clear and error-free>",
-    "name3": "<local name>",
-    "statsLine": "<credible social proof stat in ${language}, max 6 words>"
+    "quote3": "<ultra-short endorsement in ${language}, max 5 words>",
+    "name3": "<local name>"
   },
   "comparison": {
-    "title": "<comparison section title in ${language}, max 4 words>",
-    "subtitle": "<short reason this product wins, max 8 words>"
+    "title": "<comparison title in ${language}, max 3 words>"
   },
   "guarantee": {
-    "title": "<trust/guarantee section title in ${language}, max 5 words>",
-    "line1": "<free shipping promise in ${language}, max 6 words, NO emoji>",
-    "line1desc": "<brief expansion of shipping promise, max 6 words>",
-    "line2": "<money-back guarantee in ${language}, max 6 words, NO emoji>",
-    "line2desc": "<brief expansion of guarantee, max 6 words>",
-    "line3": "<cash on delivery trust promise in ${language}, max 6 words, NO emoji>",
-    "line3desc": "<brief expansion of COD convenience, max 6 words>"
+    "title": "<trust title in ${language}, max 3 words>",
+    "line1": "<free shipping in ${language}, max 4 words, NO emoji>",
+    "line2": "<money-back in ${language}, max 4 words, NO emoji>",
+    "line3": "<cash on delivery in ${language}, max 4 words, NO emoji>"
   },
   "howToUse": {
-    "title": "<how to use title in ${language}, max 4 words>",
-    "step1": "<step 1 short instruction in ${language}, max 6 words>",
-    "step1desc": "<short supporting line, max 7 words>",
-    "step2": "<step 2 short instruction in ${language}, max 6 words>",
-    "step2desc": "<short supporting line, max 7 words>",
-    "step3": "<step 3 short instruction in ${language}, max 6 words>",
-    "step3desc": "<short supporting line, max 7 words>"
+    "title": "<how to use in ${language}, max 3 words>",
+    "step1": "<step 1 in ${language}, max 4 words>",
+    "step2": "<step 2 in ${language}, max 4 words>",
+    "step3": "<step 3 in ${language}, max 4 words>"
   },
   "shipping": {
-    "title": "<shipping to ${targetCountry} title in ${language}, max 5 words>",
-    "line1": "<delivery time estimate in ${language}, max 6 words>",
-    "line2": "<cash on delivery or payment info in ${language}, max 6 words>",
-    "detail": "<additional shipping detail in ${language}, max 6 words>"
+    "title": "<shipping title in ${language}, max 3 words>",
+    "line1": "<delivery time in ${language}, max 4 words>"
   },
   "specs": {
-    "title": "<specifications/details title in ${language}, max 4 words>",
-    "s1": "<real spec 1 in ${language}, max 6 words>",
-    "s2": "<real spec 2 in ${language}, max 6 words>",
-    "s3": "<real spec 3 in ${language}, max 6 words>"
+    "title": "<specs title in ${language}, max 3 words>",
+    "s1": "<real spec 1 in ${language}, max 4 words>",
+    "s2": "<real spec 2 in ${language}, max 4 words>",
+    "s3": "<real spec 3 in ${language}, max 4 words>"
   },
   "stats": {
-    "userCount": "<believable large user count, e.g. '50,000+' or '12,500+'>",
-    "satisfactionRate": "<high satisfaction percentage, e.g. '98%' or '97.5%'>",
-    "rating": "<rating with star, e.g. '4.9★' or '4.8★'>",
-    "reviewCount": "<believable review count, e.g. '3,200+' or '8,500+'>",
-    "userCountLabel": "<'users' or 'satisfied customers' in ${language}, max 3 words>",
-    "satisfactionLabel": "<'satisfaction rate' in ${language}, max 3 words>",
-    "ratingLabel": "<'average rating' in ${language}, max 3 words>",
-    "trendingBadge": "<'Best Seller' or 'Trending' in ${language}, max 2 words>",
-    "topRatedBadge": "<'Top Rated' or 'Editor Pick' in ${language}, max 2 words>"
+    "userCount": "<believable count, e.g. '50,000+'>",
+    "satisfactionRate": "<e.g. '98%'>",
+    "rating": "<e.g. '4.9★'>",
+    "reviewCount": "<e.g. '3,200+'>",
+    "userCountLabel": "<'users' in ${language}, max 2 words>",
+    "satisfactionLabel": "<'satisfaction' in ${language}, max 2 words>",
+    "ratingLabel": "<'rating' in ${language}, max 2 words>",
+    "trendingBadge": "<'Best Seller' in ${language}, max 2 words>",
+    "topRatedBadge": "<'Top Rated' in ${language}, max 2 words>"
   },
   "offerStack": {
-    "headline": "<urgent offer headline in ${language}, max 6 words>",
-    "subtitle": "<short offer value line, max 8 words>",
-    "bonus1": "<bonus item or perk in ${language}, max 6 words>",
-    "bonus2": "<another bonus/perk in ${language}, max 6 words>",
-    "bonus3": "<a third bonus/perk in ${language}, max 6 words>",
+    "headline": "<urgent offer in ${language}, max 4 words>",
+    "bonus1": "<bonus perk in ${language}, max 4 words>",
+    "bonus2": "<bonus perk in ${language}, max 4 words>",
+    "bonus3": "<bonus perk in ${language}, max 4 words>",
     "originalPrice": "${fakeOriginal} ${localizedCurrency}",
     "finalPrice": "${price} ${localizedCurrency}",
-    "savings": "<you save X in ${language}, max 5 words>",
-    "limitedStock": "<limited stock urgency phrase in ${language}, max 5 words>"
+    "savings": "<you save X in ${language}, max 4 words>",
+    "limitedStock": "<urgency phrase in ${language}, max 4 words>"
   },
   "cta": {
-    "headline": "<max 5 words, urgent, in ${language}>",
-    "subtitle": "<short persuasive line, max 8 words>",
+    "headline": "<max 4 words, urgent, in ${language}>",
     "price": "${price} ${localizedCurrency}",
-    "buttonText": "<CTA in ${language}, max 3 words>",
-    "urgency": "<limited stock/time urgency line in ${language}, max 6 words>"
+    "buttonText": "<CTA in ${language}, max 2 words>",
+    "urgency": "<urgency line in ${language}, max 4 words>"
   }
 }`;
 
@@ -788,18 +766,18 @@ Return ONLY valid JSON (no markdown fences):
       console.error('Text parse error:', e);
       tc = {
         productLabel: '',
-        hero: { headline: '', subtitle: '', tagline: '' },
-        featureZoom: { headline: '', subtitle: '', detail: '' },
-        features: { title: '', f1: '', f1desc: '', f2: '', f2desc: '', f3: '', f3desc: '', f4: '', f4desc: '' },
-        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', problemDetail: '', solutionLine: '', solutionDetail: '' },
-        socialProof: { title: '', subtitle: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '', statsLine: '' },
-        comparison: { title: '', subtitle: '' },
-        guarantee: { title: '', line1: '', line1desc: '', line2: '', line2desc: '', line3: '', line3desc: '' },
-        howToUse: { title: '', step1: '', step1desc: '', step2: '', step2desc: '', step3: '', step3desc: '' },
-        shipping: { title: '', line1: '', line2: '', detail: '' },
+        hero: { headline: '', subtitle: '' },
+        featureZoom: { headline: '' },
+        features: { title: '', f1: '', f2: '', f3: '', f4: '' },
+        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
+        socialProof: { title: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '' },
+        comparison: { title: '' },
+        guarantee: { title: '', line1: '', line2: '', line3: '' },
+        howToUse: { title: '', step1: '', step2: '', step3: '' },
+        shipping: { title: '', line1: '' },
         specs: { title: '', s1: '', s2: '', s3: '' },
-        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
-        cta: { headline: '', subtitle: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
+        offerStack: { headline: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
+        cta: { headline: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
       };
     }
 
@@ -807,14 +785,13 @@ Return ONLY valid JSON (no markdown fences):
     if (isRTL) {
       console.log('Running deterministic RTL pre-cleanup...');
       const maxLengths: Record<string, number> = {
-        headline: 30, subtitle: 50, tagline: 40, title: 25,
-        f1: 25, f2: 25, f3: 25, f4: 25,
-        f1desc: 40, f2desc: 40, f3desc: 40, f4desc: 40,
+        headline: 25, subtitle: 35, title: 20,
+        f1: 20, f2: 20, f3: 20, f4: 20,
         quote1: 20, quote2: 20, quote3: 20,
-        step1: 30, step2: 30, step3: 30,
-        buttonText: 15, trendingBadge: 12, topRatedBadge: 12,
-        userCountLabel: 15, satisfactionLabel: 15, ratingLabel: 15,
-        limitedStock: 25, savings: 25,
+        step1: 25, step2: 25, step3: 25,
+        buttonText: 12, trendingBadge: 12, topRatedBadge: 12,
+        userCountLabel: 12, satisfactionLabel: 12, ratingLabel: 12,
+        limitedStock: 20, savings: 20,
       };
       const truncateRTLFields = (obj: any, prefix = '') => {
         if (!obj || typeof obj !== 'object') return;
@@ -1236,16 +1213,15 @@ PRODUCT PHOTOGRAPHY STANDARD (THE STAR):
 
 TEXT RENDERING:
 - Render ONLY exact strings from Typography. Labels before colons (like "Headline:") are INVISIBLE instructions.
-- Maximum 4-5 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL.
+- Maximum 2-3 text elements per section zone. Make them LARGE, BOLD, and BEAUTIFUL with generous spacing.
+- LESS IS MORE: Show fewer words but make each one BIG, readable, and impactful. Avoid cramming text.
 - Every character perfectly formed in ${language}. Zero gibberish, zero broken letters, zero placeholder text.
-- TEXT STYLING: Headlines should have subtle text shadows or very faint outer glow for depth. Price text should POP with ${hex} color and slight glow. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
+- TEXT STYLING: Headlines should have subtle text shadows. Price text should POP with ${hex} color. CTA buttons must be rendered as actual button shapes (rounded rectangle, filled ${hex}, white bold text inside).
 
-EXACT TEXT MATCH (CRITICAL — EVERY TEXT ELEMENT):
-- Every text string from Typography below must be copied EXACTLY — character by character, letter by letter.
-- This includes SMALL texts: review quotes, subtitles, feature descriptions, step details, badge labels.
-- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text. If the Typography says "منتج رائع بزاف", render EXACTLY "منتج رائع بزاف" — not a similar phrase.
-- Small text is NOT filler — it is precise copy that must match exactly.
-- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled or approximate text.
+EXACT TEXT MATCH (CRITICAL):
+- Every text string from Typography below must be copied EXACTLY — character by character.
+- Do NOT paraphrase, rearrange, abbreviate, or approximate ANY text.
+- If you cannot render a small text perfectly, show ONLY stars/icons instead — never show garbled text.
 ${isRTL ? `
 ARABIC TEXT RENDERING (CRITICAL):
 - Premium Arabic display fonts (these are INVISIBLE rendering instructions, NEVER show font names as text).
@@ -1258,16 +1234,15 @@ ARABIC TEXT RENDERING (CRITICAL):
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (BALANCED — EDITORIAL MAGAZINE FEEL):
-- Aim for a 60% VISUAL / 40% TEXT balance. The image should feel like a premium magazine editorial — spacious yet intentional.
-- Leave BREATHING ROOM between text elements. White space is premium, not wasted. Cluttered text kills readability and conversions.
-- DENSITY ELEMENTS (use selectively, max 3-4 per block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★". Place in small glassmorphism badges sparingly.
-  * 3D-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Rendered as polished 3D objects matching ${hex}.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing close-ups of the product — material texture, mechanism, surface finish. Use 1-2 per block.
-  * LIFESTYLE MICRO-SHOTS: Small circular inset photos showing the product in real-life use — adds relatability.
-  * DECORATIVE FILLS: Subtle smoke, particles, light layered into background — prevents areas from feeling barren without adding text clutter.
-- DO NOT use: progress bars, comparison micro-graphics, mini info strips, or badge clusters. These create visual noise.
+CONTENT DENSITY (VISUAL-FIRST — CLEAN & SPACIOUS):
+- Aim for a 75% VISUAL / 25% TEXT balance. The image should feel like a luxury brand ad — spacious, dramatic, with only the essential words.
+- LARGE BREATHING ROOM between text elements. White space is premium. Cluttered text kills conversions.
+- DENSITY ELEMENTS (use sparingly, max 2-3 per block):
+  * STATS COUNTERS: Large bold numbers — "50,000+", "98%", "4.9★". In small glassmorphism badges.
+  * 3D-STYLE ICONS: Polished 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Matching ${hex}.
+  * PRODUCT DETAIL INSETS: 1-2 small floating rounded frames showing product close-ups.
+  * DECORATIVE FILLS: Smoke, particles, light — prevents empty areas without adding text.
+- DO NOT use: progress bars, comparison micro-graphics, mini info strips, badge clusters, or long descriptions.
 - Each section should have clear visual hierarchy: ONE focal point, supporting elements around it, generous padding between zones.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
@@ -1335,24 +1310,20 @@ SCENE COMPOSITION (top to bottom):
 - A small savings badge (bright accent like gold or green on dark) showing discount percentage or amount.
 - AROUND the price card: scattered small trust badges (🛡️ Guarantee, 🚚 Free Shipping icons as small 3D rendered elements).
 
-▸ TAGLINE & TRUST (72%-100%):
-- The tagline rendered in clean, elegant typography. Premium feel.
-- Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
-- A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
-- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, COD). These fill the bottom edge.
+▸ TRUST STRIP (72%-100%):
+- A thin horizontal gradient divider line (transparent → ${hex} → transparent).
+- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label. These fill the bottom edge.
 - Product detail micro-shots in corners for visual interest.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
 - Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
 - Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
@@ -1376,10 +1347,9 @@ SCENE COMPOSITION (top to bottom):
 - Section title at top of zone, bold and clean.
 - 4 FEATURE CARDS in a 2×2 grid layout:
   * Each card: GLASSMORPHISM rectangle (frosted semi-transparent background, thin bright border, rounded corners ~12px).
-  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature (⚡ lightning, 🛡️ shield, 💎 diamond, 🎯 target — rendered as clean vector-style icons, NOT emoji).
-  * Card content: BOLD feature title + one short description line below in lighter weight.
-  * Cards have subtle inner glow and slight elevation shadow — they look like frosted glass floating above the background.
-- Between each card row, a thin subtle ${hex} horizontal line or gradient divider.
+  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature.
+  * Card content: BOLD feature title ONLY — no description text. Keep it ultra-clean.
+  * Cards have subtle inner glow and slight elevation shadow.
 
 ▸ BEFORE/AFTER TRANSFORMATION (70%-100%):
 - A dramatic horizontal split composition:
@@ -1391,19 +1361,14 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Feature zoom headline: "${tc.featureZoom?.headline || ''}"
-- Feature zoom detail: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
@@ -1445,7 +1410,7 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 ${socialProofTypography}
 - Comparison title: "${tc.comparison?.title || ''}"
-- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
@@ -1460,9 +1425,9 @@ SCENE COMPOSITION (top to bottom):
 ▸ 3-STEP USAGE GUIDE (top 40%):
 - Section title at top: bold, clean, with a small icon (like a numbered list icon in a ${hex} circle).
 - THREE STEPS arranged vertically, each step is a mini-scene:
-  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action — unboxing, setup, or preparation. The product looks fresh and new. A LARGE circled "1" in solid ${hex} (bold number inside circle) floats to the left. Bold step title + one instruction line to the right.
-  * STEP 2: Similar vignette showing the product being ACTIVELY USED — hands interacting, the key action happening. Circled "2" in ${hex}. Bold title + instruction.
-  * STEP 3: The RESULT — the satisfied end state, the outcome. Circled "3" in ${hex}. Bold title + instruction.
+  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action. LARGE circled "1" in solid ${hex}. Bold step title ONLY — no description.
+  * STEP 2: Similar vignette showing the product being ACTIVELY USED. Circled "2" in ${hex}. Bold title only.
+  * STEP 3: The RESULT — the satisfied end state. Circled "3" in ${hex}. Bold title only.
   * CONNECTING FLOW: A subtle dotted line or gradient flow line connects step 1 → 2 → 3 vertically, creating visual continuity.
   * Each step vignette has a thin ${hex} border and subtle drop shadow, floating above the smoky background.
 
@@ -1477,31 +1442,20 @@ SCENE COMPOSITION (top to bottom):
 ▸ TRUST BADGES (65%-100%):
 - Section title: guarantee/trust heading, bold.
 - THREE TRUST CARDS in a horizontal row:
-  * Card 1 (Free Shipping): Shield/truck icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 2 (Money-Back): Refund/arrow-back icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Card 3 (Cash on Delivery): Package/handshake icon in ${hex} circle, bold title, one-line description. Glassmorphism card.
-  * Each card has rounded corners, frosted glass effect, subtle elevation shadow, and a thin ${hex} left or top border accent.
-  * The three cards together should look like a premium "confidence strip" — professional and reassuring.
+  * Each: glassmorphism card, ${hex} icon circle, bold title ONLY. No description text.
+  * Cards together form a "confidence strip" — clean and professional.
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
@@ -1531,9 +1485,8 @@ SCENE COMPOSITION (top to bottom):
   * Between these elements: subtle glassmorphism card or panel grouping them together as one "offer unit."
 
 ▸ THE MEGA CTA (60%-100%):
-- CTA headline: BOLD, large, urgent — fills the width. Slight text glow.
-- CTA subtitle: slightly smaller, supporting urgency line.
-- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside (the CTA button text). The button should be the LARGEST UI element in this entire zone — unmissable, centered, powerful.
+- CTA headline: BOLD, large, urgent — fills the width.
+- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside. LARGEST UI element — unmissable.
   * BUTTON EFFECTS: A soft ${hex} glow/shadow radiating beneath and around the button, making it feel 3D and "pressable." Subtle gradient on the button surface (lighter ${hex} at top, darker at bottom) for dimension.
 - Below button: A small reassurance line (free shipping + guarantee icon) — thin, elegant, confidence-boosting.
 - Below that: final urgency text — small, ${hex} colored, with a ⚡ or 🔥 energy feel.
@@ -1541,7 +1494,6 @@ SCENE COMPOSITION (top to bottom):
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
@@ -1550,7 +1502,6 @@ ${typoHeader}
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
@@ -1580,23 +1531,18 @@ SCENE COMPOSITION (top to bottom):
 ▸ FEATURES (55%-100%):
 - Features section title: bold, clean.
 - Product from a DIFFERENT angle (side/45°) floating smaller.
-- 4 FEATURE CARDS in 2×2 grid: each is a glassmorphism rectangle (frosted background, thin bright border, rounded corners). Left edge: small ${hex} circle with white line icon. Bold title + one description line. Cards have inner glow and elevation shadow.${offerPrompt}${variantsPrompt}
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white line icons, bold title ONLY per card. No description text. Inner glow, elevation shadows.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
@@ -1626,9 +1572,7 @@ ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
-- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 ${productRef}`,
 
@@ -1643,8 +1587,7 @@ SCENE COMPOSITION (top to bottom):
 - Section title with small numbered-list icon in ${hex} circle.
 - THREE STEPS vertically arranged:
   * Each step: photorealistic vignette (small rounded frame, thin ${hex} border, drop shadow) showing usage stage.
-  * LARGE circled number (1, 2, 3) in solid ${hex} beside each vignette. Bold step title + instruction line.
-  * Connecting dotted/gradient flow line between steps.
+  * LARGE circled number (1, 2, 3) in solid ${hex} beside each vignette. Bold step title ONLY — no description.
 
 ▸ SHIPPING INFO (40%-65%):
 - PREMIUM GLASSMORPHISM CARD (large, centered):
@@ -1655,27 +1598,20 @@ SCENE COMPOSITION (top to bottom):
 ▸ TRUST BADGES (65%-100%):
 - Guarantee heading: bold.
 - THREE TRUST CARDS in horizontal row:
-  * Each: glassmorphism card, rounded corners, ${hex} icon circle (shield/truck/lock), bold title, one-line description.
-  * Cards together form a "confidence strip" — professional and reassuring.
+  * Each: glassmorphism card, ${hex} icon circle, bold title ONLY. No description.
+  * Cards form a clean "confidence strip."
 
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: OFFER + CTA ──
@@ -1704,7 +1640,6 @@ SCENE COMPOSITION (top to bottom):
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
@@ -1713,7 +1648,6 @@ ${typoHeader}
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
@@ -1751,29 +1685,23 @@ ${compareToPrice ? `- Original price: shown with bold red diagonal strikethrough
 ▸ BENEFITS (55%-100%):
 - Features title: bold, clean.
 - Product from a DIFFERENT angle (side view), floating smaller with another MACRO INSET showing a different detail.
-- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white 3D-style line icons, bold title + one description line per card. Inner glow, elevation shadows.
-- MINI INFO STRIP at the very bottom: icon + short text badges (🚚 shipping, 🛡️ guarantee, 🔒 secure) in a row — fills bottom edge.${offerPrompt}${variantsPrompt}
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white line icons, bold title ONLY per card. No description text. Inner glow, elevation shadows.
+- MINI INFO STRIP at the very bottom: icon + short text badges in a row.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
 - Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
 - Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
@@ -1799,10 +1727,7 @@ SCENE COMPOSITION (top to bottom):
 
 ▸ QUICK USAGE GUIDE (60%-100%):
 - Usage title with small numbered-list 3D icon.
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes showing each usage stage. Connected by gradient flow line.
-- MICRO DETAIL INSETS: 1-2 small rounded frames showing product detail close-ups scattered in margins/corners.
-- BOTTOM EDGE: A mini info strip with 3D emoji-style icons (⚡🛡️✓) + short trust labels filling the last pixels.
-
+- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
@@ -1847,7 +1772,7 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
