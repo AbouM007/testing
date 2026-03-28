@@ -57,10 +57,11 @@ async function fireGrokExtend(args: {
   projectId: string;
   kieTaskId: string;
   prompt: string;
+  extend_times: string;
   sceneIndex: number;
   totalScenes: number;
 }): Promise<void> {
-  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, sceneIndex, totalScenes } = args;
+  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, extend_times, sceneIndex, totalScenes } = args;
   const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
   if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
@@ -73,12 +74,12 @@ async function fireGrokExtend(args: {
       task_id: kieTaskId,
       prompt: prompt.substring(0, 5000),
       extend_at: "0",
-      extend_times: "10",
+      extend_times: extend_times,
     },
     callBackUrl,
   };
 
-  console.log(`[GrokExtend] Firing extend for project ${projectId}, task ${kieTaskId}`);
+  console.log(`[GrokExtend] Firing extend (${extend_times}s) for project ${projectId}, task ${kieTaskId}`);
 
   const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
     method: "POST",
@@ -409,8 +410,14 @@ serve(async (req) => {
             updated_at: new Date().toISOString(),
           }).eq("id", projectId);
 
-          const scenePrompt = textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
-          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} for project ${projectId}`);
+          // Read extend config for this step (0-indexed: step 1 = extendConfigs[0], step 2 = extendConfigs[1])
+          const extendConfigs = textContent?.pipeline?.extendConfigs || [];
+          const extendConfig = extendConfigs[currentExtendStep] || {};
+          const extendPrompt = extendConfig.prompt || textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
+          const extendTimes = extendConfig.extend_times || "10";
+          const segmentType = extendConfig.segmentType || "unknown";
+
+          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} (${extendTimes}s, ${segmentType}) for project ${projectId}`);
 
           EdgeRuntime.waitUntil(
             fireGrokExtend({
@@ -418,7 +425,8 @@ serve(async (req) => {
               supabaseServiceKey,
               projectId,
               kieTaskId: taskId,
-              prompt: scenePrompt,
+              prompt: extendPrompt,
+              extend_times: extendTimes,
               sceneIndex: 0,
               totalScenes: 1,
             }).catch((err) => {
