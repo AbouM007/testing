@@ -129,11 +129,7 @@ export default function NewProject() {
             const data = JSON.parse(pendingRaw);
             setPostAuthProcessing(true);
 
-            if (pendingKey === 'pendingVeoVideoGenerationData') {
-              setCreationType('veo');
-              setMobileTypeChosen(true);
-              handleVeoVideoSubmit(data);
-            } else if (pendingKey === 'pendingVideoGenerationData') {
+            if (pendingKey === 'pendingVideoGenerationData') {
               setCreationType('video');
               setMobileTypeChosen(true);
               handleVideoSubmit(data);
