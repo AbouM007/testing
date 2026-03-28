@@ -7,6 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -97,43 +98,14 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
       const images = (data?.generated_images as string[]) || [];
       if (!images.length) { toast.error(t('preview.noImages')); return; }
 
-      const loadImage = async (url: string): Promise<HTMLImageElement> => {
-        const res = await fetch(url);
-        const blob = await res.blob();
-        const blobUrl = URL.createObjectURL(blob);
-        return new Promise((resolve, reject) => {
-          const img = new Image();
-          img.onload = () => { URL.revokeObjectURL(blobUrl); resolve(img); };
-          img.onerror = () => { URL.revokeObjectURL(blobUrl); reject(new Error('Failed to load image')); };
-          img.src = blobUrl;
-        });
-      };
+      const { blob, format: exportedFormat } = await exportLandingPageImage({
+        imageUrls: images,
+        projectId: project.id,
+        format: format as DownloadFormat,
+      });
 
-      const loadedImages = await Promise.all(images.map(loadImage));
-      const width = Math.max(...loadedImages.map(img => img.width));
-      const totalHeight = loadedImages.reduce((sum, img) => sum + (img.height * (width / img.width)), 0);
-
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = totalHeight;
-      const ctx = canvas.getContext('2d')!;
-
-      let y = 0;
-      for (const img of loadedImages) {
-        const scaledHeight = img.height * (width / img.width);
-        ctx.drawImage(img, 0, y, width, scaledHeight);
-        y += scaledHeight;
-      }
-
-      const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
-      const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), mimeType, 0.95));
-
-      const link = document.createElement('a');
-      link.download = `${project.name}.${format}`;
-      link.href = URL.createObjectURL(blob);
-      link.click();
-      URL.revokeObjectURL(link.href);
-      toast.success(t('preview.downloadedAs', { format: format.toUpperCase() }));
+      triggerBlobDownload(blob, `${project.name}.${exportedFormat}`);
+      toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }));
     } catch (err) {
       console.error('Download failed:', err);
       toast.error(t('preview.downloadFailed'));
