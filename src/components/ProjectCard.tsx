@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, prepareDownloadWindow, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
