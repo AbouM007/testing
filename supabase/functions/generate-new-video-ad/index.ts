@@ -653,7 +653,8 @@ serve(async (req) => {
         const sb = createClient(supabaseUrl, supabaseServiceKey);
         const proj = await sb.from("projects").select("user_id, text_content").eq("id", _projectId).single();
         if (proj.data) {
-          const refundAmount = (body?.videoLength ?? 15) >= 30 ? 25 : 15;
+          const videoLen = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 15;
+          const refundAmount = videoLen >= 30 ? 25 : 15;
           await sb.rpc("add_credits", {
             p_user_id: proj.data.user_id, p_amount: refundAmount,
             p_type: "refund", p_description: `New video ad generation failed — refund (${refundAmount} credits)`,
