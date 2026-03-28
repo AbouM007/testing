@@ -488,7 +488,13 @@ export default function NewProject() {
       let imageBlob: Blob | undefined;
       if (data.imageFile) {
         imageBlob = data.imageFile;
+        productImageBase64ForEdge = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(data.imageFile!);
+        });
       } else if (data.productImageBase64) {
+        productImageBase64ForEdge = data.productImageBase64;
         const base64 = data.productImageBase64;
         const mimeMatch = base64.match(/^data:([^;]+);base64,/);
         const mime = mimeMatch?.[1] || 'image/png';
@@ -505,8 +511,6 @@ export default function NewProject() {
         if (!uploadErr) {
           const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
           productImageUrl = urlData.publicUrl;
-        } else if (data.productImageBase64) {
-          productImageBase64ForEdge = data.productImageBase64;
         }
       }
     } catch (err) {
