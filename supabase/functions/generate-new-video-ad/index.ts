@@ -350,77 +350,7 @@ async function findBestVoice(
   }
 }
 
-/* ── Upload talking photo to HeyGen ── */
-
-function base64ToUint8Array(base64: string): Uint8Array {
-  // Strip data URI prefix if present
-  let cleaned = base64.trim();
-  if (cleaned.includes(",") && cleaned.startsWith("data:")) {
-    cleaned = cleaned.split(",")[1];
-  }
-  cleaned = cleaned.replace(/\s/g, "");
-  const binaryString = atob(cleaned);
-  const bytes = new Uint8Array(binaryString.length);
-  for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes;
-}
-
-function getMimeFromDataUri(dataUri: string): string {
-  const match = dataUri.match(/^data:(image\/[^;]+);/);
-  return match ? match[1] : "image/png";
-}
-
-async function uploadTalkingPhoto(heygenApiKey: string, imageUrl: string): Promise<string | null> {
-  try {
-    let imageBlob: Blob;
-
-    if (imageUrl.startsWith("data:")) {
-      // Handle base64 data URI
-      const mime = getMimeFromDataUri(imageUrl);
-      const bytes = base64ToUint8Array(imageUrl);
-      imageBlob = new Blob([bytes], { type: mime });
-      console.log(`[HeyGen] Converted base64 to blob: ${bytes.length} bytes, ${mime}`);
-    } else {
-      // Download from URL
-      const imgResp = await fetch(imageUrl);
-      if (!imgResp.ok) {
-        console.warn(`[HeyGen] Failed to download image for talking photo: ${imgResp.status}`);
-        return null;
-      }
-      imageBlob = await imgResp.blob();
-      console.log(`[HeyGen] Downloaded image: ${imageBlob.size} bytes, ${imageBlob.type}`);
-    }
-
-    // HeyGen talking photo upload expects the raw image bytes, not multipart form data.
-    const imageMime = imageBlob.type || "image/png";
-    const imageBuffer = await imageBlob.arrayBuffer();
-
-    const resp = await fetch("https://upload.heygen.com/v1/talking_photo", {
-      method: "POST",
-      headers: {
-        "x-api-key": heygenApiKey,
-        "Content-Type": imageMime,
-      },
-      body: imageBuffer,
-    });
-
-    if (!resp.ok) {
-      const errText = await resp.text();
-      console.warn(`[HeyGen] Upload talking photo failed [${resp.status}]: ${errText.substring(0, 300)}`);
-      return null;
-    }
-
-    const data = await resp.json();
-    const talkingPhotoId = data?.data?.talking_photo_id;
-    console.log(`[HeyGen] Talking photo uploaded: ${talkingPhotoId}`);
-    return talkingPhotoId;
-  } catch (err) {
-    console.error("[HeyGen] Error uploading talking photo:", err);
-    return null;
-  }
-}
+/* ── Upload talking photo removed — using Video Agent instead ── */
 
 /* ── First frame generation (Nano Banana 2 via Kie.ai) ── */
 
@@ -652,12 +582,7 @@ serve(async (req) => {
       }),
     ]);
 
-    console.log(`[NewVideoAd] Finding voice for lang=${language} dialect=${dialect} gender=${presenterGender}`);
-    const voiceId = await findBestVoice(HEYGEN_API_KEY, language, dialect, presenterGender);
-    if (!voiceId) {
-      throw new Error("Could not find a suitable HeyGen voice for the selected language");
-    }
-    console.log(`[NewVideoAd] Selected voice: ${voiceId}`);
+    // Voice selection not needed — Video Agent handles it from the prompt
 
     const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "She" : "He";
     const frameDescription = `${pronoun} is holding and presenting the product shown in the reference image near ${(presenterGender || "female").toLowerCase() === "female" ? "her" : "his"} face with a friendly, excited expression.`;
@@ -673,82 +598,75 @@ serve(async (req) => {
       console.log(`[NewVideoAd] First frame: ${firstFrameUrl ? "SUCCESS" : "FAILED — using product image"}`);
     }
 
-    const imageForTalkingPhoto = firstFrameUrl || productImageUrl;
-    if (!imageForTalkingPhoto) {
-      throw new Error("No image available for talking photo generation");
-    }
-
-    console.log(`[NewVideoAd] Uploading talking photo to HeyGen...`);
-    const talkingPhotoId = await uploadTalkingPhoto(HEYGEN_API_KEY, imageForTalkingPhoto);
-    if (!talkingPhotoId) {
-      throw new Error("Failed to upload talking photo to HeyGen");
-    }
-
-    let dimension = { width: 1080, height: 1920 };
-    if (veoAspectRatio === "16:9") dimension = { width: 1920, height: 1080 };
-    else if (veoAspectRatio === "1:1") dimension = { width: 1080, height: 1080 };
-
+    // ── Build Video Agent prompt ──
     const scenePlans = buildScenePlans({
       timeline,
       narration,
       videoLength: effectiveVideoLength,
-      arollBackgroundUrl: firstFrameUrl || productImageUrl,
-      brollBackgroundUrl: productImageUrl,
+      arollBackgroundUrl: firstFrameUrl || productImageUrl || "",
+      brollBackgroundUrl: productImageUrl || "",
     });
 
-    const videoInputs = scenePlans.map((scene, index) => {
-      const baseInput: Record<string, any> = {
-        background: {
-          type: "image",
-          url: scene.backgroundUrl,
-        },
-      };
+    // Map aspect ratio to orientation
+    let orientation = "portrait";
+    if (veoAspectRatio === "16:9") orientation = "landscape";
+    else if (veoAspectRatio === "1:1") orientation = "square";
 
-      if (scene.kind === "broll") {
-        baseInput.character = {
-          type: "talking_photo",
-          talking_photo_id: talkingPhotoId,
-          scale: 0.0001,
-          offset: { x: 0, y: 1 },
-        };
-      } else {
-        baseInput.character = {
-          type: "talking_photo",
-          talking_photo_id: talkingPhotoId,
-          scale: 1,
-          offset: { x: 0, y: 0 },
-        };
-      }
+    const appearance = getPresenterAppearance(language, dialect);
+    const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
 
-      if (scene.narration) {
-        baseInput.voice = {
-          type: "text",
-          input_text: scene.narration,
-          voice_id: voiceId,
-        };
-      } else {
-        baseInput.voice = {
-          type: "text",
-          input_text: index === scenePlans.length - 1 ? cleanNarrationText(script?.title || productName) : " ",
-          voice_id: voiceId,
-        };
-      }
+    // Build a rich prompt describing exactly what the Video Agent should produce
+    const sceneDescriptions = scenePlans.map((scene, i) => {
+      const sceneType = scene.kind === "broll" ? "B-ROLL (product-only, NO presenter visible)" : "A-ROLL (presenter speaking to camera)";
+      const timeRange = `${scene.start}s–${scene.end}s`;
+      return `Scene ${i + 1} [${timeRange}] — ${sceneType}:\nVisual: ${scene.visual}\nNarration: "${scene.narration}"${scene.textOverlay ? `\nText overlay: "${scene.textOverlay}"` : ""}${scene.transition ? `\nTransition: ${scene.transition}` : ""}`;
+    }).join("\n\n");
 
-      return baseInput;
-    });
+    const fullScript = cleanNarrationText(narration.replace(/\s*\|\|\s*/g, " "));
 
+    const agentPrompt = `Create a ${effectiveVideoLength}-second UGC-style product advertisement video.
+
+PRODUCT: ${productName}
+DESCRIPTION: ${description}
+
+PRESENTER: A ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}. Friendly, enthusiastic, and natural demeanor.
+
+LANGUAGE & VOICE: Speak in ${dialect || language}. Use a ${(presenterGender || "female").toLowerCase()} voice.
+
+FULL SCRIPT (the presenter must say this exactly):
+"${fullScript}"
+
+SCENE-BY-SCENE BREAKDOWN:
+${sceneDescriptions}
+
+IMPORTANT RULES:
+- A-ROLL scenes: The presenter faces the camera, holds/shows the product, and speaks naturally.
+- B-ROLL scenes: Show ONLY the product in use or close-up details. The presenter's face must NOT be visible during B-roll.
+- Keep the energy high and the pacing tight.
+- UGC selfie-style feel — natural lighting, casual framing.
+- No text overlays or watermarks unless specified in the scene breakdown.
+- The product should look exactly like the reference image provided.`;
+
+    console.log(`[NewVideoAd] Built Video Agent prompt (${agentPrompt.length} chars, ${scenePlans.length} scenes)`);
+
+    // Prepare files array with product image if available
+    const files: string[] = [];
+    if (firstFrameUrl) files.push(firstFrameUrl);
+    if (productImageUrl && productImageUrl !== firstFrameUrl) files.push(productImageUrl);
+
+    // Save scene plans to project
     await sb.from("projects").update({
       text_content: {
         intake_inputs: {
           dialect, videoType: "ugc", videoSize: veoAspectRatio, videoLength: effectiveVideoLength,
           presenterGender, ageRange,
-          selectedScript: { ...script, narration: cleanNarrationText(narration.replace(/\s*\|\|\s*/g, " ")) },
+          selectedScript: { ...script, narration: fullScript },
           timeline,
         },
         pipeline: {
           totalScenes: scenePlans.length,
           aspectRatio: veoAspectRatio,
-          pipelineModel: "heygen",
+          pipelineModel: "heygen-video-agent",
           sceneConfigs: scenePlans.map((scene) => ({
             kind: scene.kind,
             start: scene.start,
@@ -774,34 +692,43 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    console.log(`[NewVideoAd] Submitting to HeyGen v2/video/generate (${videoInputs.length} scene(s))...`);
+    console.log(`[NewVideoAd] Submitting to HeyGen Video Agent...`);
 
-    const heygenResp = await fetch("https://api.heygen.com/v2/video/generate", {
+    const agentBody: Record<string, any> = {
+      prompt: agentPrompt,
+      config: {
+        duration_sec: effectiveVideoLength,
+        orientation,
+      },
+    };
+
+    // Add files if we have product/first-frame images
+    if (files.length > 0) {
+      agentBody.files = files.map((url) => ({ url }));
+    }
+
+    const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
       method: "POST",
       headers: {
         "accept": "application/json",
         "content-type": "application/json",
         "x-api-key": HEYGEN_API_KEY,
       },
-      body: JSON.stringify({
-        video_inputs: videoInputs,
-        dimension,
-        test: false,
-      }),
+      body: JSON.stringify(agentBody),
     });
 
     if (!heygenResp.ok) {
       const errText = await heygenResp.text();
-      throw new Error(`HeyGen video generation failed [${heygenResp.status}]: ${errText.substring(0, 500)}`);
+      throw new Error(`HeyGen Video Agent failed [${heygenResp.status}]: ${errText.substring(0, 500)}`);
     }
 
     const heygenData = await heygenResp.json();
     const videoId = heygenData?.data?.video_id;
     if (!videoId) {
-      throw new Error(`HeyGen returned no video_id: ${JSON.stringify(heygenData).substring(0, 300)}`);
+      throw new Error(`HeyGen Video Agent returned no video_id: ${JSON.stringify(heygenData).substring(0, 300)}`);
     }
 
-    console.log(`[NewVideoAd] HeyGen video submitted: ${videoId}`);
+    console.log(`[NewVideoAd] HeyGen Video Agent submitted: ${videoId}`);
 
     // Save video_id to project for polling
     const existingTextContent = (await sb.from("projects").select("text_content").eq("id", projectId).single())?.data?.text_content as any || {};
@@ -812,7 +739,7 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Step 6: Fire polling function in background
+    // Fire polling function in background
     EdgeRuntime.waitUntil(
       fetch(`${supabaseUrl}/functions/v1/poll-heygen-video`, {
         method: "POST",
@@ -829,10 +756,10 @@ serve(async (req) => {
       })
     );
 
-    console.log(`[NewVideoAd] Orchestrator done. HeyGen video ${videoId} queued for polling.`);
+    console.log(`[NewVideoAd] Orchestrator done. HeyGen Video Agent ${videoId} queued for polling.`);
     return new Response(JSON.stringify({
-      success: true, pipelineStarted: true, pipelineModel: "heygen",
-      heygenVideoId: videoId, totalScenes: videoInputs.length,
+      success: true, pipelineStarted: true, pipelineModel: "heygen-video-agent",
+      heygenVideoId: videoId, totalScenes: scenePlans.length,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
