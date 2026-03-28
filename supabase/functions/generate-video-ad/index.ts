@@ -1107,6 +1107,7 @@ serve(async (req) => {
       const dialectVoiceDirective = (dialect && DIALECT_VOICE_DIRECTIVES[dialect])
         ? DIALECT_VOICE_DIRECTIVES[dialect]
         : `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent, vocabulary, intonation.`;
+      const langDirective = dialectVoiceDirective;
 
       if (effectiveVideoLength <= 10) {
         // ── 10s: single A-roll, no extends ──
