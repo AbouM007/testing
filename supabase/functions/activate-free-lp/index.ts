@@ -195,7 +195,7 @@ Deno.serve(async (req) => {
           timeline: intakeInputs.timeline,
           productImageUrl: project.image_url,
           brandColor: brandColors,
-          pipelineModel: flow === 'seedance_video_ad' ? 'seedance' : undefined,
+          
         }),
       }).catch((err) => {
         console.error('Fire-and-forget video generation trigger error:', err);
