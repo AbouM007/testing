@@ -687,10 +687,16 @@ IMPORTANT RULES:
 
     console.log(`[NewVideoAd] Built Video Agent prompt (${agentPrompt.length} chars, ${scenePlans.length} scenes)`);
 
-    // Prepare files array with product image if available
-    const files: string[] = [];
-    if (firstFrameUrl) files.push(firstFrameUrl);
-    if (productImageUrl && productImageUrl !== firstFrameUrl) files.push(productImageUrl);
+    // Prepare HeyGen asset ids from reference images
+    const referenceAssetIds: string[] = [];
+    if (firstFrameUrl) {
+      const firstFrameAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, firstFrameUrl);
+      if (firstFrameAssetId) referenceAssetIds.push(firstFrameAssetId);
+    }
+    if (productImageUrl && productImageUrl !== firstFrameUrl) {
+      const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageUrl);
+      if (productAssetId) referenceAssetIds.push(productAssetId);
+    }
 
     // Save scene plans to project
     await sb.from("projects").update({
@@ -705,6 +711,7 @@ IMPORTANT RULES:
           totalScenes: scenePlans.length,
           aspectRatio: veoAspectRatio,
           pipelineModel: "heygen-video-agent",
+          referenceAssetIds,
           sceneConfigs: scenePlans.map((scene) => ({
             kind: scene.kind,
             start: scene.start,
@@ -740,9 +747,8 @@ IMPORTANT RULES:
       },
     };
 
-    // Add files if we have product/first-frame images
-    if (files.length > 0) {
-      agentBody.files = files.map((url) => ({ url }));
+    if (referenceAssetIds.length > 0) {
+      agentBody.files = referenceAssetIds.map((assetId) => ({ asset_id: assetId }));
     }
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
