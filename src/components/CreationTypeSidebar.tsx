@@ -125,8 +125,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <p className={`text-sm font-medium ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <p className={`text-sm font-medium flex items-center gap-1.5 ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {t(item.labelKey)}
+                  {item.beta && (
+                    <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                  )}
                 </p>
                 {isLocked && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
