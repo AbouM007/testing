@@ -564,6 +564,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let projectId: string | null = null;
+  let heygenDispatched = false;
 
   try {
     const body = await req.json();
