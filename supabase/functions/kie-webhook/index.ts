@@ -47,6 +47,8 @@ function extractVideoUrl(payload: any): string | null {
 }
 
 function getRetryFunctionName(project: any, pipeline: Record<string, any>): string {
+  const model = pipeline?.pipelineModel;
+  if (model === "seedance") return "generate-seedance-scene";
   return "generate-veo-video";
 }
 
