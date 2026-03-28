@@ -722,6 +722,7 @@ Deno.serve(async (req) => {
     if (!videoId) {
       throw new Error(`HeyGen did not return a video_id`);
     }
+    heygenDispatched = true;
 
     // ── STEP 6: Save pipeline state ──
     await sb.from("generation_costs").insert({
