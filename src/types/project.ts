@@ -49,16 +49,19 @@ export const AD_IMAGE_CREDIT_COST = 3;
 
 // Video Ad types
 export type VideoAdSize = '9:16' | '3:4' | '16:9';
-export type VideoAdLength = 15 | 30;
+export type VideoAdLength = 10 | 20 | 30;
 export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing';
 export type PresenterGender = 'male' | 'female';
 export type AgeRange = '18-25' | '25-35' | '35-45' | '45+';
 
-export const VIDEO_AD_CREDIT_COST_15 = 15;
-export const VIDEO_AD_CREDIT_COST_30 = 25;
-export const VIDEO_AD_CREDIT_COST = 15; // minimum (for access checks)
+export const VIDEO_AD_CREDIT_COST_10 = 10;
+export const VIDEO_AD_CREDIT_COST_20 = 15;
+export const VIDEO_AD_CREDIT_COST_30 = 20;
+export const VIDEO_AD_CREDIT_COST = 10; // minimum (for access checks)
 export function getVideoAdCreditCost(videoLength: number): number {
-  return videoLength >= 30 ? VIDEO_AD_CREDIT_COST_30 : VIDEO_AD_CREDIT_COST_15;
+  if (videoLength >= 30) return VIDEO_AD_CREDIT_COST_30;
+  if (videoLength >= 20) return VIDEO_AD_CREDIT_COST_20;
+  return VIDEO_AD_CREDIT_COST_10;
 }
 
 export const VIDEO_SIZES: { value: VideoAdSize; label: string; description: string }[] = [
@@ -68,7 +71,8 @@ export const VIDEO_SIZES: { value: VideoAdSize; label: string; description: stri
 ];
 
 export const VIDEO_LENGTHS: { value: VideoAdLength; label: string; description: string }[] = [
-  { value: 15, label: '15s', description: 'Quick hook ad' },
+  { value: 10, label: '10s', description: 'Quick hook ad' },
+  { value: 20, label: '20s', description: 'Standard ad' },
   { value: 30, label: '30s', description: 'Standard ad' },
 ];
 

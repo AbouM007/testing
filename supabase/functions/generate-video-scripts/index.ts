@@ -124,6 +124,7 @@ function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn
   // Arabic speech rate: ~2.8-3.3 words/sec (with 10% speedup); English: ~2.8 words/sec (with 10% speedup)
   if (videoLength <= 10) return { speakingSec: 9, wordsEn: [25, 30], wordsAr: [25, 30] };
   if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
+  if (videoLength <= 20) return { speakingSec: 19, wordsEn: [50, 60], wordsAr: [48, 56] };
   if (videoLength <= 30) return { speakingSec: 28, wordsEn: [75, 85], wordsAr: [70, 80] };
   return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
 }

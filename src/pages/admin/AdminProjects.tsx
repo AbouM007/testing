@@ -94,7 +94,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
                 {intake?.videoType && <span className="text-xs text-muted-foreground">Type: {intake.videoType}</span>}
                 {intake?.videoLength && <span className="text-xs text-muted-foreground">• {intake.videoLength}s</span>}
                 {intake?.videoSize && <span className="text-xs text-muted-foreground">• {intake.videoSize}</span>}
-                <span className="text-xs text-muted-foreground">• {intake?.videoLength >= 30 ? 25 : 15} credits</span>
+                <span className="text-xs text-muted-foreground">• {intake?.videoLength >= 30 ? 20 : intake?.videoLength >= 20 ? 15 : 10} credits</span>
               </>
             ) : (
               <>
@@ -198,7 +198,7 @@ function getProjectType(flow: string | null) {
 
 function getCreditCost(flow: string | null, intake?: any) {
   if (flow === 'ad_image') return 3;
-  if (flow === 'video_ad' || flow === 'veo_video_ad') return intake?.videoLength >= 30 ? 25 : 15;
+  if (flow === 'video_ad' || flow === 'veo_video_ad') return intake?.videoLength >= 30 ? 20 : intake?.videoLength >= 20 ? 15 : 10;
   const lpType = intake?.lpType;
   if (lpType === 'detailed') return 8;
   if (lpType === 'advanced') return 10;

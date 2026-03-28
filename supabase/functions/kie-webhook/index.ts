@@ -11,7 +11,9 @@ const MAX_VIDEO_RETRIES = 5;
 
 // Dynamic refund: look up video length from project to determine 15 or 25 credits
 function getRefundCredits(videoLength: number): number {
-  return videoLength >= 30 ? 25 : 15;
+  if (videoLength >= 30) return 20;
+  if (videoLength >= 20) return 15;
+  return 10;
 }
 
 async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: any): Promise<string> {
@@ -46,6 +48,49 @@ function extractVideoUrl(payload: any): string | null {
 
 function getRetryFunctionName(project: any, pipeline: Record<string, any>): string {
   return "generate-veo-video";
+}
+
+// ─── GROK IMAGINE EXTEND HELPER ───
+async function fireGrokExtend(args: {
+  supabaseUrl: string;
+  supabaseServiceKey: string;
+  projectId: string;
+  kieTaskId: string;
+  prompt: string;
+  sceneIndex: number;
+  totalScenes: number;
+}): Promise<void> {
+  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, sceneIndex, totalScenes } = args;
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
+
+  const webhookParams = new URLSearchParams({ projectId, sceneIndex: String(sceneIndex), totalScenes: String(totalScenes) });
+  const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
+
+  const body = {
+    model: "grok-imagine/extend",
+    input: {
+      task_id: kieTaskId,
+      prompt: prompt.substring(0, 5000),
+      extend_at: "0",
+      extend_times: "10",
+    },
+    callBackUrl,
+  };
+
+  console.log(`[GrokExtend] Firing extend for project ${projectId}, task ${kieTaskId}`);
+
+  const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  const data = await resp.json();
+  console.log(`[GrokExtend] Response: ${JSON.stringify(data).substring(0, 300)}`);
+  if (!resp.ok || data?.code !== 200) {
+    throw new Error(`Extend failed: ${JSON.stringify(data).substring(0, 200)}`);
+  }
 }
 
 serve(async (req) => {
@@ -335,22 +380,67 @@ serve(async (req) => {
           images[0].lipSyncStatus = "not_needed";
         }
 
-        await sb.from("projects").update({
-          status: "ready",
-          generated_images: images,
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        // Log cost — differentiate by pipeline model
+        // Log cost
         const singlePipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
         const isVeo = singlePipelineModel === "veo";
+        const extendStep = textContent?.pipeline?.extendStep || 0;
         await sb.from("generation_costs").insert({
           project_id: projectId,
           model: isVeo ? "grok-imagine" : "sora-2",
-          call_type: isVeo ? "kie_grok_imagine_video" : "kie_sora2_video",
-          block_index: 0,
+          call_type: isVeo ? (extendStep > 0 ? "kie_grok_extend" : "kie_grok_imagine_video") : "kie_sora2_video",
+          block_index: extendStep,
           cost_usd: isVeo ? 0.15 : 0.175,
         });
+
+        // ─── VEO EXTEND CHAINING ───
+        // Check if this VEO project needs more extends
+        const totalExtends = textContent?.pipeline?.totalExtends || 0;
+        const currentExtendStep = textContent?.pipeline?.extendStep || 0;
+
+        if (isVeo && currentExtendStep < totalExtends) {
+          // Need more extends — fire next extend using the taskId from this callback
+          const nextStep = currentExtendStep + 1;
+          textContent.pipeline.extendStep = nextStep;
+          textContent.pipeline.lastKieTaskId = taskId;
+
+          await sb.from("projects").update({
+            generated_images: images,
+            text_content: textContent,
+            updated_at: new Date().toISOString(),
+          }).eq("id", projectId);
+
+          const scenePrompt = textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
+          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} for project ${projectId}`);
+
+          EdgeRuntime.waitUntil(
+            fireGrokExtend({
+              supabaseUrl,
+              supabaseServiceKey,
+              projectId,
+              kieTaskId: taskId,
+              prompt: scenePrompt,
+              sceneIndex: 0,
+              totalScenes: 1,
+            }).catch((err) => {
+              console.error(`[VEO Extend] Failed:`, err);
+              // If extend fails, mark project as ready with what we have
+              sb.from("projects").update({ status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
+            })
+          );
+
+          console.log(`Project ${projectId}: extend ${nextStep}/${totalExtends} triggered`);
+          return new Response(JSON.stringify({ ok: true, videoUrl: publicVideoUrl, extending: true, step: nextStep }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // No more extends needed — finalize
+        await sb.from("projects").update({
+          status: "ready",
+          generated_images: images,
+          text_content: textContent,
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
 
         console.log(`Project ${projectId} finalized as READY`);
       }

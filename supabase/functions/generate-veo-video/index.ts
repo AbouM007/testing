@@ -169,7 +169,7 @@ serve(async (req) => {
             // All retries exhausted — now fail the project
             console.error(`generate-veo-video: all retries exhausted for project ${reqBody.projectId} scene ${sceneKey}`);
             const videoLength = textContent?.intake_inputs?.videoLength || 15;
-            const refundAmount = videoLength >= 30 ? 25 : 15;
+            const refundAmount = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
             if (proj?.user_id) {
               await sb.rpc("add_credits", { p_user_id: proj.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad submission failed after retries — refund (${refundAmount} credits)` });
             }

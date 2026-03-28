@@ -570,7 +570,7 @@ export default function Dashboard() {
     let creditCost = 0;
     if (flow === 'video_ad' || flow === 'veo_video_ad') {
       const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-      creditCost = videoLength >= 30 ? 25 : 15;
+      creditCost = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
     } else if (flow === 'ad_image') {
       creditCost = 3;
     } else {
@@ -751,8 +751,8 @@ export default function Dashboard() {
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
-              const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-              const creditCost = videoLength >= 30 ? 25 : 15;
+              const videoLength = project.text_content?.intake_inputs?.videoLength || 10;
+              const creditCost = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
