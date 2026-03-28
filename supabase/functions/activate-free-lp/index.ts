@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
 
     // ── Determine credit cost based on flow ──
     let creditCost: number;
-    if (flow === 'video_ad') {
+    if (flow === 'video_ad' || flow === 'seedance_video_ad') {
       creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
@@ -165,7 +165,7 @@ Deno.serve(async (req) => {
     if (statusError) throw statusError;
 
     // ── Dispatch correct generation based on flow ──
-    if (flow === 'video_ad') {
+    if (flow === 'video_ad' || flow === 'seedance_video_ad') {
       // Parse brand colors
       const brandColorRaw = project.brand_color || '#7C3AED';
       const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
