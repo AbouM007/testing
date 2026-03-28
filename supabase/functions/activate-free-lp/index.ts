@@ -167,12 +167,14 @@ Deno.serve(async (req) => {
     if (statusError) throw statusError;
 
     // ── Dispatch correct generation based on flow ──
-    if (flow === 'video_ad') {
+    if (flow === 'video_ad' || flow === 'hg_video_ad') {
       // Parse brand colors
       const brandColorRaw = project.brand_color || '#7C3AED';
       const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
 
-      fetch(`${SUPABASE_URL}/functions/v1/generate-video-ad`, {
+      const videoFunctionName = flow === 'hg_video_ad' ? 'generate-hg-video-ad' : 'generate-video-ad';
+
+      fetch(`${SUPABASE_URL}/functions/v1/${videoFunctionName}`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
