@@ -1587,8 +1587,7 @@ SCENE COMPOSITION (top to bottom):
 - Section title with small numbered-list icon in ${hex} circle.
 - THREE STEPS vertically arranged:
   * Each step: photorealistic vignette (small rounded frame, thin ${hex} border, drop shadow) showing usage stage.
-  * LARGE circled number (1, 2, 3) in solid ${hex} beside each vignette. Bold step title + instruction line.
-  * Connecting dotted/gradient flow line between steps.
+  * LARGE circled number (1, 2, 3) in solid ${hex} beside each vignette. Bold step title ONLY — no description.
 
 ▸ SHIPPING INFO (40%-65%):
 - PREMIUM GLASSMORPHISM CARD (large, centered):
