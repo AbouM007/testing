@@ -25,6 +25,7 @@ const items = [
     requiresAuth: false,
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
+    beta: true,
   },
   {
     type: 'ad' as const,
