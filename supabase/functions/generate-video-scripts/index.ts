@@ -253,8 +253,8 @@ Requirements:
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
 - Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
 
-    const requestBody = {
-      model: KIE_MODEL,
+    const createRequestBody = (model: string) => ({
+      model,
       max_tokens: 4096,
       temperature: 0.7,
       messages: [
@@ -297,7 +297,7 @@ Requirements:
         },
       }],
       tool_choice: { type: "function", function: { name: "return_scripts" } },
-    };
+    });
 
     function extractTextContent(content: unknown): string {
       if (typeof content === "string") return content;
@@ -349,36 +349,43 @@ Requirements:
     let parsed: any = null;
     let lastError = "AI did not return scripts in expected format";
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      const resp = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify(requestBody),
-      });
+    outer:
+    for (const model of KIE_MODELS) {
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify(createRequestBody(model)),
+        });
 
-      if (!resp.ok) {
-        const errText = await resp.text();
-        console.error(`[Attempt ${attempt}] AI gateway error:`, resp.status, errText);
-        lastError = `AI gateway returned ${resp.status}`;
-        if (resp.status === 429 || resp.status === 402) {
-          return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
-            status: resp.status,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
+        if (!resp.ok) {
+          const errText = await resp.text();
+          console.error(`[${model}][Attempt ${attempt}] AI gateway error:`, resp.status, errText);
+          lastError = `AI gateway returned ${resp.status} on ${model}`;
+          if (resp.status === 429 || resp.status === 402) {
+            return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
+              status: resp.status,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        } else {
+          const data = await resp.json();
+          parsed = parseAIResponse(data);
+          if (parsed?.scripts?.length > 0) {
+            console.log(`[${model}][Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
+            break outer;
+          }
+          const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
+          lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
         }
-      } else {
-        const data = await resp.json();
-        parsed = parseAIResponse(data);
-        if (parsed?.scripts?.length > 0) {
-          console.log(`[Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
-          break;
+
+        if (attempt < 2) {
+          console.warn(`[${model}][Attempt ${attempt}] Empty or malformed response, retrying...`);
+          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
         }
       }
 
-      if (attempt < 3) {
-        console.warn(`[Attempt ${attempt}] Empty or malformed response, retrying...`);
-        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
-      }
+      console.warn(`[${model}] exhausted, trying next fallback model...`);
     }
 
     if (!parsed?.scripts?.length) {
