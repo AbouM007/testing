@@ -7,7 +7,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const KIE_API_URL = "https://api.kie.ai/api/v1/jobs/createTask";
+const KIE_API_URL = "https://api.kie.ai/api/v1/veo/generate";
 const MAX_SUBMISSION_RETRIES = 3;
 
 serve(async (req) => {
@@ -23,13 +23,10 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
-    // Map aspect ratio to Kie.ai format
-    let kieAspectRatio = "portrait";
-    if (aspectRatio === "16:9") kieAspectRatio = "landscape";
-    else if (aspectRatio === "1:1") kieAspectRatio = "square";
-
-    // Duration: "10" or "15"
-    const kieDuration = (durationSeconds || 15) >= 15 ? "15" : "10";
+    // Map aspect ratio to Kie/VEO format
+    let kieAspectRatio = "9:16";
+    if (aspectRatio === "16:9") kieAspectRatio = "16:9";
+    else if (aspectRatio === "1:1") kieAspectRatio = "1:1";
 
     // Build webhook URL with sceneIndex and totalScenes
     const webhookParams = new URLSearchParams({ projectId });
@@ -41,37 +38,31 @@ serve(async (req) => {
     }
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
-    // Decide model: image-to-video if we have a product image, otherwise text-to-video
+    // VEO 3.1: use image-to-video if we have a product image, otherwise text-to-video
     const useImageToVideo = !!referenceImageUrl;
-    const model = useImageToVideo ? "sora-2-image-to-video" : "sora-2-text-to-video";
+    const generationType = useImageToVideo ? "image-to-video" : "text-to-video";
 
-    // Kie.ai/Sora2 has a prompt length limit (~1000 chars). Truncate to stay safe.
+    // VEO 3.1 prompt length limit
     const maxPromptLength = 950;
     const trimmedPrompt = prompt.length > maxPromptLength
       ? prompt.substring(0, maxPromptLength).replace(/\s+\S*$/, '') + '...'
       : prompt;
 
-    const input: any = {
+    const kieBody: any = {
       prompt: trimmedPrompt,
+      model: "veo3",
+      generationType,
       aspect_ratio: kieAspectRatio,
-      n_frames: kieDuration,
-      remove_watermark: true,
-      upload_method: "s3",
+      callBackUrl,
     };
 
     if (useImageToVideo) {
-      input.image_urls = [referenceImageUrl];
+      kieBody.imageUrls = [referenceImageUrl];
     }
 
-    const kieBody = {
-      model,
-      callBackUrl,
-      input,
-    };
-
-    console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
-    console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
-    console.log(`[Kie/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
+    console.log(`[Kie/VEO3.1] Submitting video (${generationType}, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
+    console.log(`[Kie/VEO3.1] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
+    console.log(`[Kie/VEO3.1] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
     // ── RETRY SUBMISSION UP TO 3 TIMES ──
     let lastError = "";
@@ -89,7 +80,7 @@ serve(async (req) => {
         if (!resp.ok) {
           const errText = await resp.text();
           lastError = `Kie.ai submit error [${resp.status}]: ${errText}`;
-          console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
+          console.error(`[Kie/VEO3.1] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
           
           // Don't retry on 4xx client errors (except 429 rate limit)
           if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
@@ -99,7 +90,7 @@ serve(async (req) => {
           // Wait before retry (exponential backoff)
           if (attempt < MAX_SUBMISSION_RETRIES) {
             const waitMs = attempt * 3000;
-            console.log(`[Kie/${model}] Waiting ${waitMs}ms before retry...`);
+            console.log(`[Kie/VEO3.1] Waiting ${waitMs}ms before retry...`);
             await new Promise(r => setTimeout(r, waitMs));
           }
           continue;
@@ -107,15 +98,15 @@ serve(async (req) => {
 
         const data = await resp.json();
         const taskId = data?.data?.taskId || data?.taskId || "unknown";
-        console.log(`[Kie/${model}] Task submitted (attempt ${attempt}): ${taskId}`);
+        console.log(`[Kie/VEO3.1] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(
-          JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
+          JSON.stringify({ success: true, taskId, mode: "webhook", model: "veo3", sceneIndex }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       } catch (fetchErr) {
         lastError = `Network error: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`;
-        console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
+        console.error(`[Kie/VEO3.1] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
         if (attempt < MAX_SUBMISSION_RETRIES) {
           await new Promise(r => setTimeout(r, attempt * 3000));
         }
