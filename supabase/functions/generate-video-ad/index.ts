@@ -1237,8 +1237,9 @@ serve(async (req) => {
       })
     );
 
-    console.log(`Video ad orchestrator done. Single Sora2 video queued.`);
-    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "sora2" }), {
+    const modelLabel = requestedPipelineModel || "sora2";
+    console.log(`Video ad orchestrator done. Single ${modelLabel} video queued.`);
+    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: modelLabel }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
