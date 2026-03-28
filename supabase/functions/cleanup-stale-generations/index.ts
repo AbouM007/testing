@@ -6,7 +6,8 @@ const corsHeaders = {
 };
 
 const STALE_THRESHOLD_MINUTES = 5;
-// Video ads use kie-webhook callbacks — never auto-clean them (only kie-webhook marks them failed)
+const WEBHOOK_MANAGED_VIDEO_FLOWS = new Set(["video_ad", "veo_video_ad"]);
+// KIE-backed video flows use webhook callbacks — never auto-clean them here.
 
 function getRefundAmount(project: any): number {
   const flow = project.generation_flow || 'subscribe';
@@ -198,10 +199,10 @@ Deno.serve(async (req) => {
 
     if (staleErr) throw staleErr;
 
-    // Filter: video_ad projects are NEVER auto-cleaned — they use kie-webhook callbacks
+    // Filter: KIE video projects are NEVER auto-cleaned — they use kie-webhook callbacks
     const staleProjects = (allStaleProjects || []).filter((p) => {
-      if (p.generation_flow === 'video_ad') {
-        console.log(`[Cleanup] Skipping video_ad project ${p.id} — handled by kie-webhook`);
+      if (WEBHOOK_MANAGED_VIDEO_FLOWS.has(p.generation_flow || "")) {
+        console.log(`[Cleanup] Skipping ${p.generation_flow} project ${p.id} — handled by kie-webhook`);
         return false;
       }
       return true;
