@@ -582,12 +582,7 @@ serve(async (req) => {
       }),
     ]);
 
-    console.log(`[NewVideoAd] Finding voice for lang=${language} dialect=${dialect} gender=${presenterGender}`);
-    const voiceId = await findBestVoice(HEYGEN_API_KEY, language, dialect, presenterGender);
-    if (!voiceId) {
-      throw new Error("Could not find a suitable HeyGen voice for the selected language");
-    }
-    console.log(`[NewVideoAd] Selected voice: ${voiceId}`);
+    // Voice selection not needed — Video Agent handles it from the prompt
 
     const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "She" : "He";
     const frameDescription = `${pronoun} is holding and presenting the product shown in the reference image near ${(presenterGender || "female").toLowerCase() === "female" ? "her" : "his"} face with a friendly, excited expression.`;
