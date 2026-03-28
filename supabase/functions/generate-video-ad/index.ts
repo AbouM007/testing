@@ -547,9 +547,21 @@ Return a JSON object:
   // ── Build the final video prompt ──
   // CRITICAL: Language/dialect MUST be at the very top of the prompt so it survives
   // the 950-char truncation in generate-veo-video before being sent to Kie.ai/Sora2.
-  const dialectDirective = dialect
-    ? `VOICE/LANGUAGE: Speak ONLY in ${dialect}. Native ${dialect} accent, vocabulary, intonation. NOT English, NOT formal Arabic.`
-    : `VOICE/LANGUAGE: Speak ONLY in ${langLabel}. Native accent.`;
+  // Enhanced dialect directives for specific Arabic dialects
+  const SCENE_DIALECT_DIRECTIVES: Record<string, string> = {
+    "Moroccan Darija": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Moroccan Darija (الدارجة المغربية). NOT formal Arabic, NOT Egyptian, NOT Gulf. Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Moroccan negation: ما...ش. Must sound like a native Moroccan from Casablanca/Rabat.`,
+    "Egyptian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Must sound like a native Egyptian from Cairo.`,
+    "Saudi Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Saudi Arabic (سعودي). Use: الحين, وايد, يالله. Must sound like a native Saudi.`,
+    "Gulf Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.`,
+    "Levantine Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح. Must sound like a native Levantine speaker.`,
+    "Algerian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Must sound Algerian.`,
+    "Tunisian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي. Must sound Tunisian.`,
+  };
+  const dialectDirective = (dialect && SCENE_DIALECT_DIRECTIVES[dialect])
+    ? SCENE_DIALECT_DIRECTIVES[dialect]
+    : dialect
+      ? `VOICE/LANGUAGE: Speak ONLY in ${dialect}. Native ${dialect} accent, vocabulary, intonation. NOT English, NOT formal Arabic.`
+      : `VOICE/LANGUAGE: Speak ONLY in ${langLabel}. Native accent.`;
 
   const cameraStyle = useABA
     ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
