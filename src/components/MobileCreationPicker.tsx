@@ -13,6 +13,7 @@ const items = [
     descKey: 'creation.landingPageDesc',
     credits: '5+',
     requiresAuth: false,
+    adminOnly: false,
     iconBg: 'bg-violet-500/15',
     iconColor: 'text-violet-500',
   },
@@ -23,6 +24,7 @@ const items = [
     descKey: 'creation.adImageDesc',
     credits: '3',
     requiresAuth: false,
+    adminOnly: false,
     iconBg: 'bg-amber-500/15',
     iconColor: 'text-amber-500',
   },
@@ -33,9 +35,22 @@ const items = [
     descKey: 'creation.videoAdDesc',
     credits: '15+',
     requiresAuth: false,
+    adminOnly: false,
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
     beta: true,
+  },
+  {
+    type: 'hg_video' as const,
+    labelKey: 'creation.hgVideoAd',
+    icon: Video,
+    descKey: 'creation.videoAdDesc',
+    credits: '15+',
+    requiresAuth: false,
+    adminOnly: true,
+    iconBg: 'bg-emerald-500/15',
+    iconColor: 'text-emerald-500',
+    hiddenBadge: true,
   },
 ];
 
@@ -44,9 +59,12 @@ interface MobileCreationPickerProps {
 }
 
 export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { t } = useLanguage();
   const isLoggedIn = !!user;
+  const isAdmin = profile?.is_admin === true;
+
+  const visibleItems = items.filter(item => !item.adminOnly || isAdmin);
 
   const handleClick = (item: typeof items[0]) => {
     if (item.requiresAuth && !isLoggedIn) {
@@ -73,7 +91,7 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
           </p>
         </div>
 
-        {items.map((item, index) => {
+        {visibleItems.map((item, index) => {
           const isLocked = item.requiresAuth && !isLoggedIn;
           return (
             <motion.button
@@ -103,6 +121,9 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
                   {t(item.labelKey)}
                   {'beta' in item && item.beta && (
                     <span className="text-[8px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                  )}
+                  {'hiddenBadge' in item && item.hiddenBadge && (
+                    <span className="text-[8px] font-black uppercase tracking-wider bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full leading-none border border-border">Hidden</span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
