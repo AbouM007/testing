@@ -637,9 +637,33 @@ export default function NewProject() {
         for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
         imageBlob = new Blob([arr], { type: mime });
       }
+
+      const convertWebpToPng = async (blob: Blob): Promise<Blob> => {
+        if (blob.type !== 'image/webp') return blob;
+
+        const bitmap = await createImageBitmap(blob);
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Canvas context unavailable');
+
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        const pngBlob = await new Promise<Blob | null>((resolve) => {
+          canvas.toBlob(resolve, 'image/png');
+        });
+
+        if (!pngBlob) throw new Error('Failed to convert WEBP to PNG');
+        return pngBlob;
+      };
+
       const tempId = crypto.randomUUID();
       if (imageBlob) {
-        const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
+        imageBlob = await convertWebpToPng(imageBlob);
+        const ext = imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
         const storagePath = `product-inputs/${tempId}/product.${ext}`;
         const { error: uploadErr } = await supabase.storage.from('landing-images').upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
         if (!uploadErr) {
