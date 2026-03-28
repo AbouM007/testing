@@ -1772,7 +1772,7 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
