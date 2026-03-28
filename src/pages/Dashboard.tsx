@@ -32,7 +32,7 @@ interface ProjectRow {
 type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
 
 function getCategory(flow: string | null): ProjectCategory {
-  if (flow === 'video_ad') return 'video_ads';
+  if (flow === 'video_ad' || flow === 'veo_video_ad') return 'video_ads';
   if (flow === 'ad_image') return 'ad_images';
   return 'landing_pages';
 }
