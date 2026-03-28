@@ -238,8 +238,10 @@ async function buildScenePrompt(args: {
   sceneLabel?: string;
   sceneDirection?: string;
   is30sScene?: boolean;
+  sb?: any;
+  projectId?: string;
 }): Promise<string> {
-  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene } = args;
+  const { productName, description, narration, price, currency, presenterGender, ageRange, language, dialect, targetCountry, aspectRatio, videoLength, brollVisual, productInteraction, sceneLabel, sceneDirection, is30sScene, sb, projectId } = args;
   const appearance = getPresenterAppearance(language, dialect, targetCountry);
   const setting = getProductSetting(productName, description);
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
