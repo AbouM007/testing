@@ -250,7 +250,7 @@ Requirements:
 - Each script MUST be written entirely in ${effectiveDialect || effectiveLanguage}
 - ${durationGuidance}
 - The narration must form a COMPLETE thought ending with a proper CTA
-- Structure: Hook → Product Demo → Conclusion/CTA (all in one continuous narration)${videoLength >= 30 ? "\n- The narration MUST contain the || split marker between two complete sentences at the midpoint" : ""}
+- Structure: Hook → Product Demo → Conclusion/CTA (all in one continuous narration)
 - UGC style: casual, authentic, like talking to a friend on camera
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
 - Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
