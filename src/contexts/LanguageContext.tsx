@@ -761,6 +761,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.oldLpDesc': 'تدفق إنشاء الصفحة الأصلي',
     'creation.newVideoAd': 'VID AD HEYGEN',
     'creation.newVideoAdDesc': 'تدفق فيديو إعلاني بواسطة HeyGen AI Agent',
+    'creation.seedanceVideoAd': 'VID AD SEEDANCE',
+    'creation.seedanceVideoAdDesc': 'تدفق فيديو إعلاني بواسطة Seedance',
     'creation.credits': 'أرصدة',
     'creation.login': 'دخول',
     'creation.hidden': 'مخفي',
