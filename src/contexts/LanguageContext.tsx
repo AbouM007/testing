@@ -775,6 +775,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.seedanceVideoAdDesc': 'تدفق فيديو إعلاني بواسطة Seedance',
     'creation.veoVideoAd': 'VEO',
     'creation.veoVideoAdDesc': 'تدفق فيديو إعلاني VEO',
+    'creation.hgVideoAd': 'HG فيديو إعلاني',
     'creation.credits': 'أرصدة',
     'creation.login': 'دخول',
     'creation.hidden': 'مخفي',
