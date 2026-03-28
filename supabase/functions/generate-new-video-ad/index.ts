@@ -962,7 +962,7 @@ PRESENTER ACTIONS & ENERGY GUIDELINES:
 
 IMPORTANT RULES:
 - A-ROLL scenes: The presenter faces the camera, actively holds/shows/demonstrates the product, and speaks naturally with energy.
-- B-ROLL scenes: Show ONLY the product in use or close-up details. The presenter's face must NOT be visible during B-roll.
+- B-ROLL scenes: Show the product ACTIVELY BEING USED with visible movement — hands opening, applying, demonstrating, interacting with the product in real-time. This must be DYNAMIC VIDEO with continuous motion, NOT a static image or still shot of the product. Show real use cases: unboxing, applying, cooking, pressing buttons, assembling, spreading, etc. The presenter's face must NOT be visible during B-roll but their hands MUST be visible and moving.
 - Keep the energy HIGH and the pacing TIGHT — no dead air, no slow pauses.
 - UGC selfie-style feel — natural lighting, casual framing, authentic vibe.
 - No text overlays or watermarks unless specified in the scene breakdown.
