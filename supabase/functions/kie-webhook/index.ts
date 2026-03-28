@@ -410,8 +410,14 @@ serve(async (req) => {
             updated_at: new Date().toISOString(),
           }).eq("id", projectId);
 
-          const scenePrompt = textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
-          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} for project ${projectId}`);
+          // Read extend config for this step (0-indexed: step 1 = extendConfigs[0], step 2 = extendConfigs[1])
+          const extendConfigs = textContent?.pipeline?.extendConfigs || [];
+          const extendConfig = extendConfigs[currentExtendStep] || {};
+          const extendPrompt = extendConfig.prompt || textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
+          const extendTimes = extendConfig.extend_times || "10";
+          const segmentType = extendConfig.segmentType || "unknown";
+
+          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} (${extendTimes}s, ${segmentType}) for project ${projectId}`);
 
           EdgeRuntime.waitUntil(
             fireGrokExtend({
@@ -419,7 +425,8 @@ serve(async (req) => {
               supabaseServiceKey,
               projectId,
               kieTaskId: taskId,
-              prompt: scenePrompt,
+              prompt: extendPrompt,
+              extend_times: extendTimes,
               sceneIndex: 0,
               totalScenes: 1,
             }).catch((err) => {
