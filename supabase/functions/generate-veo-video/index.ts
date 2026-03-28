@@ -60,9 +60,9 @@ serve(async (req) => {
       kieBody.imageUrls = [referenceImageUrl];
     }
 
-    console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
-    console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
-    console.log(`[Kie/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
+    console.log(`[Kie/VEO3.1] Submitting video (${generationType}, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
+    console.log(`[Kie/VEO3.1] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
+    console.log(`[Kie/VEO3.1] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
     // ── RETRY SUBMISSION UP TO 3 TIMES ──
     let lastError = "";
