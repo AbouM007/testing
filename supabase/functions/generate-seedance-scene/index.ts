@@ -115,7 +115,7 @@ serve(async (req) => {
         if (!resp.ok) {
           const errText = await resp.text();
           lastError = `Kie.ai submit error [${resp.status}]: ${errText}`;
-          console.error(`[Kie/Seedance2/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
+          console.error(`[Kie/Seedance1.5] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
           
           // Don't retry on 4xx client errors (except 429 rate limit)
           if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
@@ -125,21 +125,21 @@ serve(async (req) => {
           // Wait before retry (exponential backoff)
           if (attempt < MAX_SUBMISSION_RETRIES) {
             const waitMs = attempt * 3000;
-            console.log(`[Kie/Seedance2/${model}] Waiting ${waitMs}ms before retry...`);
+            console.log(`[Kie/Seedance1.5] Waiting ${waitMs}ms before retry...`);
             await new Promise(r => setTimeout(r, waitMs));
           }
           continue;
         }
 
         const rawText = await resp.text();
-        console.log(`[Kie/Seedance2/${model}] Raw submit response (attempt ${attempt}): ${rawText.substring(0, 500)}`);
+        console.log(`[Kie/Seedance1.5] Raw submit response (attempt ${attempt}): ${rawText.substring(0, 500)}`);
 
         let data: any;
         try {
           data = rawText ? JSON.parse(rawText) : {};
         } catch (parseErr) {
           lastError = `Kie.ai submit returned non-JSON success payload: ${rawText.substring(0, 300)}`;
-          console.error(`[Kie/Seedance2/${model}] Could not parse success payload:`, parseErr);
+          console.error(`[Kie/Seedance1.5] Could not parse success payload:`, parseErr);
 
           if (attempt < MAX_SUBMISSION_RETRIES) {
             await new Promise(r => setTimeout(r, attempt * 3000));
@@ -150,7 +150,7 @@ serve(async (req) => {
         const taskId = extractTaskId(data);
         if (!taskId) {
           lastError = `Kie.ai submit returned 200 but no valid taskId: ${rawText.substring(0, 300)}`;
-          console.error(`[Kie/Seedance2/${model}] Missing valid taskId in submit response`, data);
+          console.error(`[Kie/Seedance1.5] Missing valid taskId in submit response`, data);
 
           if (attempt < MAX_SUBMISSION_RETRIES) {
             await new Promise(r => setTimeout(r, attempt * 3000));
@@ -158,7 +158,7 @@ serve(async (req) => {
           continue;
         }
 
-        console.log(`[Kie/Seedance2/${model}] Task submitted (attempt ${attempt}): ${taskId}`);
+        console.log(`[Kie/Seedance1.5] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(
           JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
@@ -166,7 +166,7 @@ serve(async (req) => {
         );
       } catch (fetchErr) {
         lastError = `Network error: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`;
-        console.error(`[Kie/Seedance2/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
+        console.error(`[Kie/Seedance1.5] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
         if (attempt < MAX_SUBMISSION_RETRIES) {
           await new Promise(r => setTimeout(r, attempt * 3000));
         }
