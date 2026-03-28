@@ -547,9 +547,21 @@ Return a JSON object:
   // ── Build the final video prompt ──
   // CRITICAL: Language/dialect MUST be at the very top of the prompt so it survives
   // the 950-char truncation in generate-veo-video before being sent to Kie.ai/Sora2.
-  const dialectDirective = dialect
-    ? `VOICE/LANGUAGE: Speak ONLY in ${dialect}. Native ${dialect} accent, vocabulary, intonation. NOT English, NOT formal Arabic.`
-    : `VOICE/LANGUAGE: Speak ONLY in ${langLabel}. Native accent.`;
+  // Enhanced dialect directives for specific Arabic dialects
+  const SCENE_DIALECT_DIRECTIVES: Record<string, string> = {
+    "Moroccan Darija": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Moroccan Darija (الدارجة المغربية). NOT formal Arabic, NOT Egyptian, NOT Gulf. Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Moroccan negation: ما...ش. Must sound like a native Moroccan from Casablanca/Rabat.`,
+    "Egyptian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Must sound like a native Egyptian from Cairo.`,
+    "Saudi Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Saudi Arabic (سعودي). Use: الحين, وايد, يالله. Must sound like a native Saudi.`,
+    "Gulf Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.`,
+    "Levantine Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح. Must sound like a native Levantine speaker.`,
+    "Algerian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Must sound Algerian.`,
+    "Tunisian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي. Must sound Tunisian.`,
+  };
+  const dialectDirective = (dialect && SCENE_DIALECT_DIRECTIVES[dialect])
+    ? SCENE_DIALECT_DIRECTIVES[dialect]
+    : dialect
+      ? `VOICE/LANGUAGE: Speak ONLY in ${dialect}. Native ${dialect} accent, vocabulary, intonation. NOT English, NOT formal Arabic.`
+      : `VOICE/LANGUAGE: Speak ONLY in ${langLabel}. Native accent.`;
 
   const cameraStyle = useABA
     ? `A-ROLL(0-4s) waist-up→B-ROLL(4-10s) product close-up→A-ROLL(10-15s) CTA. Smooth zoom transitions.`
@@ -1057,7 +1069,7 @@ serve(async (req) => {
       const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "she" : "he";
       const Pronoun = pronoun === "she" ? "She" : "He";
       const possessive = (presenterGender || "female").toLowerCase() === "female" ? "her" : "his";
-      const langDirective = `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent.`;
+      const langDirective = dialectVoiceDirective;
 
       // Generate first frame
       let firstFrameUrl: string | null = null;
@@ -1078,6 +1090,25 @@ serve(async (req) => {
 
       const orient = veoAspectRatio === "16:9" ? "16:9 landscape" : veoAspectRatio === "1:1" ? "1:1 square" : "9:16 portrait";
       const continuityRules = `CONTINUITY: Same voice pitch/tone/speed/accent throughout. Same person, clothing, setting. ZERO background music. ONLY presenter's voice.`;
+
+      // ── Enhanced dialect voice directives for video generation ──
+      const DIALECT_VOICE_DIRECTIVES: Record<string, string> = {
+        "Moroccan Darija": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Moroccan Darija (الدارجة المغربية) — the REAL everyday spoken dialect of Morocco. NOT Modern Standard Arabic (فصحى). NOT Egyptian Arabic. NOT Gulf Arabic. The pronunciation, vocabulary, and intonation must be 100% Moroccan:
+- Use Moroccan words: "دابا" (now), "بزاف" (very/a lot), "مزيان" (good), "واخا" (okay), "كيفاش" (how), "فين" (where), "شنو" (what), "غادي" (going to)
+- Moroccan negation: "ما...ش" pattern (ماكاينش, ماغاديش)
+- Moroccan pronunciation of "ق" as a glottal stop, "ث" as "ت"
+- The accent must sound like someone from Casablanca/Rabat speaking naturally
+- If the voice sounds like an Egyptian or a Gulf Arab, the video is REJECTED`,
+        "Egyptian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Egyptian Arabic (مصري). Use Egyptian vocabulary: "دلوقتي", "كده", "خالص", "اوي". Egyptian pronunciation and intonation. Must sound like a native from Cairo.`,
+        "Saudi Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Saudi Arabic (سعودي). Use Saudi vocabulary: "الحين", "وايد", "يالله". Must sound like a native Saudi speaker.`,
+        "Gulf Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Gulf/Khaliji Arabic. Use Gulf vocabulary and pronunciation. Must sound like a native Gulf speaker.`,
+        "Levantine Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Levantine Arabic (شامي). Use Levantine vocabulary: "هلق", "كتير", "منيح". Must sound like a native Levantine speaker.`,
+        "Algerian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Algerian Arabic (الدارجة الجزائرية). Use Algerian vocabulary and French-Arabic mixing patterns typical of Algeria. Must sound Algerian.`,
+        "Tunisian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Tunisian Arabic (تونسي). Use Tunisian vocabulary: "توا", "برشا", "باهي". Must sound Tunisian.`,
+      };
+      const dialectVoiceDirective = (dialect && DIALECT_VOICE_DIRECTIVES[dialect])
+        ? DIALECT_VOICE_DIRECTIVES[dialect]
+        : `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent, vocabulary, intonation.`;
 
       if (effectiveVideoLength <= 10) {
         // ── 10s: single A-roll, no extends ──
@@ -1167,8 +1198,13 @@ RULES: Product always visible. Voiceover fills 95%, fast energetic pace. NO text
 
         const brollPrompt = sanitizePrompt(`${langDirective}
 NARRATION (voiceover continues): "${brollNarr}"
-B-ROLL PRODUCT DEMO: Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
-Product fills center of frame. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
+B-ROLL PRODUCT DEMONSTRATION (10 seconds): This segment is a DETAILED, CINEMATIC product showcase. NO presenter face — only HANDS and PRODUCT.
+- Camera angle: Top-down or 45-degree close-up, studio-quality lighting
+- 0-3s: Hands slowly unbox/pick up "${productName}", revealing packaging details, brand logo, texture
+- 3-6s: Hands actively USE the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "open it, apply it, pour it, press buttons, or demonstrate the key feature"}. Show the product IN ACTION.
+- 6-10s: Show the RESULT or a different angle — the effect on skin, the poured liquid, the assembled gadget, etc. Slow smooth camera movement around the product.
+${script?.brollVisual ? `SPECIFIC VISUALS: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features in extreme detail."}
+Product fills 70% of the frame. Soft bokeh background. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
 
         const ctaPrompt = sanitizePrompt(`${langDirective}
 NARRATION: "${ctaNarr}"
@@ -1178,13 +1214,16 @@ NO text overlays. ZERO background music. ${continuityRules} ${langDirective}`);
         const combinedExtendPrompt = sanitizePrompt(`${langDirective}
 PART 1 — B-ROLL PRODUCT DEMO (first 5s of this 10s extend):
 VOICEOVER: "${brollNarr}"
-Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
+Camera smoothly transitions to a DETAILED CLOSE-UP of "${productName}". NO presenter face — only HANDS and PRODUCT.
+- Hands actively USE the product: ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, pouring, pressing, or demonstrating the key feature"}.
+${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, branding in extreme detail."}
+Product fills 70% of frame. Soft background. Cinematic close-up feel.
 
 PART 2 — A-ROLL CTA (final 5s of this 10s extend):
 NARRATION: "${ctaNarr}"
-Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression and delivers the final call-to-action.
+Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression and delivers the final call-to-action. After last word, smiles confidently.
 
-RULES: This must be ONE CONTINUOUS 10-second extension. First half is B-roll demo, second half is A-roll CTA. Keep the same presenter, same voice, same outfit, same setting, same product. NO cuts in the middle of words. NO text overlays. ZERO background music. ${continuityRules}`);
+RULES: ONE CONTINUOUS 10-second extension. First half is detailed B-roll product demo, second half is A-roll CTA. Keep same presenter, voice, outfit, setting, product. NO cuts in middle of words. NO text overlays. ZERO background music. ${continuityRules}`);
 
         const sceneConfig = {
           prompt: arollPrompt, sceneType: "aroll_hook", timestamp: "0:00",
