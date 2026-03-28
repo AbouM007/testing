@@ -991,6 +991,7 @@ export default function NewProject() {
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
         brandColor: brandColors,
+        pipelineModel: 'seedance',
       },
     }).catch(err => console.warn('Seedance video gen invoke error:', err));
 
