@@ -1069,8 +1069,6 @@ serve(async (req) => {
       const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "she" : "he";
       const Pronoun = pronoun === "she" ? "She" : "He";
       const possessive = (presenterGender || "female").toLowerCase() === "female" ? "her" : "his";
-      const langDirective = dialectVoiceDirective;
-
       // Generate first frame
       let firstFrameUrl: string | null = null;
       if (productImageUrl) {
