@@ -224,18 +224,19 @@ Each strategy should be a different marketing approach:
 
 VIDEO STRUCTURE:
 The entire ${videoLength}-second video is generated as a SINGLE continuous clip. The presenter talks to the camera, demonstrates the product, and delivers a call-to-action — all in one seamless take. Write a single continuous narration script that flows naturally.
-${videoLength >= 30 ? `
-CRITICAL — 30-SECOND SPLIT RULE:
-Because this 30-second video will be rendered as TWO separate 15-second clips joined together, you MUST design the narration with a CLEAN BREAK POINT in the middle.
-- Write the narration as TWO distinct halves separated by the marker " || "
-- The FIRST HALF (before ||) = Hook + Introduction (~${arabic ? "35-40" : "37-42"} words)
-- The SECOND HALF (after ||) = Demo + CTA (~${arabic ? "35-40" : "38-43"} words)
-- The || marker MUST fall between two COMPLETE sentences — NEVER in the middle of a word or sentence
-- Each half must START and END with a complete thought
-- The first half should end with a natural pause moment (e.g., after a question, after a dramatic statement, after "and here's why...")
-- The second half should start with a fresh thought that works even if heard after a tiny pause
-- Example structure: "Hook sentence. Introduction sentence. Build-up sentence. || Transition sentence. Demo sentence. CTA sentence."
-` : ""}
+${videoLength >= 20 ? `
+CRITICAL — ${videoLength}s VIDEO STRUCTURE:
+This video uses an A-roll → B-roll → A-roll structure via video extension:
+- SEGMENT 1 (A-ROLL, 10s): Hook & Introduction — presenter on camera, holding and showing the product
+- SEGMENT 2 (B-ROLL, ${videoLength >= 30 ? "10s" : "6s"}): Product Demo — close-up of the product being used/demonstrated (voiceover continues)
+- SEGMENT 3 (A-ROLL CTA, ${videoLength >= 30 ? "10s" : "6s"}): Call to Action — presenter back on camera, delivers CTA
+
+Write the narration as a CONTINUOUS flow that covers all 3 segments. The narration should be structured so:
+- First ~${videoLength >= 30 ? "33" : "45"}% covers the hook/introduction (A-roll)
+- Middle ~${videoLength >= 30 ? "33" : "27"}% covers the product demo (B-roll, voiceover only)
+- Final ~${videoLength >= 30 ? "33" : "27"}% covers the CTA (A-roll)
+The narration must flow naturally across all segments with no abrupt breaks.
+` : ""}`
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product to determine HOW the presenter should physically interact with it:
 - Skincare/beauty → applies on face/hands
