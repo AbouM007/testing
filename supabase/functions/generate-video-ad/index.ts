@@ -1069,8 +1069,6 @@ serve(async (req) => {
       const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "she" : "he";
       const Pronoun = pronoun === "she" ? "She" : "He";
       const possessive = (presenterGender || "female").toLowerCase() === "female" ? "her" : "his";
-      const langDirective = dialectVoiceDirective;
-
       // Generate first frame
       let firstFrameUrl: string | null = null;
       if (productImageUrl) {
@@ -1109,6 +1107,7 @@ serve(async (req) => {
       const dialectVoiceDirective = (dialect && DIALECT_VOICE_DIRECTIVES[dialect])
         ? DIALECT_VOICE_DIRECTIVES[dialect]
         : `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent, vocabulary, intonation.`;
+      const langDirective = dialectVoiceDirective;
 
       if (effectiveVideoLength <= 10) {
         // ── 10s: single A-roll, no extends ──
@@ -1662,7 +1661,8 @@ RULES: ONE CONTINUOUS 10-second extension. First half is detailed B-roll product
         const sb = createClient(supabaseUrl, supabaseServiceKey);
         const proj = await sb.from("projects").select("user_id").eq("id", _projectId).single();
         if (proj.data) {
-          const vl = body?.videoLength ?? 10;
+          const projData = await sb.from("projects").select("text_content").eq("id", _projectId).single();
+          const vl = (projData?.data?.text_content as any)?.intake_inputs?.videoLength ?? 10;
           const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
           await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
         }
