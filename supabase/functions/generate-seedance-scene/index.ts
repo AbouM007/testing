@@ -50,8 +50,12 @@ serve(async (req) => {
     if (aspectRatio === "16:9") kieAspectRatio = "landscape";
     else if (aspectRatio === "1:1") kieAspectRatio = "square";
 
-    // Duration: Seedance 2.0 supports "5" or "10" seconds
-    const kieDuration = (durationSeconds || 10) >= 10 ? "10" : "5";
+    // Duration: Seedance 1.5 Pro supports 4, 8, or 12 seconds only
+    const validDurations = [4, 8, 12];
+    const targetDur = durationSeconds || 12;
+    const kieDuration = String(validDurations.reduce((prev, curr) =>
+      Math.abs(curr - targetDur) < Math.abs(prev - targetDur) ? curr : prev
+    ));
 
     // Build webhook URL with sceneIndex and totalScenes
     const webhookParams = new URLSearchParams({ projectId });
@@ -63,9 +67,9 @@ serve(async (req) => {
     }
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
-    // Decide model: image-to-video if we have a reference image, otherwise text-to-video
+    // Seedance 1.5 Pro — single model, mode determined by presence of image_urls
     const useImageToVideo = !!referenceImageUrl;
-    const model = useImageToVideo ? "seedance-2-image-to-video" : "seedance-2-text-to-video";
+    const model = "bytedance/seedance-1.5-pro";
 
     // Seedance 2.0 prompt length limit — truncate to stay safe
     const maxPromptLength = 950;
