@@ -73,7 +73,7 @@ async function fireGrokExtend(args: {
     input: {
       task_id: kieTaskId,
       prompt: prompt.substring(0, 5000),
-      extend_at: "0",
+      extend_at: 0,
       extend_times: extend_times,
     },
     callBackUrl,
