@@ -255,92 +255,112 @@ Requirements:
 
     const response = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: KIE_MODEL,
-        messages: [
-          { role: "system", content: arabic
-            ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
-            : "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
-          { role: "user", content: prompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "return_scripts",
-            description: "Return 3 UGC video marketing strategy options with single continuous narration",
-            parameters: {
-              type: "object",
-              properties: {
-                scripts: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
-                      tone: { type: "string", description: "Brief tone description" },
-                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` : `Full continuous narration text. Single paragraph, ready for voiceover.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` },
-                      sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
-                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
-                      brollVisual: { type: "string", description: "What product close-up shots should show" },
-                    },
-                    required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
-                    additionalProperties: false,
-                  },
-                },
-              },
-              required: ["scripts"],
-              additionalProperties: false,
-            },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "return_scripts" } },
-      }),
+      headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
     });
 
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limited, please try again shortly." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      throw new Error("AI generation failed");
-    }
+    const requestBody = {
+      model: KIE_MODEL,
+      messages: [
+        { role: "system", content: arabic
+          ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
+          : "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
+        { role: "user", content: prompt },
+      ],
+      tools: [{
+        type: "function",
+        function: {
+          name: "return_scripts",
+          description: "Return 3 UGC video marketing strategy options with single continuous narration",
+          parameters: {
+            type: "object",
+            properties: {
+              scripts: {
+                type: "array",
+                items: {
+                  type: "object",
+                  properties: {
+                    title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
+                    tone: { type: "string", description: "Brief tone description" },
+                    narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` : `Full continuous narration text. Single paragraph, ready for voiceover.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` },
+                    sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
+                    productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
+                    brollVisual: { type: "string", description: "What product close-up shots should show" },
+                  },
+                  required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ["scripts"],
+            additionalProperties: false,
+          },
+        },
+      }],
+      tool_choice: { type: "function", function: { name: "return_scripts" } },
+    };
 
-    let data = await response.json();
-    let toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    let parsed: any;
-
-    if (toolCall) {
-      parsed = JSON.parse(toolCall.function.arguments);
-    } else {
+    // Helper to parse AI response (tool call or text fallback)
+    function parseAIResponse(data: any): any | null {
+      const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+      if (toolCall) {
+        return JSON.parse(toolCall.function.arguments);
+      }
       // Fallback: model returned text content instead of tool call
       const textContent = data.choices?.[0]?.message?.content || "";
+      if (!textContent.trim()) return null; // empty response
       console.warn("[FALLBACK] No tool call in response, attempting to parse text content as JSON");
-      // Try to extract JSON from the text (may be wrapped in markdown code fences)
       const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
       if (jsonMatch?.[1]) {
         try {
           const extracted = JSON.parse(jsonMatch[1].trim());
-          parsed = extracted.scripts ? extracted : { scripts: extracted };
+          return extracted.scripts ? extracted : { scripts: extracted };
         } catch {
-          console.error("[FALLBACK] Could not parse extracted JSON from text content");
-          throw new Error("AI did not return scripts in expected format. Please try again.");
+          return null;
         }
-      } else {
-        console.error("[FALLBACK] No JSON found in text content:", textContent.substring(0, 500));
-        throw new Error("AI did not return scripts in expected format. Please try again.");
       }
+      return null;
+    }
+
+    let parsed: any = null;
+    let lastError = "";
+
+    // Try up to 3 times for empty/malformed responses
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      const resp = attempt === 1 ? response : await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!resp.ok) {
+        const errText = await resp.text();
+        console.error(`[Attempt ${attempt}] AI gateway error:`, resp.status, errText);
+        lastError = `AI gateway returned ${resp.status}`;
+        if (resp.status === 429 || resp.status === 402) {
+          return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
+            status: resp.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        continue;
+      }
+
+      const data = await resp.json();
+      parsed = parseAIResponse(data);
+      if (parsed?.scripts?.length > 0) {
+        console.log(`[Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
+        break;
+      }
+
+      console.warn(`[Attempt ${attempt}] Empty or malformed response, retrying...`);
+      lastError = "AI did not return scripts in expected format";
+      parsed = null;
+
+      if (attempt < 3) await new Promise(r => setTimeout(r, 1500));
+    }
+
+    if (!parsed?.scripts?.length) {
+      throw new Error(`${lastError}. Please try again.`);
     }
 
     // Validate: if Arabic was requested but narration came back in Latin/English, retry once
