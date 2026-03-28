@@ -136,17 +136,34 @@ export async function exportLandingPageImage({
 
 export function triggerBlobDownload(blob: Blob, filename: string) {
   const downloadUrl = URL.createObjectURL(blob);
+
+  // Try the standard <a download> approach first
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = filename;
   link.style.display = 'none';
   document.body.appendChild(link);
-  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  link.click();
+
+  // Fallback: if we're inside an iframe the click may be silently blocked.
+  // Open the blob in a new tab so the user can save it manually.
+  const isInIframe = window.self !== window.top;
+  if (isInIframe) {
+    try {
+      window.open(downloadUrl, '_blank');
+    } catch {
+      // Some browsers block window.open too; nothing more we can do
+    }
+  }
 
   window.setTimeout(() => {
-    if (link.parentNode) {
-      link.parentNode.removeChild(link);
-    }
-    URL.revokeObjectURL(downloadUrl);
-  }, 1500);
+    if (link.parentNode) link.parentNode.removeChild(link);
+    // Don't revoke immediately if we opened a new tab
+    if (!isInIframe) URL.revokeObjectURL(downloadUrl);
+  }, 3000);
+
+  // For iframe case, revoke after a longer delay to give the new tab time to load
+  if (isInIframe) {
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
+  }
 }
