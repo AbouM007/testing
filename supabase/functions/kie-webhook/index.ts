@@ -69,8 +69,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "missing projectId" }), { status: 400, headers: corsHeaders });
     }
 
-    const state = payload?.data?.state || payload?.state;
+    let state = payload?.data?.state || payload?.state;
     const taskId = payload?.data?.taskId || payload?.taskId || "unknown";
+
+    // VEO 3.1 sends no state field — detect success by checking for result URLs + code 200
+    if (!state && payload?.code === 200 && (payload?.data?.info?.resultUrls?.length || payload?.data?.info?.result_urls?.length)) {
+      state = "success";
+      console.log(`kie-webhook: VEO 3.1 format detected — treating as success`);
+    }
 
     console.log(`kie-webhook: project=${projectId}, scene=${sceneIndex}/${totalScenes}, state=${state}, task=${taskId}`);
 
