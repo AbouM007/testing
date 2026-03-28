@@ -1089,6 +1089,8 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 1 of 2 — Hook & Introduction (first 15 seconds of a 30-second video). 60% A-roll (0-9s) then 40% B-roll (9-15s). This scene's narration is COMPLETE — speak every word and end naturally on the last sentence.",
           sceneDirection: scene1Direction,
+          sb,
+          projectId,
         }),
         buildScenePrompt({
           productName, description, narration: scene2Narration, price, currency,
@@ -1098,6 +1100,8 @@ serve(async (req) => {
           brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
           sceneLabel: "SCENE 2 of 2 — Demo & CTA (second 15 seconds of a 30-second video). A-roll(0-7s) then B-roll(7-11s) then A-roll CTA(11-15s). This scene's narration is COMPLETE — speak every word starting from the first sentence.",
           sceneDirection: scene2Direction,
+          sb,
+          projectId,
         }),
       ]);
 
