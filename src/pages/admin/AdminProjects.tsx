@@ -183,6 +183,7 @@ const STATUS_STYLES: Record<string, string> = {
 const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
   video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
+  hg_video_ad: { label: 'HG Video Ad', style: 'bg-amber-500/10 text-amber-600' },
   veo_video_ad: { label: 'VEO', style: 'bg-teal-500/10 text-teal-600' },
   test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   subscribe: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
