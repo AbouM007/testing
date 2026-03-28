@@ -1727,10 +1727,7 @@ SCENE COMPOSITION (top to bottom):
 
 ▸ QUICK USAGE GUIDE (60%-100%):
 - Usage title with small numbered-list 3D icon.
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title, instruction line. Photorealistic vignettes showing each usage stage. Connected by gradient flow line.
-- MICRO DETAIL INSETS: 1-2 small rounded frames showing product detail close-ups scattered in margins/corners.
-- BOTTOM EDGE: A mini info strip with 3D emoji-style icons (⚡🛡️✓) + short trust labels filling the last pixels.
-
+- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
