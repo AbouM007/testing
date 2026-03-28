@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, prepareDownloadWindow, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -92,6 +92,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   };
 
   const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
+    const pendingWindow = prepareDownloadWindow();
     setDownloadingFormat(true);
     try {
       const { data } = await supabase.from('projects').select('generated_images').eq('id', project.id).single();
@@ -104,10 +105,17 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
         format: format as DownloadFormat,
       });
 
-      triggerBlobDownload(blob, `${project.name}.${exportedFormat}`);
-      toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }));
+      const delivery = await triggerBlobDownload(blob, `${project.name}.${exportedFormat}`, { pendingWindow });
+      if (delivery === 'opened') {
+        toast.success('Opened in a new tab — save it from there on your phone.');
+      } else if (delivery === 'shared') {
+        toast.success('Share sheet opened — save the file to your device.');
+      } else {
+        toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }));
+      }
     } catch (err) {
       console.error('Download failed:', err);
+      if (pendingWindow && !pendingWindow.closed) pendingWindow.close();
       toast.error(t('preview.downloadFailed'));
     } finally {
       setDownloadingFormat(false);
