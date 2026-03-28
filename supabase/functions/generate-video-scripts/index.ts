@@ -135,6 +135,39 @@ function getDurationGuidance(videoLength: number, arabic: boolean): string {
   return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover will be sped up by 10%, so write MORE words to fill the time. The voiceover MUST fill 90-95% of the video — almost NO silence. Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must flow CONTINUOUSLY with minimal pauses. A voiceover that leaves dead silence is UNACCEPTABLE. End with a clear CTA.`;
 }
 
+function splitNarrationIntoSegments(narration: string, videoLength: number): string[] {
+  const normalized = narration.replace(/\s*\|\|\s*/g, " || ").trim();
+  const expectedSegments = videoLength >= 20 ? 3 : 1;
+
+  const explicitSegments = normalized
+    .split("||")
+    .map((segment) => segment.trim())
+    .filter(Boolean);
+
+  if (explicitSegments.length === expectedSegments) {
+    return explicitSegments;
+  }
+
+  const sentences = normalized
+    .replace(/\|\|/g, ". ")
+    .split(/(?<=[.!?。])\s+/)
+    .map((sentence) => sentence.trim())
+    .filter(Boolean);
+
+  if (sentences.length === 0) return [narration.trim()].filter(Boolean);
+  if (expectedSegments === 1) return [sentences.join(" ")];
+
+  const [ratio1, ratio2] = videoLength >= 30 ? [0.34, 0.33] : [0.5, 0.25];
+  const firstEnd = Math.max(1, Math.round(sentences.length * ratio1));
+  const secondEnd = Math.max(firstEnd + 1, Math.round(sentences.length * (ratio1 + ratio2)));
+
+  const first = sentences.slice(0, firstEnd).join(" ").trim();
+  const second = sentences.slice(firstEnd, secondEnd).join(" ").trim();
+  const third = sentences.slice(secondEnd).join(" ").trim();
+
+  return [first, second, third].filter(Boolean);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -226,16 +259,15 @@ VIDEO STRUCTURE:
 The entire ${videoLength}-second video is generated as a SINGLE continuous clip. The presenter talks to the camera, demonstrates the product, and delivers a call-to-action — all in one seamless take. Write a single continuous narration script that flows naturally.
 ${videoLength >= 20 ? `
 CRITICAL — ${videoLength}s VIDEO STRUCTURE:
-This video uses an A-roll → B-roll → A-roll structure via video extension:
-- SEGMENT 1 (A-ROLL, 10s): Hook & Introduction — presenter on camera, holding and showing the product
-- SEGMENT 2 (B-ROLL, ${videoLength >= 30 ? "10s" : "6s"}): Product Demo — close-up of the product being used/demonstrated (voiceover continues)
-- SEGMENT 3 (A-ROLL CTA, ${videoLength >= 30 ? "10s" : "6s"}): Call to Action — presenter back on camera, delivers CTA
+This video uses an A-roll → B-roll → A-roll structure via video extension.
+- For 20s videos: segment 1 is 10s A-roll hook, then ONE 10s extend that contains 5s B-roll product demo followed by 5s A-roll CTA.
+- For 30s videos: segment 1 is 10s A-roll hook, segment 2 is 10s B-roll demo, segment 3 is 10s A-roll CTA.
 
 Write the narration as a CONTINUOUS flow that covers all 3 segments. The narration should be structured so:
-- First ~${videoLength >= 30 ? "33" : "45"}% covers the hook/introduction (A-roll)
-- Middle ~${videoLength >= 30 ? "33" : "27"}% covers the product demo (B-roll, voiceover only)
-- Final ~${videoLength >= 30 ? "33" : "27"}% covers the CTA (A-roll)
+- For 20s: first 10s covers the hook/introduction (A-roll), next 5s covers the product demo (B-roll voiceover), final 5s covers the CTA (A-roll).
+- For 30s: first 10s covers the hook/introduction (A-roll), middle 10s covers the product demo (B-roll voiceover), final 10s covers the CTA (A-roll).
 The narration must flow naturally across all segments with no abrupt breaks.
+IMPORTANT: also return a segmentNarration array split exactly at these performance boundaries so no word is cut mid-segment.
 ` : ""}
 PRODUCT INTERACTION ANALYSIS:
 Before writing any script, analyze the product to determine HOW the presenter should physically interact with it:
@@ -272,7 +304,7 @@ Requirements:
         type: "function",
         function: {
           name: "return_scripts",
-          description: "Return 3 UGC video marketing strategy options with single continuous narration",
+          description: "Return 3 UGC video marketing strategy options with continuous narration and segment-safe narration parts",
           parameters: {
             type: "object",
             properties: {
@@ -284,11 +316,20 @@ Requirements:
                     title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
                     tone: { type: "string", description: "Brief tone description" },
                     narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : `Full continuous narration text. Single paragraph, ready for voiceover.` },
+                    segmentNarration: {
+                      type: "array",
+                      items: { type: "string" },
+                      description: videoLength >= 30
+                        ? "Exactly 3 narration segments: [10s A-roll hook, 10s B-roll demo voiceover, 10s A-roll CTA]."
+                        : videoLength >= 20
+                          ? "Exactly 3 narration segments: [10s A-roll hook, 5s B-roll demo voiceover, 5s A-roll CTA inside the same 10s extend]."
+                          : "Exactly 1 narration segment containing the full 10s A-roll narration.",
+                    },
                     sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                     productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
                     brollVisual: { type: "string", description: "What product close-up shots should show" },
                   },
-                  required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
+                  required: ["title", "tone", "narration", "segmentNarration", "sellingPoints", "productInteraction", "brollVisual"],
                   additionalProperties: false,
                 },
               },
@@ -394,6 +435,18 @@ Requirements:
       throw new Error(`${lastError}. Please try again.`);
     }
 
+    for (const script of parsed.scripts) {
+      const providedSegments = Array.isArray(script?.segmentNarration)
+        ? script.segmentNarration
+            .map((segment: unknown) => typeof segment === "string" ? segment.trim() : "")
+            .filter(Boolean)
+        : [];
+
+      script.segmentNarration = providedSegments.length > 0
+        ? providedSegments
+        : splitNarrationIntoSegments(String(script?.narration || ""), videoLength);
+    }
+
     // Validate: if Arabic was requested but narration came back in Latin/English, retry once
     if (arabic && parsed.scripts?.length > 0) {
       const firstNarration = parsed.scripts[0].narration || "";
@@ -444,6 +497,9 @@ REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you w
       for (const script of parsed.scripts) {
         if (script.narration) script.narration = stripDiacritics(script.narration);
         if (script.title) script.title = stripDiacritics(script.title);
+        if (Array.isArray(script.segmentNarration)) {
+          script.segmentNarration = script.segmentNarration.map((segment: string) => stripDiacritics(segment));
+        }
       }
     }
 
