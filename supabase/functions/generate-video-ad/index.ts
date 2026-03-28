@@ -1047,8 +1047,11 @@ serve(async (req) => {
         const scene1Narr = sentences.slice(s1End, s2End).join(" ");
         const scene2Narr = sentences.slice(s2End).join(" ") || sentences.slice(s1End).join(" ");
 
+      // Language directive — MUST be first in every prompt so Seedance respects the user's dialect
+        const langDirective = `LANGUAGE & VOICE: The presenter speaks ONLY in ${dialect || language}. All voiceover audio MUST be in ${dialect || language}. Do NOT use any other language.`;
+
         // Build detailed scene prompts
-        const scene0Prompt = sanitizePrompt(`${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. A-ROLL presenter talking to camera. ${pronoun === "she" ? "She" : "He"} picks up the product "${productName}" and introduces it enthusiastically, holding it near ${possessive} face. Medium shot, waist-up, UGC selfie style. TIMELINE: 0-4s: grabs product, holds up, starts talking with energy. 4-8s: shows packaging/label to camera while speaking. 8-12s: gestures with product, demonstrating excitement. Natural, authentic feel. Voiceover fills the entire 12 seconds. Narration: "${scene0Narr}". No text overlays, no watermarks. ZERO background music.`);
+        const scene0Prompt = sanitizePrompt(`${langDirective} ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. A-ROLL presenter talking to camera. ${pronoun === "she" ? "She" : "He"} picks up the product "${productName}" and introduces it enthusiastically, holding it near ${possessive} face. Medium shot, waist-up, UGC selfie style. TIMELINE: 0-4s: grabs product, holds up, starts talking with energy. 4-8s: shows packaging/label to camera while speaking. 8-12s: gestures with product, demonstrating excitement. Natural, authentic feel. Voiceover fills the entire 12 seconds. Narration: "${scene0Narr}". No text overlays, no watermarks. ZERO background music.`);
 
         const scene1Prompt = sanitizePrompt(`Close-up product demonstration of "${productName}". Hands visible actively using/opening/applying the product. Show texture, features, packaging details. TIMELINE: 0-3s: hands open or pick up the product. 3-6s: demonstrate the key feature — apply, pour, twist, press, or show close-up detail. 6-8s: show the result or another angle. Clean, well-lit close-up. No face needed. Natural product demonstration style. Narration continues as voiceover: "${scene1Narr}". No text overlays. ZERO background music.`);
 
