@@ -340,65 +340,13 @@ serve(async (req) => {
         }
 
         // Log cost
-        const singlePipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
-        const isVeo = singlePipelineModel === "veo";
-        const extendStep = textContent?.pipeline?.extendStep || 0;
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: isVeo ? "grok-imagine" : "sora-2",
-          call_type: isVeo ? (extendStep > 0 ? "kie_grok_extend" : "kie_grok_imagine_video") : "kie_sora2_video",
-          block_index: extendStep,
-          cost_usd: isVeo ? 0.15 : 0.175,
+          model: "sora-2",
+          call_type: "kie_sora2_video",
+          block_index: 0,
+          cost_usd: 0.175,
         });
-
-        // ─── VEO EXTEND CHAINING ───
-        // Check if this VEO project needs more extends
-        const totalExtends = textContent?.pipeline?.totalExtends || 0;
-        const currentExtendStep = textContent?.pipeline?.extendStep || 0;
-
-        if (isVeo && currentExtendStep < totalExtends) {
-          // Need more extends — fire next extend using the taskId from this callback
-          const nextStep = currentExtendStep + 1;
-          textContent.pipeline.extendStep = nextStep;
-          textContent.pipeline.lastKieTaskId = taskId;
-
-          await sb.from("projects").update({
-            generated_images: images,
-            text_content: textContent,
-            updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
-
-          // Read extend config for this step (0-indexed: step 1 = extendConfigs[0], step 2 = extendConfigs[1])
-          const extendConfigs = textContent?.pipeline?.extendConfigs || [];
-          const extendConfig = extendConfigs[currentExtendStep] || {};
-          const extendPrompt = extendConfig.prompt || textContent?.pipeline?.sceneConfigs?.[0]?.prompt || "";
-          const extendTimes = extendConfig.extend_times || "10";
-          const segmentType = extendConfig.segmentType || "unknown";
-
-          console.log(`[VEO Extend] Firing extend ${nextStep}/${totalExtends} (${extendTimes}s, ${segmentType}) for project ${projectId}`);
-
-          EdgeRuntime.waitUntil(
-            fireGrokExtend({
-              supabaseUrl,
-              supabaseServiceKey,
-              projectId,
-              kieTaskId: taskId,
-              prompt: extendPrompt,
-              extend_times: extendTimes,
-              sceneIndex: 0,
-              totalScenes: 1,
-            }).catch((err) => {
-              console.error(`[VEO Extend] Failed:`, err);
-              // If extend fails, mark project as ready with what we have
-              sb.from("projects").update({ status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
-            })
-          );
-
-          console.log(`Project ${projectId}: extend ${nextStep}/${totalExtends} triggered`);
-          return new Response(JSON.stringify({ ok: true, videoUrl: publicVideoUrl, extending: true, step: nextStep }), {
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
-          });
-        }
 
         // No more extends needed — finalize
         await sb.from("projects").update({
