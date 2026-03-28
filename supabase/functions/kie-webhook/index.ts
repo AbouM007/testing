@@ -11,7 +11,9 @@ const MAX_VIDEO_RETRIES = 5;
 
 // Dynamic refund: look up video length from project to determine 15 or 25 credits
 function getRefundCredits(videoLength: number): number {
-  return videoLength >= 30 ? 25 : 15;
+  if (videoLength >= 30) return 20;
+  if (videoLength >= 20) return 15;
+  return 10;
 }
 
 async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: any): Promise<string> {
