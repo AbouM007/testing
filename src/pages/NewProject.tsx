@@ -669,7 +669,7 @@ export default function NewProject() {
             selectedScript: data.selectedScript, timeline: data.timeline,
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: 'video_ad',
+        is_non_latin: false, status: 'generating', generation_flow: creationType === 'hg_video' ? 'hg_video_ad' : 'video_ad',
       })
       .select('id').single();
 
