@@ -1347,10 +1347,9 @@ SCENE COMPOSITION (top to bottom):
 - Section title at top of zone, bold and clean.
 - 4 FEATURE CARDS in a 2×2 grid layout:
   * Each card: GLASSMORPHISM rectangle (frosted semi-transparent background, thin bright border, rounded corners ~12px).
-  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature (⚡ lightning, 🛡️ shield, 💎 diamond, 🎯 target — rendered as clean vector-style icons, NOT emoji).
-  * Card content: BOLD feature title + one short description line below in lighter weight.
-  * Cards have subtle inner glow and slight elevation shadow — they look like frosted glass floating above the background.
-- Between each card row, a thin subtle ${hex} horizontal line or gradient divider.
+  * LEFT EDGE of each card: a small solid ${hex} circle containing a white line icon relevant to that feature.
+  * Card content: BOLD feature title ONLY — no description text. Keep it ultra-clean.
+  * Cards have subtle inner glow and slight elevation shadow.
 
 ▸ BEFORE/AFTER TRANSFORMATION (70%-100%):
 - A dramatic horizontal split composition:
