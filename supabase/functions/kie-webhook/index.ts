@@ -290,8 +290,14 @@ serve(async (req) => {
         }).eq("id", projectId);
 
         // Log cost for THIS successful scene — differentiate by pipeline model
-        const pipelineModelCost = textContent?.pipeline?.pipelineModel || "sora2";
-        const isVeoCost = pipelineModelCost === "veo";
+        const pipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
+        await sb.from("generation_costs").insert({
+          project_id: projectId,
+          model: "sora-2",
+          call_type: "kie_sora2_video",
+          block_index: sceneIndex,
+          cost_usd: 0.175,
+        });
         await sb.from("generation_costs").insert({
           project_id: projectId,
           model: isVeoCost ? "grok-imagine" : "sora-2",
