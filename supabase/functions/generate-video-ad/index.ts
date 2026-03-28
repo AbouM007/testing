@@ -1079,6 +1079,25 @@ serve(async (req) => {
       const orient = veoAspectRatio === "16:9" ? "16:9 landscape" : veoAspectRatio === "1:1" ? "1:1 square" : "9:16 portrait";
       const continuityRules = `CONTINUITY: Same voice pitch/tone/speed/accent throughout. Same person, clothing, setting. ZERO background music. ONLY presenter's voice.`;
 
+      // ── Enhanced dialect voice directives for video generation ──
+      const DIALECT_VOICE_DIRECTIVES: Record<string, string> = {
+        "Moroccan Darija": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Moroccan Darija (الدارجة المغربية) — the REAL everyday spoken dialect of Morocco. NOT Modern Standard Arabic (فصحى). NOT Egyptian Arabic. NOT Gulf Arabic. The pronunciation, vocabulary, and intonation must be 100% Moroccan:
+- Use Moroccan words: "دابا" (now), "بزاف" (very/a lot), "مزيان" (good), "واخا" (okay), "كيفاش" (how), "فين" (where), "شنو" (what), "غادي" (going to)
+- Moroccan negation: "ما...ش" pattern (ماكاينش, ماغاديش)
+- Moroccan pronunciation of "ق" as a glottal stop, "ث" as "ت"
+- The accent must sound like someone from Casablanca/Rabat speaking naturally
+- If the voice sounds like an Egyptian or a Gulf Arab, the video is REJECTED`,
+        "Egyptian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Egyptian Arabic (مصري). Use Egyptian vocabulary: "دلوقتي", "كده", "خالص", "اوي". Egyptian pronunciation and intonation. Must sound like a native from Cairo.`,
+        "Saudi Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Saudi Arabic (سعودي). Use Saudi vocabulary: "الحين", "وايد", "يالله". Must sound like a native Saudi speaker.`,
+        "Gulf Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Gulf/Khaliji Arabic. Use Gulf vocabulary and pronunciation. Must sound like a native Gulf speaker.`,
+        "Levantine Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Levantine Arabic (شامي). Use Levantine vocabulary: "هلق", "كتير", "منيح". Must sound like a native Levantine speaker.`,
+        "Algerian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Algerian Arabic (الدارجة الجزائرية). Use Algerian vocabulary and French-Arabic mixing patterns typical of Algeria. Must sound Algerian.`,
+        "Tunisian Arabic": `VOICE/LANGUAGE (NON-NEGOTIABLE): The presenter MUST speak in Tunisian Arabic (تونسي). Use Tunisian vocabulary: "توا", "برشا", "باهي". Must sound Tunisian.`,
+      };
+      const dialectVoiceDirective = (dialect && DIALECT_VOICE_DIRECTIVES[dialect])
+        ? DIALECT_VOICE_DIRECTIVES[dialect]
+        : `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent, vocabulary, intonation.`;
+
       if (effectiveVideoLength <= 10) {
         // ── 10s: single A-roll, no extends ──
         console.log(`[Orchestrator/VEO] 10s video — single A-roll for project ${projectId}`);
