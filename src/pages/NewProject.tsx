@@ -849,7 +849,7 @@ export default function NewProject() {
       },
     }).catch(err => console.warn('New video gen invoke error:', err));
 
-    // Redirect to dashboard immediately
+    // Show success toast and redirect to dashboard (same as LP flow)
     toast.success(t('newProject.generationStarted') || 'Generation started!', {
       description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
       duration: 5000,
@@ -863,6 +863,8 @@ export default function NewProject() {
       },
       descriptionClassName: '!text-primary-foreground/80',
     });
+
+    navigate('/dashboard');
   };
 
   const previewSections = liveData.productName
