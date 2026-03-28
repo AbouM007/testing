@@ -38,10 +38,6 @@ function extractVideoUrl(payload: any): string | null {
 }
 
 function getRetryFunctionName(project: any, pipeline: Record<string, any>): string {
-  if (project?.generation_flow === "seedance_video_ad" || pipeline?.pipelineModel === "seedance") {
-    return "generate-seedance-scene";
-  }
-
   return "generate-veo-video";
 }
 

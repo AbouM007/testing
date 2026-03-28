@@ -197,7 +197,7 @@ function getProjectType(flow: string | null) {
 
 function getCreditCost(flow: string | null, intake?: any) {
   if (flow === 'ad_image') return 3;
-  if (flow === 'video_ad' || flow === 'new_video_ad' || flow === 'seedance_video_ad') return intake?.videoLength >= 30 ? 25 : 15;
+  if (flow === 'video_ad') return intake?.videoLength >= 30 ? 25 : 15;
   const lpType = intake?.lpType;
   if (lpType === 'detailed') return 8;
   if (lpType === 'advanced') return 10;

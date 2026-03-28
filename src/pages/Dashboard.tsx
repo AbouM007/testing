@@ -568,7 +568,7 @@ export default function Dashboard() {
 
     // Determine credit cost
     let creditCost = 0;
-    if (flow === 'video_ad' || flow === 'new_video_ad') {
+    if (flow === 'video_ad') {
       const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
       creditCost = videoLength >= 30 ? 25 : 15;
     } else if (flow === 'ad_image') {

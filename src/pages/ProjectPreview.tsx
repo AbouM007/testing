@@ -106,7 +106,7 @@ export default function ProjectPreview() {
   const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
   const isAdImage = dbProject?.generation_flow === 'ad_image';
-  const isVideoAd = dbProject?.generation_flow === 'video_ad' || dbProject?.generation_flow === 'new_video_ad' || dbProject?.generation_flow === 'seedance_video_ad';
+  const isVideoAd = dbProject?.generation_flow === 'video_ad';
 
   // Extract ad image URL and size info
   const adImageUrl = isAdImage
