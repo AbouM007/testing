@@ -1010,6 +1010,7 @@ export default function NewProject() {
     navigate('/dashboard?tab=video_ads');
   };
 
+  const previewSections = liveData.productName
     ? generateMockSections(liveData.productName, liveData.productDescription || 'Your amazing product')
     : generateMockSections('Your Product', 'Add a product name to see your live preview populate here.');
 
