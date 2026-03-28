@@ -63,6 +63,9 @@ export default function NewProject() {
     if (sessionStorage.getItem('pendingVideoGenerationData')) {
       setCreationType('video');
       setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingHgVideoGenerationData')) {
+      setCreationType('hg_video');
+      setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingAdGenerationData')) {
       setCreationType('ad');
       setMobileTypeChosen(true);
