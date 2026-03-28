@@ -352,9 +352,32 @@ async function findBestVoice(
 
 /* ── Upload talking photo removed — using Video Agent instead ── */
 
-async function uploadHeyGenAsset(heygenApiKey: string, fileUrl: string): Promise<string | null> {
+function isDataUrl(value?: string | null): value is string {
+  return !!value && /^data:/i.test(value);
+}
+
+function getExtensionFromMime(mime: string): string {
+  if (mime.includes("jpeg") || mime.includes("jpg")) return "jpg";
+  if (mime.includes("webp")) return "webp";
+  if (mime.includes("gif")) return "gif";
+  return "png";
+}
+
+async function resolveAssetSource(fileSource: string): Promise<{ fileBuffer: ArrayBuffer; mime: string; fileName: string } | null> {
   try {
-    const fileResp = await fetch(fileUrl);
+    if (isDataUrl(fileSource)) {
+      const mimeMatch = fileSource.match(/^data:([^;]+);base64,/i);
+      const mime = mimeMatch?.[1] || "image/png";
+      const base64 = fileSource.replace(/^data:[^;]+;base64,/i, "");
+      const binary = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      return {
+        fileBuffer: binary.buffer,
+        mime,
+        fileName: `reference.${getExtensionFromMime(mime)}`,
+      };
+    }
+
+    const fileResp = await fetch(fileSource);
     if (!fileResp.ok) {
       console.warn(`[HeyGen] Failed to download asset for upload: ${fileResp.status}`);
       return null;
@@ -363,14 +386,46 @@ async function uploadHeyGenAsset(heygenApiKey: string, fileUrl: string): Promise
     const fileBlob = await fileResp.blob();
     const mime = fileBlob.type || "image/png";
     const fileBuffer = await fileBlob.arrayBuffer();
+    const pathname = (() => {
+      try {
+        return new URL(fileSource).pathname;
+      } catch {
+        return "";
+      }
+    })();
+    const fromPath = pathname.split("/").pop()?.trim();
 
-    const resp = await fetch("https://api.heygen.com/v1/asset", {
+    return {
+      fileBuffer,
+      mime,
+      fileName: fromPath || `reference.${getExtensionFromMime(mime)}`,
+    };
+  } catch (err) {
+    console.error("[HeyGen] Error resolving asset source:", err);
+    return null;
+  }
+}
+
+async function uploadHeyGenAsset(heygenApiKey: string, fileSource: string): Promise<string | null> {
+  try {
+    const resolved = await resolveAssetSource(fileSource);
+    if (!resolved) {
+      return null;
+    }
+
+    const formData = new FormData();
+    formData.append(
+      "file",
+      new Blob([resolved.fileBuffer], { type: resolved.mime }),
+      resolved.fileName,
+    );
+
+    const resp = await fetch("https://upload.heygen.com/v1/asset", {
       method: "POST",
       headers: {
-        "x-api-key": heygenApiKey,
-        "Content-Type": mime,
+        "X-API-KEY": heygenApiKey,
       },
-      body: fileBuffer,
+      body: formData,
     });
 
     if (!resp.ok) {
@@ -380,7 +435,7 @@ async function uploadHeyGenAsset(heygenApiKey: string, fileUrl: string): Promise
     }
 
     const data = await resp.json();
-    const assetId = data?.data?.id || data?.data?.asset_id || null;
+    const assetId = data?.data?.id || data?.data?.asset_id || data?.id || null;
     console.log(`[HeyGen] Asset uploaded: ${assetId}`);
     return assetId;
   } catch (err) {
@@ -579,7 +634,7 @@ serve(async (req) => {
       projectId, productName, productDescription, description: descAlias,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoSize, videoLength, presenterGender, ageRange,
-      script, timeline, productImageUrl: bodyImageUrl, brandColor,
+      script, timeline, productImageUrl: bodyImageUrl, productImageBase64, brandColor,
     } = body;
     _projectId = projectId;
 
@@ -608,6 +663,7 @@ serve(async (req) => {
 
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
     const productImageUrl = existingProject?.image_url || bodyImageUrl || null;
+    const productImageSource = productImageBase64 || productImageUrl || "";
 
     await Promise.all([
       sb.from("generation_costs").insert({
@@ -702,15 +758,20 @@ IMPORTANT RULES:
         referenceImageUrls.push(firstFrameUrl);
       }
     }
-    if (productImageUrl && productImageUrl !== firstFrameUrl) {
-      console.log(`[NewVideoAd] Uploading product image to HeyGen assets: ${productImageUrl.substring(0, 100)}...`);
-      const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageUrl);
+    if (productImageSource && productImageSource !== firstFrameUrl) {
+      const uploadLabel = isDataUrl(productImageSource)
+        ? "inline base64 product image"
+        : productImageSource.substring(0, 100);
+      console.log(`[NewVideoAd] Uploading product image to HeyGen assets: ${uploadLabel}...`);
+      const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageSource);
       if (productAssetId) {
         referenceAssetIds.push(productAssetId);
         console.log(`[NewVideoAd] Product image asset uploaded: ${productAssetId}`);
       } else {
         console.warn(`[NewVideoAd] Product image upload failed — will include URL in prompt`);
-        referenceImageUrls.push(productImageUrl);
+        if (!isDataUrl(productImageSource)) {
+          referenceImageUrls.push(productImageSource);
+        }
       }
     }
 
