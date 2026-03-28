@@ -280,6 +280,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.seedanceVideoBadge': 'VID AD SEEDANCE Generator',
     'newProject.seedanceVideoTitle': 'Create VID AD SEEDANCE',
     'newProject.seedanceVideoDesc': 'Seedance-based video ad generation flow.',
+    'newProject.veoTitle': 'Create VEO Video Ad',
+    'newProject.veoDesc': 'Generate AI-powered VEO video ads with custom scripts and timelines.',
     'newProject.lpDesc': 'Generate a full sales landing page for your product.',
     'newProject.signIn': 'Please sign in to continue.',
     'newProject.loadFailed': 'Unable to load your account. Please try again.',
