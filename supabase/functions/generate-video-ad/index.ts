@@ -1417,13 +1417,11 @@ serve(async (req) => {
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,
         referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
-        pipelineModel: requestedPipelineModel,
       })
     );
 
-    const modelLabel = requestedPipelineModel || "sora2";
-    console.log(`Video ad orchestrator done. Single ${modelLabel} video queued.`);
-    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: modelLabel }), {
+    console.log(`Video ad orchestrator done. Single sora2 video queued.`);
+    return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "sora2" }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
