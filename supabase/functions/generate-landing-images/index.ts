@@ -1531,7 +1531,7 @@ SCENE COMPOSITION (top to bottom):
 ▸ FEATURES (55%-100%):
 - Features section title: bold, clean.
 - Product from a DIFFERENT angle (side/45°) floating smaller.
-- 4 FEATURE CARDS in 2×2 grid: each is a glassmorphism rectangle (frosted background, thin bright border, rounded corners). Left edge: small ${hex} circle with white line icon. Bold title + one description line. Cards have inner glow and elevation shadow.${offerPrompt}${variantsPrompt}
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white line icons, bold title ONLY per card. No description text. Inner glow, elevation shadows.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
