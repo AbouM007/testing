@@ -236,16 +236,16 @@ Deno.serve(async (req) => {
     const existingImages = (projectData?.generated_images as any[]) || [];
     const firstFrameUrl = existingImages[0]?.url as string | undefined;
 
-    const files: Array<{ asset_id: string; name: string }> = [];
+    const files: Array<{ asset_id: string }> = [];
 
     if (productImageUrl) {
       const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-      files.push({ asset_id: productAssetId, name: "product_image" });
+      files.push({ asset_id: productAssetId });
     }
 
     if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
       const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
-      files.push({ asset_id: firstFrameAssetId, name: "first_frame_image" });
+      files.push({ asset_id: firstFrameAssetId });
     }
 
     console.log(`[HeyGen] Calling Video Agent API for project ${projectId}, ${effectiveVideoLength}s video`);
