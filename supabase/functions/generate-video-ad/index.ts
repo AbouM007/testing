@@ -969,38 +969,27 @@ function fireVeoJob(args: {
   referenceImageUrl: string | null;
   sceneIndex: number;
   totalScenes: number;
-  pipelineModel?: string;
 }) {
-  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes, pipelineModel } = args;
+  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes } = args;
   
-  // Route to the correct scene function based on pipelineModel
-  const functionName = pipelineModel === "seedance" ? "generate-seedance-scene" : "generate-veo-video";
-  const veoFunctionUrl = `${supabaseUrl}/functions/v1/${functionName}`;
-  const veoBody = {
-    projectId,
-    prompt,
-    aspectRatio,
-    durationSeconds,
-    referenceImageUrl,
-    sceneIndex,
-    totalScenes,
-  };
+  const functionName = "generate-veo-video";
+  const functionUrl = `${supabaseUrl}/functions/v1/${functionName}`;
+  const body = { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes };
 
   const label = referenceImageUrl ? "image-to-video" : "text-to-video";
-  const modelLabel = pipelineModel === "seedance" ? "Seedance2" : "Sora2";
-  console.log(`[${modelLabel}] Firing ${label} scene ${sceneIndex + 1}/${totalScenes} for project ${projectId} (${durationSeconds}s, ${aspectRatio})`);
+  console.log(`[Sora2] Firing ${label} scene ${sceneIndex + 1}/${totalScenes} for project ${projectId} (${durationSeconds}s, ${aspectRatio})`);
 
-  return fetch(veoFunctionUrl, {
+  return fetch(functionUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
-    body: JSON.stringify(veoBody),
+    body: JSON.stringify(body),
   })
     .then(async (response) => {
       const responseText = await response.text();
-      if (!response.ok) throw new Error(`${modelLabel} start failed [${response.status}]: ${responseText}`);
-      console.log(`${modelLabel} scene ${sceneIndex} acknowledged [${response.status}]: ${responseText.slice(0, 300)}`);
+      if (!response.ok) throw new Error(`Sora2 start failed [${response.status}]: ${responseText}`);
+      console.log(`Sora2 scene ${sceneIndex} acknowledged [${response.status}]: ${responseText.slice(0, 300)}`);
     })
-    .catch((err) => console.error(`${modelLabel} scene ${sceneIndex} error:`, err));
+    .catch((err) => console.error(`Sora2 scene ${sceneIndex} error:`, err));
 }
 
 /* ── Main orchestrator ──────────────────────────────── */
