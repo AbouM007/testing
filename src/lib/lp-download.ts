@@ -1,9 +1,61 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export type DownloadFormat = 'png' | 'jpeg' | 'webp';
+export type BlobDeliveryResult = 'downloaded' | 'shared' | 'opened';
 
 const MAX_CANVAS_EDGE = 16384;
 const MAX_CANVAS_AREA = 268_000_000;
+
+function isLikelyMobileDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+}
+
+function isEmbeddedPreview() {
+  if (typeof window === 'undefined') return false;
+  return window.self !== window.top;
+}
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function writePendingDownloadWindow(targetWindow: Window, downloadUrl: string, filename: string, mimeType: string) {
+  const escapedFilename = escapeHtml(filename);
+  const preview = mimeType.startsWith('image/')
+    ? `<img src="${downloadUrl}" alt="${escapedFilename}" style="max-width:100%;height:auto;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.15)" />`
+    : `<p style="margin:0;color:#475569">Your file is ready.</p>`;
+
+  targetWindow.document.open();
+  targetWindow.document.write(`
+    <!doctype html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Save download</title>
+      </head>
+      <body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8fafc;color:#0f172a;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;">
+        <div style="max-width:560px;width:100%;background:white;border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(15,23,42,.12);text-align:center;">
+          <h1 style="margin:0 0 8px;font-size:24px;">Your file is ready</h1>
+          <p style="margin:0 0 20px;color:#475569;line-height:1.5;">On phone, browsers sometimes block silent downloads. If it doesn't save automatically, tap the button below or long-press the image to save it.</p>
+          <div style="margin:0 0 20px;">${preview}</div>
+          <a id="save-link" href="${downloadUrl}" download="${escapedFilename}" style="display:inline-block;background:#0f172a;color:white;text-decoration:none;padding:14px 18px;border-radius:999px;font-weight:600;">Save file</a>
+        </div>
+        <script>
+          const link = document.getElementById('save-link');
+          setTimeout(() => link && link.click(), 150);
+        </script>
+      </body>
+    </html>
+  `);
+  targetWindow.document.close();
+}
 
 async function fetchImageAsElement(url: string): Promise<{ image: HTMLImageElement; cleanup: () => void }> {
   const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
@@ -134,36 +186,70 @@ export async function exportLandingPageImage({
   }
 }
 
-export function triggerBlobDownload(blob: Blob, filename: string) {
-  const downloadUrl = URL.createObjectURL(blob);
+export function prepareDownloadWindow() {
+  if (typeof window === 'undefined') return null;
+  if (!isLikelyMobileDevice() && !isEmbeddedPreview()) return null;
 
-  // Try the standard <a download> approach first
+  try {
+    const popup = window.open('', '_blank');
+    if (popup) {
+      popup.document.write('<!doctype html><title>Preparing download</title><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:24px">Preparing your file…</body>');
+      popup.document.close();
+    }
+    return popup;
+  } catch {
+    return null;
+  }
+}
+
+export async function triggerBlobDownload(
+  blob: Blob,
+  filename: string,
+  options?: { pendingWindow?: Window | null }
+): Promise<BlobDeliveryResult> {
+  const downloadUrl = URL.createObjectURL(blob);
+  const mimeType = blob.type || 'application/octet-stream';
+  const pendingWindow = options?.pendingWindow ?? null;
+
+  const nav = navigator as Navigator & {
+    canShare?: (data?: ShareData) => boolean;
+    share?: (data?: ShareData) => Promise<void>;
+  };
+
+  try {
+    const file = new File([blob], filename, { type: mimeType });
+
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], title: filename });
+        if (pendingWindow && !pendingWindow.closed) pendingWindow.close();
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+        return 'shared';
+      } catch {
+        // fall through to other delivery methods
+      }
+    }
+  } catch {
+    // File constructor/share may fail on older browsers
+  }
+
+  if (pendingWindow && !pendingWindow.closed) {
+    writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+    return 'opened';
+  }
+
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = filename;
   link.style.display = 'none';
   document.body.appendChild(link);
-  link.click();
-
-  // Fallback: if we're inside an iframe the click may be silently blocked.
-  // Open the blob in a new tab so the user can save it manually.
-  const isInIframe = window.self !== window.top;
-  if (isInIframe) {
-    try {
-      window.open(downloadUrl, '_blank');
-    } catch {
-      // Some browsers block window.open too; nothing more we can do
-    }
-  }
+  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
 
   window.setTimeout(() => {
     if (link.parentNode) link.parentNode.removeChild(link);
-    // Don't revoke immediately if we opened a new tab
-    if (!isInIframe) URL.revokeObjectURL(downloadUrl);
+    URL.revokeObjectURL(downloadUrl);
   }, 3000);
 
-  // For iframe case, revoke after a longer delay to give the new tab time to load
-  if (isInIframe) {
-    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 30000);
-  }
+  return 'downloaded';
 }
