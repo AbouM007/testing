@@ -270,19 +270,17 @@ async function uploadTalkingPhoto(heygenApiKey: string, imageUrl: string): Promi
       console.log(`[HeyGen] Downloaded image: ${imageBlob.size} bytes, ${imageBlob.type}`);
     }
 
-    // Ensure we have a valid content type
-    const ext = imageBlob.type?.includes("webp") ? "webp" : imageBlob.type?.includes("jpeg") || imageBlob.type?.includes("jpg") ? "jpg" : "png";
-    const fileName = `talking-photo.${ext}`;
+    // HeyGen talking photo upload expects the raw image bytes, not multipart form data.
+    const imageMime = imageBlob.type || "image/png";
+    const imageBuffer = await imageBlob.arrayBuffer();
 
-    const formData = new FormData();
-    formData.append("file", imageBlob, fileName);
-
-    const resp = await fetch("https://api.heygen.com/v1/talking_photo", {
+    const resp = await fetch("https://upload.heygen.com/v1/talking_photo", {
       method: "POST",
       headers: {
         "x-api-key": heygenApiKey,
+        "Content-Type": imageMime,
       },
-      body: formData,
+      body: imageBuffer,
     });
 
     if (!resp.ok) {
