@@ -739,12 +739,17 @@ IMPORTANT RULES:
 
     console.log(`[NewVideoAd] Submitting to HeyGen Video Agent...`);
 
+    // Build callback URL for webhook — HeyGen will POST here when done
+    const callbackUrl = `${supabaseUrl}/functions/v1/heygen-video-webhook`;
+
     const agentBody: Record<string, any> = {
       prompt: agentPrompt,
       config: {
         duration_sec: effectiveVideoLength,
         orientation,
       },
+      callback_id: projectId,  // HeyGen returns this in the webhook payload
+      callback_url: callbackUrl,
     };
 
     if (referenceAssetIds.length > 0) {
