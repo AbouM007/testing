@@ -17,6 +17,7 @@ const items = [
   { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false },
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false },
   { type: 'new_video' as const, labelKey: 'creation.newVideoAd', icon: Video, descKey: 'creation.newVideoAdDesc', credits: '15+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
+  { type: 'seedance_video' as const, labelKey: 'creation.seedanceVideoAd', icon: Video, descKey: 'creation.seedanceVideoAdDesc', credits: '15+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
   { type: 'lp' as const, labelKey: 'creation.oldLp', icon: LayoutTemplate, descKey: 'creation.oldLpDesc', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
 ];
 
