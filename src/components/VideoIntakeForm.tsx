@@ -488,7 +488,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('videoIntake.videoLength')}</label>
                 <div className="flex gap-2">
-                  {VIDEO_LENGTHS.map(vl => (
+                  {(isVeo ? VEO_VIDEO_LENGTHS : VIDEO_LENGTHS).map(vl => (
                     <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoLength === vl.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
                       {vl.label}
                     </button>
