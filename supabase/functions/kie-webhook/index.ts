@@ -52,49 +52,6 @@ function getRetryFunctionName(project: any, pipeline: Record<string, any>): stri
   return "generate-veo-video";
 }
 
-// ─── GROK IMAGINE EXTEND HELPER ───
-async function fireGrokExtend(args: {
-  supabaseUrl: string;
-  supabaseServiceKey: string;
-  projectId: string;
-  kieTaskId: string;
-  prompt: string;
-  extend_times: string;
-  sceneIndex: number;
-  totalScenes: number;
-}): Promise<void> {
-  const { supabaseUrl, supabaseServiceKey, projectId, kieTaskId, prompt, extend_times, sceneIndex, totalScenes } = args;
-  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
-  if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
-
-  const webhookParams = new URLSearchParams({ projectId, sceneIndex: String(sceneIndex), totalScenes: String(totalScenes) });
-  const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
-
-  const body = {
-    model: "grok-imagine/extend",
-    input: {
-      task_id: kieTaskId,
-      prompt: prompt.substring(0, 5000),
-      extend_at: 0,
-      extend_times: extend_times,
-    },
-    callBackUrl,
-  };
-
-  console.log(`[GrokExtend] Firing extend (${extend_times}s) for project ${projectId}, task ${kieTaskId}`);
-
-  const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
-    method: "POST",
-    headers: { "Authorization": `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-
-  const data = await resp.json();
-  console.log(`[GrokExtend] Response: ${JSON.stringify(data).substring(0, 300)}`);
-  if (!resp.ok || data?.code !== 200) {
-    throw new Error(`Extend failed: ${JSON.stringify(data).substring(0, 200)}`);
-  }
-}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
