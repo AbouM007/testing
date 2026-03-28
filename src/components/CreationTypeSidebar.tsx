@@ -13,9 +13,9 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false },
-  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false },
-  { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false },
+  { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false, beta: false },
+  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true },
+  { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false, beta: false },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
@@ -69,7 +69,12 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                   )}
                 </div>
                 <div className="flex flex-col items-start">
-                  <span className="leading-tight">{t(item.labelKey)}</span>
+                  <span className="leading-tight flex items-center gap-1">
+                    {t(item.labelKey)}
+                    {item.beta && (
+                      <span className="text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                    )}
+                  </span>
                   <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold mt-0.5 ${
                     isLocked
                       ? 'text-muted-foreground/40'
@@ -120,8 +125,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <p className={`text-sm font-medium ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <p className={`text-sm font-medium flex items-center gap-1.5 ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {t(item.labelKey)}
+                  {item.beta && (
+                    <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                  )}
                 </p>
                 {isLocked && (
                   <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-muted text-muted-foreground border-border">
