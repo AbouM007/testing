@@ -60,7 +60,10 @@ export default function NewProject() {
       } catch {}
     }
     // Also restore creation type for video/ad pending data
-    if (sessionStorage.getItem('pendingNewVideoGenerationData')) {
+    if (sessionStorage.getItem('pendingSeedanceVideoGenerationData')) {
+      setCreationType('seedance_video');
+      setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingNewVideoGenerationData')) {
       setCreationType('new_video');
       setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingVideoGenerationData')) {
