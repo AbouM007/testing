@@ -1347,7 +1347,7 @@ serve(async (req) => {
       );
 
       console.log(`Video ad orchestrator done. 2-scene pipeline queued for 30s video.`);
-      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 2, pipelineModel: requestedPipelineModel || "sora2" }), {
+      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 2, pipelineModel: "seedance" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
