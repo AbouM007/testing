@@ -753,11 +753,13 @@ SEGMENT 1 — A-ROLL HOOK (0-4 seconds):
 - The presenter picks up the product and starts talking excitedly about it
 - UGC selfie-style, natural feel
 
-SEGMENT 2 — B-ROLL PRODUCT DEMO (4-10 seconds):
-- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
-- The presenter's HANDS are visible actively using the product
-- The voiceover CONTINUES in the background — the presenter keeps talking but the camera focuses on the product
-- Show the product features, packaging, label, texture, or it being applied/used
+SEGMENT 2 — B-ROLL PRODUCT IN ACTION (4-10 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP showing the product ACTIVELY BEING USED in real time
+- This MUST be DYNAMIC VIDEO with visible MOVEMENT — hands opening, applying, pouring, pressing buttons, assembling, or demonstrating the product
+- DO NOT show a static image of the product — show it IN MOTION, being interacted with
+- The presenter's HANDS must be visible and actively manipulating the product throughout
+- The voiceover CONTINUES in the background — the presenter keeps talking but the camera focuses on the product in use
+- Show real usage scenarios: unboxing, applying to skin, cooking with it, plugging in, turning on, squeezing, spreading, etc.
 
 SEGMENT 3 — A-ROLL CTA (10-15 seconds):
 - Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
