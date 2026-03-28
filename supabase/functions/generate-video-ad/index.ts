@@ -588,9 +588,10 @@ RULES: Product stays identical throughout. Visible always. Face visible during A
   return prompt;
 }
 
-/* ── Generate first frame image (with overall timeout) ──────────────────────────── */
+/* ── Generate first frame image (with overall timeout + 3 retries) ──────────────────────────── */
 
 const FIRST_FRAME_TIMEOUT_MS = 90000; // 90s hard limit per frame — Nano Banana 2 typically takes 40-70s
+const FIRST_FRAME_MAX_RETRIES = 3;
 
 async function generateFirstFrame(args: {
   projectId: string;
@@ -608,16 +609,30 @@ async function generateFirstFrame(args: {
   referenceFrameUrl?: string;
   sb: any;
 }): Promise<string | null> {
-  // Race the actual work against a hard timeout
-  return Promise.race([
-    _generateFirstFrameInner(args),
-    new Promise<null>((resolve) => {
-      setTimeout(() => {
-        console.warn(`[FirstFrame] Hard timeout (${FIRST_FRAME_TIMEOUT_MS / 1000}s) for ${args.storageSuffix}`);
-        resolve(null);
-      }, FIRST_FRAME_TIMEOUT_MS);
-    }),
-  ]);
+  for (let attempt = 1; attempt <= FIRST_FRAME_MAX_RETRIES; attempt++) {
+    console.log(`[FirstFrame] Attempt ${attempt}/${FIRST_FRAME_MAX_RETRIES} for ${args.storageSuffix}`);
+
+    const result = await Promise.race([
+      _generateFirstFrameInner(args),
+      new Promise<null>((resolve) => {
+        setTimeout(() => {
+          console.warn(`[FirstFrame] Hard timeout (${FIRST_FRAME_TIMEOUT_MS / 1000}s) on attempt ${attempt}`);
+          resolve(null);
+        }, FIRST_FRAME_TIMEOUT_MS);
+      }),
+    ]);
+
+    if (result) return result;
+
+    if (attempt < FIRST_FRAME_MAX_RETRIES) {
+      const waitMs = attempt * 3000;
+      console.log(`[FirstFrame] Attempt ${attempt} failed, waiting ${waitMs}ms before retry...`);
+      await new Promise(r => setTimeout(r, waitMs));
+    }
+  }
+
+  console.warn(`[FirstFrame] All ${FIRST_FRAME_MAX_RETRIES} attempts failed for ${args.storageSuffix} — falling back to product image`);
+  return null;
 }
 
 async function _generateFirstFrameInner(args: {
