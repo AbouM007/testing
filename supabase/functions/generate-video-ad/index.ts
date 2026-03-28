@@ -958,7 +958,7 @@ serve(async (req) => {
       projectId, productName, productDescription, description: descAlias, price, currency, brandColor,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoType, videoSize, videoLength, presenterGender, ageRange,
-      script,
+      script, pipelineModel: requestedPipelineModel,
     } = body;
     _projectId = projectId;
 
