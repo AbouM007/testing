@@ -1494,7 +1494,6 @@ SCENE COMPOSITION (top to bottom):
 
 ${typoHeader}
 - Offer headline: "${tc.offerStack?.headline || ''}"
-- Offer subtitle: "${tc.offerStack?.subtitle || ''}"
 - Bonus 1: "${tc.offerStack?.bonus1 || ''}"
 - Bonus 2: "${tc.offerStack?.bonus2 || ''}"
 - Bonus 3: "${tc.offerStack?.bonus3 || ''}"
@@ -1503,7 +1502,6 @@ ${typoHeader}
 - Savings: "${tc.offerStack?.savings || ''}"
 - Limited stock: "${tc.offerStack?.limitedStock || ''}"
 - CTA headline: "${tc.cta?.headline || ''}"
-- CTA subtitle: "${tc.cta?.subtitle || ''}"
 - Urgency: "${tc.cta?.urgency || ''}"
 - Button text: "${tc.cta?.buttonText || ''}"
 ${productRef}`,
