@@ -785,14 +785,13 @@ Return ONLY valid JSON (no markdown fences):
     if (isRTL) {
       console.log('Running deterministic RTL pre-cleanup...');
       const maxLengths: Record<string, number> = {
-        headline: 30, subtitle: 50, tagline: 40, title: 25,
-        f1: 25, f2: 25, f3: 25, f4: 25,
-        f1desc: 40, f2desc: 40, f3desc: 40, f4desc: 40,
+        headline: 25, subtitle: 35, title: 20,
+        f1: 20, f2: 20, f3: 20, f4: 20,
         quote1: 20, quote2: 20, quote3: 20,
-        step1: 30, step2: 30, step3: 30,
-        buttonText: 15, trendingBadge: 12, topRatedBadge: 12,
-        userCountLabel: 15, satisfactionLabel: 15, ratingLabel: 15,
-        limitedStock: 25, savings: 25,
+        step1: 25, step2: 25, step3: 25,
+        buttonText: 12, trendingBadge: 12, topRatedBadge: 12,
+        userCountLabel: 12, satisfactionLabel: 12, ratingLabel: 12,
+        limitedStock: 20, savings: 20,
       };
       const truncateRTLFields = (obj: any, prefix = '') => {
         if (!obj || typeof obj !== 'object') return;
