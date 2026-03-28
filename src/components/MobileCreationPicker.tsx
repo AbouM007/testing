@@ -17,6 +17,16 @@ const items = [
     iconColor: 'text-violet-500',
   },
   {
+    type: 'ad' as const,
+    labelKey: 'creation.adImage',
+    icon: ImageIcon,
+    descKey: 'creation.adImageDesc',
+    credits: '3',
+    requiresAuth: false,
+    iconBg: 'bg-amber-500/15',
+    iconColor: 'text-amber-500',
+  },
+  {
     type: 'video' as const,
     labelKey: 'creation.videoAd',
     icon: Video,
@@ -26,16 +36,6 @@ const items = [
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
     beta: true,
-  },
-  {
-    type: 'ad' as const,
-    labelKey: 'creation.adImage',
-    icon: ImageIcon,
-    descKey: 'creation.adImageDesc',
-    credits: '3',
-    requiresAuth: false,
-    iconBg: 'bg-amber-500/15',
-    iconColor: 'text-amber-500',
   },
 ];
 

@@ -14,8 +14,8 @@ interface CreationTypeSidebarProps {
 
 const items = [
   { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false, beta: false },
-  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true },
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false, beta: false },
+  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
