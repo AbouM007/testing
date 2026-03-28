@@ -335,13 +335,18 @@ serve(async (req) => {
           updated_at: new Date().toISOString(),
         }).eq("id", projectId);
 
-        // Log cost: 1x Sora2 15s = $0.175
+        // Log cost — differentiate by pipeline model
+        const singlePipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
+        const singleSceneDur = textContent?.pipeline?.sceneConfigs?.[0]?.durationSeconds || 15;
+        const isSeedanceSingle = singlePipelineModel === "seedance";
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: "sora-2",
-          call_type: "kie_sora2_video",
+          model: isSeedanceSingle ? "seedance-1.5-pro" : "sora-2",
+          call_type: isSeedanceSingle ? "kie_seedance_video" : "kie_sora2_video",
           block_index: 0,
-          cost_usd: 0.175,
+          cost_usd: isSeedanceSingle
+            ? (singleSceneDur <= 4 ? 0.10 : singleSceneDur <= 8 ? 0.15 : 0.20)
+            : 0.175,
         });
 
         console.log(`Project ${projectId} finalized as READY`);

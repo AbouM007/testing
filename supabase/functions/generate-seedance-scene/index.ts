@@ -95,9 +95,9 @@ serve(async (req) => {
       input,
     };
 
-    console.log(`[Kie/Seedance2/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
-    console.log(`[Kie/Seedance2/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
-    console.log(`[Kie/Seedance2/${model}] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
+    console.log(`[Kie/Seedance1.5] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
+    console.log(`[Kie/Seedance1.5] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
+    console.log(`[Kie/Seedance1.5] Prompt (first 200 chars): ${prompt.substring(0, 200)}...`);
 
     // ── RETRY SUBMISSION UP TO 3 TIMES ──
     let lastError = "";
