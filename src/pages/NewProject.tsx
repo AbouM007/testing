@@ -92,9 +92,7 @@ export default function NewProject() {
             // Save the project as pending_payment so it appears in the dashboard
             try {
               const data = JSON.parse(pendingRaw);
-              const flowType = pendingKey === 'pendingSeedanceVideoGenerationData' ? 'seedance_video_ad'
-                : pendingKey === 'pendingNewVideoGenerationData' ? 'new_video_ad'
-                : pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
+              const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
                 : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'subscribe';
 
               await supabase.from('projects').insert({
