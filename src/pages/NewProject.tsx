@@ -781,7 +781,7 @@ export default function NewProject() {
                     {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'seedance_video' ? t('newProject.seedanceVideoDesc') : creationType === 'new_video' ? t('newProject.newVideoDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
+                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
                   {(creationType === 'lp' || creationType === 'test_lp') ? (
