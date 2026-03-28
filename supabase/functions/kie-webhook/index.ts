@@ -24,6 +24,13 @@ async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: 
 }
 
 function extractVideoUrl(payload: any): string | null {
+  // VEO 3.1 format: data.info.resultUrls or data.info.result_urls
+  const info = payload?.data?.info;
+  if (info) {
+    const veoUrl = info?.resultUrls?.[0] || info?.result_urls?.[0];
+    if (veoUrl) return veoUrl;
+  }
+
   const resultJsonStr = payload?.data?.resultJson || payload?.resultJson;
   if (resultJsonStr) {
     try {
@@ -62,8 +69,14 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "missing projectId" }), { status: 400, headers: corsHeaders });
     }
 
-    const state = payload?.data?.state || payload?.state;
+    let state = payload?.data?.state || payload?.state;
     const taskId = payload?.data?.taskId || payload?.taskId || "unknown";
+
+    // VEO 3.1 sends no state field — detect success by checking for result URLs + code 200
+    if (!state && payload?.code === 200 && (payload?.data?.info?.resultUrls?.length || payload?.data?.info?.result_urls?.length)) {
+      state = "success";
+      console.log(`kie-webhook: VEO 3.1 format detected — treating as success`);
+    }
 
     console.log(`kie-webhook: project=${projectId}, scene=${sceneIndex}/${totalScenes}, state=${state}, task=${taskId}`);
 
@@ -274,14 +287,15 @@ serve(async (req) => {
         // Log cost for THIS successful scene — differentiate by pipeline model
         const pipelineModelCost = textContent?.pipeline?.pipelineModel || "sora2";
         const sceneDurCost = textContent?.pipeline?.sceneConfigs?.[sceneIndex]?.durationSeconds || 15;
+        const isVeoCost = pipelineModelCost === "veo";
         const isSeedanceCost = pipelineModelCost === "seedance";
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: isSeedanceCost ? "seedance-1.5-pro" : "sora-2",
-          call_type: isSeedanceCost ? "kie_seedance_video" : "kie_sora2_video",
+          model: isVeoCost ? "veo-3.1" : isSeedanceCost ? "seedance-1.5-pro" : "sora-2",
+          call_type: isVeoCost ? "kie_veo3_video" : isSeedanceCost ? "kie_seedance_video" : "kie_sora2_video",
           block_index: sceneIndex,
-          cost_usd: isSeedanceCost
-            ? (sceneDurCost <= 4 ? 0.10 : sceneDurCost <= 8 ? 0.15 : 0.20)
+          cost_usd: isVeoCost ? 0.50
+            : isSeedanceCost ? (sceneDurCost <= 4 ? 0.10 : sceneDurCost <= 8 ? 0.15 : 0.20)
             : 0.175,
         });
 
@@ -334,14 +348,15 @@ serve(async (req) => {
         // Log cost — differentiate by pipeline model
         const singlePipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
         const singleSceneDur = textContent?.pipeline?.sceneConfigs?.[0]?.durationSeconds || 15;
-        const isSeedanceSingle = singlePipelineModel === "seedance";
+        const isVeo = singlePipelineModel === "veo";
+        const isSeedance = singlePipelineModel === "seedance";
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: isSeedanceSingle ? "seedance-1.5-pro" : "sora-2",
-          call_type: isSeedanceSingle ? "kie_seedance_video" : "kie_sora2_video",
+          model: isVeo ? "veo-3.1" : isSeedance ? "seedance-1.5-pro" : "sora-2",
+          call_type: isVeo ? "kie_veo3_video" : isSeedance ? "kie_seedance_video" : "kie_sora2_video",
           block_index: 0,
-          cost_usd: isSeedanceSingle
-            ? (singleSceneDur <= 4 ? 0.10 : singleSceneDur <= 8 ? 0.15 : 0.20)
+          cost_usd: isVeo ? 0.50
+            : isSeedance ? (singleSceneDur <= 4 ? 0.10 : singleSceneDur <= 8 ? 0.15 : 0.20)
             : 0.175,
         });
 
