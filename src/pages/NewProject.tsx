@@ -836,8 +836,8 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    // Invoke edge function (same as video_ad for now)
-    supabase.functions.invoke('generate-video-ad', {
+    // Invoke HeyGen-based edge function for new video ad
+    supabase.functions.invoke('generate-new-video-ad', {
       body: {
         projectId, productName: data.productName, productDescription: data.productDescription,
         targetCountry: data.targetCountry, language: data.language, dialect: data.dialect,
