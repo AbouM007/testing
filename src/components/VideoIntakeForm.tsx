@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -366,6 +367,13 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
   return (
     <div className="w-full max-w-lg mx-auto">
+      {/* Beta notice */}
+      <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+        <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+        <p>
+          <span className="font-bold">Beta Feature</span> — Video generation is still in testing. If a generation fails, your credits will be <span className="font-bold">automatically refunded</span>.
+        </p>
+      </div>
       {/* Progress bar */}
       <div className="flex items-center gap-1.5 mb-8">
         {stepLabels.map((label, i) => (
