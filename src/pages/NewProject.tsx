@@ -695,8 +695,10 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    // Invoke edge function
-    supabase.functions.invoke('generate-video-ad', {
+    // Invoke the correct edge function for the selected video flow
+    const videoFunctionName = creationType === 'hg_video' ? 'generate-hg-video-ad' : 'generate-video-ad';
+
+    supabase.functions.invoke(videoFunctionName, {
       body: {
         projectId, productName: data.productName, productDescription: data.productDescription,
         targetCountry: data.targetCountry, language: data.language, dialect: data.dialect,
@@ -706,7 +708,7 @@ export default function NewProject() {
         productImageUrl, productImageBase64: productImageBase64ForEdge,
         brandColor: brandColors,
       },
-    }).catch(err => console.warn('Video gen invoke error:', err));
+    }).catch(err => console.warn(`${videoFunctionName} invoke error:`, err));
 
     // Redirect to dashboard immediately
     toast.success(t('newProject.generationStarted') || 'Generation started!', {
