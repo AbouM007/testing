@@ -352,6 +352,44 @@ async function findBestVoice(
 
 /* ── Upload talking photo removed — using Video Agent instead ── */
 
+async function uploadHeyGenAsset(heygenApiKey: string, fileUrl: string): Promise<string | null> {
+  try {
+    const fileResp = await fetch(fileUrl);
+    if (!fileResp.ok) {
+      console.warn(`[HeyGen] Failed to download asset for upload: ${fileResp.status}`);
+      return null;
+    }
+
+    const fileBlob = await fileResp.blob();
+    const mime = fileBlob.type || "image/png";
+    const fileBuffer = await fileBlob.arrayBuffer();
+
+    const resp = await fetch("https://api.heygen.com/v1/asset", {
+      method: "POST",
+      headers: {
+        "x-api-key": heygenApiKey,
+        "Content-Type": mime,
+      },
+      body: fileBuffer,
+    });
+
+    if (!resp.ok) {
+      const errText = await resp.text();
+      console.warn(`[HeyGen] Upload asset failed [${resp.status}]: ${errText.substring(0, 300)}`);
+      return null;
+    }
+
+    const data = await resp.json();
+    const assetId = data?.data?.id || data?.data?.asset_id || null;
+    console.log(`[HeyGen] Asset uploaded: ${assetId}`);
+    return assetId;
+  } catch (err) {
+    console.error("[HeyGen] Error uploading asset:", err);
+    return null;
+  }
+}
+
+
 /* ── First frame generation (Nano Banana 2 via Kie.ai) ── */
 
 const FIRST_FRAME_TIMEOUT_MS = 90000;
@@ -649,10 +687,16 @@ IMPORTANT RULES:
 
     console.log(`[NewVideoAd] Built Video Agent prompt (${agentPrompt.length} chars, ${scenePlans.length} scenes)`);
 
-    // Prepare files array with product image if available
-    const files: string[] = [];
-    if (firstFrameUrl) files.push(firstFrameUrl);
-    if (productImageUrl && productImageUrl !== firstFrameUrl) files.push(productImageUrl);
+    // Prepare HeyGen asset ids from reference images
+    const referenceAssetIds: string[] = [];
+    if (firstFrameUrl) {
+      const firstFrameAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, firstFrameUrl);
+      if (firstFrameAssetId) referenceAssetIds.push(firstFrameAssetId);
+    }
+    if (productImageUrl && productImageUrl !== firstFrameUrl) {
+      const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageUrl);
+      if (productAssetId) referenceAssetIds.push(productAssetId);
+    }
 
     // Save scene plans to project
     await sb.from("projects").update({
@@ -667,6 +711,7 @@ IMPORTANT RULES:
           totalScenes: scenePlans.length,
           aspectRatio: veoAspectRatio,
           pipelineModel: "heygen-video-agent",
+          referenceAssetIds,
           sceneConfigs: scenePlans.map((scene) => ({
             kind: scene.kind,
             start: scene.start,
@@ -702,9 +747,8 @@ IMPORTANT RULES:
       },
     };
 
-    // Add files if we have product/first-frame images
-    if (files.length > 0) {
-      agentBody.files = files.map((url) => ({ url }));
+    if (referenceAssetIds.length > 0) {
+      agentBody.files = referenceAssetIds.map((assetId) => ({ asset_id: assetId }));
     }
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
