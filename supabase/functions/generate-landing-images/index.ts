@@ -1410,7 +1410,7 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 ${socialProofTypography}
 - Comparison title: "${tc.comparison?.title || ''}"
-- Comparison subtitle: "${tc.comparison?.subtitle || ''}"
+- Comparison title: "${tc.comparison?.title || ''}"
 ${productRef}`,
 
       // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
