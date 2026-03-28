@@ -1361,19 +1361,14 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
 - Feature zoom headline: "${tc.featureZoom?.headline || ''}"
-- Feature zoom detail: "${tc.featureZoom?.detail || ''}"
 ${productRef}`,
 
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
