@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp';
+export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp' | 'new_video';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
