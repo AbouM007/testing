@@ -784,7 +784,7 @@ export default function NewProject() {
                     {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
-                  {(creationType === 'lp' || creationType === 'test_lp') ? (
+                  {creationType === 'test_lp' ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
                     <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
@@ -795,7 +795,7 @@ export default function NewProject() {
               </div>
           </div>
 
-          {(creationType === 'lp' || creationType === 'test_lp') && (
+          {creationType === 'test_lp' && (
             <div className="hidden lg:flex lg:w-1/2 flex-col bg-card overflow-hidden relative">
               <div className="sticky top-0 z-10 px-4 py-3 bg-card/90 backdrop-blur-md border-b border-border flex items-center justify-between">
                 <span className="text-xs font-medium text-muted-foreground">{t('new.livePreview')}</span>

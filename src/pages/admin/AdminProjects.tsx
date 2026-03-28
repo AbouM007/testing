@@ -186,7 +186,7 @@ const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   subscribe: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   watermark: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
-  old_lp: { label: 'Old LP', style: 'bg-sky-500/10 text-sky-600' },
+  
 };
 
 function getProjectType(flow: string | null) {

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export type CreationType = 'lp' | 'ad' | 'video' | 'test_lp';
+export type CreationType = 'ad' | 'video' | 'test_lp';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
@@ -16,7 +16,7 @@ const items = [
   { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false },
   { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false },
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false },
-  { type: 'lp' as const, labelKey: 'creation.oldLp', icon: LayoutTemplate, descKey: 'creation.oldLpDesc', credits: '5+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
+  
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
