@@ -122,6 +122,9 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
                   {'beta' in item && item.beta && (
                     <span className="text-[8px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
                   )}
+                  {'hiddenBadge' in item && item.hiddenBadge && (
+                    <span className="text-[8px] font-black uppercase tracking-wider bg-muted text-muted-foreground px-1.5 py-0.5 rounded-full leading-none border border-border">Hidden</span>
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
                   {isLocked ? t('creation.signUpUnlockShort') : t(item.descKey)}
