@@ -45,6 +45,16 @@ function resolveDialect(targetCountry?: string, dialect?: string, language?: str
   return { language: "English", dialect: "American English" };
 }
 
+/* ── Dialect-specific directives ── */
+const dialectDirectives: Record<string, string> = {
+  "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
+  "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
+  "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
+  "Levantine Arabic": "Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح.",
+  "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
+  "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
+};
+
 /* ── Build HeyGen Video Agent prompt ── */
 function buildHeyGenPrompt(args: {
   productName: string;
@@ -56,22 +66,10 @@ function buildHeyGenPrompt(args: {
   presenterGender: string;
   ageRange: string;
   videoLength: number;
-  productImageUrl?: string;
 }): string {
   const { productName, description, narration, language, dialect, targetCountry, presenterGender, ageRange, videoLength } = args;
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const langLabel = dialect || language;
-
-  // Dialect-specific directives for authenticity
-  const dialectDirectives: Record<string, string> = {
-    "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
-    "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
-    "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
-    "Levantine Arabic": "Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح.",
-    "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
-    "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
-  };
-
   const dialectNote = dialectDirectives[dialect || ""] || `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
 
   return `Create a ${videoLength}-second UGC-style product advertisement video.
@@ -148,20 +146,38 @@ Deno.serve(async (req) => {
       presenterGender: presenterGender || "female",
       ageRange: ageRange || "25-35",
       videoLength: effectiveVideoLength,
-      productImageUrl,
     });
 
     // Build the callback URL for HeyGen to notify us when done
     const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
 
-    // Prepare files array if we have a product image
+    // Prepare assets/files array — product image + first frame if available
     const files: Array<{ url: string; name: string }> = [];
     if (productImageUrl) {
       files.push({ url: productImageUrl, name: "product_image" });
     }
 
+    // Check if a first-frame image was generated (from the video pipeline)
+    const { data: projData } = await sb.from("projects").select("text_content, generated_images").eq("id", projectId).single();
+    const existingImages = (projData?.generated_images as any[]) || [];
+    const firstFrameUrl = existingImages[0]?.url;
+    if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
+      files.push({ url: firstFrameUrl, name: "first_frame_image" });
+    }
+
     // Call HeyGen Video Agent API
     console.log(`[HeyGen] Calling Video Agent API for project ${projectId}, ${effectiveVideoLength}s video`);
+    console.log(`[HeyGen] Prompt length: ${prompt.length}, Files: ${files.length}`);
+    console.log(`[HeyGen] Callback URL: ${callbackUrl}`);
+
+    const heygenPayload = {
+      prompt,
+      files: files.length > 0 ? files : undefined,
+      callback_id: projectId,
+      callback_url: callbackUrl,
+    };
+
+    console.log(`[HeyGen] Request payload keys: ${Object.keys(heygenPayload).join(", ")}`);
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
       method: "POST",
@@ -169,27 +185,26 @@ Deno.serve(async (req) => {
         "X-API-KEY": HEYGEN_API_KEY,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        prompt,
-        config: {
-          duration_sec: effectiveVideoLength,
-        },
-        files: files.length > 0 ? files : undefined,
-        callback_id: projectId,
-        callback_url: callbackUrl,
-      }),
+      body: JSON.stringify(heygenPayload),
     });
 
-    const heygenData = await heygenResp.json();
+    const heygenRespText = await heygenResp.text();
+    console.log(`[HeyGen] Response [${heygenResp.status}]: ${heygenRespText.substring(0, 500)}`);
+
+    let heygenData: any;
+    try {
+      heygenData = JSON.parse(heygenRespText);
+    } catch {
+      throw new Error(`HeyGen returned non-JSON response [${heygenResp.status}]: ${heygenRespText.substring(0, 200)}`);
+    }
 
     if (!heygenResp.ok || heygenData.error) {
-      console.error("[HeyGen] API error:", JSON.stringify(heygenData));
-      throw new Error(`HeyGen API error: ${heygenData.error?.message || heygenData.error || heygenResp.statusText}`);
+      throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || heygenRespText.substring(0, 200)}`);
     }
 
     const videoId = heygenData.data?.video_id;
     if (!videoId) {
-      throw new Error("HeyGen did not return a video_id");
+      throw new Error(`HeyGen did not return a video_id. Response: ${heygenRespText.substring(0, 300)}`);
     }
 
     console.log(`[HeyGen] Video Agent started: video_id=${videoId} for project ${projectId}`);
@@ -226,9 +241,6 @@ Deno.serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Start polling for completion in the background (as fallback to webhook)
-    EdgeRuntime.waitUntil(pollHeyGenStatus(sb, projectId, videoId, HEYGEN_API_KEY, effectiveVideoLength));
-
     return json({ success: true, videoId, pipelineModel: "heygen" });
   } catch (err) {
     console.error("generate-hg-video-ad error:", err);
@@ -252,7 +264,7 @@ Deno.serve(async (req) => {
           });
 
           const textContent = proj.data.text_content || {};
-          (textContent as any).failureReason = "HeyGen video generation failed. Credits have been refunded.";
+          (textContent as any).failureReason = `HeyGen video generation failed: ${err instanceof Error ? err.message : String(err)}`;
           await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
           await sb.from("generation_failures").insert({
             project_id: projectId,
@@ -268,140 +280,3 @@ Deno.serve(async (req) => {
     return json({ error: "HG Video generation failed. Please try again later." }, 500);
   }
 });
-
-/* ── Poll HeyGen video status as fallback to webhook ── */
-async function pollHeyGenStatus(
-  sb: any,
-  projectId: string,
-  videoId: string,
-  apiKey: string,
-  videoLength: number,
-) {
-  const MAX_POLL_TIME = 600_000; // 10 minutes
-  const POLL_INTERVAL = 15_000; // 15 seconds
-  const startTime = Date.now();
-
-  console.log(`[HeyGen-Poll] Starting polling for video_id=${videoId}, project=${projectId}`);
-
-  while (Date.now() - startTime < MAX_POLL_TIME) {
-    await new Promise(r => setTimeout(r, POLL_INTERVAL));
-
-    try {
-      // Check if project already completed (via webhook)
-      const { data: project } = await sb.from("projects").select("status").eq("id", projectId).single();
-      if (project?.status === "done" || project?.status === "failed") {
-        console.log(`[HeyGen-Poll] Project ${projectId} already ${project.status}, stopping poll`);
-        return;
-      }
-
-      const resp = await fetch(`https://api.heygen.com/v1/video_status.get?video_id=${videoId}`, {
-        headers: { "X-API-KEY": apiKey },
-      });
-
-      if (!resp.ok) {
-        console.warn(`[HeyGen-Poll] Status check failed [${resp.status}]`);
-        continue;
-      }
-
-      const data = await resp.json();
-      const status = data.data?.status;
-      console.log(`[HeyGen-Poll] video_id=${videoId} status=${status}`);
-
-      if (status === "completed") {
-        const videoUrl = data.data?.video_url;
-        if (videoUrl) {
-          console.log(`[HeyGen-Poll] Video completed! URL: ${videoUrl.substring(0, 80)}...`);
-          await finalizeHeyGenVideo(sb, projectId, videoUrl, videoLength);
-        }
-        return;
-      }
-
-      if (status === "failed" || status === "error") {
-        console.error(`[HeyGen-Poll] Video failed: ${JSON.stringify(data.data?.error || "unknown")}`);
-        await handleHeyGenFailure(sb, projectId, "HeyGen video rendering failed", videoLength);
-        return;
-      }
-
-      // Still processing — continue polling
-    } catch (pollErr) {
-      console.warn("[HeyGen-Poll] Poll error:", pollErr);
-    }
-  }
-
-  // Timeout — check one last time
-  console.warn(`[HeyGen-Poll] Timeout after ${MAX_POLL_TIME / 1000}s for video_id=${videoId}`);
-  const { data: project } = await sb.from("projects").select("status").eq("id", projectId).single();
-  if (project?.status !== "done" && project?.status !== "failed") {
-    await handleHeyGenFailure(sb, projectId, "HeyGen video generation timed out", videoLength);
-  }
-}
-
-async function finalizeHeyGenVideo(sb: any, projectId: string, videoUrl: string, videoLength: number) {
-  // Download and store the video in our storage
-  try {
-    const videoResp = await fetch(videoUrl);
-    if (videoResp.ok) {
-      const videoBlob = await videoResp.blob();
-      const storagePath = `video-ads/${projectId}/heygen-final.mp4`;
-      await sb.storage.from("landing-images").upload(storagePath, videoBlob, {
-        contentType: "video/mp4",
-        upsert: true,
-      });
-      const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
-      const storedUrl = urlData.publicUrl;
-
-      // Update project with final video
-      const { data: proj } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
-      const images = (proj?.generated_images as any[]) || [];
-      if (images[0]) {
-        images[0].videoUrl = storedUrl;
-      }
-
-      await sb.from("projects").update({
-        status: "done",
-        generated_images: images,
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-
-      console.log(`[HeyGen] Project ${projectId} finalized with video: ${storedUrl.substring(0, 80)}`);
-      return;
-    }
-  } catch (dlErr) {
-    console.warn("[HeyGen] Failed to download/store video, using direct URL:", dlErr);
-  }
-
-  // Fallback: use direct HeyGen URL
-  const { data: proj } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-  const images = (proj?.generated_images as any[]) || [];
-  if (images[0]) {
-    images[0].videoUrl = videoUrl;
-  }
-
-  await sb.from("projects").update({
-    status: "done",
-    generated_images: images,
-    updated_at: new Date().toISOString(),
-  }).eq("id", projectId);
-}
-
-async function handleHeyGenFailure(sb: any, projectId: string, reason: string, videoLength: number) {
-  const { data: proj } = await sb.from("projects").select("user_id, text_content, status").eq("id", projectId).single();
-  if (!proj || proj.status === "failed" || proj.status === "done") return;
-
-  const refundAmount = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
-  await sb.rpc("add_credits", {
-    p_user_id: proj.user_id,
-    p_amount: refundAmount,
-    p_type: "refund",
-    p_description: `HG Video ad failed — refund (${refundAmount} credits)`,
-  });
-
-  const textContent = (proj.text_content || {}) as any;
-  textContent.failureReason = reason;
-  await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
-  await sb.from("generation_failures").insert({
-    project_id: projectId,
-    user_id: proj.user_id,
-    error_summary: reason,
-  });
-}

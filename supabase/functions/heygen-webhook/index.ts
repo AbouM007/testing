@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 const json = (body: unknown, status = 200) =>
@@ -13,18 +13,21 @@ const json = (body: unknown, status = 200) =>
   });
 
 Deno.serve(async (req) => {
+  // HeyGen sends an OPTIONS preflight to validate the webhook URL
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
     const body = await req.json();
-    console.log("[HeyGen-Webhook] Received:", JSON.stringify(body).substring(0, 500));
+    console.log("[HeyGen-Webhook] Received:", JSON.stringify(body).substring(0, 800));
 
-    const eventType = body.event_type || body.type;
-    const eventData = body.data || body;
-    const videoId = eventData.video_id;
-    const callbackId = eventData.callback_id; // This is our projectId
+    // HeyGen Video Agent events use: event_type = "video_agent.success" | "video_agent.fail"
+    // event_data contains: video_id, url, callback_id, callback_url, msg (on fail)
+    const eventType = body.event_type;
+    const eventData = body.event_data || body.data || body;
 
-    if (!callbackId) {
+    // Extract projectId from callback_id
+    const projectId = eventData.callback_id;
+    if (!projectId) {
       console.warn("[HeyGen-Webhook] No callback_id (projectId) in payload");
       return json({ received: true });
     }
@@ -32,8 +35,6 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
-    const projectId = callbackId;
 
     // Check if already processed
     const { data: project } = await sb.from("projects").select("status, text_content, generated_images, user_id").eq("id", projectId).single();
@@ -47,13 +48,17 @@ Deno.serve(async (req) => {
       return json({ received: true });
     }
 
-    const status = eventData.status;
-    const videoUrl = eventData.video_url || eventData.url;
+    // Handle success: video_agent.success
+    const isSuccess = eventType === "video_agent.success" || eventData.status === "completed";
+    const isFail = eventType === "video_agent.fail" || eventData.status === "failed" || eventData.status === "error";
 
-    if (status === "completed" && videoUrl) {
-      console.log(`[HeyGen-Webhook] Video completed for project ${projectId}`);
+    // Get video URL from various possible fields
+    const videoUrl = eventData.url || eventData.video_url;
 
-      // Download and store the video
+    if (isSuccess && videoUrl) {
+      console.log(`[HeyGen-Webhook] Video completed for project ${projectId}, URL: ${videoUrl.substring(0, 100)}...`);
+
+      // Download and store the video in our storage
       let finalUrl = videoUrl;
       try {
         const videoResp = await fetch(videoUrl);
@@ -66,6 +71,10 @@ Deno.serve(async (req) => {
           });
           const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
           finalUrl = urlData.publicUrl;
+          console.log(`[HeyGen-Webhook] Video stored at: ${finalUrl}`);
+        } else {
+          const respText = await videoResp.text();
+          console.warn(`[HeyGen-Webhook] Failed to download video [${videoResp.status}]: ${respText.substring(0, 200)}`);
         }
       } catch (dlErr) {
         console.warn("[HeyGen-Webhook] Failed to store video, using direct URL:", dlErr);
@@ -74,6 +83,8 @@ Deno.serve(async (req) => {
       const images = (project.generated_images as any[]) || [];
       if (images[0]) {
         images[0].videoUrl = finalUrl;
+      } else {
+        images.push({ url: "", videoUrl: finalUrl, type: "video_scene", sceneIndex: 0 });
       }
 
       await sb.from("projects").update({
@@ -82,9 +93,10 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HeyGen-Webhook] Project ${projectId} finalized`);
-    } else if (status === "failed" || status === "error") {
-      console.error(`[HeyGen-Webhook] Video failed for project ${projectId}`);
+      console.log(`[HeyGen-Webhook] Project ${projectId} finalized as DONE`);
+    } else if (isFail) {
+      const failMsg = eventData.msg || eventData.message || "HeyGen video generation failed";
+      console.error(`[HeyGen-Webhook] Video failed for project ${projectId}: ${failMsg}`);
 
       const vl = (project.text_content as any)?.intake_inputs?.videoLength ?? 10;
       const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
@@ -97,13 +109,17 @@ Deno.serve(async (req) => {
       });
 
       const textContent = (project.text_content || {}) as any;
-      textContent.failureReason = "HeyGen video generation failed. Credits have been refunded.";
+      textContent.failureReason = `HeyGen: ${failMsg}. Credits have been refunded.`;
       await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
       await sb.from("generation_failures").insert({
         project_id: projectId,
         user_id: project.user_id,
-        error_summary: `HeyGen webhook: video failed`,
+        error_summary: `HeyGen webhook: ${failMsg}`,
       });
+
+      console.log(`[HeyGen-Webhook] Project ${projectId} marked as FAILED, ${refundAmount} credits refunded`);
+    } else {
+      console.log(`[HeyGen-Webhook] Unhandled event_type=${eventType}, status=${eventData.status} for project ${projectId}`);
     }
 
     return json({ received: true });
