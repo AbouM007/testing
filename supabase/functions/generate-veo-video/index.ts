@@ -7,7 +7,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const KIE_API_URL = "https://api.kie.ai/api/v1/jobs/createTask";
+const KIE_API_URL = "https://api.kie.ai/api/v1/veo/generate";
 const MAX_SUBMISSION_RETRIES = 3;
 
 serve(async (req) => {
@@ -23,13 +23,10 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
-    // Map aspect ratio to Kie.ai format
-    let kieAspectRatio = "portrait";
-    if (aspectRatio === "16:9") kieAspectRatio = "landscape";
-    else if (aspectRatio === "1:1") kieAspectRatio = "square";
-
-    // Duration: "10" or "15"
-    const kieDuration = (durationSeconds || 15) >= 15 ? "15" : "10";
+    // Map aspect ratio to Kie/VEO format
+    let kieAspectRatio = "9:16";
+    if (aspectRatio === "16:9") kieAspectRatio = "16:9";
+    else if (aspectRatio === "1:1") kieAspectRatio = "1:1";
 
     // Build webhook URL with sceneIndex and totalScenes
     const webhookParams = new URLSearchParams({ projectId });
@@ -41,33 +38,27 @@ serve(async (req) => {
     }
     const callBackUrl = `${supabaseUrl}/functions/v1/kie-webhook?${webhookParams.toString()}`;
 
-    // Decide model: image-to-video if we have a product image, otherwise text-to-video
+    // VEO 3.1: use image-to-video if we have a product image, otherwise text-to-video
     const useImageToVideo = !!referenceImageUrl;
-    const model = useImageToVideo ? "sora-2-image-to-video" : "sora-2-text-to-video";
+    const generationType = useImageToVideo ? "image-to-video" : "text-to-video";
 
-    // Kie.ai/Sora2 has a prompt length limit (~1000 chars). Truncate to stay safe.
+    // VEO 3.1 prompt length limit
     const maxPromptLength = 950;
     const trimmedPrompt = prompt.length > maxPromptLength
       ? prompt.substring(0, maxPromptLength).replace(/\s+\S*$/, '') + '...'
       : prompt;
 
-    const input: any = {
+    const kieBody: any = {
       prompt: trimmedPrompt,
+      model: "veo3",
+      generationType,
       aspect_ratio: kieAspectRatio,
-      n_frames: kieDuration,
-      remove_watermark: true,
-      upload_method: "s3",
+      callBackUrl,
     };
 
     if (useImageToVideo) {
-      input.image_urls = [referenceImageUrl];
+      kieBody.imageUrls = [referenceImageUrl];
     }
-
-    const kieBody = {
-      model,
-      callBackUrl,
-      input,
-    };
 
     console.log(`[Kie/${model}] Submitting video (${kieDuration}s, ${kieAspectRatio}) for project ${projectId}, scene ${sceneIndex ?? 0}/${totalScenes ?? 1}`);
     console.log(`[Kie/${model}] Reference image: ${useImageToVideo ? referenceImageUrl.substring(0, 100) : "none (text-only)"}`);
