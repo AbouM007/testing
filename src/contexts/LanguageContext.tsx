@@ -784,6 +784,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.newVideoTitle': 'إنشاء إعلان فيديو جديد',
     'newProject.newVideoDesc': 'تدفق إنشاء إعلان فيديو تجريبي جديد.',
     'newProject.lpDesc': 'أنشئ صفحة هبوط بيعية كاملة لمنتجك.',
+    'newProject.veoTitle': 'إنشاء إعلان فيديو VEO',
+    'newProject.veoDesc': 'أنشئ إعلانات فيديو VEO بالذكاء الاصطناعي مع سيناريوهات مخصصة.',
     'newProject.signIn': 'يرجى تسجيل الدخول للمتابعة.',
     'newProject.loadFailed': 'تعذر تحميل حسابك. يرجى المحاولة مرة أخرى.',
     'newProject.somethingWrong': 'حدث خطأ. يرجى المحاولة مرة أخرى.',
