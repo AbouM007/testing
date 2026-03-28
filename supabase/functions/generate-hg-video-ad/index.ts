@@ -96,13 +96,48 @@ function normalizeNarration(narration: string) {
 
 function detectMimeType(url: string, headerValue?: string | null) {
   const headerMime = headerValue?.split(";")[0]?.trim().toLowerCase();
-  if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(headerMime)) {
+  if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"].includes(headerMime)) {
     return headerMime === "image/jpg" ? "image/jpeg" : headerMime;
   }
   const lowerUrl = url.toLowerCase();
   if (lowerUrl.endsWith(".png")) return "image/png";
   if (lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) return "image/jpeg";
+  if (lowerUrl.endsWith(".webp")) return "image/webp";
+  if (lowerUrl.endsWith(".gif")) return "image/gif";
   return "image/png";
+}
+
+function sniffImageMimeType(bytes: Uint8Array, fallback: string) {
+  if (bytes.length >= 4) {
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
+    if (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) return "image/webp";
+    if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  }
+  return fallback;
+}
+
+async function normalizeHeyGenUpload(url: string, response: Response) {
+  const rawBytes = new Uint8Array(await response.arrayBuffer());
+  const detectedMime = sniffImageMimeType(rawBytes, detectMimeType(url, response.headers.get("content-type")));
+
+  if (detectedMime === "image/png" || detectedMime === "image/jpeg") {
+    return { bytes: rawBytes, contentType: detectedMime, normalized: false };
+  }
+
+  const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+  const decoded = await imagescript.Image.decode(rawBytes);
+  const encodedPng = await decoded.encode();
+  return {
+    bytes: new Uint8Array(encodedPng),
+    contentType: "image/png",
+    normalized: true,
+    originalType: detectedMime,
+  };
 }
 
 /* ── Upload image to HeyGen as asset ──────────────────── */
@@ -110,22 +145,28 @@ function detectMimeType(url: string, headerValue?: string | null) {
 async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: string) {
   console.log(`[HeyGen] Uploading asset for ${label}: ${url.substring(0, 120)}`);
 
-  const sourceResp = await fetch(url);
+  const sourceResp = await fetch(url, {
+    headers: {
+      Accept: "image/png,image/jpeg,image/webp,image/*,*/*;q=0.8",
+    },
+  });
   if (!sourceResp.ok) {
     throw new Error(`Could not fetch ${label} source [${sourceResp.status}]`);
   }
 
-  const contentType = detectMimeType(url, sourceResp.headers.get("content-type"));
-  const assetBuffer = await sourceResp.arrayBuffer();
+  const normalized = await normalizeHeyGenUpload(url, sourceResp);
+  console.log(
+    `[HeyGen] Prepared ${label} for upload: contentType=${normalized.contentType}, normalized=${normalized.normalized ? "yes" : "no"}${normalized.normalized ? `, originalType=${normalized.originalType}` : ""}`,
+  );
 
   const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
     method: "POST",
     headers: {
       "X-API-KEY": apiKey,
-      "Content-Type": contentType,
+      "Content-Type": normalized.contentType,
       Accept: "application/json",
     },
-    body: assetBuffer,
+    body: normalized.bytes,
   });
 
   const uploadText = await uploadResp.text();
@@ -145,7 +186,6 @@ async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: stri
 
   return assetId as string;
 }
-
 /* ── Generate first frame via KIE Nano Banana 2 ──────── */
 
 async function generateFirstFrame(args: {
