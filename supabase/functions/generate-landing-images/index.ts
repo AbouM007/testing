@@ -1485,9 +1485,8 @@ SCENE COMPOSITION (top to bottom):
   * Between these elements: subtle glassmorphism card or panel grouping them together as one "offer unit."
 
 ▸ THE MEGA CTA (60%-100%):
-- CTA headline: BOLD, large, urgent — fills the width. Slight text glow.
-- CTA subtitle: slightly smaller, supporting urgency line.
-- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside (the CTA button text). The button should be the LARGEST UI element in this entire zone — unmissable, centered, powerful.
+- CTA headline: BOLD, large, urgent — fills the width.
+- THE BUTTON: A MASSIVE rounded rectangle (pill shape) in solid ${hex}. White bold text inside. LARGEST UI element — unmissable.
   * BUTTON EFFECTS: A soft ${hex} glow/shadow radiating beneath and around the button, making it feel 3D and "pressable." Subtle gradient on the button surface (lighter ${hex} at top, darker at bottom) for dimension.
 - Below button: A small reassurance line (free shipping + guarantee icon) — thin, elegant, confidence-boosting.
 - Below that: final urgency text — small, ${hex} colored, with a ⚡ or 🔥 energy feel.
