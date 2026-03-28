@@ -12,6 +12,8 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+/* ── Country → Dialect mapping ──────────────────────────── */
+
 const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
@@ -45,6 +47,20 @@ const DIALECT_DIRECTIVES: Record<string, string> = {
   "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
 };
 
+const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab, light brown skin, dark eyes", clothing: "modern casual clothing" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes", clothing: "modern casual clothing" },
+  "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
+  "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
+  "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual clothing" },
+  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
+  "Brazilian Portuguese": { ethnicity: "Brazilian, diverse appearance, tan skin", clothing: "modern casual clothing" },
+  "Standard German": { ethnicity: "German, fair skin, light eyes", clothing: "modern casual clothing" },
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+};
+
 function resolveDialect(targetCountry?: string, dialect?: string, language?: string) {
   if (dialect) return { language: language || dialect.split(" ")[0], dialect };
   const country = (targetCountry || "").trim().toLowerCase();
@@ -53,62 +69,19 @@ function resolveDialect(targetCountry?: string, dialect?: string, language?: str
   return { language: "English", dialect: "American English" };
 }
 
-function buildHeyGenPrompt(args: {
-  productName: string;
-  description: string;
-  narration: string;
-  language: string;
-  dialect?: string;
-  targetCountry: string;
-  presenterGender: string;
-  ageRange: string;
-  videoLength: number;
-}) {
-  const {
-    productName,
-    description,
-    narration,
-    language,
-    dialect,
-    targetCountry,
-    presenterGender,
-    ageRange,
-    videoLength,
-  } = args;
+function getPresenterAppearance(dialect?: string) {
+  if (dialect && COUNTRY_ETHNICITY[dialect]) return COUNTRY_ETHNICITY[dialect];
+  return { ethnicity: "", clothing: "modern casual clothing" };
+}
 
-  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
-  const langLabel = dialect || language;
-  const dialectNote =
-    DIALECT_DIRECTIVES[dialect || ""] ||
-    `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
-
-  return `Create a ${videoLength}-second UGC-style product advertisement video.
-
-LANGUAGE (CRITICAL): ${dialectNote}
-
-PRODUCT: "${productName}"
-PRODUCT DESCRIPTION: ${description}
-
-SCRIPT TO FOLLOW (speak these exact words):
-"${narration}"
-
-PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
-
-VIDEO STYLE:
-- UGC / selfie-style, natural feel — like a real person reviewing a product
-- The presenter talks directly to camera, holding and showing the product
-- Medium shot, waist-up framing
-- Clean, well-lit interior setting appropriate for the product
-- The presenter should pick up the product, show it, and demonstrate it naturally
-- Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
-- End with a confident call-to-action and smile
-
-IMPORTANT RULES:
-- NO text overlays, NO captions, NO subtitles, NO watermarks on the video
-- NO background music — only the presenter's voice
-- The product must be visible throughout the video
-- The voiceover should fill 95% of the video — minimal silence
-- Fast, energetic, conversational speaking pace`;
+function getProductSetting(productName: string, description: string): string {
+  const text = `${productName} ${description}`.toLowerCase();
+  if (/kitchen|cook|food|blender|mixer/.test(text)) return "a modern clean kitchen";
+  if (/outdoor|garden|camp/.test(text)) return "a bright outdoor setting";
+  if (/skincare|cream|serum|beauty|makeup/.test(text)) return "a clean, well-lit vanity";
+  if (/phone|tablet|tech|gadget/.test(text)) return "a modern minimalist desk";
+  if (/gym|fitness|workout/.test(text)) return "a modern home gym";
+  return "a modern, clean, well-lit interior room";
 }
 
 function normalizeNarration(narration: string) {
@@ -126,21 +99,20 @@ function detectMimeType(url: string, headerValue?: string | null) {
   if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(headerMime)) {
     return headerMime === "image/jpg" ? "image/jpeg" : headerMime;
   }
-
   const lowerUrl = url.toLowerCase();
   if (lowerUrl.endsWith(".png")) return "image/png";
   if (lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) return "image/jpeg";
-  if (lowerUrl.endsWith(".webp")) return "image/png";
   return "image/png";
 }
+
+/* ── Upload image to HeyGen as asset ──────────────────── */
 
 async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: string) {
   console.log(`[HeyGen] Uploading asset for ${label}: ${url.substring(0, 120)}`);
 
   const sourceResp = await fetch(url);
   if (!sourceResp.ok) {
-    const sourceText = await sourceResp.text();
-    throw new Error(`Could not fetch ${label} source [${sourceResp.status}]: ${sourceText.substring(0, 200)}`);
+    throw new Error(`Could not fetch ${label} source [${sourceResp.status}]`);
   }
 
   const contentType = detectMimeType(url, sourceResp.headers.get("content-type"));
@@ -163,18 +135,390 @@ async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: stri
   try {
     uploadData = JSON.parse(uploadText);
   } catch {
-    throw new Error(`HeyGen asset upload returned non-JSON for ${label}: ${uploadText.substring(0, 200)}`);
+    throw new Error(`HeyGen asset upload returned non-JSON for ${label}`);
   }
 
   const assetId = uploadData?.data?.id;
   if (!uploadResp.ok || !assetId) {
-    throw new Error(
-      `HeyGen asset upload failed for ${label} [${uploadResp.status}]: ${uploadData?.message || uploadText.substring(0, 200)}`,
-    );
+    throw new Error(`HeyGen asset upload failed for ${label} [${uploadResp.status}]: ${uploadData?.message || "unknown"}`);
   }
 
   return assetId as string;
 }
+
+/* ── Generate first frame via KIE Nano Banana 2 ──────── */
+
+async function generateFirstFrame(args: {
+  projectId: string;
+  productImageUrl: string;
+  productName: string;
+  description: string;
+  presenterGender: string;
+  ageRange: string;
+  dialect?: string;
+  targetCountry: string;
+  aspectRatio: string;
+  sb: any;
+}): Promise<string | null> {
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) {
+    console.warn("[HG-FirstFrame] KIE_API_KEY not configured, skipping");
+    return null;
+  }
+
+  const MAX_RETRIES = 3;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    console.log(`[HG-FirstFrame] Attempt ${attempt}/${MAX_RETRIES}`);
+    try {
+      const appearance = getPresenterAppearance(args.dialect);
+      const setting = getProductSetting(args.productName, args.description);
+      const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+      const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : args.aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
+
+      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking at the camera. The product must look EXACTLY like the product reference image. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. No text overlays, no watermarks.`;
+
+      let kieAspectRatio = "9:16";
+      if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
+      else if (args.aspectRatio === "1:1") kieAspectRatio = "1:1";
+
+      const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KIE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "nano-banana-2",
+          input: {
+            prompt: framePrompt,
+            image_input: [args.productImageUrl],
+            aspect_ratio: kieAspectRatio,
+            resolution: "1K",
+            output_format: "png",
+          },
+        }),
+      });
+
+      if (!createResp.ok) {
+        console.warn(`[HG-FirstFrame] createTask failed [${createResp.status}]`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const createData = await createResp.json();
+      const taskId = createData?.data?.taskId;
+      if (!taskId) {
+        console.warn("[HG-FirstFrame] No taskId returned");
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      console.log(`[HG-FirstFrame] Task created: ${taskId}, polling...`);
+
+      // Poll for result (max 225s)
+      const MAX_POLLS = 45;
+      let imageUrl: string | null = null;
+
+      for (let i = 0; i < MAX_POLLS; i++) {
+        await new Promise(r => setTimeout(r, 5000));
+
+        try {
+          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+            headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+          });
+          if (!pollResp.ok) continue;
+
+          const pollData = await pollResp.json();
+          const state = pollData?.data?.state || pollData?.data?.status;
+
+          if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
+            if (i % 10 === 0) console.log(`[HG-FirstFrame] Still ${state} (poll ${i + 1}/${MAX_POLLS})`);
+            continue;
+          }
+
+          if (state === "fail" || state === "failed" || state === "error") {
+            console.warn(`[HG-FirstFrame] Task FAILED: ${pollData?.data?.errorMsg || "unknown"}`);
+            break; // retry outer loop
+          }
+
+          if (state === "success" || state === "completed") {
+            const resultJsonStr = pollData?.data?.resultJson;
+            if (resultJsonStr) {
+              try {
+                const resultJson = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
+                imageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || null;
+              } catch { /* ignore */ }
+            }
+            if (!imageUrl) {
+              imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
+            }
+            break;
+          }
+        } catch { continue; }
+      }
+
+      if (!imageUrl) {
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      // Download and store in Supabase
+      const imgResp = await fetch(imageUrl);
+      if (!imgResp.ok) {
+        console.warn(`[HG-FirstFrame] Download failed [${imgResp.status}]`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const imageBytes = new Uint8Array(await imgResp.arrayBuffer());
+      const storagePath = `video-ads/${args.projectId}/hg-first-frame.png`;
+
+      await args.sb.storage.from("landing-images").upload(storagePath, imageBytes, {
+        contentType: "image/png",
+        upsert: true,
+      });
+
+      const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
+      console.log(`[HG-FirstFrame] Generated and stored: ${urlData.publicUrl}`);
+
+      // Log cost
+      await args.sb.from("generation_costs").insert({
+        project_id: args.projectId,
+        model: "nano-banana-2",
+        call_type: "kie_nano_banana_first_frame",
+        block_index: 0,
+        cost_usd: 0.04,
+      });
+
+      return urlData.publicUrl;
+    } catch (err) {
+      console.warn(`[HG-FirstFrame] Error on attempt ${attempt}:`, err);
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
+    }
+  }
+
+  console.warn("[HG-FirstFrame] All attempts failed — falling back to product image");
+  return null;
+}
+
+/* ── Generate detailed timeline via KIE LLM ──────────── */
+
+async function generateTimeline(args: {
+  narration: string;
+  productName: string;
+  description: string;
+  language: string;
+  dialect?: string;
+  videoLength: number;
+  presenterGender: string;
+  ageRange: string;
+  videoType: string;
+  videoSize: string;
+  productInteraction?: string;
+  projectId: string;
+  sb: any;
+}): Promise<any[] | null> {
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) {
+    console.warn("[HG-Timeline] KIE_API_KEY not configured, skipping");
+    return null;
+  }
+
+  const KIE_MODEL = "gemini-2.5-flash";
+  const dialectNote = args.dialect ? ` (${args.dialect} dialect)` : "";
+
+  function isArabic(lang?: string, dial?: string): boolean {
+    const d = (dial || "").toLowerCase();
+    const l = (lang || "").toLowerCase();
+    return l.includes("arabic") || l.includes("darija") || d.includes("arabic") || d.includes("darija");
+  }
+
+  const arabic = isArabic(args.language, args.dialect);
+
+  const dialectInstructions: Record<string, string> = {
+    "Moroccan Darija": "Write ALL narration in authentic Moroccan Darija. Use words like: دابا، بزاف، مزيان، واش. NOT فصحى.",
+    "Egyptian Arabic": "Write ALL narration in Egyptian Arabic. Use words like: دلوقتي، كتير، حلو، عايز. NOT فصحى.",
+    "Gulf Arabic": "Write ALL narration in Gulf Arabic. Use words like: الحين، وايد، زين. NOT فصحى.",
+    "Levantine Arabic": "Write ALL narration in Levantine Arabic. Use words like: هلق، كتير، منيح. NOT فصحى.",
+  };
+  const dialectInstr = args.dialect && dialectInstructions[args.dialect] ? dialectInstructions[args.dialect] : "";
+
+  const scriptEnforcement = arabic
+    ? `\n\nCRITICAL: ALL narration MUST be in Arabic script. ${dialectInstr} Write plain natural text without diacritics.`
+    : `\n\nCRITICAL: Keep narration in ${args.language}. Do not mix languages.`;
+
+  const prompt = `Create a detailed second-by-second timeline for a ${args.videoLength}-second ${args.videoType} video ad.
+
+SCRIPT: "${args.narration}"
+PRODUCT: "${args.productName}"
+PRODUCT DESCRIPTION: "${args.description}"
+PRODUCT INTERACTION: ${args.productInteraction || "Determine the most natural way to interact with this product"}
+LANGUAGE: ${args.language}${dialectNote}
+VIDEO SIZE: ${args.videoSize}
+PRESENTER: ${args.presenterGender}, age ${args.ageRange}
+VIDEO LENGTH LIMIT: ${args.videoLength} seconds maximum
+
+Create a timeline with entries every 2-5 seconds. Each entry must include:
+- Exact timestamp (e.g. "0:00", "0:03")
+- Visual description (camera angle, scene, product placement, presenter actions)
+- Text overlay if any
+- Narration for that segment
+- Transition type between scenes
+
+TIMING RULES:
+- The ENTIRE narration must be distributed across all timeline segments
+- The first 3 seconds must have a strong visual hook
+- End with a clear CTA scene${scriptEnforcement}`;
+
+  try {
+    const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${KIE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: KIE_MODEL,
+        messages: [
+          { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+          { role: "user", content: prompt },
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "return_timeline",
+            description: "Return the video timeline",
+            parameters: {
+              type: "object",
+              properties: {
+                timeline: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      timestamp: { type: "string" },
+                      visual: { type: "string" },
+                      textOverlay: { type: "string" },
+                      narration: { type: "string" },
+                      transition: { type: "string" },
+                    },
+                    required: ["timestamp", "visual"],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ["timeline"],
+              additionalProperties: false,
+            },
+          },
+        }],
+        tool_choice: { type: "function", function: { name: "return_timeline" } },
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(`[HG-Timeline] KIE API failed [${response.status}]`);
+      return null;
+    }
+
+    const data = await response.json();
+    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+    if (!toolCall) {
+      console.warn("[HG-Timeline] No tool call in response");
+      return null;
+    }
+
+    const parsed = JSON.parse(toolCall.function.arguments);
+    console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
+
+    // Log cost
+    const usage = data.usage;
+    await args.sb.from("generation_costs").insert({
+      project_id: args.projectId,
+      model: "kie-gemini-2.5-flash",
+      call_type: "kie_text_timeline",
+      input_tokens: usage?.prompt_tokens || 0,
+      output_tokens: usage?.completion_tokens || 0,
+      cost_usd: 0.003,
+    });
+
+    return parsed.timeline;
+  } catch (err) {
+    console.error("[HG-Timeline] Error:", err);
+    return null;
+  }
+}
+
+/* ── Build HeyGen prompt with timeline data ──────────── */
+
+function buildHeyGenPromptWithTimeline(args: {
+  productName: string;
+  description: string;
+  narration: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  presenterGender: string;
+  ageRange: string;
+  videoLength: number;
+  timeline: any[] | null;
+  productInteraction?: string;
+}) {
+  const {
+    productName, description, narration, language, dialect,
+    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction,
+  } = args;
+
+  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const langLabel = dialect || language;
+  const dialectNote =
+    DIALECT_DIRECTIVES[dialect || ""] ||
+    `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
+
+  let timelineSection = "";
+  if (timeline && timeline.length > 0) {
+    timelineSection = "\n\nDETAILED SECOND-BY-SECOND TIMELINE (follow this EXACTLY):\n";
+    for (const entry of timeline) {
+      timelineSection += `\n[${entry.timestamp}]\n`;
+      timelineSection += `  VISUAL: ${entry.visual}\n`;
+      if (entry.narration) timelineSection += `  NARRATION: "${entry.narration}"\n`;
+      if (entry.textOverlay) timelineSection += `  TEXT OVERLAY: ${entry.textOverlay}\n`;
+      if (entry.transition) timelineSection += `  TRANSITION: ${entry.transition}\n`;
+    }
+  }
+
+  return `Create a ${videoLength}-second UGC-style product advertisement video.
+
+LANGUAGE (CRITICAL): ${dialectNote}
+
+PRODUCT: "${productName}"
+PRODUCT DESCRIPTION: ${description}
+${productInteraction ? `PRODUCT INTERACTION: ${productInteraction}` : ""}
+
+SCRIPT TO FOLLOW (speak these exact words):
+"${narration}"
+
+PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
+
+VIDEO STYLE:
+- UGC / selfie-style, natural feel — like a real person reviewing a product
+- The presenter talks directly to camera, holding and showing the product
+- Medium shot, waist-up framing
+- Clean, well-lit interior setting appropriate for the product
+- The presenter should pick up the product, show it, and demonstrate it naturally
+- Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
+- End with a confident call-to-action and smile
+${timelineSection}
+IMPORTANT RULES:
+- NO text overlays, NO captions, NO subtitles, NO watermarks on the video
+- NO background music — only the presenter's voice
+- The product must be visible throughout the video
+- The voiceover should fill 95% of the video — minimal silence
+- Fast, energetic, conversational speaking pace`;
+}
+
+/* ── Main handler ──────────────────────────────────── */
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -212,8 +556,63 @@ Deno.serve(async (req) => {
     const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
     const narration = normalizeNarration(script?.narration || "");
     const effectiveVideoLength = videoLength || 15;
+    const veoAspectRatio = videoSize || "9:16";
 
-    const prompt = buildHeyGenPrompt({
+    // Log script generation cost (already done client-side)
+    await sb.from("generation_costs").insert({
+      project_id: projectId,
+      model: "kie-gemini-2.5-flash",
+      call_type: "kie_text_script",
+      cost_usd: 0.003,
+    });
+
+    // ── STEP 1: Generate detailed timeline via KIE LLM ──
+    console.log(`[HG-Pipeline] Step 1: Generating timeline via KIE for project ${projectId}`);
+
+    const timeline = await generateTimeline({
+      narration,
+      productName,
+      description,
+      language: resolved.language,
+      dialect: resolved.dialect,
+      videoLength: effectiveVideoLength,
+      presenterGender: presenterGender || "female",
+      ageRange: ageRange || "25-35",
+      videoType: "ugc",
+      videoSize: veoAspectRatio,
+      productInteraction: script?.productInteraction,
+      projectId,
+      sb,
+    });
+
+    console.log(`[HG-Pipeline] Timeline: ${timeline ? `${timeline.length} entries` : "FAILED (will proceed without)"}`);
+
+    // ── STEP 2: Generate first frame via KIE Nano Banana 2 ──
+    console.log(`[HG-Pipeline] Step 2: Generating first frame via KIE Nano Banana 2`);
+
+    let firstFrameUrl: string | null = null;
+    if (productImageUrl) {
+      firstFrameUrl = await generateFirstFrame({
+        projectId,
+        productImageUrl,
+        productName,
+        description,
+        presenterGender: presenterGender || "female",
+        ageRange: ageRange || "25-35",
+        dialect: resolved.dialect,
+        targetCountry,
+        aspectRatio: veoAspectRatio,
+        sb,
+      });
+      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — using product image"}`);
+    }
+
+    const effectiveFirstFrame = firstFrameUrl || productImageUrl;
+
+    // ── STEP 3: Build comprehensive prompt with timeline ──
+    console.log(`[HG-Pipeline] Step 3: Building HeyGen prompt with timeline`);
+
+    const prompt = buildHeyGenPromptWithTimeline({
       productName,
       description,
       narration,
@@ -223,19 +622,14 @@ Deno.serve(async (req) => {
       presenterGender: presenterGender || "female",
       ageRange: ageRange || "25-35",
       videoLength: effectiveVideoLength,
+      timeline,
+      productInteraction: script?.productInteraction,
     });
 
+    // ── STEP 4: Upload assets to HeyGen ──
+    console.log(`[HG-Pipeline] Step 4: Uploading assets to HeyGen`);
+
     const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
-
-    const { data: projectData } = await sb
-      .from("projects")
-      .select("generated_images")
-      .eq("id", projectId)
-      .single();
-
-    const existingImages = (projectData?.generated_images as any[]) || [];
-    const firstFrameUrl = existingImages[0]?.url as string | undefined;
-
     const files: Array<{ asset_id: string }> = [];
 
     if (productImageUrl) {
@@ -243,14 +637,15 @@ Deno.serve(async (req) => {
       files.push({ asset_id: productAssetId });
     }
 
-    if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
-      const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
+    if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
+      const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
       files.push({ asset_id: firstFrameAssetId });
     }
 
-    console.log(`[HeyGen] Calling Video Agent API for project ${projectId}, ${effectiveVideoLength}s video`);
-    console.log(`[HeyGen] Prompt length: ${prompt.length}, Files: ${files.length}`);
-    console.log(`[HeyGen] Callback URL: ${callbackUrl}`);
+    // ── STEP 5: Call HeyGen Video Agent API ──
+    console.log(`[HG-Pipeline] Step 5: Calling HeyGen Video Agent API`);
+    console.log(`[HG-Pipeline] Prompt length: ${prompt.length}, Files: ${files.length}`);
+    console.log(`[HG-Pipeline] Callback URL: ${callbackUrl}`);
 
     const heygenPayload = {
       prompt,
@@ -269,26 +664,25 @@ Deno.serve(async (req) => {
     });
 
     const heygenRespText = await heygenResp.text();
-    console.log(`[HeyGen] Response [${heygenResp.status}]: ${heygenRespText.substring(0, 500)}`);
+    console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}]: ${heygenRespText.substring(0, 500)}`);
 
     let heygenData: any;
     try {
       heygenData = JSON.parse(heygenRespText);
     } catch {
-      throw new Error(`HeyGen returned non-JSON response [${heygenResp.status}]: ${heygenRespText.substring(0, 200)}`);
+      throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
     }
 
     if (!heygenResp.ok || heygenData.error) {
-      throw new Error(
-        `HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || heygenRespText.substring(0, 200)}`,
-      );
+      throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
     }
 
     const videoId = heygenData.data?.video_id;
     if (!videoId) {
-      throw new Error(`HeyGen did not return a video_id. Response: ${heygenRespText.substring(0, 300)}`);
+      throw new Error(`HeyGen did not return a video_id`);
     }
 
+    // ── STEP 6: Save pipeline state ──
     await sb.from("generation_costs").insert({
       project_id: projectId,
       model: "heygen-video-agent",
@@ -296,45 +690,45 @@ Deno.serve(async (req) => {
       cost_usd: 0,
     });
 
-    await sb
-      .from("projects")
-      .update({
-        text_content: {
-          intake_inputs: {
-            dialect: resolved.dialect,
-            videoType: "ugc",
-            videoSize: videoSize || "9:16",
-            videoLength: effectiveVideoLength,
-            presenterGender,
-            ageRange,
-            selectedScript: { ...script, narration },
-          },
-          pipeline: {
-            totalScenes: 1,
-            pipelineModel: "heygen",
-            heygenVideoId: videoId,
-            heygenAssetCount: files.length,
-          },
+    await sb.from("projects").update({
+      text_content: {
+        intake_inputs: {
+          dialect: resolved.dialect,
+          videoType: "ugc",
+          videoSize: videoSize || "9:16",
+          videoLength: effectiveVideoLength,
+          presenterGender,
+          ageRange,
+          selectedScript: { ...script, narration },
         },
-        generated_images: [
-          {
-            url: firstFrameUrl || productImageUrl || "",
-            videoUrl: null,
-            type: "video_scene",
-            sceneType: "full",
-            sceneIndex: 0,
-            timestamp: "0:00",
-            visual: description || "",
-            textOverlay: "",
-            narration,
-            transition: "none",
-            durationMs: effectiveVideoLength * 1000,
-            videoDurationSeconds: effectiveVideoLength,
-          },
-        ],
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", projectId);
+        pipeline: {
+          totalScenes: 1,
+          pipelineModel: "heygen",
+          heygenVideoId: videoId,
+          heygenAssetCount: files.length,
+          timeline: timeline || [],
+        },
+      },
+      generated_images: [
+        {
+          url: effectiveFirstFrame || "",
+          videoUrl: null,
+          type: "video_scene",
+          sceneType: "full",
+          sceneIndex: 0,
+          timestamp: "0:00",
+          visual: description || "",
+          textOverlay: "",
+          narration,
+          transition: "none",
+          durationMs: effectiveVideoLength * 1000,
+          videoDurationSeconds: effectiveVideoLength,
+        },
+      ],
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
+
+    console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + HeyGen`);
 
     return json({ success: true, videoId, pipelineModel: "heygen" });
   } catch (err) {
@@ -359,13 +753,13 @@ Deno.serve(async (req) => {
           });
 
           const textContent = proj.data.text_content || {};
-          (textContent as any).failureReason = `HeyGen video generation failed: ${err instanceof Error ? err.message : String(err)}`;
+          (textContent as any).failureReason = `HeyGen pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
 
           await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
           await sb.from("generation_failures").insert({
             project_id: projectId,
             user_id: proj.data.user_id,
-            error_summary: `HeyGen error: ${err instanceof Error ? err.message : String(err)}`,
+            error_summary: `HeyGen pipeline error: ${err instanceof Error ? err.message : String(err)}`,
           });
         }
       }
