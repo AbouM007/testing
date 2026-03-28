@@ -162,13 +162,14 @@ serve(async (req) => {
       while (images.length < totalBlocks) images.push("");
       images[blockIndex] = publicImageUrl;
 
-      // Log cost
+      // Log cost — derive resolution tier from block count: 3=Simple(1K=$0.04), 4+=Detailed/Advanced(2K=$0.06)
+      const kieCostUsd = totalBlocks <= 3 ? 0.04 : 0.06;
       await sb.from("generation_costs").insert({
         project_id: projectId,
         model: "nano-banana-2",
         call_type: "image",
         block_index: blockIndex,
-        cost_usd: 0.09, // 4K resolution
+        cost_usd: kieCostUsd,
       });
 
       // Check if all blocks are complete
