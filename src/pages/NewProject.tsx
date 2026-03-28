@@ -840,7 +840,7 @@ export default function NewProject() {
     }
     await refreshProfile();
 
-    // Invoke edge function (same as video_ad for now)
+    // Invoke edge function with VEO pipeline model
     supabase.functions.invoke('generate-video-ad', {
       body: {
         projectId, productName: data.productName, productDescription: data.productDescription,
@@ -850,6 +850,7 @@ export default function NewProject() {
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
         brandColor: brandColors,
+        pipelineModel: 'veo',
       },
     }).catch(err => console.warn('VEO video gen invoke error:', err));
 
