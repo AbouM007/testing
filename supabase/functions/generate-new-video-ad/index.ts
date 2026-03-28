@@ -441,54 +441,7 @@ async function _generateFirstFrameInner(args: {
   }
 }
 
-/* ── AI scene planner for 30s videos ── */
-
-async function planScenes(args: {
-  narration: string;
-  productName: string;
-  description: string;
-  presenterGender: string;
-}): Promise<{ scene1Narration: string; scene2Narration: string } | null> {
-  const hasMarker = args.narration.includes("||");
-  if (hasMarker) {
-    const [part1, part2] = args.narration.split("||").map(s => s.trim());
-    return { scene1Narration: part1, scene2Narration: part2 };
-  }
-
-  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
-  if (!KIE_API_KEY) return null;
-
-  try {
-    const prompt = `Split this 30-second narration into TWO equal 15-second parts. Split ONLY between complete sentences.
-
-NARRATION: "${args.narration}"
-
-Return JSON: { "scene1Narration": "first half", "scene2Narration": "second half" }`;
-
-    const aiResp = await fetch("https://api.kie.ai/gemini-2.5-flash/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gemini-2.5-flash",
-        messages: [
-          { role: "system", content: "Return ONLY valid JSON, no markdown." },
-          { role: "user", content: prompt },
-        ],
-      }),
-    });
-
-    if (aiResp.ok) {
-      const aiData = await aiResp.json();
-      const rawContent = aiData.choices?.[0]?.message?.content || "";
-      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-      if (jsonMatch) return JSON.parse(jsonMatch[0]);
-    }
-  } catch {}
-  return null;
-}
+/* planScenes removed — HeyGen handles the full narration in a single call */
 
 /* ── Main orchestrator ── */
 
