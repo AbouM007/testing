@@ -266,6 +266,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.veoVideoAd': 'VEO',
     'creation.veoVideoAdDesc': 'VEO-based video ad flow',
     'creation.hgVideoAd': 'HG Video Ad',
+
     'creation.credits': 'credits',
     'creation.login': 'Login',
     'creation.hidden': 'Hidden',
