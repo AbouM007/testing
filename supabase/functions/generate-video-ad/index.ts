@@ -1006,6 +1006,133 @@ serve(async (req) => {
       }),
     ]);
 
+    // ─── SEEDANCE PIPELINE (different scene architecture: 4/8/12s segments) ───
+    if (requestedPipelineModel === "seedance") {
+      const isSeedance30s = effectiveVideoLength >= 30;
+      const appearance = getPresenterAppearance(language, dialect, targetCountry);
+      const setting = getProductSetting(productName, description);
+      const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+      const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "she" : "he";
+      const possessive = (presenterGender || "female").toLowerCase() === "female" ? "her" : "his";
+
+      // ── Generate ONE first frame (reused for all A-roll scenes) ──
+      let firstFrameUrl: string | null = null;
+      if (productImageUrl) {
+        firstFrameUrl = await generateFirstFrame({
+          projectId, productImageUrl,
+          productName, productDescription: description,
+          presenterGender: presenterGender || "female",
+          ageRange: ageRange || "25-35",
+          language, dialect, targetCountry,
+          aspectRatio: veoAspectRatio,
+          frameDescription: `${pronoun === "she" ? "She" : "He"} is holding and presenting the product near ${possessive} face with an excited expression, looking at the camera. UGC selfie style.`,
+          storageSuffix: "first-frame.png",
+          sb,
+        });
+        console.log(`[Orchestrator/Seedance] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
+      }
+      const effectiveFirstFrame = firstFrameUrl || productImageUrl;
+
+      if (isSeedance30s) {
+        // ── 30s SEEDANCE: 3 scenes — 12s A-roll + 8s B-roll + 12s A-roll = 32s ──
+        console.log(`[Orchestrator/Seedance] 30s video — 3-scene pipeline (12+8+12) for project ${projectId}`);
+
+        // Split narration into 3 parts proportionally (37.5% / 25% / 37.5%)
+        const cleanNarr = narration.replace(/\|\|/g, ".");
+        const sentences = cleanNarr.split(/(?<=[.!?。])\s+/).filter(s => s.trim());
+        const total = sentences.length;
+        const s1End = Math.max(1, Math.ceil(total * 0.375));
+        const s2End = Math.max(s1End + 1, Math.ceil(total * 0.625));
+        const scene0Narr = sentences.slice(0, s1End).join(" ");
+        const scene1Narr = sentences.slice(s1End, s2End).join(" ");
+        const scene2Narr = sentences.slice(s2End).join(" ") || sentences.slice(s1End).join(" ");
+
+        // Build detailed scene prompts
+        const scene0Prompt = sanitizePrompt(`${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. A-ROLL presenter talking to camera. ${pronoun === "she" ? "She" : "He"} picks up the product "${productName}" and introduces it enthusiastically, holding it near ${possessive} face. Medium shot, waist-up, UGC selfie style. TIMELINE: 0-4s: grabs product, holds up, starts talking with energy. 4-8s: shows packaging/label to camera while speaking. 8-12s: gestures with product, demonstrating excitement. Natural, authentic feel. Voiceover fills the entire 12 seconds. Narration: "${scene0Narr}". No text overlays, no watermarks. ZERO background music.`);
+
+        const scene1Prompt = sanitizePrompt(`Close-up product demonstration of "${productName}". Hands visible actively using/opening/applying the product. Show texture, features, packaging details. TIMELINE: 0-3s: hands open or pick up the product. 3-6s: demonstrate the key feature — apply, pour, twist, press, or show close-up detail. 6-8s: show the result or another angle. Clean, well-lit close-up. No face needed. Natural product demonstration style. Narration continues as voiceover: "${scene1Narr}". No text overlays. ZERO background music.`);
+
+        const scene2Prompt = sanitizePrompt(`${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. A-ROLL presenter on camera — SAME person as scene 1. ${pronoun === "she" ? "She" : "He"} holds product "${productName}" and continues presenting it. TIMELINE: 0-4s: shows product with confidence, continues demonstrating. 4-8s: holds product closer to camera, delivers key benefit. 8-12s: call-to-action delivery, holds product up proudly, ends with confident smile. Medium shot, waist-up, UGC style. Narration: "${scene2Narr}". No text overlays. ZERO background music.`);
+
+        const sceneConfigs = [
+          { prompt: scene0Prompt, sceneType: "aroll_intro", timestamp: "0:00", visual: description, textOverlay: "", narration: scene0Narr, durationMs: 12000, durationSeconds: 12 },
+          { prompt: scene1Prompt, sceneType: "broll_demo", timestamp: "0:12", visual: description, textOverlay: "", narration: scene1Narr, durationMs: 8000, durationSeconds: 8 },
+          { prompt: scene2Prompt, sceneType: "aroll_cta", timestamp: "0:20", visual: description, textOverlay: "", narration: scene2Narr, durationMs: 12000, durationSeconds: 12 },
+        ];
+
+        await sb.from("projects").update({
+          text_content: {
+            intake_inputs: { dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength, presenterGender, ageRange, selectedScript: { ...script, narration } },
+            pipeline: { totalScenes: 3, sceneConfigs, aspectRatio: veoAspectRatio, pipelineModel: "seedance", completedScenes: 0 },
+          },
+          generated_images: [
+            { url: effectiveFirstFrame || "", videoUrl: null, type: "video_scene", sceneType: "aroll_intro", sceneIndex: 0, timestamp: "0:00", narration: scene0Narr, durationMs: 12000, videoDurationSeconds: 12 },
+            { url: productImageUrl || "", videoUrl: null, type: "video_scene", sceneType: "broll_demo", sceneIndex: 1, timestamp: "0:12", narration: scene1Narr, durationMs: 8000, videoDurationSeconds: 8 },
+            { url: effectiveFirstFrame || "", videoUrl: null, type: "video_scene", sceneType: "aroll_cta", sceneIndex: 2, timestamp: "0:20", narration: scene2Narr, durationMs: 12000, videoDurationSeconds: 12 },
+          ],
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        // Fire 3 seedance jobs: A-roll scenes use first frame, B-roll uses product image
+        EdgeRuntime.waitUntil(
+          Promise.all([
+            fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene0Prompt, aspectRatio: veoAspectRatio, durationSeconds: 12, referenceImageUrl: effectiveFirstFrame, sceneIndex: 0, totalScenes: 3, pipelineModel: "seedance" }),
+            fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene1Prompt, aspectRatio: veoAspectRatio, durationSeconds: 8, referenceImageUrl: productImageUrl, sceneIndex: 1, totalScenes: 3, pipelineModel: "seedance" }),
+            fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene2Prompt, aspectRatio: veoAspectRatio, durationSeconds: 12, referenceImageUrl: effectiveFirstFrame, sceneIndex: 2, totalScenes: 3, pipelineModel: "seedance" }),
+          ])
+        );
+
+        console.log(`[Orchestrator/Seedance] 30s: 3-scene pipeline (12+8+12) queued for project ${projectId}`);
+        return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 3, pipelineModel: "seedance" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+
+      } else {
+        // ── 15s SEEDANCE: 2 scenes — 12s (7s A-roll + 5s B-roll) + 4s A-roll CTA = 16s ──
+        console.log(`[Orchestrator/Seedance] 15s video — 2-scene pipeline (12+4) for project ${projectId}`);
+
+        // Split narration ~75% / 25%
+        const words = narration.split(/\s+/);
+        const splitIdx = Math.ceil(words.length * 0.75);
+        const scene0Narr = words.slice(0, splitIdx).join(" ");
+        const scene1Narr = words.slice(splitIdx).join(" ");
+
+        const scene0Prompt = sanitizePrompt(`${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. UGC selfie-style video. DETAILED TIMELINE: 0-7s A-ROLL: Medium shot, waist-up. ${pronoun === "she" ? "She" : "He"} picks up product "${productName}", holds it near ${possessive} face, talks excitedly to camera. Shows packaging/label. Energetic hook. 7-12s B-ROLL: Camera smoothly zooms to CLOSE-UP of product being used/demonstrated. ${possessive} hands visible actively using the product — opening, applying, or showing features. Product fills center of frame. Voiceover continues. Narration: "${scene0Narr}". No text overlays, no watermarks. ZERO background music. Photorealistic UGC.`);
+
+        const scene1Prompt = sanitizePrompt(`${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. A-ROLL CALL TO ACTION. 4-second clip. ${pronoun === "she" ? "She" : "He"} holds product "${productName}" up toward camera with a confident, warm smile. Delivers final call-to-action. After last word, smiles confidently. Medium shot, waist-up, UGC selfie style. Narration: "${scene1Narr}". No text overlays. ZERO background music. Photorealistic UGC.`);
+
+        const sceneConfigs = [
+          { prompt: scene0Prompt, sceneType: "main", timestamp: "0:00", visual: description, textOverlay: "", narration: scene0Narr, durationMs: 12000, durationSeconds: 12 },
+          { prompt: scene1Prompt, sceneType: "cta", timestamp: "0:12", visual: description, textOverlay: "", narration: scene1Narr, durationMs: 4000, durationSeconds: 4 },
+        ];
+
+        await sb.from("projects").update({
+          text_content: {
+            intake_inputs: { dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength, presenterGender, ageRange, selectedScript: { ...script, narration } },
+            pipeline: { totalScenes: 2, sceneConfigs, aspectRatio: veoAspectRatio, pipelineModel: "seedance", completedScenes: 0 },
+          },
+          generated_images: [
+            { url: effectiveFirstFrame || "", videoUrl: null, type: "video_scene", sceneType: "main", sceneIndex: 0, timestamp: "0:00", narration: scene0Narr, durationMs: 12000, videoDurationSeconds: 12 },
+            { url: effectiveFirstFrame || "", videoUrl: null, type: "video_scene", sceneType: "cta", sceneIndex: 1, timestamp: "0:12", narration: scene1Narr, durationMs: 4000, videoDurationSeconds: 4 },
+          ],
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        // Fire 2 seedance jobs — both use the same first frame
+        EdgeRuntime.waitUntil(
+          Promise.all([
+            fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene0Prompt, aspectRatio: veoAspectRatio, durationSeconds: 12, referenceImageUrl: effectiveFirstFrame, sceneIndex: 0, totalScenes: 2, pipelineModel: "seedance" }),
+            fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene1Prompt, aspectRatio: veoAspectRatio, durationSeconds: 4, referenceImageUrl: effectiveFirstFrame, sceneIndex: 1, totalScenes: 2, pipelineModel: "seedance" }),
+          ])
+        );
+
+        console.log(`[Orchestrator/Seedance] 15s: 2-scene pipeline (12+4) queued for project ${projectId}`);
+        return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 2, pipelineModel: "seedance" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
     // ─── 30s+ videos: 2-scene pipeline ───
     if (effectiveVideoLength >= 30) {
       console.log(`[Orchestrator] 30s video — using 2-scene pipeline for project ${projectId}`);
