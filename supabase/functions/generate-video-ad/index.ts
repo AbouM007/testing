@@ -1134,25 +1134,28 @@ serve(async (req) => {
         });
 
       } else {
-        // ── 20s or 30s: A-roll(10s) + B-roll(6s/10s) + A-roll CTA(6s/10s) via extend ──
+        // ── 20s or 30s: 20s = A-roll(10s) + one 10s extend (B-roll 5s + A-roll CTA 5s); 30s = 10 + 10 + 10 ──
         const is30s = effectiveVideoLength >= 30;
-        const extendDuration = is30s ? "10" : "6";
-        const totalDuration = is30s ? 30 : 22; // 10+10+10 or 10+6+6
-
-        console.log(`[Orchestrator/VEO] ${effectiveVideoLength}s video — A-roll(10s) + B-roll(${extendDuration}s) + A-roll CTA(${extendDuration}s) for project ${projectId}`);
-
-        // Split narration into 3 parts proportionally (A-roll / B-roll / CTA)
+        const totalDuration = is30s ? 30 : 20;
+        const rawSegments = Array.isArray(script?.segmentNarration)
+          ? script.segmentNarration.map((segment: unknown) => typeof segment === "string" ? segment.trim() : "").filter(Boolean)
+          : [];
         const cleanNarr = narration.replace(/\|\|/g, ".");
         const sentences = cleanNarr.split(/(?<=[.!?。])\s+/).filter(s => s.trim());
         const total = sentences.length;
-        // For 30s: equal thirds. For 20s: 10s gets more (45%), B-roll 27%, CTA 27%
-        const ratio1 = is30s ? 0.33 : 0.45;
-        const ratio2 = is30s ? 0.33 : 0.27;
-        const s1End = Math.max(1, Math.ceil(total * ratio1));
-        const s2End = Math.max(s1End + 1, Math.ceil(total * (ratio1 + ratio2)));
-        const arollNarr = sentences.slice(0, s1End).join(" ");
-        const brollNarr = sentences.slice(s1End, s2End).join(" ");
-        const ctaNarr = sentences.slice(s2End).join(" ") || sentences.slice(Math.ceil(total * 0.7)).join(" ");
+        const fallbackArollEnd = Math.max(1, Math.ceil(total * (is30s ? 0.34 : 0.5)));
+        const fallbackBrollEnd = Math.max(fallbackArollEnd + 1, Math.ceil(total * (is30s ? 0.67 : 0.75)));
+        const fallbackSegments = [
+          sentences.slice(0, fallbackArollEnd).join(" "),
+          sentences.slice(fallbackArollEnd, fallbackBrollEnd).join(" "),
+          sentences.slice(fallbackBrollEnd).join(" "),
+        ].map(segment => segment.trim()).filter(Boolean);
+        const segmentNarration = rawSegments.length >= 3 ? rawSegments : fallbackSegments;
+        const arollNarr = segmentNarration[0] || narration;
+        const brollNarr = segmentNarration[1] || "";
+        const ctaNarr = segmentNarration[2] || segmentNarration[1] || narration;
+
+        console.log(`[Orchestrator/VEO] ${effectiveVideoLength}s video — ${is30s ? "10s A-roll + 10s B-roll + 10s A-roll CTA" : "10s A-roll + one 10s extend (5s B-roll + 5s A-roll CTA)"} for project ${projectId}`);
 
         // Build the initial A-roll prompt (10s)
         const arollPrompt = sanitizePrompt(`${langDirective}
@@ -1162,17 +1165,26 @@ Product: "${productName}". ${targetCountry} market.
 A-ROLL HOOK: Medium shot, waist-up. ${Pronoun} picks up "${productName}", holds it near ${possessive} face, talks excitedly to camera. Shows packaging/label. UGC selfie style.
 RULES: Product always visible. Voiceover fills 95%, fast energetic pace. NO text/captions/subtitles/watermarks. ZERO background music. ONLY voice. Photorealistic UGC. ${continuityRules} ${langDirective}`);
 
-        // Build B-roll extend prompt
         const brollPrompt = sanitizePrompt(`${langDirective}
 NARRATION (voiceover continues): "${brollNarr}"
 B-ROLL PRODUCT DEMO: Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
 Product fills center of frame. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
 
-        // Build A-roll CTA extend prompt
         const ctaPrompt = sanitizePrompt(`${langDirective}
 NARRATION: "${ctaNarr}"
 A-ROLL CALL TO ACTION: Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression. Delivers final call-to-action. After last word, smiles confidently holding product up. UGC selfie style.
 NO text overlays. ZERO background music. ${continuityRules} ${langDirective}`);
+
+        const combinedExtendPrompt = sanitizePrompt(`${langDirective}
+PART 1 — B-ROLL PRODUCT DEMO (first 5s of this 10s extend):
+VOICEOVER: "${brollNarr}"
+Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
+
+PART 2 — A-ROLL CTA (final 5s of this 10s extend):
+NARRATION: "${ctaNarr}"
+Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression and delivers the final call-to-action.
+
+RULES: This must be ONE CONTINUOUS 10-second extension. First half is B-roll demo, second half is A-roll CTA. Keep the same presenter, same voice, same outfit, same setting, same product. NO cuts in the middle of words. NO text overlays. ZERO background music. ${continuityRules}`);
 
         const sceneConfig = {
           prompt: arollPrompt, sceneType: "aroll_hook", timestamp: "0:00",
@@ -1189,12 +1201,16 @@ NO text overlays. ZERO background music. ${continuityRules} ${langDirective}`);
             pipeline: {
               totalScenes: 1, sceneConfigs: [sceneConfig],
               aspectRatio: veoAspectRatio, pipelineModel: "veo",
-              targetDuration: totalDuration, totalExtends: 2, extendStep: 0,
+              targetDuration: totalDuration, totalExtends: is30s ? 2 : 1, extendStep: 0,
               lastKieTaskId: null,
-              extendConfigs: [
-                { prompt: brollPrompt, extend_times: extendDuration, segmentType: "broll_demo" },
-                { prompt: ctaPrompt, extend_times: extendDuration, segmentType: "aroll_cta" },
-              ],
+              extendConfigs: is30s
+                ? [
+                    { prompt: brollPrompt, extend_times: "10", segmentType: "broll_demo" },
+                    { prompt: ctaPrompt, extend_times: "10", segmentType: "aroll_cta" },
+                  ]
+                : [
+                    { prompt: combinedExtendPrompt, extend_times: "10", segmentType: "broll_to_aroll_cta" },
+                  ],
             },
           },
           generated_images: [{
