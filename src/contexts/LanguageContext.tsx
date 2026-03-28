@@ -751,6 +751,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.videoBadge': 'منشئ إعلانات الفيديو',
     'newProject.newVideoBadge': 'منشئ إعلانات الفيديو الجديد',
     'newProject.lpBadge': 'منشئ صفحات الهبوط',
+    'newProject.veoBadge': 'منشئ فيديو VEO',
     // Creation sidebar
     'creation.title': 'إنشاء',
     'creation.whatCreate': 'ماذا تريد أن تنشئ؟',
