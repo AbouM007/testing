@@ -1006,19 +1006,17 @@ serve(async (req) => {
       }),
     ]);
 
-    // ─── VEO PIPELINE (Grok Imagine): always single 10s initial + extend chaining ───
+    // ─── VEO PIPELINE (Grok Imagine): 10s=1 A-roll, 20s/30s=A-roll+B-roll+A-roll via extend ───
     if (requestedPipelineModel === "veo") {
-      console.log(`[Orchestrator/VEO] ${effectiveVideoLength}s video — single 10s initial call + ${Math.floor((effectiveVideoLength - 10) / 10)} extend(s) for project ${projectId}`);
+      const appearance = getPresenterAppearance(language, dialect, targetCountry);
+      const setting = getProductSetting(productName, description);
+      const genderLabel = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+      const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "she" : "he";
+      const Pronoun = pronoun === "she" ? "She" : "He";
+      const possessive = (presenterGender || "female").toLowerCase() === "female" ? "her" : "his";
+      const langDirective = `VOICE/LANGUAGE: Speak ONLY in ${dialect || language}. Native ${dialect || language} accent.`;
 
-      const videoPrompt = await buildScenePrompt({
-        productName, description, narration, price, currency,
-        presenterGender: presenterGender || "female", ageRange: ageRange || "25-35",
-        language, dialect, targetCountry, aspectRatio: veoAspectRatio,
-        videoLength: effectiveVideoLength,
-        brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
-        sb, projectId,
-      });
-
+      // Generate first frame
       let firstFrameUrl: string | null = null;
       if (productImageUrl) {
         firstFrameUrl = await generateFirstFrame({
@@ -1028,63 +1026,158 @@ serve(async (req) => {
           ageRange: ageRange || "25-35",
           language, dialect, targetCountry,
           aspectRatio: veoAspectRatio,
-          frameDescription: `${(presenterGender || "female").toLowerCase() === "female" ? "She" : "He"} is holding and presenting the product. ${(presenterGender || "female").toLowerCase() === "female" ? "She" : "He"} looks at the camera with a friendly expression.`,
+          frameDescription: `${Pronoun} is holding and presenting the product. ${Pronoun} looks at the camera with a friendly expression.`,
           storageSuffix: "first-frame.png",
           sb,
         });
         console.log(`[Orchestrator/VEO] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
       }
 
-      const sceneConfig = {
-        prompt: videoPrompt, sceneType: "full", timestamp: "0:00",
-        visual: description || "", textOverlay: "", narration,
-        durationMs: effectiveVideoLength * 1000, durationSeconds: 10,
-      };
+      const orient = veoAspectRatio === "16:9" ? "16:9 landscape" : veoAspectRatio === "1:1" ? "1:1 square" : "9:16 portrait";
+      const continuityRules = `CONTINUITY: Same voice pitch/tone/speed/accent throughout. Same person, clothing, setting. ZERO background music. ONLY presenter's voice.`;
 
-      // Calculate how many extends needed: 10s=0, 20s=1, 30s=2
-      const totalExtends = Math.max(0, Math.floor((effectiveVideoLength - 10) / 10));
+      if (effectiveVideoLength <= 10) {
+        // ── 10s: single A-roll, no extends ──
+        console.log(`[Orchestrator/VEO] 10s video — single A-roll for project ${projectId}`);
 
-      await sb.from("projects").update({
-        text_content: {
-          intake_inputs: {
-            dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
-            presenterGender, ageRange,
-            selectedScript: { ...script, narration },
+        const videoPrompt = await buildScenePrompt({
+          productName, description, narration, price, currency,
+          presenterGender: presenterGender || "female", ageRange: ageRange || "25-35",
+          language, dialect, targetCountry, aspectRatio: veoAspectRatio,
+          videoLength: 10,
+          brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
+          sb, projectId,
+        });
+
+        const sceneConfig = {
+          prompt: videoPrompt, sceneType: "aroll_full", timestamp: "0:00",
+          visual: description || "", textOverlay: "", narration,
+          durationMs: 10000, durationSeconds: 10,
+        };
+
+        await sb.from("projects").update({
+          text_content: {
+            intake_inputs: {
+              dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
+              presenterGender, ageRange, selectedScript: { ...script, narration },
+            },
+            pipeline: {
+              totalScenes: 1, sceneConfigs: [sceneConfig],
+              aspectRatio: veoAspectRatio, pipelineModel: "veo",
+              targetDuration: 10, totalExtends: 0, extendStep: 0, lastKieTaskId: null,
+            },
           },
-          pipeline: {
-            totalScenes: 1,
-            sceneConfigs: [sceneConfig],
-            aspectRatio: veoAspectRatio,
+          generated_images: [{
+            url: firstFrameUrl || productImageUrl || "", videoUrl: null,
+            type: "video_scene", sceneType: "aroll_full", sceneIndex: 0,
+            timestamp: "0:00", visual: description || "", textOverlay: "",
+            narration, transition: "none", durationMs: 10000, videoDurationSeconds: 10,
+          }],
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        EdgeRuntime.waitUntil(
+          fireVeoJob({
+            supabaseUrl, supabaseServiceKey, projectId,
+            prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: 10,
+            referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
             pipelineModel: "veo",
-            targetDuration: effectiveVideoLength,
-            totalExtends,
-            extendStep: 0,
-            lastKieTaskId: null,
+          })
+        );
+
+        console.log(`Video ad orchestrator done. VEO 10s A-roll queued.`);
+        return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "veo", targetDuration: 10 }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+
+      } else {
+        // ── 20s or 30s: A-roll(10s) + B-roll(6s/10s) + A-roll CTA(6s/10s) via extend ──
+        const is30s = effectiveVideoLength >= 30;
+        const extendDuration = is30s ? "10" : "6";
+        const totalDuration = is30s ? 30 : 22; // 10+10+10 or 10+6+6
+
+        console.log(`[Orchestrator/VEO] ${effectiveVideoLength}s video — A-roll(10s) + B-roll(${extendDuration}s) + A-roll CTA(${extendDuration}s) for project ${projectId}`);
+
+        // Split narration into 3 parts proportionally (A-roll / B-roll / CTA)
+        const cleanNarr = narration.replace(/\|\|/g, ".");
+        const sentences = cleanNarr.split(/(?<=[.!?。])\s+/).filter(s => s.trim());
+        const total = sentences.length;
+        // For 30s: equal thirds. For 20s: 10s gets more (45%), B-roll 27%, CTA 27%
+        const ratio1 = is30s ? 0.33 : 0.45;
+        const ratio2 = is30s ? 0.33 : 0.27;
+        const s1End = Math.max(1, Math.ceil(total * ratio1));
+        const s2End = Math.max(s1End + 1, Math.ceil(total * (ratio1 + ratio2)));
+        const arollNarr = sentences.slice(0, s1End).join(" ");
+        const brollNarr = sentences.slice(s1End, s2End).join(" ");
+        const ctaNarr = sentences.slice(s2End).join(" ") || sentences.slice(Math.ceil(total * 0.7)).join(" ");
+
+        // Build the initial A-roll prompt (10s)
+        const arollPrompt = sanitizePrompt(`${langDirective}
+NARRATION: "${arollNarr}"
+10s UGC video, ${orient}. ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, ${appearance.clothing}, in ${setting}.
+Product: "${productName}". ${targetCountry} market.
+A-ROLL HOOK: Medium shot, waist-up. ${Pronoun} picks up "${productName}", holds it near ${possessive} face, talks excitedly to camera. Shows packaging/label. UGC selfie style.
+RULES: Product always visible. Voiceover fills 95%, fast energetic pace. NO text/captions/subtitles/watermarks. ZERO background music. ONLY voice. Photorealistic UGC. ${continuityRules} ${langDirective}`);
+
+        // Build B-roll extend prompt
+        const brollPrompt = sanitizePrompt(`${langDirective}
+NARRATION (voiceover continues): "${brollNarr}"
+B-ROLL PRODUCT DEMO: Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
+Product fills center of frame. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
+
+        // Build A-roll CTA extend prompt
+        const ctaPrompt = sanitizePrompt(`${langDirective}
+NARRATION: "${ctaNarr}"
+A-ROLL CALL TO ACTION: Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression. Delivers final call-to-action. After last word, smiles confidently holding product up. UGC selfie style.
+NO text overlays. ZERO background music. ${continuityRules} ${langDirective}`);
+
+        const sceneConfig = {
+          prompt: arollPrompt, sceneType: "aroll_hook", timestamp: "0:00",
+          visual: description || "", textOverlay: "", narration,
+          durationMs: totalDuration * 1000, durationSeconds: 10,
+        };
+
+        await sb.from("projects").update({
+          text_content: {
+            intake_inputs: {
+              dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
+              presenterGender, ageRange, selectedScript: { ...script, narration },
+            },
+            pipeline: {
+              totalScenes: 1, sceneConfigs: [sceneConfig],
+              aspectRatio: veoAspectRatio, pipelineModel: "veo",
+              targetDuration: totalDuration, totalExtends: 2, extendStep: 0,
+              lastKieTaskId: null,
+              extendConfigs: [
+                { prompt: brollPrompt, extend_times: extendDuration, segmentType: "broll_demo" },
+                { prompt: ctaPrompt, extend_times: extendDuration, segmentType: "aroll_cta" },
+              ],
+            },
           },
-        },
-        generated_images: [{
-          url: firstFrameUrl || productImageUrl || "", videoUrl: null,
-          type: "video_scene", sceneType: "full", sceneIndex: 0,
-          timestamp: "0:00", visual: description || "", textOverlay: "",
-          narration, transition: "none",
-          durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
-        }],
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
+          generated_images: [{
+            url: firstFrameUrl || productImageUrl || "", videoUrl: null,
+            type: "video_scene", sceneType: "aroll_hook", sceneIndex: 0,
+            timestamp: "0:00", visual: description || "", textOverlay: "",
+            narration, transition: "none",
+            durationMs: totalDuration * 1000, videoDurationSeconds: totalDuration,
+          }],
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
 
-      EdgeRuntime.waitUntil(
-        fireVeoJob({
-          supabaseUrl, supabaseServiceKey, projectId,
-          prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: 10,
-          referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
-          pipelineModel: "veo",
-        })
-      );
+        EdgeRuntime.waitUntil(
+          fireVeoJob({
+            supabaseUrl, supabaseServiceKey, projectId,
+            prompt: arollPrompt, aspectRatio: veoAspectRatio, durationSeconds: 10,
+            referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
+            pipelineModel: "veo",
+          })
+        );
 
-      console.log(`Video ad orchestrator done. VEO 10s initial queued (target: ${effectiveVideoLength}s, extends: ${totalExtends}).`);
-      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "veo", targetDuration: effectiveVideoLength }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+        console.log(`Video ad orchestrator done. VEO A-roll(10s) + B-roll(${extendDuration}s) + CTA(${extendDuration}s) queued (target: ${totalDuration}s).`);
+        return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "veo", targetDuration: totalDuration }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
     // ─── SEEDANCE PIPELINE (different scene architecture: 4/8/12s segments) ───
