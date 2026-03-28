@@ -1233,6 +1233,7 @@ serve(async (req) => {
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,
         referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
+        pipelineModel: requestedPipelineModel,
       })
     );
 
