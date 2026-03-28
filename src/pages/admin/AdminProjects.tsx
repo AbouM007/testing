@@ -70,7 +70,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
   const isAd = project.generation_flow === 'ad_image';
-  const isVideo = project.generation_flow === 'video_ad';
+  const isVideo = project.generation_flow === 'video_ad' || project.generation_flow === 'veo_video_ad';
   const adSize = project.style_seed?.imageSize || intake?.imageSize;
 
   return (
@@ -183,6 +183,7 @@ const STATUS_STYLES: Record<string, string> = {
 const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   ad_image: { label: 'Ad Image', style: 'bg-purple-500/10 text-purple-600' },
   video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
+  veo_video_ad: { label: 'VEO', style: 'bg-teal-500/10 text-teal-600' },
   test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   subscribe: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   watermark: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
@@ -197,7 +198,7 @@ function getProjectType(flow: string | null) {
 
 function getCreditCost(flow: string | null, intake?: any) {
   if (flow === 'ad_image') return 3;
-  if (flow === 'video_ad') return intake?.videoLength >= 30 ? 25 : 15;
+  if (flow === 'video_ad' || flow === 'veo_video_ad') return intake?.videoLength >= 30 ? 25 : 15;
   const lpType = intake?.lpType;
   if (lpType === 'detailed') return 8;
   if (lpType === 'advanced') return 10;

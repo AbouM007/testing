@@ -1,0 +1,3 @@
+UPDATE public.projects SET generation_flow = 'video_ad' WHERE generation_flow IN ('new_video_ad', 'seedance_video_ad');
+ALTER TABLE public.projects DROP CONSTRAINT IF EXISTS projects_generation_flow_valid;
+ALTER TABLE public.projects ADD CONSTRAINT projects_generation_flow_valid CHECK (generation_flow IS NULL OR generation_flow IN ('subscribe', 'watermark', 'ad_image', 'video_ad', 'test_lp', 'veo_video_ad'));
