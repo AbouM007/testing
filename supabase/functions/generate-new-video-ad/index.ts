@@ -747,9 +747,10 @@ serve(async (req) => {
 PRODUCT: ${productName}
 DESCRIPTION: ${description}
 
-PRESENTER: A ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}. Friendly, enthusiastic, and natural demeanor.
+PRESENTER: A ${genderLabel}, ${appearance.ethnicity}, age ${ageRange || "25-35"}, wearing ${appearance.clothing}. Friendly, enthusiastic, and natural demeanor. ${pronoun} is expressive, uses hand gestures, and physically interacts with the product throughout the video.
 
 LANGUAGE & VOICE: Speak in ${dialect || language}. Use a ${(presenterGender || "female").toLowerCase()} voice.
+SPEAKING SPEED: Normal to slightly fast pace — conversational and energetic, NOT slow or robotic. The delivery should feel like a real person genuinely excited about the product, speaking at a natural everyday speed (approximately 1.15x–1.25x normal speed).
 
 FULL SCRIPT (the presenter must say this exactly):
 "${fullScript}"
@@ -757,13 +758,21 @@ FULL SCRIPT (the presenter must say this exactly):
 SCENE-BY-SCENE BREAKDOWN:
 ${sceneDescriptions}
 
+PRESENTER ACTIONS & ENERGY GUIDELINES:
+- The presenter must physically interact with the product: pick it up, turn it around, point at features, demonstrate usage, hold it close to the camera for detail shots.
+- Use natural body language: nod, smile, raise eyebrows when making a key point, lean in toward the camera for emphasis.
+- Vary facial expressions throughout — surprise, excitement, satisfaction, curiosity.
+- The presenter should gesture with their free hand while speaking, as if talking to a close friend.
+- Occasionally look at the product while describing features, then look back at the camera.
+
 IMPORTANT RULES:
-- A-ROLL scenes: The presenter faces the camera, holds/shows the product, and speaks naturally.
+- A-ROLL scenes: The presenter faces the camera, actively holds/shows/demonstrates the product, and speaks naturally with energy.
 - B-ROLL scenes: Show ONLY the product in use or close-up details. The presenter's face must NOT be visible during B-roll.
-- Keep the energy high and the pacing tight.
-- UGC selfie-style feel — natural lighting, casual framing.
+- Keep the energy HIGH and the pacing TIGHT — no dead air, no slow pauses.
+- UGC selfie-style feel — natural lighting, casual framing, authentic vibe.
 - No text overlays or watermarks unless specified in the scene breakdown.
-- The product should look exactly like the reference image provided.`;
+- The product should look exactly like the reference image provided.
+- CRITICAL: Do NOT make the character speak slowly or robotically. The speech must sound natural, fluid, and energetic.`;
 
     console.log(`[NewVideoAd] Built Video Agent prompt (${agentPrompt.length} chars, ${scenePlans.length} scenes)`);
 
