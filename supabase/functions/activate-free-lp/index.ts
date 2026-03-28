@@ -128,7 +128,7 @@ Deno.serve(async (req) => {
 
     // ── Determine credit cost based on flow ──
     let creditCost: number;
-    if (flow === 'video_ad') {
+    if (flow === 'video_ad' || flow === 'veo_video_ad') {
       creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
