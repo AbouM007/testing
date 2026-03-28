@@ -253,18 +253,17 @@ Requirements:
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
 - Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
 
-    const response = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify(requestBody),
-    });
-
     const requestBody = {
       model: KIE_MODEL,
+      max_tokens: 4096,
+      temperature: 0.7,
       messages: [
-        { role: "system", content: arabic
-          ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
-          : "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
+        {
+          role: "system",
+          content: arabic
+            ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
+            : "You are a professional UGC video scriptwriter. Always respond using the requested tool.",
+        },
         { role: "user", content: prompt },
       ],
       tools: [{
@@ -300,34 +299,58 @@ Requirements:
       tool_choice: { type: "function", function: { name: "return_scripts" } },
     };
 
-    // Helper to parse AI response (tool call or text fallback)
-    function parseAIResponse(data: any): any | null {
-      const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-      if (toolCall) {
-        return JSON.parse(toolCall.function.arguments);
+    function extractTextContent(content: unknown): string {
+      if (typeof content === "string") return content;
+      if (Array.isArray(content)) {
+        return content
+          .map((part) => {
+            if (typeof part === "string") return part;
+            if (part && typeof part === "object" && "text" in part) return String((part as { text?: unknown }).text ?? "");
+            return "";
+          })
+          .join("\n")
+          .trim();
       }
-      // Fallback: model returned text content instead of tool call
-      const textContent = data.choices?.[0]?.message?.content || "";
-      if (!textContent.trim()) return null; // empty response
+      return "";
+    }
+
+    function parseAIResponse(data: any): any | null {
+      const message = data?.choices?.[0]?.message;
+      const toolCall = message?.tool_calls?.[0];
+      if (toolCall?.function?.arguments) {
+        try {
+          return JSON.parse(toolCall.function.arguments);
+        } catch (error) {
+          console.warn("[FALLBACK] Failed to parse tool call arguments", error);
+        }
+      }
+
+      const textContent = extractTextContent(message?.content);
+      if (!textContent.trim()) {
+        console.warn("[FALLBACK] Empty model response", JSON.stringify(data?.choices?.[0] ?? {}));
+        return null;
+      }
+
       console.warn("[FALLBACK] No tool call in response, attempting to parse text content as JSON");
       const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
       if (jsonMatch?.[1]) {
         try {
           const extracted = JSON.parse(jsonMatch[1].trim());
           return extracted.scripts ? extracted : { scripts: extracted };
-        } catch {
-          return null;
+        } catch (error) {
+          console.warn("[FALLBACK] Failed to parse JSON text content", error);
         }
       }
+
+      console.warn("[FALLBACK] Unparseable text response", textContent.slice(0, 500));
       return null;
     }
 
     let parsed: any = null;
-    let lastError = "";
+    let lastError = "AI did not return scripts in expected format";
 
-    // Try up to 3 times for empty/malformed responses
     for (let attempt = 1; attempt <= 3; attempt++) {
-      const resp = attempt === 1 ? response : await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
+      const resp = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
         method: "POST",
         headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
         body: JSON.stringify(requestBody),
@@ -339,24 +362,23 @@ Requirements:
         lastError = `AI gateway returned ${resp.status}`;
         if (resp.status === 429 || resp.status === 402) {
           return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
-            status: resp.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: resp.status,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
         }
-        continue;
+      } else {
+        const data = await resp.json();
+        parsed = parseAIResponse(data);
+        if (parsed?.scripts?.length > 0) {
+          console.log(`[Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
+          break;
+        }
       }
 
-      const data = await resp.json();
-      parsed = parseAIResponse(data);
-      if (parsed?.scripts?.length > 0) {
-        console.log(`[Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
-        break;
+      if (attempt < 3) {
+        console.warn(`[Attempt ${attempt}] Empty or malformed response, retrying...`);
+        await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
       }
-
-      console.warn(`[Attempt ${attempt}] Empty or malformed response, retrying...`);
-      lastError = "AI did not return scripts in expected format";
-      parsed = null;
-
-      if (attempt < 3) await new Promise(r => setTimeout(r, 1500));
     }
 
     if (!parsed?.scripts?.length) {
