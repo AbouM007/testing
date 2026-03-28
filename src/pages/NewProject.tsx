@@ -74,12 +74,13 @@ export default function NewProject() {
 
   useEffect(() => {
     if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
-      // Check all three pending data keys
+      // Check all pending data keys
       const pendingLp = sessionStorage.getItem('pendingGenerationData');
       const pendingAd = sessionStorage.getItem('pendingAdGenerationData');
       const pendingVideo = sessionStorage.getItem('pendingVideoGenerationData');
-      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
-      const pendingRaw = pendingLp || pendingAd || pendingVideo;
+      const pendingNewVideo = sessionStorage.getItem('pendingNewVideoGenerationData');
+      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingNewVideo ? 'pendingNewVideoGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
+      const pendingRaw = pendingLp || pendingAd || pendingNewVideo || pendingVideo;
 
       if (pendingRaw && pendingKey) {
         autoGenerateTriggered.current = true;
