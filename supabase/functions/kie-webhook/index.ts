@@ -24,6 +24,13 @@ async function downloadAndStoreVideo(videoUrl: string, storagePath: string, sb: 
 }
 
 function extractVideoUrl(payload: any): string | null {
+  // VEO 3.1 format: data.info.resultUrls or data.info.result_urls
+  const info = payload?.data?.info;
+  if (info) {
+    const veoUrl = info?.resultUrls?.[0] || info?.result_urls?.[0];
+    if (veoUrl) return veoUrl;
+  }
+
   const resultJsonStr = payload?.data?.resultJson || payload?.resultJson;
   if (resultJsonStr) {
     try {
