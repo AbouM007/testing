@@ -788,24 +788,10 @@ IMPORTANT RULES:
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Fire polling function in background
-    EdgeRuntime.waitUntil(
-      fetch(`${supabaseUrl}/functions/v1/poll-heygen-video`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${supabaseServiceKey}`,
-        },
-        body: JSON.stringify({ projectId, videoId }),
-      }).then(async (r) => {
-        const t = await r.text();
-        console.log(`[NewVideoAd] poll-heygen-video response [${r.status}]: ${t.substring(0, 200)}`);
-      }).catch((err) => {
-        console.error("[NewVideoAd] Failed to start polling:", err);
-      })
-    );
+    // No polling needed — HeyGen will call our webhook (heygen-video-webhook)
+    // when the video is ready (video_agent.success) or fails (video_agent.fail)
 
-    console.log(`[NewVideoAd] Orchestrator done. HeyGen Video Agent ${videoId} queued for polling.`);
+    console.log(`[NewVideoAd] Orchestrator done. HeyGen Video Agent ${videoId} submitted with callback_url.`);
     return new Response(JSON.stringify({
       success: true, pipelineStarted: true, pipelineModel: "heygen-video-agent",
       heygenVideoId: videoId, totalScenes: scenePlans.length,
