@@ -132,6 +132,129 @@ function cleanNarrationText(text: string): string {
   return cleaned;
 }
 
+function timestampToSeconds(timestamp?: string): number {
+  if (!timestamp) return 0;
+  const parts = timestamp.split(":").map((p) => Number(p.trim()));
+  if (parts.length === 2) return (parts[0] || 0) * 60 + (parts[1] || 0);
+  return Number(timestamp) || 0;
+}
+
+type TimelineEntry = {
+  timestamp?: string;
+  visual?: string;
+  textOverlay?: string;
+  narration?: string;
+  transition?: string;
+};
+
+type SceneWindow = {
+  kind: "aroll" | "broll";
+  start: number;
+  end: number;
+};
+
+type ScenePlan = {
+  kind: "aroll" | "broll";
+  start: number;
+  end: number;
+  duration: number;
+  narration: string;
+  visual: string;
+  textOverlay?: string;
+  transition?: string;
+  backgroundUrl: string;
+};
+
+function getSceneWindows(videoLength: number): SceneWindow[] {
+  return videoLength >= 30
+    ? [
+        { kind: "aroll", start: 0, end: 10 },
+        { kind: "broll", start: 10, end: 20 },
+        { kind: "aroll", start: 20, end: 30 },
+      ]
+    : [
+        { kind: "aroll", start: 0, end: 4 },
+        { kind: "broll", start: 4, end: 10 },
+        { kind: "aroll", start: 10, end: 15 },
+      ];
+}
+
+function splitNarrationIntoChunks(narration: string, chunkCount: number): string[] {
+  const cleaned = cleanNarrationText(narration);
+  if (!cleaned) return Array.from({ length: chunkCount }, () => "");
+
+  const pipeParts = cleaned.split("||").map((part) => cleanNarrationText(part)).filter(Boolean);
+  if (pipeParts.length === chunkCount) return pipeParts;
+  if (pipeParts.length === 2 && chunkCount === 3) {
+    return [pipeParts[0], "", pipeParts[1]];
+  }
+
+  const sentences = cleaned
+    .split(/(?<=[.!?؟])\s+/)
+    .map((part) => cleanNarrationText(part))
+    .filter(Boolean);
+
+  if (sentences.length >= chunkCount) {
+    const buckets = Array.from({ length: chunkCount }, () => [] as string[]);
+    sentences.forEach((sentence, index) => {
+      buckets[Math.min(index, chunkCount - 1)].push(sentence);
+    });
+    return buckets.map((bucket) => bucket.join(" ").trim());
+  }
+
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  const approxChunkSize = Math.max(1, Math.ceil(words.length / chunkCount));
+  return Array.from({ length: chunkCount }, (_, index) =>
+    words.slice(index * approxChunkSize, (index + 1) * approxChunkSize).join(" ").trim()
+  );
+}
+
+function buildScenePlans(args: {
+  timeline?: TimelineEntry[];
+  narration: string;
+  videoLength: number;
+  arollBackgroundUrl: string;
+  brollBackgroundUrl: string;
+}): ScenePlan[] {
+  const { timeline = [], narration, videoLength, arollBackgroundUrl, brollBackgroundUrl } = args;
+  const windows = getSceneWindows(videoLength);
+  const normalizedTimeline = timeline
+    .map((entry) => ({
+      ...entry,
+      startSec: timestampToSeconds(entry.timestamp),
+      narration: cleanNarrationText(entry.narration || ""),
+      visual: (entry.visual || "").trim(),
+      textOverlay: (entry.textOverlay || "").trim(),
+      transition: (entry.transition || "").trim(),
+    }))
+    .sort((a, b) => a.startSec - b.startSec);
+
+  const fallbackChunks = splitNarrationIntoChunks(narration, windows.length);
+
+  return windows.map((window, index) => {
+    const sceneEntries = normalizedTimeline.filter((entry) => entry.startSec >= window.start && entry.startSec < window.end);
+    const sceneNarration = cleanNarrationText(
+      sceneEntries.map((entry) => entry.narration).filter(Boolean).join(" ") || fallbackChunks[index] || ""
+    );
+    const sceneVisual = sceneEntries.map((entry) => entry.visual).filter(Boolean).join(" | ").trim()
+      || (window.kind === "broll"
+        ? "Product-only B-roll scene focused on the product details and usage"
+        : "Presenter speaking directly to camera while showing the product naturally");
+
+    return {
+      kind: window.kind,
+      start: window.start,
+      end: window.end,
+      duration: window.end - window.start,
+      narration: sceneNarration,
+      visual: sceneVisual,
+      textOverlay: sceneEntries.map((entry) => entry.textOverlay).find(Boolean),
+      transition: sceneEntries.map((entry) => entry.transition).find(Boolean),
+      backgroundUrl: window.kind === "broll" ? brollBackgroundUrl : arollBackgroundUrl,
+    };
+  });
+}
+
 /* ── HeyGen voice selection ── */
 
 // Map our language names to HeyGen language codes
@@ -488,7 +611,7 @@ serve(async (req) => {
       projectId, productName, productDescription, description: descAlias,
       language: rawLanguage, targetCountry, dialect: rawDialect,
       videoSize, videoLength, presenterGender, ageRange,
-      script, productImageUrl: bodyImageUrl, brandColor,
+      script, timeline, productImageUrl: bodyImageUrl, brandColor,
     } = body;
     _projectId = projectId;
 
@@ -515,11 +638,9 @@ serve(async (req) => {
     const veoAspectRatio = videoSize || "9:16";
     const effectiveVideoLength = videoLength || 15;
 
-    // Get product image
     const { data: existingProject } = await sb.from("projects").select("image_url").eq("id", projectId).single();
     const productImageUrl = existingProject?.image_url || bodyImageUrl || null;
 
-    // Log script + timeline costs
     await Promise.all([
       sb.from("generation_costs").insert({
         project_id: projectId, model: "kie-gemini-2.5-flash",
@@ -531,7 +652,6 @@ serve(async (req) => {
       }),
     ]);
 
-    // Step 1: Find the best HeyGen voice for this language/gender
     console.log(`[NewVideoAd] Finding voice for lang=${language} dialect=${dialect} gender=${presenterGender}`);
     const voiceId = await findBestVoice(HEYGEN_API_KEY, language, dialect, presenterGender);
     if (!voiceId) {
@@ -539,7 +659,6 @@ serve(async (req) => {
     }
     console.log(`[NewVideoAd] Selected voice: ${voiceId}`);
 
-    // Step 2: Generate first frame via Nano Banana 2
     const pronoun = (presenterGender || "female").toLowerCase() === "female" ? "She" : "He";
     const frameDescription = `${pronoun} is holding and presenting the product shown in the reference image near ${(presenterGender || "female").toLowerCase() === "female" ? "her" : "his"} face with a friendly, excited expression.`;
 
@@ -559,61 +678,102 @@ serve(async (req) => {
       throw new Error("No image available for talking photo generation");
     }
 
-    // Step 3: Upload first frame to HeyGen as a talking photo
     console.log(`[NewVideoAd] Uploading talking photo to HeyGen...`);
     const talkingPhotoId = await uploadTalkingPhoto(HEYGEN_API_KEY, imageForTalkingPhoto);
     if (!talkingPhotoId) {
       throw new Error("Failed to upload talking photo to HeyGen");
     }
 
-    // Step 4: Build HeyGen video request
-    // Dimensions based on aspect ratio
-    let dimension = { width: 1080, height: 1920 }; // 9:16
+    let dimension = { width: 1080, height: 1920 };
     if (veoAspectRatio === "16:9") dimension = { width: 1920, height: 1080 };
     else if (veoAspectRatio === "1:1") dimension = { width: 1080, height: 1080 };
 
-    // Clean narration — remove || markers, use full text as single input
-    const cleanedNarration = narration.replace(/\s*\|\|\s*/g, " ").trim();
+    const scenePlans = buildScenePlans({
+      timeline,
+      narration,
+      videoLength: effectiveVideoLength,
+      arollBackgroundUrl: firstFrameUrl || productImageUrl,
+      brollBackgroundUrl: productImageUrl,
+    });
 
-    // Single HeyGen call with full narration — no scene splitting
-    // HeyGen handles 15s and 30s natively. The A-roll/B-roll/A-roll structure
-    // is embedded in the script/timeline detail, not in separate API scenes.
-    const videoInputs = [
-      {
-        character: {
+    const videoInputs = scenePlans.map((scene, index) => {
+      const baseInput: Record<string, any> = {
+        background: {
+          type: "image",
+          url: scene.backgroundUrl,
+        },
+      };
+
+      if (scene.kind === "broll") {
+        baseInput.character = {
           type: "talking_photo",
           talking_photo_id: talkingPhotoId,
-          talking_photo_style: "circle",
-        },
-        voice: {
+          scale: 0.0001,
+          offset: { x: 0, y: 2 },
+        };
+      } else {
+        baseInput.character = {
+          type: "talking_photo",
+          talking_photo_id: talkingPhotoId,
+          scale: 1,
+          offset: { x: 0, y: 0 },
+        };
+      }
+
+      if (scene.narration) {
+        baseInput.voice = {
           type: "text",
-          input_text: cleanedNarration,
+          input_text: scene.narration,
           voice_id: voiceId,
-        },
-      },
-    ];
+        };
+      } else {
+        baseInput.voice = {
+          type: "text",
+          input_text: index === scenePlans.length - 1 ? cleanNarrationText(script?.title || productName) : " ",
+          voice_id: voiceId,
+        };
+      }
+
+      return baseInput;
+    });
 
     await sb.from("projects").update({
       text_content: {
         intake_inputs: {
           dialect, videoType: "ugc", videoSize: veoAspectRatio, videoLength: effectiveVideoLength,
           presenterGender, ageRange,
-          selectedScript: { ...script, narration: cleanedNarration },
+          selectedScript: { ...script, narration: cleanNarrationText(narration.replace(/\s*\|\|\s*/g, " ")) },
+          timeline,
         },
         pipeline: {
-          totalScenes: 1, aspectRatio: veoAspectRatio, pipelineModel: "heygen",
-          sceneConfigs: [{ narration: cleanedNarration, durationSeconds: effectiveVideoLength }],
+          totalScenes: scenePlans.length,
+          aspectRatio: veoAspectRatio,
+          pipelineModel: "heygen",
+          sceneConfigs: scenePlans.map((scene) => ({
+            kind: scene.kind,
+            start: scene.start,
+            end: scene.end,
+            durationSeconds: scene.duration,
+            narration: scene.narration,
+            visual: scene.visual,
+            textOverlay: scene.textOverlay,
+            transition: scene.transition,
+          })),
         },
       },
-      generated_images: [{
-        url: imageForTalkingPhoto, videoUrl: null, type: "video_scene", sceneIndex: 0,
-        narration: cleanedNarration, durationMs: effectiveVideoLength * 1000,
-        videoDurationSeconds: effectiveVideoLength,
-      }],
+      generated_images: scenePlans.map((scene, index) => ({
+        url: scene.backgroundUrl,
+        videoUrl: null,
+        type: scene.kind === "broll" ? "video_broll_scene" : "video_scene",
+        sceneIndex: index,
+        narration: scene.narration,
+        durationMs: scene.duration * 1000,
+        videoDurationSeconds: scene.duration,
+        visual: scene.visual,
+      })),
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Step 5: Submit video to HeyGen
     console.log(`[NewVideoAd] Submitting to HeyGen v2/video/generate (${videoInputs.length} scene(s))...`);
 
     const heygenResp = await fetch("https://api.heygen.com/v2/video/generate", {
