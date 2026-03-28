@@ -621,13 +621,18 @@ export default function Dashboard() {
     ad_images: projects.filter(p => getCategory(p.generation_flow) === 'ad_images').length,
   }), [projects]);
 
-  // Auto-select tab with content on first load
+  // Auto-select tab: prefer URL param, then fallback to first tab with content
   useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['landing_pages', 'video_ads', 'ad_images'].includes(tabParam)) {
+      setActiveTab(tabParam as any);
+      return;
+    }
     if (!loading && projects.length > 0) {
       if (counts.landing_pages === 0 && counts.video_ads > 0) setActiveTab('video_ads');
       else if (counts.landing_pages === 0 && counts.ad_images > 0) setActiveTab('ad_images');
     }
-  }, [loading, projects.length]);
+  }, [loading, projects.length, searchParams]);
 
   const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
   const activeProjects = categorized[activeTab];

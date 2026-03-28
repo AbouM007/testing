@@ -856,7 +856,7 @@ export default function NewProject() {
       icon: '✅',
     });
 
-    navigate('/dashboard');
+    navigate('/dashboard?tab=video_ads');
   };
 
   const previewSections = liveData.productName
