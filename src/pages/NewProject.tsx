@@ -81,9 +81,10 @@ export default function NewProject() {
       const pendingLp = sessionStorage.getItem('pendingGenerationData');
       const pendingAd = sessionStorage.getItem('pendingAdGenerationData');
       const pendingVideo = sessionStorage.getItem('pendingVideoGenerationData');
+      const pendingSeedanceVideo = sessionStorage.getItem('pendingSeedanceVideoGenerationData');
       const pendingNewVideo = sessionStorage.getItem('pendingNewVideoGenerationData');
-      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingNewVideo ? 'pendingNewVideoGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
-      const pendingRaw = pendingLp || pendingAd || pendingNewVideo || pendingVideo;
+      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingSeedanceVideo ? 'pendingSeedanceVideoGenerationData' : pendingNewVideo ? 'pendingNewVideoGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
+      const pendingRaw = pendingLp || pendingAd || pendingSeedanceVideo || pendingNewVideo || pendingVideo;
 
       if (pendingRaw && pendingKey) {
         autoGenerateTriggered.current = true;
