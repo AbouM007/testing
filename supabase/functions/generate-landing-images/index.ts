@@ -1425,9 +1425,9 @@ SCENE COMPOSITION (top to bottom):
 ▸ 3-STEP USAGE GUIDE (top 40%):
 - Section title at top: bold, clean, with a small icon (like a numbered list icon in a ${hex} circle).
 - THREE STEPS arranged vertically, each step is a mini-scene:
-  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action — unboxing, setup, or preparation. The product looks fresh and new. A LARGE circled "1" in solid ${hex} (bold number inside circle) floats to the left. Bold step title + one instruction line to the right.
-  * STEP 2: Similar vignette showing the product being ACTIVELY USED — hands interacting, the key action happening. Circled "2" in ${hex}. Bold title + instruction.
-  * STEP 3: The RESULT — the satisfied end state, the outcome. Circled "3" in ${hex}. Bold title + instruction.
+  * STEP 1: A photorealistic vignette (small rounded frame) showing the FIRST action. LARGE circled "1" in solid ${hex}. Bold step title ONLY — no description.
+  * STEP 2: Similar vignette showing the product being ACTIVELY USED. Circled "2" in ${hex}. Bold title only.
+  * STEP 3: The RESULT — the satisfied end state. Circled "3" in ${hex}. Bold title only.
   * CONNECTING FLOW: A subtle dotted line or gradient flow line connects step 1 → 2 → 3 vertically, creating visual continuity.
   * Each step vignette has a thin ${hex} border and subtle drop shadow, floating above the smoky background.
 
