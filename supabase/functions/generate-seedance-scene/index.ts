@@ -45,10 +45,10 @@ serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 
-    // Map aspect ratio to Kie.ai format
-    let kieAspectRatio = "portrait";
-    if (aspectRatio === "16:9") kieAspectRatio = "landscape";
-    else if (aspectRatio === "1:1") kieAspectRatio = "square";
+    // Map aspect ratio to Seedance 1.5 Pro exact accepted values
+    let kieAspectRatio = "9:16";
+    if (aspectRatio === "16:9") kieAspectRatio = "16:9";
+    else if (aspectRatio === "1:1") kieAspectRatio = "1:1";
 
     // Duration: Seedance 1.5 Pro supports 4, 8, or 12 seconds only
     const validDurations = [4, 8, 12];
