@@ -128,7 +128,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                 <p className={`text-sm font-medium flex items-center gap-1.5 ${isLocked ? 'text-muted-foreground/60' : active ? 'text-foreground' : 'text-muted-foreground'}`}>
                   {t(item.labelKey)}
                   {item.beta && (
-                    <span className="text-[9px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                    <span className="text-[9px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
                   )}
                 </p>
                 {isLocked && (
