@@ -43,10 +43,14 @@ Deno.serve(async (req) => {
       return json({ received: true });
     }
 
-    if (project.status === "done" || project.status === "failed") {
-      console.log(`[HeyGen-Webhook] Project ${projectId} already ${project.status}, skipping`);
+    if (project.status === "done") {
+      console.log(`[HeyGen-Webhook] Project ${projectId} already done, skipping`);
       return json({ received: true });
     }
+    // NOTE: We intentionally do NOT skip "failed" projects here.
+    // The generate-hg-video-ad function may time out and mark the project as "failed"
+    // before HeyGen finishes. If HeyGen later sends a success webhook, we should
+    // override the premature failure and mark it as done.
 
     // Handle success: video_agent.success
     const isSuccess = eventType === "video_agent.success" || eventData.status === "completed";
