@@ -406,64 +406,32 @@ ${prompt}
 
 REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
 
-        const retryResp = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${KIE_API_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            model: KIE_MODEL,
-            messages: [
-              { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
-              { role: "user", content: retryPrompt },
-            ],
-            tools: [{
-              type: "function",
-              function: {
-                name: "return_scripts",
-                description: `Return 3 UGC video scripts. ALL narration MUST be in ${effectiveDialect || effectiveLanguage} Arabic script.`,
-                parameters: {
-                  type: "object",
-                  properties: {
-                    scripts: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: {
-                          title: { type: "string" },
-                          tone: { type: "string" },
-                          narration: { type: "string" },
-                          sellingPoints: { type: "array", items: { type: "string" } },
-                          productInteraction: { type: "string" },
-                          brollVisual: { type: "string" },
-                        },
-                        required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
-                        additionalProperties: false,
-                      },
-                    },
-                  },
-                  required: ["scripts"],
-                  additionalProperties: false,
-                },
-              },
-            }],
-            tool_choice: { type: "function", function: { name: "return_scripts" } },
-          }),
-        });
+        const retryModels = KIE_MODELS;
+        for (const retryModel of retryModels) {
+          const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${KIE_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              ...createRequestBody(retryModel),
+              messages: [
+                { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
+                { role: "user", content: retryPrompt },
+              ],
+            }),
+          });
 
-        if (retryResp.ok) {
+          if (!retryResp.ok) continue;
+
           const retryData = await retryResp.json();
-          const retryToolCall = retryData.choices?.[0]?.message?.tool_calls?.[0];
-          if (retryToolCall) {
-            const retryParsed = JSON.parse(retryToolCall.function.arguments);
-            const retryNarration = retryParsed.scripts?.[0]?.narration || "";
-            if (isArabicText(retryNarration)) {
-              parsed = retryParsed;
-              console.log(`[RETRY] Successfully got Arabic scripts on retry`);
-            } else {
-              console.warn(`[RETRY] Still got non-Arabic text on retry, using original`);
-            }
+          const retryParsed = parseAIResponse(retryData);
+          const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
+          if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
+            parsed = retryParsed;
+            console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
+            break;
           }
         }
       }
