@@ -766,18 +766,18 @@ Return ONLY valid JSON (no markdown fences):
       console.error('Text parse error:', e);
       tc = {
         productLabel: '',
-        hero: { headline: '', subtitle: '', tagline: '' },
-        featureZoom: { headline: '', subtitle: '', detail: '' },
-        features: { title: '', f1: '', f1desc: '', f2: '', f2desc: '', f3: '', f3desc: '', f4: '', f4desc: '' },
-        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', problemDetail: '', solutionLine: '', solutionDetail: '' },
-        socialProof: { title: '', subtitle: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '', statsLine: '' },
-        comparison: { title: '', subtitle: '' },
-        guarantee: { title: '', line1: '', line1desc: '', line2: '', line2desc: '', line3: '', line3desc: '' },
-        howToUse: { title: '', step1: '', step1desc: '', step2: '', step2desc: '', step3: '', step3desc: '' },
-        shipping: { title: '', line1: '', line2: '', detail: '' },
+        hero: { headline: '', subtitle: '' },
+        featureZoom: { headline: '' },
+        features: { title: '', f1: '', f2: '', f3: '', f4: '' },
+        beforeAfter: { beforeLabel: '', afterLabel: '', problemLine: '', solutionLine: '' },
+        socialProof: { title: '', quote1: '', name1: '', quote2: '', name2: '', quote3: '', name3: '' },
+        comparison: { title: '' },
+        guarantee: { title: '', line1: '', line2: '', line3: '' },
+        howToUse: { title: '', step1: '', step2: '', step3: '' },
+        shipping: { title: '', line1: '' },
         specs: { title: '', s1: '', s2: '', s3: '' },
-        offerStack: { headline: '', subtitle: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
-        cta: { headline: '', subtitle: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
+        offerStack: { headline: '', bonus1: '', bonus2: '', bonus3: '', originalPrice: `${fakeOriginal} ${localizedCurrency}`, finalPrice: `${price} ${localizedCurrency}`, savings: '', limitedStock: '' },
+        cta: { headline: '', price: `${price} ${localizedCurrency}`, buttonText: '', urgency: '' },
       };
     }
 
