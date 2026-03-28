@@ -817,7 +817,7 @@ export default function NewProject() {
             </div>
           )}
 
-          {(creationType === 'video' || creationType === 'veo') && (
+          {creationType === 'video' && (
             <VideoPreviewPanel isGenerating={generating} />
           )}
         </div>

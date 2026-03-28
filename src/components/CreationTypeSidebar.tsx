@@ -15,7 +15,6 @@ interface CreationTypeSidebarProps {
 const items = [
   { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false },
   { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false },
-  { type: 'veo' as const, labelKey: 'creation.veoVideoAd', icon: Video, descKey: 'creation.veoVideoAdDesc', credits: '15+', requiresAuth: false, adminOnly: true, hiddenBadge: true },
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false },
 ];
 
