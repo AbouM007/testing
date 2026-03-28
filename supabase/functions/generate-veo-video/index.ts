@@ -80,7 +80,7 @@ serve(async (req) => {
         if (!resp.ok) {
           const errText = await resp.text();
           lastError = `Kie.ai submit error [${resp.status}]: ${errText}`;
-          console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
+          console.error(`[Kie/VEO3.1] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} failed [${resp.status}]:`, errText);
           
           // Don't retry on 4xx client errors (except 429 rate limit)
           if (resp.status >= 400 && resp.status < 500 && resp.status !== 429) {
@@ -90,7 +90,7 @@ serve(async (req) => {
           // Wait before retry (exponential backoff)
           if (attempt < MAX_SUBMISSION_RETRIES) {
             const waitMs = attempt * 3000;
-            console.log(`[Kie/${model}] Waiting ${waitMs}ms before retry...`);
+            console.log(`[Kie/VEO3.1] Waiting ${waitMs}ms before retry...`);
             await new Promise(r => setTimeout(r, waitMs));
           }
           continue;
@@ -98,15 +98,15 @@ serve(async (req) => {
 
         const data = await resp.json();
         const taskId = data?.data?.taskId || data?.taskId || "unknown";
-        console.log(`[Kie/${model}] Task submitted (attempt ${attempt}): ${taskId}`);
+        console.log(`[Kie/VEO3.1] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(
-          JSON.stringify({ success: true, taskId, mode: "webhook", model, sceneIndex }),
+          JSON.stringify({ success: true, taskId, mode: "webhook", "veo3", sceneIndex }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       } catch (fetchErr) {
         lastError = `Network error: ${fetchErr instanceof Error ? fetchErr.message : String(fetchErr)}`;
-        console.error(`[Kie/${model}] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
+        console.error(`[Kie/VEO3.1] Submission attempt ${attempt}/${MAX_SUBMISSION_RETRIES} network error:`, fetchErr);
         if (attempt < MAX_SUBMISSION_RETRIES) {
           await new Promise(r => setTimeout(r, attempt * 3000));
         }
