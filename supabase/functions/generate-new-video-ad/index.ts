@@ -716,6 +716,8 @@ serve(async (req) => {
       console.log(`[NewVideoAd] First frame: ${firstFrameUrl ? "SUCCESS" : "FAILED — using product image"}`);
     }
 
+    const fullScript = cleanNarrationText(narration.replace(/\s*\|\|\s*/g, " "));
+
     // ── Build Video Agent prompt ──
     const scenePlans = buildScenePlans({
       timeline,
