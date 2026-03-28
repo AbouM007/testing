@@ -850,18 +850,10 @@ export default function NewProject() {
     }).catch(err => console.warn('New video gen invoke error:', err));
 
     // Show success toast and redirect to dashboard (same as LP flow)
-    toast.success(t('newProject.generationStarted') || 'Generation started!', {
-      description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
+    toast.success('Generation started!', {
+      description: 'Your video is being generated. Track progress in your dashboard.',
       duration: 5000,
-      icon: '🚀',
-      style: {
-        background: 'hsl(var(--primary))',
-        color: 'hsl(var(--primary-foreground))',
-        border: '1px solid hsl(var(--primary))',
-        fontSize: '14px',
-        fontWeight: 600,
-      },
-      descriptionClassName: '!text-primary-foreground/80',
+      icon: '✅',
     });
 
     navigate('/dashboard');
