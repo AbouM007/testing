@@ -177,6 +177,12 @@ const VIDEO_LENGTHS = [
   { value: 30 as const, label: '30s', description: 'Standard ad', icon: '🎬' },
 ];
 
+const VEO_VIDEO_LENGTHS = [
+  { value: 10 as const, label: '10s', description: 'Quick hook ad', icon: '⚡' },
+  { value: 20 as const, label: '20s', description: 'Standard ad', icon: '🎬' },
+  { value: 30 as const, label: '30s', description: 'Full ad', icon: '🎥' },
+];
+
 interface VideoIntakeFormProps {
   onSubmit: (data: VideoIntakeFormData) => void;
   onChange?: (data: VideoIntakeFormData) => void;
