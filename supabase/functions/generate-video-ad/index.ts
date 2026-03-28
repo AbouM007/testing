@@ -1006,6 +1006,87 @@ serve(async (req) => {
       }),
     ]);
 
+    // ─── VEO PIPELINE (Grok Imagine): always single 10s initial + extend chaining ───
+    if (requestedPipelineModel === "veo") {
+      console.log(`[Orchestrator/VEO] ${effectiveVideoLength}s video — single 10s initial call + ${Math.floor((effectiveVideoLength - 10) / 10)} extend(s) for project ${projectId}`);
+
+      const videoPrompt = await buildScenePrompt({
+        productName, description, narration, price, currency,
+        presenterGender: presenterGender || "female", ageRange: ageRange || "25-35",
+        language, dialect, targetCountry, aspectRatio: veoAspectRatio,
+        videoLength: effectiveVideoLength,
+        brollVisual: script?.brollVisual, productInteraction: script?.productInteraction,
+        sb, projectId,
+      });
+
+      let firstFrameUrl: string | null = null;
+      if (productImageUrl) {
+        firstFrameUrl = await generateFirstFrame({
+          projectId, productImageUrl,
+          productName, productDescription: description,
+          presenterGender: presenterGender || "female",
+          ageRange: ageRange || "25-35",
+          language, dialect, targetCountry,
+          aspectRatio: veoAspectRatio,
+          frameDescription: `${(presenterGender || "female").toLowerCase() === "female" ? "She" : "He"} is holding and presenting the product. ${(presenterGender || "female").toLowerCase() === "female" ? "She" : "He"} looks at the camera with a friendly expression.`,
+          storageSuffix: "first-frame.png",
+          sb,
+        });
+        console.log(`[Orchestrator/VEO] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
+      }
+
+      const sceneConfig = {
+        prompt: videoPrompt, sceneType: "full", timestamp: "0:00",
+        visual: description || "", textOverlay: "", narration,
+        durationMs: effectiveVideoLength * 1000, durationSeconds: 10,
+      };
+
+      // Calculate how many extends needed: 10s=0, 20s=1, 30s=2
+      const totalExtends = Math.max(0, Math.floor((effectiveVideoLength - 10) / 10));
+
+      await sb.from("projects").update({
+        text_content: {
+          intake_inputs: {
+            dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
+            presenterGender, ageRange,
+            selectedScript: { ...script, narration },
+          },
+          pipeline: {
+            totalScenes: 1,
+            sceneConfigs: [sceneConfig],
+            aspectRatio: veoAspectRatio,
+            pipelineModel: "veo",
+            targetDuration: effectiveVideoLength,
+            totalExtends,
+            extendStep: 0,
+            lastKieTaskId: null,
+          },
+        },
+        generated_images: [{
+          url: firstFrameUrl || productImageUrl || "", videoUrl: null,
+          type: "video_scene", sceneType: "full", sceneIndex: 0,
+          timestamp: "0:00", visual: description || "", textOverlay: "",
+          narration, transition: "none",
+          durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
+        }],
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      EdgeRuntime.waitUntil(
+        fireVeoJob({
+          supabaseUrl, supabaseServiceKey, projectId,
+          prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: 10,
+          referenceImageUrl: firstFrameUrl || productImageUrl, sceneIndex: 0, totalScenes: 1,
+          pipelineModel: "veo",
+        })
+      );
+
+      console.log(`Video ad orchestrator done. VEO 10s initial queued (target: ${effectiveVideoLength}s, extends: ${totalExtends}).`);
+      return new Response(JSON.stringify({ success: true, pipelineStarted: true, totalScenes: 1, pipelineModel: "veo", targetDuration: effectiveVideoLength }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // ─── SEEDANCE PIPELINE (different scene architecture: 4/8/12s segments) ───
     if (requestedPipelineModel === "seedance") {
       const isSeedance30s = effectiveVideoLength >= 30;
