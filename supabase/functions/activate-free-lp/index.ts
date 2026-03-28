@@ -22,7 +22,9 @@ const getLpCreditCost = (lpType: string) => {
 };
 
 const getVideoCreditCost = (videoLength: number) => {
-  return videoLength >= 30 ? 25 : 15;
+  if (videoLength >= 30) return 20;
+  if (videoLength >= 20) return 15;
+  return 10;
 };
 
 Deno.serve(async (req) => {
