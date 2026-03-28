@@ -1154,11 +1154,13 @@ serve(async (req) => {
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt1, aspectRatio: veoAspectRatio, durationSeconds: 15,
             referenceImageUrl: firstFrame1Url || productImageUrl, sceneIndex: 0, totalScenes: 2,
+            pipelineModel: requestedPipelineModel,
           }),
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
             prompt: prompt2, aspectRatio: veoAspectRatio, durationSeconds: 15,
             referenceImageUrl: firstFrame2Url || firstFrame1Url || productImageUrl, sceneIndex: 1, totalScenes: 2,
+            pipelineModel: requestedPipelineModel,
           }),
         ])
       );
