@@ -895,11 +895,11 @@ Return a JSON object:
   PRODUCT: Held in one hand near face/chest, label visible.
   EXPRESSION: Friendly, excited, sharing a discovery.
 
-[4-10s] — B-ROLL (PRODUCT CLOSE-UP)
+[4-10s] — B-ROLL (PRODUCT IN ACTION — DYNAMIC VIDEO, NOT STATIC)
   CAMERA: Smooth transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
   SPOKEN: "${seg2Words}" (voiceover continues in background)
-  ACTION: The presenter actively uses/demonstrates the product — opening, applying, or showing features. Hands interact with the product in detail.
-  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  ACTION: The presenter's hands ACTIVELY USE the product with visible continuous movement — opening, applying, pressing, turning, squeezing, spreading, or demonstrating it in action. Show REAL usage scenarios with motion throughout. This must NOT be a static image — it must be dynamic video with continuous interaction.
+  PRODUCT: Center of frame, being actively used in motion. Show texture, features, label as hands interact with it.
   EXPRESSION: Focused hands at work.
 
 [10-15s] — A-ROLL (PRESENTER ON CAMERA)
