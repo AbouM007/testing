@@ -8,7 +8,10 @@ const MAX_CANVAS_AREA = 268_000_000;
 
 function isLikelyMobileDevice() {
   if (typeof navigator === 'undefined') return false;
-  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
+  const touchCapable = navigator.maxTouchPoints > 1;
+  const mobileAgent = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const coarsePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  return mobileAgent || touchCapable || !!coarsePointer;
 }
 
 function isEmbeddedPreview() {
@@ -239,12 +242,20 @@ export async function triggerBlobDownload(
     return 'opened';
   }
 
+  if (isLikelyMobileDevice() || isEmbeddedPreview()) {
+    const openedWindow = window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+    if (openedWindow) {
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
+      return 'opened';
+    }
+  }
+
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = filename;
   link.style.display = 'none';
   document.body.appendChild(link);
-  link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  link.click();
 
   window.setTimeout(() => {
     if (link.parentNode) link.parentNode.removeChild(link);
