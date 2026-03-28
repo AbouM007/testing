@@ -755,24 +755,32 @@ IMPORTANT RULES:
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    console.log(`[NewVideoAd] Submitting to HeyGen Video Agent...`);
+    // If asset uploads failed, append image URLs directly to prompt as fallback
+    let finalPrompt = agentPrompt;
+    if (referenceImageUrls.length > 0) {
+      finalPrompt += `\n\nREFERENCE IMAGE URLs (use these for visual accuracy):\n${referenceImageUrls.map((url, i) => `${i + 1}. ${url}`).join("\n")}`;
+    }
+
+    console.log(`[NewVideoAd] Submitting to HeyGen Video Agent with ${referenceAssetIds.length} assets...`);
 
     // Build callback URL for webhook — HeyGen will POST here when done
     const callbackUrl = `${supabaseUrl}/functions/v1/heygen-video-webhook`;
 
     const agentBody: Record<string, any> = {
-      prompt: agentPrompt,
+      prompt: finalPrompt,
       config: {
         duration_sec: effectiveVideoLength,
         orientation,
       },
-      callback_id: projectId,  // HeyGen returns this in the webhook payload
+      callback_id: projectId,
       callback_url: callbackUrl,
     };
 
     if (referenceAssetIds.length > 0) {
       agentBody.files = referenceAssetIds.map((assetId) => ({ asset_id: assetId }));
     }
+
+    console.log(`[NewVideoAd] Agent body: ${JSON.stringify({ ...agentBody, prompt: agentBody.prompt.substring(0, 200) + "..." })}`);
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
       method: "POST",
