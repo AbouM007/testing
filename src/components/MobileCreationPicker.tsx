@@ -59,9 +59,12 @@ interface MobileCreationPickerProps {
 }
 
 export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { t } = useLanguage();
   const isLoggedIn = !!user;
+  const isAdmin = profile?.is_admin === true;
+
+  const visibleItems = items.filter(item => !item.adminOnly || isAdmin);
 
   const handleClick = (item: typeof items[0]) => {
     if (item.requiresAuth && !isLoggedIn) {
