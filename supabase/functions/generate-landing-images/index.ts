@@ -1572,9 +1572,7 @@ ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
 - Problem: "${tc.beforeAfter?.problemLine || ''}"
-- Problem detail: "${tc.beforeAfter?.problemDetail || ''}"
 - Solution: "${tc.beforeAfter?.solutionLine || ''}"
-- Solution detail: "${tc.beforeAfter?.solutionDetail || ''}"
 ${socialProofTypography}
 ${productRef}`,
 
