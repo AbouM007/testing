@@ -1234,16 +1234,15 @@ ARABIC TEXT RENDERING (CRITICAL):
 - If Arabic can't be rendered PERFECTLY for any text element, REPLACE it with a visual design element (icon, graphic, badge) instead. Never show broken/garbled Arabic.
 ` : ''}${typographyRules}
 
-CONTENT DENSITY (BALANCED — EDITORIAL MAGAZINE FEEL):
-- Aim for a 60% VISUAL / 40% TEXT balance. The image should feel like a premium magazine editorial — spacious yet intentional.
-- Leave BREATHING ROOM between text elements. White space is premium, not wasted. Cluttered text kills readability and conversions.
-- DENSITY ELEMENTS (use selectively, max 3-4 per block):
-  * STATS COUNTERS: Large bold numbers with units — "50,000+", "98%", "4.9★". Place in small glassmorphism badges sparingly.
-  * 3D-STYLE ICONS: Use colorful, rendered 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Rendered as polished 3D objects matching ${hex}.
-  * PRODUCT DETAIL INSETS: Small floating rounded frames showing close-ups of the product — material texture, mechanism, surface finish. Use 1-2 per block.
-  * LIFESTYLE MICRO-SHOTS: Small circular inset photos showing the product in real-life use — adds relatability.
-  * DECORATIVE FILLS: Subtle smoke, particles, light layered into background — prevents areas from feeling barren without adding text clutter.
-- DO NOT use: progress bars, comparison micro-graphics, mini info strips, or badge clusters. These create visual noise.
+CONTENT DENSITY (VISUAL-FIRST — CLEAN & SPACIOUS):
+- Aim for a 75% VISUAL / 25% TEXT balance. The image should feel like a luxury brand ad — spacious, dramatic, with only the essential words.
+- LARGE BREATHING ROOM between text elements. White space is premium. Cluttered text kills conversions.
+- DENSITY ELEMENTS (use sparingly, max 2-3 per block):
+  * STATS COUNTERS: Large bold numbers — "50,000+", "98%", "4.9★". In small glassmorphism badges.
+  * 3D-STYLE ICONS: Polished 3D-style icons (NOT text emoji) — checkmarks, stars, shields. Matching ${hex}.
+  * PRODUCT DETAIL INSETS: 1-2 small floating rounded frames showing product close-ups.
+  * DECORATIVE FILLS: Smoke, particles, light — prevents empty areas without adding text.
+- DO NOT use: progress bars, comparison micro-graphics, mini info strips, badge clusters, or long descriptions.
 - Each section should have clear visual hierarchy: ONE focal point, supporting elements around it, generous padding between zones.
 
 DESIGN ELEMENTS VOCABULARY (use these throughout):
