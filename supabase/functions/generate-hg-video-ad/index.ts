@@ -782,27 +782,34 @@ Deno.serve(async (req) => {
         const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
         const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-        const proj = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
-        if (proj.data) {
-          const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 10;
-          const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
+        if (heygenDispatched) {
+          // HeyGen was already called — the webhook will handle success/failure.
+          // Do NOT mark as failed or refund credits here.
+          console.warn(`[HG-Pipeline] Error after HeyGen dispatch (webhook will handle outcome): ${err}`);
+        } else {
+          // HeyGen was never called — safe to mark as failed and refund.
+          const proj = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
+          if (proj.data) {
+            const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 10;
+            const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
 
-          await sb.rpc("add_credits", {
-            p_user_id: proj.data.user_id,
-            p_amount: refundAmount,
-            p_type: "refund",
-            p_description: `HG Video ad generation failed — refund (${refundAmount} credits)`,
-          });
+            await sb.rpc("add_credits", {
+              p_user_id: proj.data.user_id,
+              p_amount: refundAmount,
+              p_type: "refund",
+              p_description: `HG Video ad generation failed — refund (${refundAmount} credits)`,
+            });
 
-          const textContent = proj.data.text_content || {};
-          (textContent as any).failureReason = `HeyGen pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
+            const textContent = proj.data.text_content || {};
+            (textContent as any).failureReason = `HeyGen pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
 
-          await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
-          await sb.from("generation_failures").insert({
-            project_id: projectId,
-            user_id: proj.data.user_id,
-            error_summary: `HeyGen pipeline error: ${err instanceof Error ? err.message : String(err)}`,
-          });
+            await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
+            await sb.from("generation_failures").insert({
+              project_id: projectId,
+              user_id: proj.data.user_id,
+              error_summary: `HeyGen pipeline error: ${err instanceof Error ? err.message : String(err)}`,
+            });
+          }
         }
       }
     } catch (cleanupErr) {
