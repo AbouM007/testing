@@ -1310,24 +1310,20 @@ SCENE COMPOSITION (top to bottom):
 - A small savings badge (bright accent like gold or green on dark) showing discount percentage or amount.
 - AROUND the price card: scattered small trust badges (🛡️ Guarantee, 🚚 Free Shipping icons as small 3D rendered elements).
 
-▸ TAGLINE & TRUST (72%-100%):
-- The tagline rendered in clean, elegant typography. Premium feel.
-- Below: a thin horizontal gradient divider line (fading from transparent → ${hex} → transparent).
-- A MINI LIFESTYLE INSET: small rounded photo showing the product being used in a real-world context. Adds relatability.
-- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label (guarantee, shipping, COD). These fill the bottom edge.
+▸ TRUST STRIP (72%-100%):
+- A thin horizontal gradient divider line (transparent → ${hex} → transparent).
+- A ROW of 3 small trust micro-badges at the bottom: each a tiny glassmorphism card with icon + 2-word label. These fill the bottom edge.
 - Product detail micro-shots in corners for visual interest.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
 - Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
 - Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
