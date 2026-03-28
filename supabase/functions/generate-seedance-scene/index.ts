@@ -82,7 +82,7 @@ serve(async (req) => {
       aspect_ratio: kieAspectRatio,
       duration: kieDuration,
       resolution: "720p",
-      generate_audio: false,
+      generate_audio: true,
       fixed_lens: false,
     };
 
