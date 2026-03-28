@@ -1052,7 +1052,7 @@ serve(async (req) => {
 
 
     // ─── SEEDANCE PIPELINE (different scene architecture: 4/8/12s segments) ───
-    if (requestedPipelineModel === "seedance") {
+    if (false) { // Seedance pipeline disabled
       const isSeedance30s = effectiveVideoLength >= 30;
       const appearance = getPresenterAppearance(language, dialect, targetCountry);
       const setting = getProductSetting(productName, description);
