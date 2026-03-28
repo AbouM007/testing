@@ -255,67 +255,9 @@ Requirements:
 
     const response = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: KIE_MODEL,
-        messages: [
-          { role: "system", content: arabic
-            ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
-            : "You are a professional UGC video scriptwriter. Always respond using the requested tool." },
-          { role: "user", content: prompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "return_scripts",
-            description: "Return 3 UGC video marketing strategy options with single continuous narration",
-            parameters: {
-              type: "object",
-              properties: {
-                scripts: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
-                      tone: { type: "string", description: "Brief tone description" },
-                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` : `Full continuous narration text. Single paragraph, ready for voiceover.${videoLength >= 30 ? " MUST contain || marker at the midpoint between two complete sentences." : ""}` },
-                      sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
-                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
-                      brollVisual: { type: "string", description: "What product close-up shots should show" },
-                    },
-                    required: ["title", "tone", "narration", "sellingPoints", "productInteraction", "brollVisual"],
-                    additionalProperties: false,
-                  },
-                },
-              },
-              required: ["scripts"],
-              additionalProperties: false,
-            },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "return_scripts" } },
-      }),
+      headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
     });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limited, please try again shortly." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      throw new Error("AI generation failed");
-    }
 
     const requestBody = {
       model: KIE_MODEL,
