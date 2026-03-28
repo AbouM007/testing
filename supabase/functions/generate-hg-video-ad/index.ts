@@ -12,7 +12,6 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-/* ── Country → Dialect mapping ── */
 const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
@@ -37,16 +36,7 @@ const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
   turkey: { language: "Turkish", dialect: "Turkish" },
 };
 
-function resolveDialect(targetCountry?: string, dialect?: string, language?: string) {
-  if (dialect) return { language: language || dialect.split(" ")[0], dialect };
-  const country = (targetCountry || "").trim().toLowerCase();
-  if (country && COUNTRY_DIALECT[country]) return COUNTRY_DIALECT[country];
-  if (language) return { language, dialect: undefined };
-  return { language: "English", dialect: "American English" };
-}
-
-/* ── Dialect-specific directives ── */
-const dialectDirectives: Record<string, string> = {
+const DIALECT_DIRECTIVES: Record<string, string> = {
   "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
   "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
   "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
@@ -55,7 +45,14 @@ const dialectDirectives: Record<string, string> = {
   "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
 };
 
-/* ── Build HeyGen Video Agent prompt ── */
+function resolveDialect(targetCountry?: string, dialect?: string, language?: string) {
+  if (dialect) return { language: language || dialect.split(" ")[0], dialect };
+  const country = (targetCountry || "").trim().toLowerCase();
+  if (country && COUNTRY_DIALECT[country]) return COUNTRY_DIALECT[country];
+  if (language) return { language, dialect: undefined };
+  return { language: "English", dialect: "American English" };
+}
+
 function buildHeyGenPrompt(args: {
   productName: string;
   description: string;
@@ -66,11 +63,24 @@ function buildHeyGenPrompt(args: {
   presenterGender: string;
   ageRange: string;
   videoLength: number;
-}): string {
-  const { productName, description, narration, language, dialect, targetCountry, presenterGender, ageRange, videoLength } = args;
+}) {
+  const {
+    productName,
+    description,
+    narration,
+    language,
+    dialect,
+    targetCountry,
+    presenterGender,
+    ageRange,
+    videoLength,
+  } = args;
+
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const langLabel = dialect || language;
-  const dialectNote = dialectDirectives[dialect || ""] || `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
+  const dialectNote =
+    DIALECT_DIRECTIVES[dialect || ""] ||
+    `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
 
   return `Create a ${videoLength}-second UGC-style product advertisement video.
 
@@ -101,71 +111,143 @@ IMPORTANT RULES:
 - Fast, energetic, conversational speaking pace`;
 }
 
+function normalizeNarration(narration: string) {
+  return narration
+    .replace(/[•#*_~`]/g, " ")
+    .replace(/\[.*?\]/g, "")
+    .replace(/[\r\n]+/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "")
+    .trim();
+}
+
+function detectMimeType(url: string, headerValue?: string | null) {
+  const headerMime = headerValue?.split(";")[0]?.trim().toLowerCase();
+  if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp"].includes(headerMime)) {
+    return headerMime === "image/jpg" ? "image/jpeg" : headerMime;
+  }
+
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.endsWith(".png")) return "image/png";
+  if (lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) return "image/jpeg";
+  if (lowerUrl.endsWith(".webp")) return "image/png";
+  return "image/png";
+}
+
+async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: string) {
+  console.log(`[HeyGen] Uploading asset for ${label}: ${url.substring(0, 120)}`);
+
+  const sourceResp = await fetch(url);
+  if (!sourceResp.ok) {
+    const sourceText = await sourceResp.text();
+    throw new Error(`Could not fetch ${label} source [${sourceResp.status}]: ${sourceText.substring(0, 200)}`);
+  }
+
+  const contentType = detectMimeType(url, sourceResp.headers.get("content-type"));
+  const assetBuffer = await sourceResp.arrayBuffer();
+
+  const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
+    method: "POST",
+    headers: {
+      "X-API-KEY": apiKey,
+      "Content-Type": contentType,
+      Accept: "application/json",
+    },
+    body: assetBuffer,
+  });
+
+  const uploadText = await uploadResp.text();
+  console.log(`[HeyGen] Asset upload response for ${label} [${uploadResp.status}]: ${uploadText.substring(0, 400)}`);
+
+  let uploadData: any;
+  try {
+    uploadData = JSON.parse(uploadText);
+  } catch {
+    throw new Error(`HeyGen asset upload returned non-JSON for ${label}: ${uploadText.substring(0, 200)}`);
+  }
+
+  const assetId = uploadData?.data?.id;
+  if (!uploadResp.ok || !assetId) {
+    throw new Error(
+      `HeyGen asset upload failed for ${label} [${uploadResp.status}]: ${uploadData?.message || uploadText.substring(0, 200)}`,
+    );
+  }
+
+  return assetId as string;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let projectId: string | null = null;
+
   try {
     const body = await req.json();
     projectId = body.projectId;
 
     const {
-      productName, productDescription, description: descAlias,
-      language: rawLanguage, targetCountry, dialect: rawDialect,
-      videoSize, videoLength, presenterGender, ageRange,
-      script, productImageUrl, brandColor,
+      productName,
+      productDescription,
+      description: descAlias,
+      language: rawLanguage,
+      targetCountry,
+      dialect: rawDialect,
+      videoSize,
+      videoLength,
+      presenterGender,
+      ageRange,
+      script,
+      productImageUrl,
     } = body;
 
     const description = productDescription || descAlias || "";
-
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
 
-    if (!HEYGEN_API_KEY) {
-      throw new Error("HEYGEN_API_KEY is not configured");
-    }
+    if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY is not configured");
+    if (!projectId) throw new Error("Missing projectId");
 
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-
     const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
-    const language = resolved.language;
-    const dialect = resolved.dialect;
-
-    // Clean narration
-    let narration = (script?.narration || "").replace(/[•#*_~`]/g, " ").replace(/\[.*?\]/g, "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
-    // Strip Arabic diacritics
-    narration = narration.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "");
-
+    const narration = normalizeNarration(script?.narration || "");
     const effectiveVideoLength = videoLength || 15;
 
-    // Build the HeyGen prompt
     const prompt = buildHeyGenPrompt({
-      productName, description, narration,
-      language, dialect, targetCountry,
+      productName,
+      description,
+      narration,
+      language: resolved.language,
+      dialect: resolved.dialect,
+      targetCountry,
       presenterGender: presenterGender || "female",
       ageRange: ageRange || "25-35",
       videoLength: effectiveVideoLength,
     });
 
-    // Build the callback URL for HeyGen to notify us when done
     const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
 
-    // Prepare assets/files array — product image + first frame if available
-    const files: Array<{ url: string; name: string }> = [];
+    const { data: projectData } = await sb
+      .from("projects")
+      .select("generated_images")
+      .eq("id", projectId)
+      .single();
+
+    const existingImages = (projectData?.generated_images as any[]) || [];
+    const firstFrameUrl = existingImages[0]?.url as string | undefined;
+
+    const files: Array<{ asset_id: string; name: string }> = [];
+
     if (productImageUrl) {
-      files.push({ url: productImageUrl, name: "product_image" });
+      const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
+      files.push({ asset_id: productAssetId, name: "product_image" });
     }
 
-    // Check if a first-frame image was generated (from the video pipeline)
-    const { data: projData } = await sb.from("projects").select("text_content, generated_images").eq("id", projectId).single();
-    const existingImages = (projData?.generated_images as any[]) || [];
-    const firstFrameUrl = existingImages[0]?.url;
     if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
-      files.push({ url: firstFrameUrl, name: "first_frame_image" });
+      const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
+      files.push({ asset_id: firstFrameAssetId, name: "first_frame_image" });
     }
 
-    // Call HeyGen Video Agent API
     console.log(`[HeyGen] Calling Video Agent API for project ${projectId}, ${effectiveVideoLength}s video`);
     console.log(`[HeyGen] Prompt length: ${prompt.length}, Files: ${files.length}`);
     console.log(`[HeyGen] Callback URL: ${callbackUrl}`);
@@ -176,8 +258,6 @@ Deno.serve(async (req) => {
       callback_id: projectId,
       callback_url: callbackUrl,
     };
-
-    console.log(`[HeyGen] Request payload keys: ${Object.keys(heygenPayload).join(", ")}`);
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
       method: "POST",
@@ -199,7 +279,9 @@ Deno.serve(async (req) => {
     }
 
     if (!heygenResp.ok || heygenData.error) {
-      throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || heygenRespText.substring(0, 200)}`);
+      throw new Error(
+        `HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || heygenRespText.substring(0, 200)}`,
+      );
     }
 
     const videoId = heygenData.data?.video_id;
@@ -207,9 +289,6 @@ Deno.serve(async (req) => {
       throw new Error(`HeyGen did not return a video_id. Response: ${heygenRespText.substring(0, 300)}`);
     }
 
-    console.log(`[HeyGen] Video Agent started: video_id=${videoId} for project ${projectId}`);
-
-    // Log generation cost
     await sb.from("generation_costs").insert({
       project_id: projectId,
       model: "heygen-video-agent",
@@ -217,35 +296,50 @@ Deno.serve(async (req) => {
       cost_usd: 0,
     });
 
-    // Store the HeyGen video_id in the project for tracking
-    await sb.from("projects").update({
-      text_content: {
-        intake_inputs: {
-          dialect, videoType: "ugc", videoSize: videoSize || "9:16", videoLength: effectiveVideoLength,
-          presenterGender, ageRange,
-          selectedScript: { ...script, narration },
+    await sb
+      .from("projects")
+      .update({
+        text_content: {
+          intake_inputs: {
+            dialect: resolved.dialect,
+            videoType: "ugc",
+            videoSize: videoSize || "9:16",
+            videoLength: effectiveVideoLength,
+            presenterGender,
+            ageRange,
+            selectedScript: { ...script, narration },
+          },
+          pipeline: {
+            totalScenes: 1,
+            pipelineModel: "heygen",
+            heygenVideoId: videoId,
+            heygenAssetCount: files.length,
+          },
         },
-        pipeline: {
-          totalScenes: 1,
-          pipelineModel: "heygen",
-          heygenVideoId: videoId,
-        },
-      },
-      generated_images: [{
-        url: productImageUrl || "", videoUrl: null,
-        type: "video_scene", sceneType: "full", sceneIndex: 0,
-        timestamp: "0:00", visual: description || "", textOverlay: "",
-        narration, transition: "none",
-        durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
-      }],
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
+        generated_images: [
+          {
+            url: firstFrameUrl || productImageUrl || "",
+            videoUrl: null,
+            type: "video_scene",
+            sceneType: "full",
+            sceneIndex: 0,
+            timestamp: "0:00",
+            visual: description || "",
+            textOverlay: "",
+            narration,
+            transition: "none",
+            durationMs: effectiveVideoLength * 1000,
+            videoDurationSeconds: effectiveVideoLength,
+          },
+        ],
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", projectId);
 
     return json({ success: true, videoId, pipelineModel: "heygen" });
   } catch (err) {
     console.error("generate-hg-video-ad error:", err);
 
-    // Refund credits on failure
     try {
       if (projectId) {
         const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -256,6 +350,7 @@ Deno.serve(async (req) => {
         if (proj.data) {
           const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 10;
           const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
+
           await sb.rpc("add_credits", {
             p_user_id: proj.data.user_id,
             p_amount: refundAmount,
@@ -265,6 +360,7 @@ Deno.serve(async (req) => {
 
           const textContent = proj.data.text_content || {};
           (textContent as any).failureReason = `HeyGen video generation failed: ${err instanceof Error ? err.message : String(err)}`;
+
           await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
           await sb.from("generation_failures").insert({
             project_id: projectId,
