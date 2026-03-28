@@ -185,7 +185,7 @@ interface VideoIntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   retryMode?: boolean;
-  isVeo?: boolean;
+  
 }
 
 export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isVeo = false }: VideoIntakeFormProps) {
