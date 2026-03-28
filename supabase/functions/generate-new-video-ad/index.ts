@@ -739,12 +739,17 @@ IMPORTANT RULES:
 
     console.log(`[NewVideoAd] Submitting to HeyGen Video Agent...`);
 
+    // Build callback URL for webhook — HeyGen will POST here when done
+    const callbackUrl = `${supabaseUrl}/functions/v1/heygen-video-webhook`;
+
     const agentBody: Record<string, any> = {
       prompt: agentPrompt,
       config: {
         duration_sec: effectiveVideoLength,
         orientation,
       },
+      callback_id: projectId,  // HeyGen returns this in the webhook payload
+      callback_url: callbackUrl,
     };
 
     if (referenceAssetIds.length > 0) {
@@ -783,24 +788,10 @@ IMPORTANT RULES:
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    // Fire polling function in background
-    EdgeRuntime.waitUntil(
-      fetch(`${supabaseUrl}/functions/v1/poll-heygen-video`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${supabaseServiceKey}`,
-        },
-        body: JSON.stringify({ projectId, videoId }),
-      }).then(async (r) => {
-        const t = await r.text();
-        console.log(`[NewVideoAd] poll-heygen-video response [${r.status}]: ${t.substring(0, 200)}`);
-      }).catch((err) => {
-        console.error("[NewVideoAd] Failed to start polling:", err);
-      })
-    );
+    // No polling needed — HeyGen will call our webhook (heygen-video-webhook)
+    // when the video is ready (video_agent.success) or fails (video_agent.fail)
 
-    console.log(`[NewVideoAd] Orchestrator done. HeyGen Video Agent ${videoId} queued for polling.`);
+    console.log(`[NewVideoAd] Orchestrator done. HeyGen Video Agent ${videoId} submitted with callback_url.`);
     return new Response(JSON.stringify({
       success: true, pipelineStarted: true, pipelineModel: "heygen-video-agent",
       heygenVideoId: videoId, totalScenes: scenePlans.length,
