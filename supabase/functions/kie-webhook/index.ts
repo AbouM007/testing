@@ -287,14 +287,15 @@ serve(async (req) => {
         // Log cost for THIS successful scene — differentiate by pipeline model
         const pipelineModelCost = textContent?.pipeline?.pipelineModel || "sora2";
         const sceneDurCost = textContent?.pipeline?.sceneConfigs?.[sceneIndex]?.durationSeconds || 15;
+        const isVeoCost = pipelineModelCost === "veo";
         const isSeedanceCost = pipelineModelCost === "seedance";
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: isSeedanceCost ? "seedance-1.5-pro" : "sora-2",
-          call_type: isSeedanceCost ? "kie_seedance_video" : "kie_sora2_video",
+          model: isVeoCost ? "veo-3.1" : isSeedanceCost ? "seedance-1.5-pro" : "sora-2",
+          call_type: isVeoCost ? "kie_veo3_video" : isSeedanceCost ? "kie_seedance_video" : "kie_sora2_video",
           block_index: sceneIndex,
-          cost_usd: isSeedanceCost
-            ? (sceneDurCost <= 4 ? 0.10 : sceneDurCost <= 8 ? 0.15 : 0.20)
+          cost_usd: isVeoCost ? 0.50
+            : isSeedanceCost ? (sceneDurCost <= 4 ? 0.10 : sceneDurCost <= 8 ? 0.15 : 0.20)
             : 0.175,
         });
 
