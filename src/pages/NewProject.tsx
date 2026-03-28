@@ -60,7 +60,10 @@ export default function NewProject() {
       } catch {}
     }
     // Also restore creation type for video/ad pending data
-    if (sessionStorage.getItem('pendingVideoGenerationData')) {
+    if (sessionStorage.getItem('pendingVeoVideoGenerationData')) {
+      setCreationType('veo');
+      setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingVideoGenerationData')) {
       setCreationType('video');
       setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingAdGenerationData')) {
