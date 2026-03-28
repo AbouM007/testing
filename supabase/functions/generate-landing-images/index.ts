@@ -1685,29 +1685,23 @@ ${compareToPrice ? `- Original price: shown with bold red diagonal strikethrough
 ▸ BENEFITS (55%-100%):
 - Features title: bold, clean.
 - Product from a DIFFERENT angle (side view), floating smaller with another MACRO INSET showing a different detail.
-- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white 3D-style line icons, bold title + one description line per card. Inner glow, elevation shadows.
-- MINI INFO STRIP at the very bottom: icon + short text badges (🚚 shipping, 🛡️ guarantee, 🔒 secure) in a row — fills bottom edge.${offerPrompt}${variantsPrompt}
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles with white line icons, bold title ONLY per card. No description text. Inner glow, elevation shadows.
+- MINI INFO STRIP at the very bottom: icon + short text badges in a row.${offerPrompt}${variantsPrompt}
 
 ${typoHeader}
 - Headline: "${tc.hero?.headline || ''}"
 - Subtitle: "${tc.hero?.subtitle || ''}"
-- Tagline: "${tc.hero?.tagline || ''}"
 - Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
 - Product label: "${productTextLabel || ''}"
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 - Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
 - Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
 - Trending badge: "${tc.stats?.trendingBadge || ''}"
-- Top rated badge: "${tc.stats?.topRatedBadge || ''}"
 - Features title: "${tc.features?.title || ''}"
 - Feature 1: "${tc.features?.f1 || ''}"
-- Feature 1 detail: "${tc.features?.f1desc || ''}"
 - Feature 2: "${tc.features?.f2 || ''}"
-- Feature 2 detail: "${tc.features?.f2desc || ''}"
 - Feature 3: "${tc.features?.f3 || ''}"
-- Feature 3 detail: "${tc.features?.f3desc || ''}"
 - Feature 4: "${tc.features?.f4 || ''}"
-- Feature 4 detail: "${tc.features?.f4desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
