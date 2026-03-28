@@ -689,14 +689,32 @@ IMPORTANT RULES:
 
     // Prepare HeyGen asset ids from reference images
     const referenceAssetIds: string[] = [];
+    const referenceImageUrls: string[] = []; // fallback: embed URLs in prompt
+
     if (firstFrameUrl) {
+      console.log(`[NewVideoAd] Uploading first-frame to HeyGen assets: ${firstFrameUrl.substring(0, 100)}...`);
       const firstFrameAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, firstFrameUrl);
-      if (firstFrameAssetId) referenceAssetIds.push(firstFrameAssetId);
+      if (firstFrameAssetId) {
+        referenceAssetIds.push(firstFrameAssetId);
+        console.log(`[NewVideoAd] First-frame asset uploaded: ${firstFrameAssetId}`);
+      } else {
+        console.warn(`[NewVideoAd] First-frame upload failed — will include URL in prompt`);
+        referenceImageUrls.push(firstFrameUrl);
+      }
     }
     if (productImageUrl && productImageUrl !== firstFrameUrl) {
+      console.log(`[NewVideoAd] Uploading product image to HeyGen assets: ${productImageUrl.substring(0, 100)}...`);
       const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageUrl);
-      if (productAssetId) referenceAssetIds.push(productAssetId);
+      if (productAssetId) {
+        referenceAssetIds.push(productAssetId);
+        console.log(`[NewVideoAd] Product image asset uploaded: ${productAssetId}`);
+      } else {
+        console.warn(`[NewVideoAd] Product image upload failed — will include URL in prompt`);
+        referenceImageUrls.push(productImageUrl);
+      }
     }
+
+    console.log(`[NewVideoAd] Reference assets: ${referenceAssetIds.length} uploaded, ${referenceImageUrls.length} fallback URLs`);
 
     // Save scene plans to project
     await sb.from("projects").update({
@@ -737,24 +755,32 @@ IMPORTANT RULES:
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    console.log(`[NewVideoAd] Submitting to HeyGen Video Agent...`);
+    // If asset uploads failed, append image URLs directly to prompt as fallback
+    let finalPrompt = agentPrompt;
+    if (referenceImageUrls.length > 0) {
+      finalPrompt += `\n\nREFERENCE IMAGE URLs (use these for visual accuracy):\n${referenceImageUrls.map((url, i) => `${i + 1}. ${url}`).join("\n")}`;
+    }
+
+    console.log(`[NewVideoAd] Submitting to HeyGen Video Agent with ${referenceAssetIds.length} assets...`);
 
     // Build callback URL for webhook — HeyGen will POST here when done
     const callbackUrl = `${supabaseUrl}/functions/v1/heygen-video-webhook`;
 
     const agentBody: Record<string, any> = {
-      prompt: agentPrompt,
+      prompt: finalPrompt,
       config: {
         duration_sec: effectiveVideoLength,
         orientation,
       },
-      callback_id: projectId,  // HeyGen returns this in the webhook payload
+      callback_id: projectId,
       callback_url: callbackUrl,
     };
 
     if (referenceAssetIds.length > 0) {
       agentBody.files = referenceAssetIds.map((assetId) => ({ asset_id: assetId }));
     }
+
+    console.log(`[NewVideoAd] Agent body: ${JSON.stringify({ ...agentBody, prompt: agentBody.prompt.substring(0, 200) + "..." })}`);
 
     const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
       method: "POST",
