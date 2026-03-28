@@ -413,31 +413,55 @@ async function uploadHeyGenAsset(heygenApiKey: string, fileSource: string): Prom
       return null;
     }
 
-    const formData = new FormData();
-    formData.append(
-      "file",
+    const binaryBody = new Uint8Array(resolved.fileBuffer);
+
+    const tryParseAssetId = async (resp: Response, mode: string): Promise<string | null> => {
+      if (!resp.ok) {
+        const errText = await resp.text();
+        console.warn(`[HeyGen] Upload asset failed via ${mode} [${resp.status}]: ${errText.substring(0, 300)}`);
+        return null;
+      }
+
+      const data = await resp.json();
+      const assetId = data?.data?.id || data?.data?.asset_id || data?.id || null;
+      if (!assetId) {
+        console.warn(`[HeyGen] Upload asset via ${mode} succeeded but no asset id was returned`);
+        return null;
+      }
+
+      console.log(`[HeyGen] Asset uploaded via ${mode}: ${assetId}`);
+      return assetId;
+    };
+
+    const rawResp = await fetch("https://upload.heygen.com/v1/asset", {
+      method: "POST",
+      headers: {
+        "X-API-KEY": heygenApiKey,
+        "Content-Type": resolved.mime,
+        "Content-Disposition": `attachment; filename="${resolved.fileName.replace(/\"/g, "")}"`,
+      },
+      body: binaryBody,
+    });
+
+    const rawAssetId = await tryParseAssetId(rawResp, "raw-binary");
+    if (rawAssetId) return rawAssetId;
+
+    const fallbackFormData = new FormData();
+    fallbackFormData.append(
+      "content",
       new Blob([resolved.fileBuffer], { type: resolved.mime }),
       resolved.fileName,
     );
 
-    const resp = await fetch("https://upload.heygen.com/v1/asset", {
+    const fallbackResp = await fetch("https://upload.heygen.com/v1/asset", {
       method: "POST",
       headers: {
         "X-API-KEY": heygenApiKey,
       },
-      body: formData,
+      body: fallbackFormData,
     });
 
-    if (!resp.ok) {
-      const errText = await resp.text();
-      console.warn(`[HeyGen] Upload asset failed [${resp.status}]: ${errText.substring(0, 300)}`);
-      return null;
-    }
-
-    const data = await resp.json();
-    const assetId = data?.data?.id || data?.data?.asset_id || data?.id || null;
-    console.log(`[HeyGen] Asset uploaded: ${assetId}`);
-    return assetId;
+    return await tryParseAssetId(fallbackResp, "multipart-content");
   } catch (err) {
     console.error("[HeyGen] Error uploading asset:", err);
     return null;
