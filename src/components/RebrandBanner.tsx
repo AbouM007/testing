@@ -7,10 +7,14 @@ export function RebrandBanner() {
   if (dismissed) return null;
 
   return (
-    <div className="relative bg-gradient-to-r from-violet-600 via-primary to-blue-600 text-white text-center py-2 px-4 sm:px-10 text-xs sm:text-sm font-bold tracking-wide z-50">
-      <span className="inline-flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap pr-6">
+    <div className="relative bg-gradient-to-r from-violet-600 via-primary to-blue-600 text-white text-center py-2.5 px-4 sm:px-10 text-sm font-bold tracking-wide z-50">
+      <span className="inline-flex items-center justify-center gap-2 pr-6">
         <Sparkles className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
-        <span>PageZ is becoming <span className="font-black">CreaX</span> — Stay tuned for the EVOLUTION</span>
+        <span className="flex flex-col sm:flex-row sm:gap-1.5 items-center leading-tight">
+          <span>PageZ is becoming <span className="font-black">CreaX</span></span>
+          <span className="hidden sm:inline">—</span>
+          <span className="text-white/80 sm:text-white">Stay tuned for the EVOLUTION</span>
+        </span>
         <Sparkles className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
       </span>
       <button
