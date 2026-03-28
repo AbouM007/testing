@@ -256,8 +256,8 @@ async function generateFirstFrame(args: {
 
       console.log(`[HG-FirstFrame] Task created: ${taskId}, polling...`);
 
-      // Poll for result (max 225s)
-      const MAX_POLLS = 45;
+      // Poll for result (max 90s to stay within edge function timeout)
+      const MAX_POLLS = 18;
       let imageUrl: string | null = null;
 
       for (let i = 0; i < MAX_POLLS; i++) {
