@@ -101,7 +101,7 @@ serve(async (req) => {
         console.log(`[Kie/VEO3.1] Task submitted (attempt ${attempt}): ${taskId}`);
 
         return new Response(
-          JSON.stringify({ success: true, taskId, mode: "webhook", "veo3", sceneIndex }),
+          JSON.stringify({ success: true, taskId, mode: "webhook", model: "veo3", sceneIndex }),
           { headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       } catch (fetchErr) {
