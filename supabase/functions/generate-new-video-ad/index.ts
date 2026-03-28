@@ -583,7 +583,7 @@ serve(async (req) => {
         character: {
           type: "talking_photo",
           talking_photo_id: talkingPhotoId,
-          talking_photo_style: "normal",
+          talking_photo_style: "circle",
         },
         voice: {
           type: "text",
