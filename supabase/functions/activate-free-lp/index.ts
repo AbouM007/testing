@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
 
     // ── Determine credit cost based on flow ──
     let creditCost: number;
-    if (flow === 'video_ad' || flow === 'veo_video_ad') {
+    if (flow === 'video_ad') {
       creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
@@ -167,40 +167,7 @@ Deno.serve(async (req) => {
     if (statusError) throw statusError;
 
     // ── Dispatch correct generation based on flow ──
-    if (flow === 'veo_video_ad') {
-      // VEO flow — dispatch to generate-video-ad with pipelineModel=veo
-      const brandColorRaw = project.brand_color || '#7C3AED';
-      const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
-
-      fetch(`${SUPABASE_URL}/functions/v1/generate-video-ad`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-          apikey: SUPABASE_ANON_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          projectId: project.id,
-          productName: project.name,
-          productDescription: project.description,
-          targetCountry: project.target_country,
-          language: project.language,
-          dialect: intakeInputs.dialect,
-          videoType: intakeInputs.videoType,
-          videoSize: intakeInputs.videoSize,
-          videoLength: intakeInputs.videoLength,
-          presenterGender: intakeInputs.presenterGender,
-          ageRange: intakeInputs.ageRange,
-          script: intakeInputs.selectedScript,
-          timeline: intakeInputs.timeline,
-          productImageUrl: project.image_url,
-          brandColor: brandColors,
-          pipelineModel: 'veo',
-        }),
-      }).catch((err) => {
-        console.error('Fire-and-forget VEO video generation trigger error:', err);
-      });
-    } else if (flow === 'video_ad') {
+    if (flow === 'video_ad') {
       // Parse brand colors
       const brandColorRaw = project.brand_color || '#7C3AED';
       const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
@@ -228,7 +195,7 @@ Deno.serve(async (req) => {
           timeline: intakeInputs.timeline,
           productImageUrl: project.image_url,
           brandColor: brandColors,
-          pipelineModel: flow === 'seedance_video_ad' ? 'seedance' : undefined,
+          
         }),
       }).catch((err) => {
         console.error('Fire-and-forget video generation trigger error:', err);

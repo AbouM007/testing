@@ -27,17 +27,6 @@ const items = [
     iconColor: 'text-blue-500',
   },
   {
-    type: 'veo' as const,
-    labelKey: 'creation.veoVideoAd',
-    icon: Video,
-    descKey: 'creation.veoVideoAdDesc',
-    credits: '15+',
-    requiresAuth: false,
-    adminOnly: true,
-    iconBg: 'bg-teal-500/15',
-    iconColor: 'text-teal-500',
-  },
-  {
     type: 'ad' as const,
     labelKey: 'creation.adImage',
     icon: ImageIcon,

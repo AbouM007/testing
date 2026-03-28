@@ -177,11 +177,6 @@ const VIDEO_LENGTHS = [
   { value: 30 as const, label: '30s', description: 'Standard ad', icon: '🎬' },
 ];
 
-const VEO_VIDEO_LENGTHS = [
-  { value: 10 as const, label: '10s', description: 'Quick hook ad', icon: '⚡' },
-  { value: 20 as const, label: '20s', description: 'Standard ad', icon: '🎬' },
-  { value: 30 as const, label: '30s', description: 'Full ad', icon: '🎥' },
-];
 
 interface VideoIntakeFormProps {
   onSubmit: (data: VideoIntakeFormData) => void;
@@ -190,10 +185,10 @@ interface VideoIntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   retryMode?: boolean;
-  isVeo?: boolean;
+  
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isVeo = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
@@ -488,7 +483,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('videoIntake.videoLength')}</label>
                 <div className="flex gap-2">
-                  {(isVeo ? VEO_VIDEO_LENGTHS : VIDEO_LENGTHS).map(vl => (
+                  {VIDEO_LENGTHS.map(vl => (
                     <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoLength === vl.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
                       {vl.label}
                     </button>
