@@ -1448,22 +1448,14 @@ SCENE COMPOSITION (top to bottom):
 ${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
-- Step 1 detail: "${tc.howToUse?.step1desc || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
-- Step 2 detail: "${tc.howToUse?.step2desc || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
-- Step 3 detail: "${tc.howToUse?.step3desc || ''}"
 - Shipping title: "${tc.shipping?.title || ''}"
 - Delivery: "${delivery || tc.shipping?.line1 || ''}"
-- Payment: "${tc.shipping?.line2 || ''}"
-- Shipping detail: "${tc.shipping?.detail || ''}"
 - Guarantee title: "${tc.guarantee?.title || ''}"
 - Trust 1: "${tc.guarantee?.line1 || ''}"
-- Trust 1 detail: "${tc.guarantee?.line1desc || ''}"
 - Trust 2: "${tc.guarantee?.line2 || ''}"
-- Trust 2 detail: "${tc.guarantee?.line2desc || ''}"
 - Trust 3: "${tc.guarantee?.line3 || ''}"
-- Trust 3 detail: "${tc.guarantee?.line3desc || ''}"
 ${productRef}`,
 
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
