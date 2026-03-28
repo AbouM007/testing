@@ -350,77 +350,7 @@ async function findBestVoice(
   }
 }
 
-/* ── Upload talking photo to HeyGen ── */
-
-function base64ToUint8Array(base64: string): Uint8Array {
-  // Strip data URI prefix if present
-  let cleaned = base64.trim();
-  if (cleaned.includes(",") && cleaned.startsWith("data:")) {
-    cleaned = cleaned.split(",")[1];
-  }
-  cleaned = cleaned.replace(/\s/g, "");
-  const binaryString = atob(cleaned);
-  const bytes = new Uint8Array(binaryString.length);
-  for (let i = 0; i < binaryString.length; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes;
-}
-
-function getMimeFromDataUri(dataUri: string): string {
-  const match = dataUri.match(/^data:(image\/[^;]+);/);
-  return match ? match[1] : "image/png";
-}
-
-async function uploadTalkingPhoto(heygenApiKey: string, imageUrl: string): Promise<string | null> {
-  try {
-    let imageBlob: Blob;
-
-    if (imageUrl.startsWith("data:")) {
-      // Handle base64 data URI
-      const mime = getMimeFromDataUri(imageUrl);
-      const bytes = base64ToUint8Array(imageUrl);
-      imageBlob = new Blob([bytes], { type: mime });
-      console.log(`[HeyGen] Converted base64 to blob: ${bytes.length} bytes, ${mime}`);
-    } else {
-      // Download from URL
-      const imgResp = await fetch(imageUrl);
-      if (!imgResp.ok) {
-        console.warn(`[HeyGen] Failed to download image for talking photo: ${imgResp.status}`);
-        return null;
-      }
-      imageBlob = await imgResp.blob();
-      console.log(`[HeyGen] Downloaded image: ${imageBlob.size} bytes, ${imageBlob.type}`);
-    }
-
-    // HeyGen talking photo upload expects the raw image bytes, not multipart form data.
-    const imageMime = imageBlob.type || "image/png";
-    const imageBuffer = await imageBlob.arrayBuffer();
-
-    const resp = await fetch("https://upload.heygen.com/v1/talking_photo", {
-      method: "POST",
-      headers: {
-        "x-api-key": heygenApiKey,
-        "Content-Type": imageMime,
-      },
-      body: imageBuffer,
-    });
-
-    if (!resp.ok) {
-      const errText = await resp.text();
-      console.warn(`[HeyGen] Upload talking photo failed [${resp.status}]: ${errText.substring(0, 300)}`);
-      return null;
-    }
-
-    const data = await resp.json();
-    const talkingPhotoId = data?.data?.talking_photo_id;
-    console.log(`[HeyGen] Talking photo uploaded: ${talkingPhotoId}`);
-    return talkingPhotoId;
-  } catch (err) {
-    console.error("[HeyGen] Error uploading talking photo:", err);
-    return null;
-  }
-}
+/* ── Upload talking photo removed — using Video Agent instead ── */
 
 /* ── First frame generation (Nano Banana 2 via Kie.ai) ── */
 
