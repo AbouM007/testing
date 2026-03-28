@@ -715,8 +715,8 @@ async function _generateFirstFrameInner(args: {
 
     console.log(`[FirstFrame] Kie task created: ${taskId}, polling for result...`);
 
-    // Step 2: Poll for completion (max ~100 seconds — Nano Banana 2 typically takes 40-70s)
-    const MAX_POLLS = 25;
+    // Step 2: Poll for completion (max ~60 seconds — Nano Banana 2 typically takes 40-60s)
+    const MAX_POLLS = 15;
     const POLL_INTERVAL_MS = 4000;
 
     for (let i = 0; i < MAX_POLLS; i++) {
