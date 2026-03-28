@@ -263,6 +263,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.newVideoAdDesc': 'HeyGen AI Agent video ad flow',
     'creation.seedanceVideoAd': 'VID AD SEEDANCE',
     'creation.seedanceVideoAdDesc': 'Seedance-based video ad flow',
+    'creation.veoVideoAd': 'VEO',
+    'creation.veoVideoAdDesc': 'VEO-based video ad flow',
     'creation.credits': 'credits',
     'creation.login': 'Login',
     'creation.hidden': 'Hidden',
