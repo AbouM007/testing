@@ -7,6 +7,7 @@ import { IntakeForm } from '@/components/IntakeForm';
 import { AdImageIntakeForm } from '@/components/AdImageIntakeForm';
 import { AdPreviewMockup } from '@/components/AdPreviewMockup';
 import { VideoIntakeForm } from '@/components/VideoIntakeForm';
+import { NewVideoIntakeForm } from '@/components/NewVideoIntakeForm';
 import { VideoPreviewPanel } from '@/components/VideoGeneratingOverlay';
 import { CreationTypeSidebar, CreationType } from '@/components/CreationTypeSidebar';
 import { MobileCreationPicker } from '@/components/MobileCreationPicker';
@@ -59,7 +60,10 @@ export default function NewProject() {
       } catch {}
     }
     // Also restore creation type for video/ad pending data
-    if (sessionStorage.getItem('pendingVideoGenerationData')) {
+    if (sessionStorage.getItem('pendingNewVideoGenerationData')) {
+      setCreationType('new_video');
+      setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingVideoGenerationData')) {
       setCreationType('video');
       setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingAdGenerationData')) {
@@ -70,12 +74,13 @@ export default function NewProject() {
 
   useEffect(() => {
     if (user && !generating && !autoGenerateTriggered.current && !generationInProgress.current) {
-      // Check all three pending data keys
+      // Check all pending data keys
       const pendingLp = sessionStorage.getItem('pendingGenerationData');
       const pendingAd = sessionStorage.getItem('pendingAdGenerationData');
       const pendingVideo = sessionStorage.getItem('pendingVideoGenerationData');
-      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
-      const pendingRaw = pendingLp || pendingAd || pendingVideo;
+      const pendingNewVideo = sessionStorage.getItem('pendingNewVideoGenerationData');
+      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingNewVideo ? 'pendingNewVideoGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
+      const pendingRaw = pendingLp || pendingAd || pendingNewVideo || pendingVideo;
 
       if (pendingRaw && pendingKey) {
         autoGenerateTriggered.current = true;
@@ -91,7 +96,8 @@ export default function NewProject() {
             // Save the project as pending_payment so it appears in the dashboard
             try {
               const data = JSON.parse(pendingRaw);
-              const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
+              const flowType = pendingKey === 'pendingNewVideoGenerationData' ? 'new_video_ad'
+                : pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
                 : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'subscribe';
 
               await supabase.from('projects').insert({
@@ -128,7 +134,11 @@ export default function NewProject() {
             const data = JSON.parse(pendingRaw);
             setPostAuthProcessing(true);
 
-            if (pendingKey === 'pendingVideoGenerationData') {
+            if (pendingKey === 'pendingNewVideoGenerationData') {
+              setCreationType('new_video');
+              setMobileTypeChosen(true);
+              handleNewVideoSubmit(data);
+            } else if (pendingKey === 'pendingVideoGenerationData') {
               setCreationType('video');
               setMobileTypeChosen(true);
               handleVideoSubmit(data);
@@ -717,6 +727,144 @@ export default function NewProject() {
     navigate('/dashboard');
   };
 
+  const handleNewVideoSubmit = async (data: VideoIntakeFormData) => {
+    setGenerationFailed(false);
+    if (!user) {
+      const { imageFile, productImageBase64, ...serializableData } = data;
+      sessionStorage.setItem('pendingNewVideoGenerationData', JSON.stringify(serializableData));
+      setShowAuthModal(true);
+      return;
+    }
+
+    if (profile?.generation_blocked) {
+      toast.error(t('gen.blocked') || 'Generation is temporarily unavailable.');
+      return;
+    }
+
+    const videoCreditCost = getVideoAdCreditCost(data.videoLength || 15);
+    const userCredits = profile?.credits ?? 0;
+    if (userCredits < videoCreditCost) {
+      toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
+      navigate('/choose-plan');
+      return;
+    }
+
+    generationInProgress.current = true;
+    setGenerating(true);
+
+    const { data: { user: currentUser } } = await supabase.auth.getUser();
+    if (!currentUser) {
+      toast.error(t('newProject.signIn'));
+      setGenerating(false);
+      generationInProgress.current = false;
+      return;
+    }
+
+    const brandColors = await resolveBrandColors(data.brandColor, data.productName, data.productDescription, data.imageUrl);
+
+    // Upload product image
+    let productImageUrl: string | undefined = data.imageUrl;
+    let productImageBase64ForEdge: string | undefined;
+    try {
+      let imageBlob: Blob | undefined;
+      if (data.imageFile) {
+        imageBlob = data.imageFile;
+      } else if (data.productImageBase64) {
+        const base64 = data.productImageBase64;
+        const mimeMatch = base64.match(/^data:([^;]+);base64,/);
+        const mime = mimeMatch?.[1] || 'image/png';
+        const raw = atob(base64.replace(/^data:[^;]+;base64,/, ''));
+        const arr = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+        imageBlob = new Blob([arr], { type: mime });
+      }
+      const tempId = crypto.randomUUID();
+      if (imageBlob) {
+        const ext = imageBlob.type === 'image/webp' ? 'webp' : imageBlob.type === 'image/jpeg' ? 'jpg' : 'png';
+        const storagePath = `product-inputs/${tempId}/product.${ext}`;
+        const { error: uploadErr } = await supabase.storage.from('landing-images').upload(storagePath, imageBlob, { contentType: imageBlob.type, upsert: true });
+        if (!uploadErr) {
+          const { data: urlData } = supabase.storage.from('landing-images').getPublicUrl(storagePath);
+          productImageUrl = urlData.publicUrl;
+        } else if (data.productImageBase64) {
+          productImageBase64ForEdge = data.productImageBase64;
+        }
+      }
+    } catch (err) {
+      console.warn('Image upload error:', err);
+    }
+
+    // Create project with new_video_ad flow
+    const { data: insertedProject, error: insertError } = await supabase
+      .from('projects')
+      .insert({
+        user_id: currentUser.id, name: data.productName, description: data.productDescription || '',
+        target_country: data.targetCountry, price: data.price, currency: data.currency,
+        language: data.language, image_url: productImageUrl || null,
+        brand_color: Array.isArray(brandColors) ? brandColors.join(',') : (brandColors || '#7C3AED'),
+        style_seed: { hex: brandColors } as any, sections: [] as any, generated_images: [] as any,
+        text_content: {
+          intake_inputs: {
+            dialect: data.dialect, videoType: data.videoType, videoSize: data.videoSize,
+            videoLength: data.videoLength, presenterGender: data.presenterGender, ageRange: data.ageRange,
+            selectedScript: data.selectedScript, timeline: data.timeline,
+          },
+        } as any,
+        is_non_latin: false, status: 'generating', generation_flow: 'new_video_ad',
+      })
+      .select('id').single();
+
+    if (insertError || !insertedProject) {
+      toast.error(t('newProject.somethingWrong'));
+      setGenerating(false);
+      generationInProgress.current = false;
+      return;
+    }
+
+    const projectId = insertedProject.id;
+
+    // Deduct credits
+    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
+      p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoCreditCost,
+    });
+    if (rpcError || !creditOk) {
+      await supabase.from('projects').delete().eq('id', projectId);
+      toast.error(t('newProject.creditsFailed'));
+      setGenerating(false);
+      generationInProgress.current = false;
+      return;
+    }
+    await refreshProfile();
+
+    // Invoke edge function (same as video_ad for now)
+    supabase.functions.invoke('generate-video-ad', {
+      body: {
+        projectId, productName: data.productName, productDescription: data.productDescription,
+        targetCountry: data.targetCountry, language: data.language, dialect: data.dialect,
+        videoType: data.videoType, videoSize: data.videoSize, videoLength: data.videoLength,
+        presenterGender: data.presenterGender, ageRange: data.ageRange,
+        script: data.selectedScript, timeline: data.timeline,
+        productImageUrl, productImageBase64: productImageBase64ForEdge,
+        brandColor: brandColors,
+      },
+    }).catch(err => console.warn('New video gen invoke error:', err));
+
+    // Redirect to dashboard immediately
+    toast.success(t('newProject.generationStarted') || 'Generation started!', {
+      description: t('newProject.generationStartedDesc') || 'Your project is being generated. Track progress in your dashboard.',
+      duration: 5000,
+      icon: '🚀',
+      style: {
+        background: 'hsl(var(--primary))',
+        color: 'hsl(var(--primary-foreground))',
+        border: '1px solid hsl(var(--primary))',
+        fontSize: '14px',
+        fontWeight: 600,
+      },
+      descriptionClassName: '!text-primary-foreground/80',
+    });
+  };
+
   const previewSections = liveData.productName
     ? generateMockSections(liveData.productName, liveData.productDescription || 'Your amazing product')
     : generateMockSections('Your Product', 'Add a product name to see your live preview populate here.');
@@ -768,20 +916,22 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                      {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
+                      {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'new_video' ? t('newProject.newVideoBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
+                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'new_video' ? t('newProject.newVideoTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
+                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'new_video' ? t('newProject.newVideoDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
                   {(creationType === 'lp' || creationType === 'test_lp') ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
                   ) : creationType === 'ad' ? (
                     <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
+                  ) : creationType === 'new_video' ? (
+                    <NewVideoIntakeForm onSubmit={handleNewVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   ) : (
                     <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
                   )}
@@ -811,7 +961,7 @@ export default function NewProject() {
             </div>
           )}
 
-          {creationType === 'video' && (
+          {(creationType === 'video' || creationType === 'new_video') && (
             <VideoPreviewPanel isGenerating={generating} />
           )}
         </div>

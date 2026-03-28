@@ -243,6 +243,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // NewProject page
     'newProject.adBadge': 'Ad Image Generator',
     'newProject.videoBadge': 'Video Ad Generator',
+    'newProject.newVideoBadge': 'New Video Ad Generator',
     'newProject.lpBadge': 'Landing Page Generator',
     // Creation sidebar
     'creation.title': 'Create',
@@ -257,6 +258,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.adImageDesc': 'Single ad creative for campaigns',
     'creation.oldLp': 'Old LP',
     'creation.oldLpDesc': 'Original landing page generation flow',
+    'creation.newVideoAd': 'New Video Ad',
+    'creation.newVideoAdDesc': 'Experimental new video ad flow',
     'creation.credits': 'credits',
     'creation.login': 'Login',
     'creation.hidden': 'Hidden',
@@ -267,6 +270,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.lpTitle': 'Create Landing Page',
     'newProject.adDesc': 'Generate a professional ad creative for your product campaigns.',
     'newProject.videoDesc': 'Generate AI-powered video ads with custom scripts and timelines.',
+    'newProject.newVideoTitle': 'Create New Video Ad',
+    'newProject.newVideoDesc': 'Experimental new video ad generation flow.',
     'newProject.lpDesc': 'Generate a full sales landing page for your product.',
     'newProject.signIn': 'Please sign in to continue.',
     'newProject.loadFailed': 'Unable to load your account. Please try again.',
@@ -734,6 +739,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // NewProject page
     'newProject.adBadge': 'منشئ صور الإعلانات',
     'newProject.videoBadge': 'منشئ إعلانات الفيديو',
+    'newProject.newVideoBadge': 'منشئ إعلانات الفيديو الجديد',
     'newProject.lpBadge': 'منشئ صفحات الهبوط',
     // Creation sidebar
     'creation.title': 'إنشاء',
@@ -748,6 +754,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'creation.adImageDesc': 'تصميم إعلاني واحد للحملات',
     'creation.oldLp': 'صفحة قديمة',
     'creation.oldLpDesc': 'تدفق إنشاء الصفحة الأصلي',
+    'creation.newVideoAd': 'فيديو إعلاني جديد',
+    'creation.newVideoAdDesc': 'تدفق إعلان فيديو تجريبي جديد',
     'creation.credits': 'أرصدة',
     'creation.login': 'دخول',
     'creation.hidden': 'مخفي',
@@ -758,6 +766,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.lpTitle': 'إنشاء صفحة هبوط',
     'newProject.adDesc': 'أنشئ تصميم إعلاني احترافي لحملات منتجك.',
     'newProject.videoDesc': 'أنشئ إعلانات فيديو بالذكاء الاصطناعي مع سيناريوهات مخصصة.',
+    'newProject.newVideoTitle': 'إنشاء إعلان فيديو جديد',
+    'newProject.newVideoDesc': 'تدفق إنشاء إعلان فيديو تجريبي جديد.',
     'newProject.lpDesc': 'أنشئ صفحة هبوط بيعية كاملة لمنتجك.',
     'newProject.signIn': 'يرجى تسجيل الدخول للمتابعة.',
     'newProject.loadFailed': 'تعذر تحميل حسابك. يرجى المحاولة مرة أخرى.',

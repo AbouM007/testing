@@ -1,0 +1,2 @@
+ALTER TABLE projects DROP CONSTRAINT IF EXISTS projects_generation_flow_valid;
+ALTER TABLE projects ADD CONSTRAINT projects_generation_flow_valid CHECK (generation_flow IN ('subscribe', 'watermark', 'ad_image', 'video_ad', 'test_lp', 'new_video_ad'));
