@@ -441,54 +441,7 @@ async function _generateFirstFrameInner(args: {
   }
 }
 
-/* ── AI scene planner for 30s videos ── */
-
-async function planScenes(args: {
-  narration: string;
-  productName: string;
-  description: string;
-  presenterGender: string;
-}): Promise<{ scene1Narration: string; scene2Narration: string } | null> {
-  const hasMarker = args.narration.includes("||");
-  if (hasMarker) {
-    const [part1, part2] = args.narration.split("||").map(s => s.trim());
-    return { scene1Narration: part1, scene2Narration: part2 };
-  }
-
-  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
-  if (!KIE_API_KEY) return null;
-
-  try {
-    const prompt = `Split this 30-second narration into TWO equal 15-second parts. Split ONLY between complete sentences.
-
-NARRATION: "${args.narration}"
-
-Return JSON: { "scene1Narration": "first half", "scene2Narration": "second half" }`;
-
-    const aiResp = await fetch("https://api.kie.ai/gemini-2.5-flash/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "gemini-2.5-flash",
-        messages: [
-          { role: "system", content: "Return ONLY valid JSON, no markdown." },
-          { role: "user", content: prompt },
-        ],
-      }),
-    });
-
-    if (aiResp.ok) {
-      const aiData = await aiResp.json();
-      const rawContent = aiData.choices?.[0]?.message?.content || "";
-      const jsonMatch = rawContent.match(/\{[\s\S]*\}/);
-      if (jsonMatch) return JSON.parse(jsonMatch[0]);
-    }
-  } catch {}
-  return null;
-}
+/* planScenes removed — HeyGen handles the full narration in a single call */
 
 /* ── Main orchestrator ── */
 
@@ -586,106 +539,46 @@ serve(async (req) => {
     if (veoAspectRatio === "16:9") dimension = { width: 1920, height: 1080 };
     else if (veoAspectRatio === "1:1") dimension = { width: 1080, height: 1080 };
 
-    let videoInputs: any[] = [];
+    // Clean narration — remove || markers, use full text as single input
+    const cleanedNarration = narration.replace(/\s*\|\|\s*/g, " ").trim();
 
-    if (effectiveVideoLength >= 30) {
-      // 30s: split into 2 scenes
-      const scenePlan = await planScenes({
-        narration, productName, description,
-        presenterGender: presenterGender || "female",
-      });
+    // Single HeyGen call with full narration — no scene splitting
+    // HeyGen handles 15s and 30s natively. The A-roll/B-roll/A-roll structure
+    // is embedded in the script/timeline detail, not in separate API scenes.
+    const videoInputs = [
+      {
+        character: {
+          type: "talking_photo",
+          talking_photo_id: talkingPhotoId,
+          talking_photo_style: "normal",
+        },
+        voice: {
+          type: "text",
+          input_text: cleanedNarration,
+          voice_id: voiceId,
+        },
+      },
+    ];
 
-      const sentences = narration.replace(" || ", ". ").split(/(?<=[.!?。])\s+/);
-      const midIdx = Math.ceil(sentences.length / 2);
-      const scene1Narration = scenePlan?.scene1Narration || sentences.slice(0, midIdx).join(" ");
-      const scene2Narration = scenePlan?.scene2Narration || sentences.slice(midIdx).join(" ");
-
-      videoInputs = [
-        {
-          character: {
-            type: "talking_photo",
-            talking_photo_id: talkingPhotoId,
-            talking_photo_style: "normal",
-          },
-          voice: {
-            type: "text",
-            input_text: scene1Narration,
-            voice_id: voiceId,
-          },
+    await sb.from("projects").update({
+      text_content: {
+        intake_inputs: {
+          dialect, videoType: "ugc", videoSize: veoAspectRatio, videoLength: effectiveVideoLength,
+          presenterGender, ageRange,
+          selectedScript: { ...script, narration: cleanedNarration },
         },
-        {
-          character: {
-            type: "talking_photo",
-            talking_photo_id: talkingPhotoId,
-            talking_photo_style: "normal",
-          },
-          voice: {
-            type: "text",
-            input_text: scene2Narration,
-            voice_id: voiceId,
-          },
+        pipeline: {
+          totalScenes: 1, aspectRatio: veoAspectRatio, pipelineModel: "heygen",
+          sceneConfigs: [{ narration: cleanedNarration, durationSeconds: effectiveVideoLength }],
         },
-      ];
-
-      // Update project with scene data
-      await sb.from("projects").update({
-        text_content: {
-          intake_inputs: {
-            dialect, videoType: "ugc", videoSize: veoAspectRatio, videoLength: effectiveVideoLength,
-            presenterGender, ageRange,
-            selectedScript: { ...script, narration },
-          },
-          pipeline: {
-            totalScenes: 2, aspectRatio: veoAspectRatio, pipelineModel: "heygen",
-            completedScenes: 0,
-            sceneConfigs: [
-              { narration: scene1Narration, durationSeconds: 15 },
-              { narration: scene2Narration, durationSeconds: 15 },
-            ],
-          },
-        },
-        generated_images: [
-          { url: imageForTalkingPhoto, videoUrl: null, type: "video_scene", sceneIndex: 0, narration: scene1Narration, durationMs: 15000, videoDurationSeconds: 15 },
-          { url: imageForTalkingPhoto, videoUrl: null, type: "video_scene", sceneIndex: 1, narration: scene2Narration, durationMs: 15000, videoDurationSeconds: 15 },
-        ],
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-    } else {
-      // 15s: single scene
-      videoInputs = [
-        {
-          character: {
-            type: "talking_photo",
-            talking_photo_id: talkingPhotoId,
-            talking_photo_style: "normal",
-          },
-          voice: {
-            type: "text",
-            input_text: narration,
-            voice_id: voiceId,
-          },
-        },
-      ];
-
-      await sb.from("projects").update({
-        text_content: {
-          intake_inputs: {
-            dialect, videoType: "ugc", videoSize: veoAspectRatio, videoLength: effectiveVideoLength,
-            presenterGender, ageRange,
-            selectedScript: { ...script, narration },
-          },
-          pipeline: {
-            totalScenes: 1, aspectRatio: veoAspectRatio, pipelineModel: "heygen",
-            sceneConfigs: [{ narration, durationSeconds: effectiveVideoLength }],
-          },
-        },
-        generated_images: [{
-          url: imageForTalkingPhoto, videoUrl: null, type: "video_scene", sceneIndex: 0,
-          narration, durationMs: effectiveVideoLength * 1000, videoDurationSeconds: effectiveVideoLength,
-        }],
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-    }
+      },
+      generated_images: [{
+        url: imageForTalkingPhoto, videoUrl: null, type: "video_scene", sceneIndex: 0,
+        narration: cleanedNarration, durationMs: effectiveVideoLength * 1000,
+        videoDurationSeconds: effectiveVideoLength,
+      }],
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
 
     // Step 5: Submit video to HeyGen
     console.log(`[NewVideoAd] Submitting to HeyGen v2/video/generate (${videoInputs.length} scene(s))...`);
@@ -760,7 +653,8 @@ serve(async (req) => {
         const sb = createClient(supabaseUrl, supabaseServiceKey);
         const proj = await sb.from("projects").select("user_id, text_content").eq("id", _projectId).single();
         if (proj.data) {
-          const refundAmount = (body?.videoLength ?? 15) >= 30 ? 25 : 15;
+          const videoLen = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 15;
+          const refundAmount = videoLen >= 30 ? 25 : 15;
           await sb.rpc("add_credits", {
             p_user_id: proj.data.user_id, p_amount: refundAmount,
             p_type: "refund", p_description: `New video ad generation failed — refund (${refundAmount} credits)`,
