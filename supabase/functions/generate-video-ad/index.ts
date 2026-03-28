@@ -1186,8 +1186,13 @@ RULES: Product always visible. Voiceover fills 95%, fast energetic pace. NO text
 
         const brollPrompt = sanitizePrompt(`${langDirective}
 NARRATION (voiceover continues): "${brollNarr}"
-B-ROLL PRODUCT DEMO: Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
-Product fills center of frame. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
+B-ROLL PRODUCT DEMONSTRATION (10 seconds): This segment is a DETAILED, CINEMATIC product showcase. NO presenter face — only HANDS and PRODUCT.
+- Camera angle: Top-down or 45-degree close-up, studio-quality lighting
+- 0-3s: Hands slowly unbox/pick up "${productName}", revealing packaging details, brand logo, texture
+- 3-6s: Hands actively USE the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "open it, apply it, pour it, press buttons, or demonstrate the key feature"}. Show the product IN ACTION.
+- 6-10s: Show the RESULT or a different angle — the effect on skin, the poured liquid, the assembled gadget, etc. Slow smooth camera movement around the product.
+${script?.brollVisual ? `SPECIFIC VISUALS: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features in extreme detail."}
+Product fills 70% of the frame. Soft bokeh background. Voiceover continues in background. NO text overlays. ZERO background music. ${continuityRules}`);
 
         const ctaPrompt = sanitizePrompt(`${langDirective}
 NARRATION: "${ctaNarr}"
@@ -1197,13 +1202,16 @@ NO text overlays. ZERO background music. ${continuityRules} ${langDirective}`);
         const combinedExtendPrompt = sanitizePrompt(`${langDirective}
 PART 1 — B-ROLL PRODUCT DEMO (first 5s of this 10s extend):
 VOICEOVER: "${brollNarr}"
-Camera smoothly transitions to CLOSE-UP of "${productName}" being used/demonstrated. ${Pronoun === "She" ? "Her" : "His"} HANDS are visible actively using the product — ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, or showing features"}. ${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, features."}
+Camera smoothly transitions to a DETAILED CLOSE-UP of "${productName}". NO presenter face — only HANDS and PRODUCT.
+- Hands actively USE the product: ${script?.productInteraction ? sanitizePrompt(script.productInteraction) : "opening, applying, pouring, pressing, or demonstrating the key feature"}.
+${script?.brollVisual ? `Show: ${sanitizePrompt(script.brollVisual)}` : "Show texture, label, packaging, branding in extreme detail."}
+Product fills 70% of frame. Soft background. Cinematic close-up feel.
 
 PART 2 — A-ROLL CTA (final 5s of this 10s extend):
 NARRATION: "${ctaNarr}"
-Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression and delivers the final call-to-action.
+Camera smoothly transitions back to medium shot, waist-up of the presenter. ${Pronoun} holds "${productName}" up toward camera with confident expression and delivers the final call-to-action. After last word, smiles confidently.
 
-RULES: This must be ONE CONTINUOUS 10-second extension. First half is B-roll demo, second half is A-roll CTA. Keep the same presenter, same voice, same outfit, same setting, same product. NO cuts in the middle of words. NO text overlays. ZERO background music. ${continuityRules}`);
+RULES: ONE CONTINUOUS 10-second extension. First half is detailed B-roll product demo, second half is A-roll CTA. Keep same presenter, voice, outfit, setting, product. NO cuts in middle of words. NO text overlays. ZERO background music. ${continuityRules}`);
 
         const sceneConfig = {
           prompt: arollPrompt, sceneType: "aroll_hook", timestamp: "0:00",
