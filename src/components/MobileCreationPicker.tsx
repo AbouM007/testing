@@ -91,7 +91,7 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
           </p>
         </div>
 
-        {items.map((item, index) => {
+        {visibleItems.map((item, index) => {
           const isLocked = item.requiresAuth && !isLoggedIn;
           return (
             <motion.button
