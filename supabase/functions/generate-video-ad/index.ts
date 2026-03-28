@@ -1661,7 +1661,8 @@ RULES: ONE CONTINUOUS 10-second extension. First half is detailed B-roll product
         const sb = createClient(supabaseUrl, supabaseServiceKey);
         const proj = await sb.from("projects").select("user_id").eq("id", _projectId).single();
         if (proj.data) {
-          const vl = body?.videoLength ?? 10;
+          const projData = await sb.from("projects").select("text_content").eq("id", _projectId).single();
+          const vl = (projData?.data?.text_content as any)?.intake_inputs?.videoLength ?? 10;
           const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
           await sb.rpc("add_credits", { p_user_id: proj.data.user_id, p_amount: refundAmount, p_type: "refund", p_description: `Video ad generation failed — refund (${refundAmount} credits)` });
         }
