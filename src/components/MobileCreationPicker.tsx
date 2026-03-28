@@ -17,6 +17,16 @@ const items = [
     iconColor: 'text-violet-500',
   },
   {
+    type: 'ad' as const,
+    labelKey: 'creation.adImage',
+    icon: ImageIcon,
+    descKey: 'creation.adImageDesc',
+    credits: '3',
+    requiresAuth: false,
+    iconBg: 'bg-amber-500/15',
+    iconColor: 'text-amber-500',
+  },
+  {
     type: 'video' as const,
     labelKey: 'creation.videoAd',
     icon: Video,
@@ -26,16 +36,6 @@ const items = [
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
     beta: true,
-  },
-  {
-    type: 'ad' as const,
-    labelKey: 'creation.adImage',
-    icon: ImageIcon,
-    descKey: 'creation.adImageDesc',
-    credits: '3',
-    requiresAuth: false,
-    iconBg: 'bg-amber-500/15',
-    iconColor: 'text-amber-500',
   },
 ];
 
@@ -102,7 +102,7 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
                 <p className={`text-sm font-bold flex items-center gap-1.5 ${isLocked ? 'text-muted-foreground/60' : 'text-foreground'}`}>
                   {t(item.labelKey)}
                   {'beta' in item && item.beta && (
-                    <span className="text-[8px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-600 dark:text-amber-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
+                    <span className="text-[8px] font-black uppercase tracking-wider bg-blue-500/20 text-blue-600 dark:text-blue-400 px-1.5 py-0.5 rounded-full leading-none">Beta</span>
                   )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
