@@ -139,7 +139,11 @@ export default function NewProject() {
             const data = JSON.parse(pendingRaw);
             setPostAuthProcessing(true);
 
-            if (pendingKey === 'pendingNewVideoGenerationData') {
+            if (pendingKey === 'pendingSeedanceVideoGenerationData') {
+              setCreationType('seedance_video');
+              setMobileTypeChosen(true);
+              handleSeedanceVideoSubmit(data);
+            } else if (pendingKey === 'pendingNewVideoGenerationData') {
               setCreationType('new_video');
               setMobileTypeChosen(true);
               handleNewVideoSubmit(data);
