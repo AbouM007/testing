@@ -689,14 +689,32 @@ IMPORTANT RULES:
 
     // Prepare HeyGen asset ids from reference images
     const referenceAssetIds: string[] = [];
+    const referenceImageUrls: string[] = []; // fallback: embed URLs in prompt
+
     if (firstFrameUrl) {
+      console.log(`[NewVideoAd] Uploading first-frame to HeyGen assets: ${firstFrameUrl.substring(0, 100)}...`);
       const firstFrameAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, firstFrameUrl);
-      if (firstFrameAssetId) referenceAssetIds.push(firstFrameAssetId);
+      if (firstFrameAssetId) {
+        referenceAssetIds.push(firstFrameAssetId);
+        console.log(`[NewVideoAd] First-frame asset uploaded: ${firstFrameAssetId}`);
+      } else {
+        console.warn(`[NewVideoAd] First-frame upload failed — will include URL in prompt`);
+        referenceImageUrls.push(firstFrameUrl);
+      }
     }
     if (productImageUrl && productImageUrl !== firstFrameUrl) {
+      console.log(`[NewVideoAd] Uploading product image to HeyGen assets: ${productImageUrl.substring(0, 100)}...`);
       const productAssetId = await uploadHeyGenAsset(HEYGEN_API_KEY, productImageUrl);
-      if (productAssetId) referenceAssetIds.push(productAssetId);
+      if (productAssetId) {
+        referenceAssetIds.push(productAssetId);
+        console.log(`[NewVideoAd] Product image asset uploaded: ${productAssetId}`);
+      } else {
+        console.warn(`[NewVideoAd] Product image upload failed — will include URL in prompt`);
+        referenceImageUrls.push(productImageUrl);
+      }
     }
+
+    console.log(`[NewVideoAd] Reference assets: ${referenceAssetIds.length} uploaded, ${referenceImageUrls.length} fallback URLs`);
 
     // Save scene plans to project
     await sb.from("projects").update({
