@@ -753,11 +753,13 @@ SEGMENT 1 — A-ROLL HOOK (0-4 seconds):
 - The presenter picks up the product and starts talking excitedly about it
 - UGC selfie-style, natural feel
 
-SEGMENT 2 — B-ROLL PRODUCT DEMO (4-10 seconds):
-- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
-- The presenter's HANDS are visible actively using the product
-- The voiceover CONTINUES in the background — the presenter keeps talking but the camera focuses on the product
-- Show the product features, packaging, label, texture, or it being applied/used
+SEGMENT 2 — B-ROLL PRODUCT IN ACTION (4-10 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP showing the product ACTIVELY BEING USED in real time
+- This MUST be DYNAMIC VIDEO with visible MOVEMENT — hands opening, applying, pouring, pressing buttons, assembling, or demonstrating the product
+- DO NOT show a static image of the product — show it IN MOTION, being interacted with
+- The presenter's HANDS must be visible and actively manipulating the product throughout
+- The voiceover CONTINUES in the background — the presenter keeps talking but the camera focuses on the product in use
+- Show real usage scenarios: unboxing, applying to skin, cooking with it, plugging in, turning on, squeezing, spreading, etc.
 
 SEGMENT 3 — A-ROLL CTA (10-15 seconds):
 - Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
@@ -770,11 +772,13 @@ SEGMENT 1 — A-ROLL HOOK (0-10 seconds):
 - The presenter picks up the product and starts talking excitedly, introducing it
 - UGC selfie-style, natural feel, high energy
 
-SEGMENT 2 — B-ROLL PRODUCT DEMO (10-20 seconds):
-- Camera SMOOTHLY transitions to a CLOSE-UP of the product being used/demonstrated
-- The presenter's HANDS are visible actively using the product
-- The voiceover CONTINUES — presenter keeps talking while camera focuses on product details
-- Show features, packaging, label, texture, or it being applied/used
+SEGMENT 2 — B-ROLL PRODUCT IN ACTION (10-20 seconds):
+- Camera SMOOTHLY transitions to a CLOSE-UP showing the product ACTIVELY BEING USED in real time
+- This MUST be DYNAMIC VIDEO with visible MOVEMENT — hands opening, applying, pouring, pressing buttons, assembling, or demonstrating the product
+- DO NOT show a static image of the product — show it IN MOTION, being interacted with
+- The presenter's HANDS must be visible and actively manipulating the product throughout
+- The voiceover CONTINUES — presenter keeps talking while camera focuses on product in use
+- Show real usage scenarios: unboxing, applying to skin, cooking with it, plugging in, turning on, squeezing, spreading, etc.
 
 SEGMENT 3 — A-ROLL CTA (20-30 seconds):
 - Camera SMOOTHLY transitions back to the presenter's face (medium shot, waist-up)
@@ -891,11 +895,11 @@ Return a JSON object:
   PRODUCT: Held in one hand near face/chest, label visible.
   EXPRESSION: Friendly, excited, sharing a discovery.
 
-[4-10s] — B-ROLL (PRODUCT CLOSE-UP)
+[4-10s] — B-ROLL (PRODUCT IN ACTION — DYNAMIC VIDEO, NOT STATIC)
   CAMERA: Smooth transition to CLOSE-UP of the product. Hands visible, face partially out of frame.
   SPOKEN: "${seg2Words}" (voiceover continues in background)
-  ACTION: The presenter actively uses/demonstrates the product — opening, applying, or showing features. Hands interact with the product in detail.
-  PRODUCT: Center of frame, being actively used. Show texture, label, packaging, features.
+  ACTION: The presenter's hands ACTIVELY USE the product with visible continuous movement — opening, applying, pressing, turning, squeezing, spreading, or demonstrating it in action. Show REAL usage scenarios with motion throughout. This must NOT be a static image — it must be dynamic video with continuous interaction.
+  PRODUCT: Center of frame, being actively used in motion. Show texture, features, label as hands interact with it.
   EXPRESSION: Focused hands at work.
 
 [10-15s] — A-ROLL (PRESENTER ON CAMERA)
@@ -917,11 +921,11 @@ Return a JSON object:
   PRODUCT: Held in hand, near face level, label visible.
   EXPRESSION: Excited, enthusiastic, sharing a discovery.
 
-[10-20s] — B-ROLL (PRODUCT CLOSE-UP)
+[10-20s] — B-ROLL (PRODUCT IN ACTION — DYNAMIC VIDEO, NOT STATIC)
   CAMERA: Smooth transition to CLOSE-UP of the product. Hands visible demonstrating.
   SPOKEN: "${seg2Words}" (voiceover continues)
-  ACTION: The presenter actively demonstrates the product — opening, applying, showing features in detail.
-  PRODUCT: Center of frame, being actively used. Show features, texture, label, packaging.
+  ACTION: The presenter's hands ACTIVELY USE the product with visible continuous movement — opening, applying, pressing, turning, squeezing, spreading, or demonstrating it in real scenarios. Show REAL usage with motion throughout. This must NOT be a static image.
+  PRODUCT: Center of frame, being actively used in motion. Show features, texture, label as hands interact.
   EXPRESSION: Focused hands at work.
 
 [20-30s] — A-ROLL (PRESENTER ON CAMERA)
@@ -958,7 +962,7 @@ PRESENTER ACTIONS & ENERGY GUIDELINES:
 
 IMPORTANT RULES:
 - A-ROLL scenes: The presenter faces the camera, actively holds/shows/demonstrates the product, and speaks naturally with energy.
-- B-ROLL scenes: Show ONLY the product in use or close-up details. The presenter's face must NOT be visible during B-roll.
+- B-ROLL scenes: Show the product ACTIVELY BEING USED with visible movement — hands opening, applying, demonstrating, interacting with the product in real-time. This must be DYNAMIC VIDEO with continuous motion, NOT a static image or still shot of the product. Show real use cases: unboxing, applying, cooking, pressing buttons, assembling, spreading, etc. The presenter's face must NOT be visible during B-roll but their hands MUST be visible and moving.
 - Keep the energy HIGH and the pacing TIGHT — no dead air, no slow pauses.
 - UGC selfie-style feel — natural lighting, casual framing, authentic vibe.
 - No text overlays or watermarks unless specified in the scene breakdown.
