@@ -206,7 +206,7 @@ async function generateFirstFrame(args: {
     return null;
   }
 
-  const MAX_RETRIES = 3;
+  const MAX_RETRIES = 2;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     console.log(`[HG-FirstFrame] Attempt ${attempt}/${MAX_RETRIES}`);
