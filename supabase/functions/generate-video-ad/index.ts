@@ -1215,7 +1215,7 @@ serve(async (req) => {
           totalScenes: 1,
           sceneConfigs: [sceneConfig],
           aspectRatio: veoAspectRatio,
-          pipelineModel: "sora2",
+          pipelineModel: requestedPipelineModel || "sora2",
         },
       },
       generated_images: [{
