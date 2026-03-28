@@ -709,7 +709,7 @@ serve(async (req) => {
           type: "talking_photo",
           talking_photo_id: talkingPhotoId,
           scale: 0.0001,
-          offset: { x: 0, y: 2 },
+          offset: { x: 0, y: 1 },
         };
       } else {
         baseInput.character = {
