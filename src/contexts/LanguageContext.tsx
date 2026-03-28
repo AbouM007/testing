@@ -244,6 +244,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'newProject.adBadge': 'Ad Image Generator',
     'newProject.videoBadge': 'Video Ad Generator',
     'newProject.newVideoBadge': 'VID AD HEYGEN Generator',
+    'newProject.veoBadge': 'VEO Video Generator',
     'newProject.lpBadge': 'Landing Page Generator',
     // Creation sidebar
     'creation.title': 'Create',
