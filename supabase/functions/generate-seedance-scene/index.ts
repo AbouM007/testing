@@ -81,8 +81,8 @@ serve(async (req) => {
       prompt: trimmedPrompt,
       aspect_ratio: kieAspectRatio,
       duration: kieDuration,
-      resolution: "720p",
-      generate_audio: true,
+      resolution: "480p",
+      generate_audio: false,
       fixed_lens: false,
     };
 
