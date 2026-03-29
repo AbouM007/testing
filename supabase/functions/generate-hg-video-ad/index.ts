@@ -250,7 +250,8 @@ async function generateFirstFrame(args: {
       const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
       const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : args.aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
-      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking at the camera. The product must look EXACTLY like the product reference image. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. No text overlays, no watermarks.`;
+      const countryName = (args.targetCountry || "").trim();
+      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking directly at the camera. The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
 
       let kieAspectRatio = "9:16";
       if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
