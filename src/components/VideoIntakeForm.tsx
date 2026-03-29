@@ -548,6 +548,20 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </button>
               </div>
 
+              {/* Design Elements toggle */}
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/40 border border-border">
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+                  <Settings2 className="w-4 h-4" /> Design Elements
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setForm(prev => ({ ...prev, showDesignElements: !(prev.showDesignElements ?? true) }))}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors ${(form.showDesignElements ?? true) ? 'bg-primary' : 'bg-input'}`}
+                >
+                  <span className={`pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform ${(form.showDesignElements ?? true) ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+
               <div className="flex gap-2 pt-2">
                 <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}

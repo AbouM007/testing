@@ -731,6 +731,7 @@ export default function NewProject() {
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
         brandColor: brandColors, showCaptions: data.showCaptions || false,
+        showDesignElements: data.showDesignElements !== false,
       },
     }).catch(err => console.warn(`${videoFunctionName} invoke error:`, err));
 
