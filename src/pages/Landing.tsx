@@ -434,12 +434,12 @@ export default function Landing() {
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-8 sm:mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-5">
                 <Video className="w-3.5 h-3.5" />
-                Video Ads
+                {lang === 'ar' ? 'إعلانات فيديو' : 'Video Ads'}
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tighter mb-4">
-                Scroll-Stopping <span className="text-primary">Video Ads</span>
+                {lang === 'ar' ? 'إعلانات فيديو ' : 'Scroll-Stopping '}<span className="text-primary">{lang === 'ar' ? 'تجذب الانتباه' : 'Video Ads'}</span>
               </h2>
-              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.</p>
+              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">{lang === 'ar' ? 'أنشئ إعلانات فيديو عالية التحويل لـ TikTok و Reels و Facebook — في أقل من دقيقة.' : 'Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.'}</p>
             </motion.div>
 
             {isMobile ? (
