@@ -626,7 +626,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button
-                  onClick={() => onSubmit({ ...form, videoType: 'ugc', videoSize: '9:16' } as any)}
+                  onClick={() => onSubmit({ ...form, videoType: 'ugc' } as any)}
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
