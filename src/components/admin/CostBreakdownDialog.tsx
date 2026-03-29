@@ -89,6 +89,7 @@ const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: 
   'kie-gemini-2.5-flash': { input: 'KIE text', output: '~$0.002-0.003/call' },
   'nano-banana-2': { input: 'flat', output: '$0.04/image (8 KIE credits)' },
   'sora-2': { input: 'flat', output: '$0.175/15s video (35 KIE credits)' },
+  'heygen-video-agent': { input: '$0.0333/sec', output: '15s=$0.50 · 30s=$1.00 · 45s=$1.50' },
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
   'google/gemini-2.5-pro': { input: '$1.25/1M', output: '$5.00/1M' },
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
