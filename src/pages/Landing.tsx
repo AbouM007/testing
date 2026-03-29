@@ -117,7 +117,7 @@ function VideoMockup({ src, delay, isActive = true }: { src: string; delay: numb
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ delay, duration: 0.6 }}
-      className={`flex flex-col items-center transition-all duration-500 ${isActive ? 'scale-100 opacity-100' : 'scale-[0.75] opacity-50'}`}
+      className="flex flex-col items-center"
     >
       <div
         className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl group cursor-pointer"
