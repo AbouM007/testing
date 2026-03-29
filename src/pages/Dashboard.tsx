@@ -407,7 +407,7 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
         className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
       >
         {isActivating ? (
-          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</>
         ) : (
           <><Sparkles className="w-3.5 h-3.5" /> {label}</>
         )}
