@@ -625,15 +625,15 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                             }}
                             rows={4}
                             className={`w-full px-3 py-2 rounded-lg bg-secondary border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none ${
-                              script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                              script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil(getMaxWords(form.videoLength) * 1.05)
                                 ? 'border-destructive' : 'border-border'
                             }`}
                           />
                           <p className={`text-[10px] mt-1 ${
-                            script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                            script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil(getMaxWords(form.videoLength) * 1.05)
                               ? 'text-destructive font-medium' : 'text-muted-foreground'
                           }`}>
-                            {script.narration.trim().split(/\s+/).filter(Boolean).length}/{Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)} words
+                            {script.narration.trim().split(/\s+/).filter(Boolean).length}/{Math.ceil(getMaxWords(form.videoLength) * 1.05)} words
                           </p>
                         </div>
                       ) : (
