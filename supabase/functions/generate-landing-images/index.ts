@@ -1768,30 +1768,27 @@ ${typoHeader}
 - Feature 4: "${tc.features?.f4 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
+      // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 3 — TRANSFORMATION + SOCIAL PROOF + USAGE for "${productName}"
+BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ BEFORE/AFTER (top 28%):
+▸ BEFORE/AFTER (top 40%):
 - Dramatic horizontal split: LEFT desaturated/cold "Before" problem scene with dark overlay + Before label in dark badge. RIGHT vibrant ${hex}-tinted "After" solution with product visible + After label in ${hex} badge.
 - Diagonal gradient divider with ${hex} glow edge.
 - SMALL STATS BADGE overlapping the divider: a pill showing satisfaction rate (e.g. "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"). Adds credibility.
 
-▸ REVIEWS (28%-60%):
+▸ REVIEWS (40%-100%):
 - Reviews section title: bold, with small rendered 3D star icons flanking it.
 - 3 REVIEW CARDS with slight rotation and overlap:
   * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
   * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in lighter weight text.'}
   * Center card slightly larger.
 - STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
-- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
+- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle.
 
-▸ QUICK USAGE GUIDE (60%-100%):
-- Usage title with small numbered-list 3D icon.
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
@@ -1801,16 +1798,42 @@ ${typoHeader}
 - Rating: "${tc.stats?.rating || '4.9★'}"
 - Review count: "${tc.stats?.reviewCount || '3,200+'}"
 ${socialProofTypography}
+${productRef}`,
+
+      // ── BLOCK 3: USAGE GUIDE + SHIPPING ──
+      `${vStitch}
+
+BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ QUICK USAGE GUIDE (top 45%):
+- Usage title with small numbered-list 3D icon.
+- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
+
+▸ SHIPPING & TRUST (45%-100%):
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/package), bold titles. Confidence strip.
+- STATS MICRO-STRIP: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
+
+${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 ${productRef}`,
 
-      // ── BLOCK 3: SHIPPING + TRUST + OFFER + CTA ──
+      // ── BLOCK 4: OFFER + CTA ──
       `${vStitch}
 
-BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
+BLOCK 4 of 4 — OFFER + CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
