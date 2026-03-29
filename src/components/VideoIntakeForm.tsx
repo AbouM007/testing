@@ -215,6 +215,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     videoType: 'ugc', videoSize: '9:16', videoLength: 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
+    showCaptions: true,
   });
 
   const availableDialects = useMemo(() => getDialectsForCountry(form.targetCountry), [form.targetCountry]);
