@@ -722,6 +722,7 @@ Deno.serve(async (req) => {
       timeline,
       productInteraction: script?.productInteraction,
       accent,
+      showCaptions: showCaptions === true,
     });
 
     // ── STEP 4: Upload assets to HeyGen ──
