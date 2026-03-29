@@ -26,6 +26,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
   const imgRef = useRef<HTMLImageElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollDistance, setScrollDistance] = useState('-70%');
+  const [isScrollable, setIsScrollable] = useState(true);
 
   const mobileWrapper = isMobile ? {
     position: 'absolute' as const,
@@ -45,15 +46,16 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
   const updateScrollDistance = () => {
     const img = imgRef.current;
     const container = containerRef.current;
-    if (img && container && img.naturalHeight > 0 && img.naturalWidth > 0) {
-      const containerWidth = container.clientWidth;
-      const containerHeight = container.clientHeight;
-      const renderedImgHeight = (img.naturalHeight / img.naturalWidth) * containerWidth;
-      if (renderedImgHeight > containerHeight) {
-        const distance = renderedImgHeight - containerHeight;
-        setScrollDistance(`-${distance}px`);
-      }
-    }
+
+    if (!img || !container || img.naturalHeight <= 0 || img.naturalWidth <= 0) return;
+
+    const containerWidth = container.clientWidth;
+    const containerHeight = container.clientHeight;
+    const renderedImgHeight = (img.naturalHeight / img.naturalWidth) * containerWidth;
+    const needsScroll = renderedImgHeight > containerHeight + 8;
+
+    setIsScrollable(needsScroll);
+    setScrollDistance(needsScroll ? `-${renderedImgHeight - containerHeight}px` : '0px');
   };
 
   return (
@@ -75,16 +77,23 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
           }}
         >
           <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px] bg-black">
+          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px] bg-muted">
             <div
-              className="absolute top-0 left-0 w-full"
-              style={{
+              className={`absolute top-0 left-0 ${isScrollable ? 'w-full' : 'w-full h-full'}`}
+              style={isScrollable ? {
                 animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
                 animationPlayState: hovered ? 'paused' : 'running',
                 ['--scroll-distance' as string]: scrollDistance,
-              }}
+              } : undefined}
             >
-              <img ref={imgRef} src={image} alt={name} className="w-full min-h-[300px] sm:min-h-[560px] object-cover object-top" loading="eager" onLoad={updateScrollDistance} />
+              <img
+                ref={imgRef}
+                src={image}
+                alt={name}
+                loading="eager"
+                onLoad={updateScrollDistance}
+                className={isScrollable ? 'w-full' : 'w-full h-full object-cover object-top'}
+              />
             </div>
           </div>
           <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
