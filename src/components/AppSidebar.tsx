@@ -48,7 +48,7 @@ export function AppSidebar() {
           <div className="px-4 pb-2">
             <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
               <Coins className="w-4 h-4" />
-              {profile.credits} credits
+              {profile.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
             </div>
           </div>
         )}
