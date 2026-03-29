@@ -77,7 +77,7 @@ export function AppSidebar() {
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Account</SidebarGroupLabel>
+          <SidebarGroupLabel>{lang === 'ar' ? 'الحساب' : 'Account'}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {accountLinks.map((item) => (
