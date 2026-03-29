@@ -616,7 +616,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                           <textarea
                             value={script.narration}
                             onChange={e => {
-                              const maxW = Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05);
+                              const maxW = Math.ceil(getMaxWords(form.videoLength) * 1.05);
                               const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
                               if (words > maxW) return;
                               const newScripts = [...(form.scripts || [])];
