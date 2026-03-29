@@ -780,7 +780,7 @@ export default function Dashboard() {
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
                   {isPending && !isPaid && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
-                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
                   {isPending && isPaid && (
