@@ -169,7 +169,7 @@ export default function Auth() {
           </div>
           <div className="text-center mb-8">
             <div className="inline-flex items-center gap-2 mb-4">
-              <img src={authLogo} alt="CreaX" className="w-8 h-8 rounded-lg object-contain" />
+              <img src={authLogo} alt="CreaX" className="w-16 h-16 rounded-lg object-contain" />
               <span className="text-2xl font-black tracking-tight text-foreground">CreaX</span>
             </div>
             <h1 className="text-2xl font-bold text-foreground">{isLogin ? t('auth.welcomeBack') : t('auth.createAccount')}</h1>
