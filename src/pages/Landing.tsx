@@ -92,7 +92,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
                 alt={name}
                 loading="eager"
                 onLoad={updateScrollDistance}
-                className={isScrollable ? 'w-full' : 'w-full h-full object-cover object-top'}
+                className={isScrollable ? 'w-full' : 'w-full h-full object-contain object-top'}
               />
             </div>
           </div>
