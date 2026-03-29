@@ -600,7 +600,7 @@ export default function NewProject() {
       return;
     }
 
-    const videoCreditCost = getVideoAdCreditCost(data.videoLength || 10);
+    const videoCreditCost = getVideoAdCreditCost(data.videoLength || 15);
     const userCredits = profile?.credits ?? 0;
     if (userCredits < videoCreditCost) {
       toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
