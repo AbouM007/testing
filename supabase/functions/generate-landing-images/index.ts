@@ -1374,7 +1374,7 @@ ${productRef}`,
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
       `${vStitch}
 
-BLOCK 3 of 5 — SOCIAL PROOF & CREDIBILITY for "${productName}"
+BLOCK 3 of 6 — SOCIAL PROOF & CREDIBILITY for "${productName}"
 
 This block makes the viewer think: "Everyone loves this — I need it too." Build overwhelming social proof.
 
