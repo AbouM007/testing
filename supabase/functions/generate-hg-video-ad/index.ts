@@ -71,6 +71,7 @@ function resolveAccent(targetCountry?: string): string {
 const DIALECT_DIRECTIVES: Record<string, string> = {
   "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
   "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
+  "Saudi Arabic": "Speak ONLY in Saudi Arabic (سعودي). Use Saudi vocabulary and pronunciation. Sound like a native Saudi.",
   "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
   "Levantine Arabic": "Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح.",
   "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
@@ -78,17 +79,21 @@ const DIALECT_DIRECTIVES: Record<string, string> = {
 };
 
 const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
-  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing" },
-  "Egyptian Arabic": { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
-  "Gulf Arabic": { ethnicity: "Gulf Arab, light brown skin, dark eyes", clothing: "modern casual clothing" },
-  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes", clothing: "modern casual clothing" },
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair, Moroccan facial features", clothing: "modern casual clothing typical of young Moroccans" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown/olive skin, dark eyes, dark hair, Egyptian facial features", clothing: "modern casual clothing typical of young Egyptians" },
+  "Saudi Arabic": { ethnicity: "Saudi Arabian/Khaliji, light brown skin, dark eyes, dark hair, Arabian Gulf facial features, Arab Middle-Eastern look", clothing: "modern casual clothing typical of young Saudis" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab/Khaliji, light brown skin, dark eyes, dark hair, Arabian Gulf facial features, Arab Middle-Eastern look", clothing: "modern casual clothing typical of young Gulf Arabs" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes, dark hair, Levantine facial features", clothing: "modern casual clothing typical of young Levantines" },
+  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair, North African facial features", clothing: "modern casual clothing typical of young Algerians" },
+  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/tan skin, dark eyes, dark hair, North African facial features", clothing: "modern casual clothing typical of young Tunisians" },
   "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
   "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
   "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual clothing" },
   "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
   "Brazilian Portuguese": { ethnicity: "Brazilian, diverse appearance, tan skin", clothing: "modern casual clothing" },
   "Standard German": { ethnicity: "German, fair skin, light eyes", clothing: "modern casual clothing" },
-  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes, Turkish facial features", clothing: "modern casual clothing typical of young Turks" },
+  "Iraqi Arabic": { ethnicity: "Iraqi Arab, olive/light brown skin, dark eyes, dark hair, Iraqi facial features", clothing: "modern casual clothing typical of young Iraqis" },
 };
 
 function resolveDialect(targetCountry?: string, dialect?: string, language?: string) {
@@ -246,7 +251,8 @@ async function generateFirstFrame(args: {
       const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
       const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : args.aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
-      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel}, ${appearance.ethnicity}, age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}, in ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking at the camera. The product must look EXACTLY like the product reference image. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. No text overlays, no watermarks.`;
+      const countryName = (args.targetCountry || "").trim();
+      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking directly at the camera. The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
 
       let kieAspectRatio = "9:16";
       if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
