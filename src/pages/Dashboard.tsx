@@ -499,16 +499,18 @@ export default function Dashboard() {
         );
       }
 
-      const { data: projectsData, error: projectsError } = await supabase
+      const { data: projectsData, error: projectsError, count: projectsCount } = await supabase
         .from('projects')
-        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
-        .order('created_at', { ascending: false });
+        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(0, 2999);
 
       if (projectsError) {
         console.error('Failed to load projects', projectsError);
         setProjects([]);
       } else {
         setProjects((projectsData as ProjectRow[]) || []);
+        setTotalProjectCount(projectsCount ?? projectsData?.length ?? 0);
       }
 
       setLoading(false);
