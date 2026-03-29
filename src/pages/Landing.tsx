@@ -378,9 +378,9 @@ export default function Landing() {
                 {t('landing.videoShowcaseBadge') || 'Video Ads'}
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tighter mb-4">
-                {t('landing.videoShowcaseTitle1') || 'AI-Generated '}<span className="text-primary">{t('landing.videoShowcaseTitle2') || 'Video Ads'}</span>
+                {t('landing.videoShowcaseTitle1') || 'Scroll-Stopping '}<span className="text-primary">{t('landing.videoShowcaseTitle2') || 'Video Ads'}</span>
               </h2>
-              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">{t('landing.videoShowcaseDesc') || 'Professional video ads created in seconds, ready to publish on any platform.'}</p>
+              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">{t('landing.videoShowcaseDesc') || 'Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.'}</p>
             </motion.div>
 
             <div className={`${isMobile ? 'flex flex-col gap-6' : 'grid grid-cols-3 gap-8'}`}>
