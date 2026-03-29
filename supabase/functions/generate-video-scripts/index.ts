@@ -395,34 +395,53 @@ Requirements:
     let parsed: any = null;
     let lastError = "AI did not return scripts in expected format";
 
+    const PER_CALL_TIMEOUT_MS = 25_000; // 25s max per KIE API call
+
     outer:
     for (const model of KIE_MODELS) {
       for (let attempt = 1; attempt <= 2; attempt++) {
-        const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify(createRequestBody(model)),
-        });
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), PER_CALL_TIMEOUT_MS);
 
-        if (!resp.ok) {
-          const errText = await resp.text();
-          console.error(`[${model}][Attempt ${attempt}] AI gateway error:`, resp.status, errText);
-          lastError = `AI gateway returned ${resp.status} on ${model}`;
-          if (resp.status === 429 || resp.status === 402) {
-            return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
-              status: resp.status,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
+        try {
+          const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify(createRequestBody(model)),
+            signal: controller.signal,
+          });
+
+          clearTimeout(timer);
+
+          if (!resp.ok) {
+            const errText = await resp.text();
+            console.error(`[${model}][Attempt ${attempt}] AI gateway error:`, resp.status, errText);
+            lastError = `AI gateway returned ${resp.status} on ${model}`;
+            if (resp.status === 429 || resp.status === 402) {
+              return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
+                status: resp.status,
+                headers: { ...corsHeaders, "Content-Type": "application/json" },
+              });
+            }
+          } else {
+            const data = await resp.json();
+            parsed = parseAIResponse(data);
+            if (parsed?.scripts?.length > 0) {
+              console.log(`[${model}][Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
+              break outer;
+            }
+            const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
+            lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
           }
-        } else {
-          const data = await resp.json();
-          parsed = parseAIResponse(data);
-          if (parsed?.scripts?.length > 0) {
-            console.log(`[${model}][Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
-            break outer;
+        } catch (fetchErr: any) {
+          clearTimeout(timer);
+          if (fetchErr.name === "AbortError") {
+            console.warn(`[${model}][Attempt ${attempt}] Timed out after ${PER_CALL_TIMEOUT_MS}ms`);
+            lastError = `${model} timed out`;
+          } else {
+            console.error(`[${model}][Attempt ${attempt}] Fetch error:`, fetchErr);
+            lastError = `${model} fetch error: ${fetchErr.message}`;
           }
-          const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
-          lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
         }
 
         if (attempt < 2) {
@@ -464,32 +483,41 @@ ${prompt}
 
 REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
 
-        const retryModels = KIE_MODELS;
+        const retryModels = [KIE_MODELS[0]]; // Only try primary model for Arabic retry to save time
         for (const retryModel of retryModels) {
-          const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${KIE_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              ...createRequestBody(retryModel),
-              messages: [
-                { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
-                { role: "user", content: retryPrompt },
-              ],
-            }),
-          });
+          const retryController = new AbortController();
+          const retryTimer = setTimeout(() => retryController.abort(), PER_CALL_TIMEOUT_MS);
+          try {
+            const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${KIE_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                ...createRequestBody(retryModel),
+                messages: [
+                  { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
+                  { role: "user", content: retryPrompt },
+                ],
+              }),
+              signal: retryController.signal,
+            });
+            clearTimeout(retryTimer);
 
-          if (!retryResp.ok) continue;
+            if (!retryResp.ok) continue;
 
-          const retryData = await retryResp.json();
-          const retryParsed = parseAIResponse(retryData);
-          const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
-          if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
-            parsed = retryParsed;
-            console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
-            break;
+            const retryData = await retryResp.json();
+            const retryParsed = parseAIResponse(retryData);
+            const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
+            if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
+              parsed = retryParsed;
+              console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
+              break;
+            }
+          } catch (retryErr: any) {
+            clearTimeout(retryTimer);
+            console.warn(`[RETRY][${retryModel}] ${retryErr.name === "AbortError" ? "Timed out" : retryErr.message}`);
           }
         }
       }
