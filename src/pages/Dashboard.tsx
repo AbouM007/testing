@@ -87,7 +87,7 @@ function lpMetrics(id: string, lpType?: string) {
 }
 
 function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const images = project.generated_images as any[] | null;
   const videoUrl = images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
