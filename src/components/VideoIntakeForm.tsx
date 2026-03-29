@@ -542,7 +542,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               {/* Show Captions toggle */}
               <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/40 border border-border">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                  <Languages className="w-4 h-4" /> Show Captions (CC)
+                  <Languages className="w-4 h-4" /> {lang === 'ar' ? 'إظهار الترجمة (CC)' : 'Show Captions (CC)'}
                 </label>
                 <button
                   type="button"
