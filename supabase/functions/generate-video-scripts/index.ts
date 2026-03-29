@@ -118,10 +118,17 @@ function isArabicText(text: string): boolean {
   return arabicChars > latinChars * 2;
 }
 
-function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
-  // Word counts calibrated so narration fills 90-95% of video duration
-  // Voice is sped up 10%, so we can fit ~10% more words than natural pace
-  // Arabic speech rate: ~2.8-3.3 words/sec (with 10% speedup); English: ~2.8 words/sec (with 10% speedup)
+function getVoiceoverTarget(videoLength: number, isHgFlow = false): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
+  if (isHgFlow) {
+    // HeyGen uses natural speech pacing (~2.3 words/sec), NO speedup
+    if (videoLength <= 10) return { speakingSec: 9, wordsEn: [18, 22], wordsAr: [18, 22] };
+    if (videoLength <= 15) return { speakingSec: 14, wordsEn: [28, 34], wordsAr: [26, 32] };
+    if (videoLength <= 20) return { speakingSec: 19, wordsEn: [38, 44], wordsAr: [35, 42] };
+    if (videoLength <= 30) return { speakingSec: 28, wordsEn: [55, 65], wordsAr: [50, 60] };
+    if (videoLength <= 45) return { speakingSec: 42, wordsEn: [85, 98], wordsAr: [78, 90] };
+    return { speakingSec: 57, wordsEn: [115, 130], wordsAr: [105, 120] };
+  }
+  // Standard flow: voice is sped up 10%, so we can fit ~10% more words
   if (videoLength <= 10) return { speakingSec: 9, wordsEn: [25, 30], wordsAr: [25, 30] };
   if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
   if (videoLength <= 20) return { speakingSec: 19, wordsEn: [50, 60], wordsAr: [48, 56] };
@@ -130,9 +137,12 @@ function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn
   return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
 }
 
-function getDurationGuidance(videoLength: number, arabic: boolean): string {
-  const t = getVoiceoverTarget(videoLength);
+function getDurationGuidance(videoLength: number, arabic: boolean, isHgFlow = false): string {
+  const t = getVoiceoverTarget(videoLength, isHgFlow);
   const [lo, hi] = arabic ? t.wordsAr : t.wordsEn;
+  if (isHgFlow) {
+    return `STRICT TIMING: The video is ${videoLength} seconds long. The voice uses NATURAL speech pacing (no speedup). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must be concise and punchy. Going over the word limit will make the video LONGER than ${videoLength}s which is UNACCEPTABLE. End with a clear CTA.`;
+  }
   return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover will be sped up by 10%, so write MORE words to fill the time. The voiceover MUST fill 90-95% of the video — almost NO silence. Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must flow CONTINUOUSLY with minimal pauses. A voiceover that leaves dead silence is UNACCEPTABLE. End with a clear CTA.`;
 }
 
@@ -175,7 +185,7 @@ serve(async (req) => {
   try {
     const {
       productName, productDescription, targetCountry, language, dialect,
-      videoType, videoLength, presenterGender, ageRange,
+      videoType, videoLength, presenterGender, ageRange, isHgFlow,
     } = await req.json();
 
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
@@ -189,7 +199,7 @@ serve(async (req) => {
     const effectiveDialect = resolved.dialect;
     const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
     const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
-    const durationGuidance = getDurationGuidance(videoLength, arabic);
+    const durationGuidance = getDurationGuidance(videoLength, arabic, !!isHgFlow);
 
     const dialectExamples: Record<string, string> = {
       "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:

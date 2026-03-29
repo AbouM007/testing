@@ -187,10 +187,10 @@ interface VideoIntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   retryMode?: boolean;
-  
+  isHgFlow?: boolean;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
@@ -204,6 +204,18 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
+
+  // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
+  const getMaxWords = (len: number) => {
+    if (isHgFlow) {
+      if (len >= 45) return 98;
+      if (len >= 30) return 65;
+      return 34;
+    }
+    if (len >= 45) return 130;
+    if (len >= 30) return 85;
+    return 46;
+  };
   
 
   const defaultDialect = getDefaultDialect('Morocco');
@@ -350,6 +362,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
           videoType: 'ugc', videoLength: form.videoLength,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
+          isHgFlow,
         },
       });
       if (error) throw error;
@@ -603,7 +616,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                           <textarea
                             value={script.narration}
                             onChange={e => {
-                              const maxW = Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05);
+                              const maxW = Math.ceil(getMaxWords(form.videoLength) * 1.05);
                               const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
                               if (words > maxW) return;
                               const newScripts = [...(form.scripts || [])];
@@ -612,15 +625,15 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                             }}
                             rows={4}
                             className={`w-full px-3 py-2 rounded-lg bg-secondary border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none ${
-                              script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                              script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil(getMaxWords(form.videoLength) * 1.05)
                                 ? 'border-destructive' : 'border-border'
                             }`}
                           />
                           <p className={`text-[10px] mt-1 ${
-                            script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                            script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil(getMaxWords(form.videoLength) * 1.05)
                               ? 'text-destructive font-medium' : 'text-muted-foreground'
                           }`}>
-                            {script.narration.trim().split(/\s+/).filter(Boolean).length}/{Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)} words
+                            {script.narration.trim().split(/\s+/).filter(Boolean).length}/{Math.ceil(getMaxWords(form.videoLength) * 1.05)} words
                           </p>
                         </div>
                       ) : (
