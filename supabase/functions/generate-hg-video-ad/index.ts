@@ -643,6 +643,7 @@ Deno.serve(async (req) => {
       script,
       productImageUrl,
       showCaptions,
+      showDesignElements,
     } = body;
 
     const description = productDescription || descAlias || "";
