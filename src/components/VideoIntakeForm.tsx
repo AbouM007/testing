@@ -212,7 +212,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: getLanguageFromDialect(defaultDialect), dialect: defaultDialect,
-    videoType: 'ugc', videoSize: '9:16', videoLength: 10,
+    videoType: 'ugc', videoSize: '9:16', videoLength: 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
   });
