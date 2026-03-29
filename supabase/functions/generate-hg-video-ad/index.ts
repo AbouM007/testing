@@ -78,17 +78,21 @@ const DIALECT_DIRECTIVES: Record<string, string> = {
 };
 
 const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
-  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing" },
-  "Egyptian Arabic": { ethnicity: "Egyptian, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing" },
-  "Gulf Arabic": { ethnicity: "Gulf Arab, light brown skin, dark eyes", clothing: "modern casual clothing" },
-  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes", clothing: "modern casual clothing" },
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair, Moroccan facial features", clothing: "modern casual clothing typical of young Moroccans" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown/olive skin, dark eyes, dark hair, Egyptian facial features", clothing: "modern casual clothing typical of young Egyptians" },
+  "Saudi Arabic": { ethnicity: "Saudi Arabian/Khaliji, light brown skin, dark eyes, dark hair, Arabian Gulf facial features, Arab Middle-Eastern look", clothing: "modern casual clothing typical of young Saudis" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab/Khaliji, light brown skin, dark eyes, dark hair, Arabian Gulf facial features, Arab Middle-Eastern look", clothing: "modern casual clothing typical of young Gulf Arabs" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes, dark hair, Levantine facial features", clothing: "modern casual clothing typical of young Levantines" },
+  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair, North African facial features", clothing: "modern casual clothing typical of young Algerians" },
+  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/tan skin, dark eyes, dark hair, North African facial features", clothing: "modern casual clothing typical of young Tunisians" },
   "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
   "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
   "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual clothing" },
   "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
   "Brazilian Portuguese": { ethnicity: "Brazilian, diverse appearance, tan skin", clothing: "modern casual clothing" },
   "Standard German": { ethnicity: "German, fair skin, light eyes", clothing: "modern casual clothing" },
-  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes, Turkish facial features", clothing: "modern casual clothing typical of young Turks" },
+  "Iraqi Arabic": { ethnicity: "Iraqi Arab, olive/light brown skin, dark eyes, dark hair, Iraqi facial features", clothing: "modern casual clothing typical of young Iraqis" },
 };
 
 function resolveDialect(targetCountry?: string, dialect?: string, language?: string) {
