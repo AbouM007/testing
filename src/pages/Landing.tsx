@@ -375,12 +375,12 @@ export default function Landing() {
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12 sm:mb-16">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-5">
                 <Video className="w-3.5 h-3.5" />
-                {t('landing.videoShowcaseBadge') || 'Video Ads'}
+                Video Ads
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-foreground tracking-tighter mb-4">
-                {t('landing.videoShowcaseTitle1') || 'Scroll-Stopping '}<span className="text-primary">{t('landing.videoShowcaseTitle2') || 'Video Ads'}</span>
+                Scroll-Stopping <span className="text-primary">Video Ads</span>
               </h2>
-              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">{t('landing.videoShowcaseDesc') || 'Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.'}</p>
+              <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.</p>
             </motion.div>
 
             <div className={`${isMobile ? 'flex flex-col gap-6' : 'grid grid-cols-3 gap-8'}`}>
