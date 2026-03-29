@@ -500,6 +500,21 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </div>
               </div>
 
+              {/* Video Format */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Settings2 className="w-4 h-4" /> Format</label>
+                <div className="flex gap-2">
+                  {([
+                    { value: '9:16', label: 'Portrait', desc: 'Stories / Reels / TikTok', icon: '📱' },
+                    { value: '16:9', label: 'Landscape', desc: 'YouTube / Horizontal', icon: '🖥️' },
+                  ] as const).map(f => (
+                    <button key={f.value} onClick={() => update('videoSize', f.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoSize === f.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                      <span className="mr-1">{f.icon}</span> {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Presenter */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><User className="w-4 h-4" /> {t('videoIntake.presenter')}</label>
