@@ -856,11 +856,13 @@ Deno.serve(async (req) => {
     }
 
     // ── STEP 6: Save pipeline state ──
+    // HeyGen Video Agent costs $0.0333/sec
+    const heygenCostUsd = Math.round(effectiveVideoLength * 0.0333 * 1000) / 1000;
     await sb.from("generation_costs").insert({
       project_id: projectId,
       model: "heygen-video-agent",
       call_type: "heygen_video_generation",
-      cost_usd: 0,
+      cost_usd: heygenCostUsd,
     });
 
     await sb.from("projects").update({
