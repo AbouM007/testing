@@ -24,12 +24,12 @@ export function AppSidebar() {
   const { pathname } = useLocation();
   const { profile } = useAuth();
   const { isAdmin } = useAdminCheck();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const mainLinks = [
     { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
     { to: '/new', label: t('nav.new'), icon: Plus },
-    { to: '/pricing', label: 'Plans', icon: Coins },
+    { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
