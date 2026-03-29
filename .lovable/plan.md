@@ -1,39 +1,32 @@
 
 
-## Plan: Per-Block Retry Without Aborting Other Blocks
+## Speed Up HeyGen Video by 1.1x
 
-### Problem
-Currently, when any single block fails in an LP generation, the `generationFailed` flag is set to `true`, which immediately cancels all other blocks running in parallel. The entire project is then marked as failed and refunded — even though the other blocks might have succeeded or could succeed with a retry.
+### Two Approaches
 
-### Solution
-Change the retry logic so each block is independently resilient. A single block's failure does not poison the entire generation. Only after ALL blocks complete (each with up to 3 attempts) do we check if any block is still missing — and only then fail the project and refund.
+**Option A — Playback Speed (instant, no processing)**
+Set `video.playbackRate = 1.1` in `VideoAdPlayer.tsx`. The video plays 10% faster with no re-encoding. Zero wait time. However, the downloaded file remains at original speed.
 
-### Changes
+**Option B — Server-side Re-encode (30–60s extra processing)**
+After downloading the HeyGen video in the webhook, use ffmpeg to re-encode at 1.1x speed before storing. The stored and downloaded file is permanently sped up. This adds ~30–60 seconds of processing in the webhook (for a 15–30s video). Edge function memory could be tight for large files.
 
-**File: `supabase/functions/generate-landing-images/index.ts`**
+### Recommended: Hybrid (A + B)
 
-1. **Increase `MAX_IMAGE_RETRIES` from 2 to 2** — Already 3 total attempts (attempt 1 + 2 retries). This matches the user's request of "3 tries."
+1. **Immediate playback fix** — Set `playbackRate = 1.1` in `VideoAdPlayer.tsx` so users see sped-up video instantly.
+2. **Background re-encode** — In `heygen-webhook/index.ts`, after downloading the video, call a new edge function `speedup-video` that:
+   - Downloads the original video
+   - Uses ffmpeg (via a lightweight Deno ffmpeg wrapper or an external API) to apply `-filter:v "setpts=0.909*PTS" -filter:a "atempo=1.1"` 
+   - Uploads the sped-up version back to storage
+   - Updates the project's `generated_images[0].videoUrl`
 
-2. **Remove the `generationFailed` flag from individual block generators** — Instead of setting a shared `generationFailed = true` when a block fails, each `generateOne` / `generateOneKie` function should simply return `''` (empty string) after exhausting retries. Remove all `generationFailed = true` lines from within the block generators, except for truly fatal errors (402 credits exhausted).
+Actually, running ffmpeg in a Deno edge function is unreliable due to binary constraints. The cleanest approach is **Option A only** — playback speed — which is instant and covers both preview and fullscreen. For downloads, we can also use the client-side ffmpeg.wasm (already in the project) to re-encode before downloading.
 
-3. **Remove early-exit checks `if (generationFailed) return ''`** inside block generators and the parallel dispatcher — so other blocks keep running even if one fails.
+### Final Plan
 
-4. **Keep `generationFailed` only for fatal errors** — 402 (provider credits exhausted) should still abort everything since retrying won't help.
+1. **`src/components/VideoAdPlayer.tsx`** — After the video element loads, set `videoRef.current.playbackRate = 1.1`. Apply this in the `onLoadedMetadata` or `onCanPlay` handler.
 
-5. **Update `runPostGeneration`** — Instead of checking the `generationFailed` flag, check `generatedImages.every(img => !!img)`. If any image is empty after all blocks finish, mark the project as failed and refund. If all images are present, mark as ready (no refund).
+2. **Download with speed** — When downloading, use the existing client-side `ffmpeg.wasm` to apply 1.1x speedup before saving the blob. This adds ~10–20 seconds to the download process but gives the user a permanently sped-up file.
 
-6. **Update parallel dispatchers (both Kie.ai background and Gemini sync paths)** — Remove `if (generationFailed) return` from the `.map()` calls so all blocks run to completion independently.
-
-### What stays the same
-- Video ad generation (`kie-webhook`, `generate-veo-video`) — already has the single-refund guard; retry logic is provider-side (Kie.ai handles retries internally for video).
-- Ad image generation — separate flow, not affected.
-- Credit deduction — still happens before generation starts.
-- Refund — still only happens once if the project ends up in `failed` status.
-- Cooldown/block logic — unchanged, runs in `runPostGeneration` only on failure.
-
-### Technical Details
-- ~50 lines changed across the `generateOne`, `generateOneKie`, and parallel dispatch sections.
-- The `generationFailed` variable becomes a "fatal abort" flag only (renamed conceptually), used exclusively for 402 errors.
-- Each block function returns `''` on failure (after 3 attempts) without setting the shared flag.
-- Post-generation determines success/failure by checking if all `generatedImages` entries are non-empty.
+### Files to Edit
+- `src/components/VideoAdPlayer.tsx` — add `playbackRate = 1.1` on video load + speedup on download
 
