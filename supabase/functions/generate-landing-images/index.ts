@@ -1542,14 +1542,14 @@ ${productRef}`,
     ];
 
     // ══════════════════════════════════════════════
-    //  DETAILED LP — 4 BLOCKS
+    //  DETAILED LP — 5 BLOCKS
     // ══════════════════════════════════════════════
     const detailedPrompts = [
 
       // ── BLOCK 1: HERO + FEATURES ──
       `${vStitch}
 
-BLOCK 1 of 4 — CINEMATIC HERO + FEATURES for "${productName}"
+BLOCK 1 of 5 — CINEMATIC HERO + FEATURES for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
