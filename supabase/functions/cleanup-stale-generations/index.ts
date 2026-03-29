@@ -6,8 +6,8 @@ const corsHeaders = {
 };
 
 const STALE_THRESHOLD_MINUTES = 5;
-const WEBHOOK_MANAGED_VIDEO_FLOWS = new Set(["video_ad", "veo_video_ad"]);
-// KIE-backed video flows use webhook callbacks — never auto-clean them here.
+const WEBHOOK_MANAGED_VIDEO_FLOWS = new Set(["video_ad", "veo_video_ad", "hg_video_ad"]);
+// Webhook-managed video flows must never be auto-failed here.
 
 function getRefundAmount(project: any): number {
   const flow = project.generation_flow || 'subscribe';
