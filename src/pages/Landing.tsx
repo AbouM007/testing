@@ -257,10 +257,10 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="pt-16">
+      <main className="pt-14">
 
         {/* ─── HERO ─── */}
-        <section className="relative overflow-hidden px-5 pt-14 pb-10 sm:pt-20 sm:pb-16">
+        <section className="relative overflow-hidden px-5 pt-8 pb-8 sm:pt-16 sm:pb-14">
           {/* Soft gradient blobs */}
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full opacity-[0.12] blur-[100px]" style={{ background: 'hsl(var(--primary))' }} />
