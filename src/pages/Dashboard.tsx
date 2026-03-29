@@ -239,7 +239,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 /* ── Ad Image Card ─────────────────────────────── */
 
 function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const images = project.generated_images as any[] | null;
   const imageUrl = (typeof images?.[0] === 'string' ? images[0] : images?.[0]?.url) || project.image_url;
 
@@ -301,13 +301,13 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isGenerating && (
           <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
             <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">Generating...</span>
+            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">{lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</span>
           </div>
         )}
         {isFailed && (
           <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
-            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">Failed</span>
-            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">Credits Refunded</span>
+            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
+            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
           </div>
         )}
         {isReady && (
@@ -319,7 +319,7 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             </div>
             <div className="absolute top-2 end-2">
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
-                ✅ Ready
+                ✅ {lang === 'ar' ? 'جاهز' : 'Ready'}
               </span>
             </div>
           </>
@@ -350,15 +350,15 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-1">
           {(isReady ? [
-            { label: 'Stop Rate', value: `${metrics.stopRate}%`, color: 'text-sky-600 dark:text-sky-400' },
+            { label: lang === 'ar' ? 'معدل التوقف' : 'Stop Rate', value: `${metrics.stopRate}%`, color: 'text-sky-600 dark:text-sky-400' },
             { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
             { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
-            { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
+            { label: lang === 'ar' ? 'التفاعل' : 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
           ] : [
-            { label: 'Stop Rate', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'معدل التوقف' : 'Stop Rate', value: '0%', color: 'text-muted-foreground' },
             { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
             { label: 'CPC', value: '$0', color: 'text-muted-foreground' },
-            { label: 'Engage', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'التفاعل' : 'Engage', value: '0%', color: 'text-muted-foreground' },
           ]).map(m => (
             <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
               <span className="text-[10px] text-muted-foreground">{m.label}</span>
@@ -373,12 +373,12 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             onClick={handleDownload}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-4 h-4" /> Download Image
+            <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل الصورة' : 'Download Image'}
           </button>
         )}
 
         <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-          *Estimated potential — actual results vary
+          {lang === 'ar' ? '*أرقام تقديرية — النتائج الفعلية قد تختلف' : '*Estimated potential — actual results vary'}
         </p>
       </div>
     </div>
@@ -391,14 +391,15 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
   onGenerate: (id: string) => void; userId?: string; isFirstProject?: boolean;
 }) {
+  const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
-  const label = `Generate Now (${creditCost} credits)`;
+  const label = lang === 'ar' ? `إنشاء الآن (${creditCost} رصيد)` : `Generate Now (${creditCost} credits)`;
 
   return (
     <div className="space-y-1.5">
       {isFirstProject && (
         <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
-          🎁 Generate this project to receive 5 welcome credits!
+          🎁 {lang === 'ar' ? 'أنشئ هذا المشروع للحصول على 5 أرصدة ترحيبية!' : 'Generate this project to receive 5 welcome credits!'}
         </div>
       )}
       <button
@@ -407,7 +408,7 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
         className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20 disabled:opacity-70 disabled:pointer-events-none"
       >
         {isActivating ? (
-          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Generating...</>
+          <><Loader2 className="w-3.5 h-3.5 animate-spin" /> {lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</>
         ) : (
           <><Sparkles className="w-3.5 h-3.5" /> {label}</>
         )}
@@ -780,7 +781,7 @@ export default function Dashboard() {
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
                   {isPending && !isPaid && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
-                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
                   {isPending && isPaid && (
@@ -895,7 +896,7 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-border">
             {/* Per-page selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Show</span>
+              <span className="text-xs text-muted-foreground">{lang === 'ar' ? 'عرض' : 'Show'}</span>
               {[6, 12, 24].map(n => (
                 <button
                   key={n}
@@ -909,7 +910,7 @@ export default function Dashboard() {
                   {n}
                 </button>
               ))}
-              <span className="text-xs text-muted-foreground">per page</span>
+              <span className="text-xs text-muted-foreground">{lang === 'ar' ? 'لكل صفحة' : 'per page'}</span>
             </div>
 
             {/* Page navigation */}
@@ -945,7 +946,7 @@ export default function Dashboard() {
 
             {/* Info text */}
             <span className="text-xs text-muted-foreground">
-              {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, activeProjects.length)} of {activeProjects.length}
+              {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, activeProjects.length)} {lang === 'ar' ? 'من' : 'of'} {activeProjects.length}
             </span>
           </div>
         )}
