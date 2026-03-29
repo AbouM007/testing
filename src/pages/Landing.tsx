@@ -11,12 +11,12 @@ import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/contexts/LanguageContext';
-import showcaseSinkRack from '@/assets/showcase-sink-rack.webp';
+import showcaseNailGun from '@/assets/showcase-nail-gun.webp';
 import showcasePowerWasher from '@/assets/showcase-power-washer.webp';
 import showcaseHairOil from '@/assets/showcase-hair-oil.webp';
 
 const showcaseItems = [
-  { name: 'Sink Rack', color: '#E53E3E', image: showcaseSinkRack },
+  { name: 'Nail Gun Kit', color: '#E53E3E', image: showcaseNailGun },
   { name: 'Power Washer', color: '#E53E3E', image: showcasePowerWasher },
   { name: 'Hair Oil', color: '#C53030', image: showcaseHairOil },
 ];
