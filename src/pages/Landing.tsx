@@ -107,6 +107,45 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
   );
 }
 
+function VideoMockup({ src, delay }: { src: string; delay: number }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(true);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ delay, duration: 0.6 }}
+      className="flex flex-col items-center"
+    >
+      <div
+        className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl group cursor-pointer"
+        style={{ boxShadow: '0 25px 60px -15px hsl(var(--primary) / 0.15)' }}
+        onClick={() => {
+          const v = videoRef.current;
+          if (!v) return;
+          if (v.paused) { v.play(); setPlaying(true); }
+          else { v.pause(); setPlaying(false); }
+        }}
+      >
+        <video
+          ref={videoRef}
+          src={src}
+          muted
+          loop
+          playsInline
+          autoPlay
+          className="w-full h-auto max-h-[480px] object-cover rounded-2xl sm:rounded-3xl"
+        />
+        <div className={`absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent ${playing ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'} transition-opacity duration-300 rounded-2xl sm:rounded-3xl flex items-center justify-center`}>
+          <Play className="w-12 h-12 text-white/90 drop-shadow-lg" />
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Landing() {
   const isMobile = useIsMobile();
   const { t } = useLanguage();
