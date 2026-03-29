@@ -1267,14 +1267,14 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
       : `\nTypography (Copy each line below EXACTLY as written — zero rephrasing, zero approximation. Render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
     // ══════════════════════════════════════════════
-    //  ADVANCED LP — 5 BLOCKS (the ultimate experience)
+    //  ADVANCED LP — 6 BLOCKS (the ultimate experience)
     // ══════════════════════════════════════════════
     const advancedPrompts = [
 
       // ── BLOCK 1: HERO — Cinematic Product Reveal ──
       `${vStitch}
 
-BLOCK 1 of 5 — CINEMATIC HERO REVEAL for "${productName}"
+BLOCK 1 of 6 — CINEMATIC HERO REVEAL for "${productName}"
 
 Think: Apple product launch × Nike campaign × luxury perfume ad. This first impression must make jaws drop.
 
