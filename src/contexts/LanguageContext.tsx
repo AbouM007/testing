@@ -536,7 +536,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'dashboard.creditsBalance': 'رصيد الاعتمادات',
     'dashboard.topUp': 'شحن الرصيد',
     'dashboard.projects': 'المشاريع',
-    'dashboard.landingPagesGenerated': 'صفحات هبوط تم إنشاؤها',
+    'dashboard.landingPagesGenerated': 'مشروع تم إنشاؤه',
     'dashboard.newProject': 'مشروع جديد',
     'dashboard.searchProjects': 'ابحث في المشاريع...',
     'dashboard.noProjectsYet': 'لا توجد مشاريع بعد',
