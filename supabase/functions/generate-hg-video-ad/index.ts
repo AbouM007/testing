@@ -566,6 +566,11 @@ function buildHeyGenPromptWithTimeline(args: {
 
   return `Create a ${videoLength}-second UGC-style product advertisement video.
 
+VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact settings):
+- ACCENT: ${accent}
+- SPEED: 1.2 (speak 20% faster than default — this is mandatory, do NOT use default speed)
+- The presenter MUST use a ${accent} accent. The voice must sound authentically local to ${targetCountry}.
+
 LANGUAGE (CRITICAL): ${dialectNote}
 
 PRODUCT: "${productName}"
