@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { AlertTriangle } from 'lucide-react';
 import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
