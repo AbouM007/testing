@@ -38,6 +38,36 @@ const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
   turkey: { language: "Turkish", dialect: "Turkish" },
 };
 
+/* ── Country → HeyGen Voice Accent mapping ──────────────── */
+const COUNTRY_ACCENT: Record<string, string> = {
+  morocco: "Arabic (Morocco)",
+  algeria: "Arabic (Algeria)",
+  tunisia: "Arabic (Tunisia)",
+  egypt: "Arabic (Egypt)",
+  "saudi arabia": "Arabic (Saudi Arabia)",
+  uae: "Arabic (UAE)",
+  "united arab emirates": "Arabic (UAE)",
+  qatar: "Arabic (Qatar)",
+  kuwait: "Arabic (Kuwait)",
+  jordan: "Arabic (Jordan)",
+  lebanon: "Arabic (Lebanon)",
+  syria: "Arabic (Syria)",
+  palestine: "Arabic (Palestine)",
+  iraq: "Arabic (Iraq)",
+  "united states": "English (US)",
+  "united kingdom": "English (UK)",
+  france: "French (France)",
+  spain: "Spanish (Spain)",
+  brazil: "Portuguese (Brazil)",
+  germany: "German (Germany)",
+  turkey: "Turkish (Turkey)",
+};
+
+function resolveAccent(targetCountry?: string): string {
+  const country = (targetCountry || "").trim().toLowerCase();
+  return COUNTRY_ACCENT[country] || "Auto";
+}
+
 const DIALECT_DIRECTIVES: Record<string, string> = {
   "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
   "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
