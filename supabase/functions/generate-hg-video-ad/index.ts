@@ -236,7 +236,7 @@ async function generateFirstFrame(args: {
     return null;
   }
 
-  const MAX_RETRIES = 2;
+  const MAX_RETRIES = 3;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     console.log(`[HG-FirstFrame] Attempt ${attempt}/${MAX_RETRIES}`);
@@ -446,83 +446,93 @@ CRITICAL — NO STATIC IMAGES:
 - NEVER describe showing a static product photo or still image at any point
 - Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
 
-  try {
-    const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: KIE_MODEL,
-        messages: [
-          { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
-          { role: "user", content: prompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "return_timeline",
-            description: "Return the video timeline",
-            parameters: {
-              type: "object",
-              properties: {
-                timeline: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      timestamp: { type: "string" },
-                      visual: { type: "string" },
-                      textOverlay: { type: "string" },
-                      narration: { type: "string" },
-                      transition: { type: "string" },
+  const MAX_RETRIES = 3;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    console.log(`[HG-Timeline] Attempt ${attempt}/${MAX_RETRIES}`);
+    try {
+      const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KIE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: KIE_MODEL,
+          messages: [
+            { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+            { role: "user", content: prompt },
+          ],
+          tools: [{
+            type: "function",
+            function: {
+              name: "return_timeline",
+              description: "Return the video timeline",
+              parameters: {
+                type: "object",
+                properties: {
+                  timeline: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        timestamp: { type: "string" },
+                        visual: { type: "string" },
+                        textOverlay: { type: "string" },
+                        narration: { type: "string" },
+                        transition: { type: "string" },
+                      },
+                      required: ["timestamp", "visual"],
+                      additionalProperties: false,
                     },
-                    required: ["timestamp", "visual"],
-                    additionalProperties: false,
                   },
                 },
+                required: ["timeline"],
+                additionalProperties: false,
               },
-              required: ["timeline"],
-              additionalProperties: false,
             },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "return_timeline" } },
-      }),
-    });
+          }],
+          tool_choice: { type: "function", function: { name: "return_timeline" } },
+        }),
+      });
 
-    if (!response.ok) {
-      console.warn(`[HG-Timeline] KIE API failed [${response.status}]`);
-      return null;
+      if (!response.ok) {
+        console.warn(`[HG-Timeline] KIE API failed [${response.status}] on attempt ${attempt}`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const data = await response.json();
+      const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+      if (!toolCall) {
+        console.warn(`[HG-Timeline] No tool call in response on attempt ${attempt}`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const parsed = JSON.parse(toolCall.function.arguments);
+      console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
+
+      // Log cost
+      const usage = data.usage;
+      await args.sb.from("generation_costs").insert({
+        project_id: args.projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_timeline",
+        input_tokens: usage?.prompt_tokens || 0,
+        output_tokens: usage?.completion_tokens || 0,
+        cost_usd: 0.003,
+      });
+
+      return parsed.timeline;
+    } catch (err) {
+      console.error(`[HG-Timeline] Error on attempt ${attempt}:`, err);
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
     }
-
-    const data = await response.json();
-    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) {
-      console.warn("[HG-Timeline] No tool call in response");
-      return null;
-    }
-
-    const parsed = JSON.parse(toolCall.function.arguments);
-    console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
-
-    // Log cost
-    const usage = data.usage;
-    await args.sb.from("generation_costs").insert({
-      project_id: args.projectId,
-      model: "kie-gemini-2.5-flash",
-      call_type: "kie_text_timeline",
-      input_tokens: usage?.prompt_tokens || 0,
-      output_tokens: usage?.completion_tokens || 0,
-      cost_usd: 0.003,
-    });
-
-    return parsed.timeline;
-  } catch (err) {
-    console.error("[HG-Timeline] Error:", err);
-    return null;
   }
+
+  console.warn("[HG-Timeline] All 3 attempts failed");
+  return null;
 }
 
 /* ── Build HeyGen prompt with timeline data ──────────── */
@@ -680,7 +690,7 @@ Deno.serve(async (req) => {
       cost_usd: 0.003,
     });
 
-    // ── STEP 1: Generate detailed timeline via KIE LLM ──
+    // ── STEP 1: Generate detailed timeline via KIE LLM (3 retries) ──
     console.log(`[HG-Pipeline] Step 1: Generating timeline via KIE for project ${projectId}`);
 
     const timeline = await generateTimeline({
@@ -699,9 +709,12 @@ Deno.serve(async (req) => {
       sb,
     });
 
-    console.log(`[HG-Pipeline] Timeline: ${timeline ? `${timeline.length} entries` : "FAILED (will proceed without)"}`);
+    if (!timeline || timeline.length === 0) {
+      throw new Error("Timeline generation failed after 3 attempts");
+    }
+    console.log(`[HG-Pipeline] Timeline: ${timeline.length} entries ✅`);
 
-    // ── STEP 2: Generate first frame via KIE Nano Banana 2 ──
+    // ── STEP 2: Generate first frame via KIE Nano Banana 2 (3 retries) ──
     console.log(`[HG-Pipeline] Step 2: Generating first frame via KIE Nano Banana 2`);
 
     let firstFrameUrl: string | null = null;
@@ -718,7 +731,11 @@ Deno.serve(async (req) => {
         aspectRatio: veoAspectRatio,
         sb,
       });
-      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — using product image"}`);
+
+      if (!firstFrameUrl) {
+        throw new Error("First frame generation failed after 3 attempts");
+      }
+      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl.substring(0, 80)} ✅`);
     }
 
     const effectiveFirstFrame = firstFrameUrl || productImageUrl;
@@ -747,23 +764,36 @@ Deno.serve(async (req) => {
       videoSize: veoAspectRatio,
     });
 
-    // ── STEP 4: Upload assets to HeyGen ──
+    // ── STEP 4: Upload assets to HeyGen (3 retries) ──
     console.log(`[HG-Pipeline] Step 4: Uploading assets to HeyGen`);
 
     const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
-    const files: Array<{ asset_id: string }> = [];
+    const MAX_STEP_RETRIES = 3;
+    let files: Array<{ asset_id: string }> = [];
 
-    if (productImageUrl) {
-      const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-      files.push({ asset_id: productAssetId });
+    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+      try {
+        files = [];
+        if (productImageUrl) {
+          const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
+          files.push({ asset_id: productAssetId });
+        }
+        if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
+          const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
+          files.push({ asset_id: firstFrameAssetId });
+        }
+        console.log(`[HG-Pipeline] Asset upload succeeded (attempt ${attempt}): ${files.length} files ✅`);
+        break;
+      } catch (uploadErr) {
+        console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+        if (attempt >= MAX_STEP_RETRIES) {
+          throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+        }
+        await new Promise(r => setTimeout(r, attempt * 3000));
+      }
     }
 
-    if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
-      const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
-      files.push({ asset_id: firstFrameAssetId });
-    }
-
-    // ── STEP 5: Call HeyGen Video Agent API ──
+    // ── STEP 5: Call HeyGen Video Agent API (3 retries) ──
     console.log(`[HG-Pipeline] Step 5: Calling HeyGen Video Agent API`);
     console.log(`[HG-Pipeline] Prompt length: ${prompt.length}, Files: ${files.length}`);
     console.log(`[HG-Pipeline] Callback URL: ${callbackUrl}`);
@@ -775,34 +805,49 @@ Deno.serve(async (req) => {
       callback_url: callbackUrl,
     };
 
-    const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
-      method: "POST",
-      headers: {
-        "X-API-KEY": HEYGEN_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(heygenPayload),
-    });
+    let videoId: string | null = null;
 
-    const heygenRespText = await heygenResp.text();
-    console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}]: ${heygenRespText.substring(0, 500)}`);
+    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+      try {
+        const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+          method: "POST",
+          headers: {
+            "X-API-KEY": HEYGEN_API_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(heygenPayload),
+        });
 
-    let heygenData: any;
-    try {
-      heygenData = JSON.parse(heygenRespText);
-    } catch {
-      throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+        const heygenRespText = await heygenResp.text();
+        console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+
+        let heygenData: any;
+        try {
+          heygenData = JSON.parse(heygenRespText);
+        } catch {
+          throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+        }
+
+        if (!heygenResp.ok || heygenData.error) {
+          throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+        }
+
+        videoId = heygenData.data?.video_id;
+        if (!videoId) {
+          throw new Error("HeyGen did not return a video_id");
+        }
+
+        heygenDispatched = true;
+        console.log(`[HG-Pipeline] HeyGen dispatched (attempt ${attempt}): video_id=${videoId} ✅`);
+        break;
+      } catch (hgErr) {
+        console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
+        if (attempt >= MAX_STEP_RETRIES) {
+          throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+        }
+        await new Promise(r => setTimeout(r, attempt * 5000));
+      }
     }
-
-    if (!heygenResp.ok || heygenData.error) {
-      throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
-    }
-
-    const videoId = heygenData.data?.video_id;
-    if (!videoId) {
-      throw new Error(`HeyGen did not return a video_id`);
-    }
-    heygenDispatched = true;
 
     // ── STEP 6: Save pipeline state ──
     await sb.from("generation_costs").insert({
