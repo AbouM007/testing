@@ -1678,10 +1678,10 @@ ${typoHeader}
 - Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 4: OFFER + CTA ──
+      // ── BLOCK 5: OFFER + CTA ──
       `${vStitch}
 
-BLOCK 4 of 4 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
