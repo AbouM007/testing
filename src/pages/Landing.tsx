@@ -75,7 +75,9 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
           }}
         >
           <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px]" style={{ backgroundColor: '#111' }}>
+          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px]">
+            {/* Static fill so container is never black */}
+            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover object-top" aria-hidden="true" />
             <div
               className="absolute top-0 left-0 w-full"
               style={{
@@ -84,7 +86,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
                 ['--scroll-distance' as string]: scrollDistance,
               }}
             >
-              <img ref={imgRef} src={image} alt={name} className="w-full" loading="lazy" onLoad={updateScrollDistance} />
+              <img ref={imgRef} src={image} alt={name} className="w-full" loading="eager" onLoad={updateScrollDistance} />
             </div>
           </div>
           <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
