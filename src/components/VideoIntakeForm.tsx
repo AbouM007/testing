@@ -204,6 +204,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
+  const scriptRequestIdRef = useRef(0);
+  const scriptRequestInFlightRef = useRef(false);
 
   // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
   const getMaxWords = (len: number) => {
