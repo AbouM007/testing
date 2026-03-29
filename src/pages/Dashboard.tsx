@@ -418,15 +418,16 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
 
 /* ── Category tab config ─────────────────────────── */
 
-const CATEGORIES: { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] = [
-  { key: 'landing_pages', label: 'Landing Pages', icon: <Layout className="w-4 h-4" />, emptyText: 'No landing pages yet', emptyDesc: 'Create your first landing page to start selling' },
-  { key: 'video_ads', label: 'Video Ads', icon: <Video className="w-4 h-4" />, emptyText: 'No video ads yet', emptyDesc: 'Generate AI-powered video ads for your products' },
-  { key: 'ad_images', label: 'Ad Images', icon: <Image className="w-4 h-4" />, emptyText: 'No ad images yet', emptyDesc: 'Create stunning ad creatives in seconds' },
+const getCATEGORIES = (lang: string): { key: ProjectCategory; label: string; icon: React.ReactNode; emptyText: string; emptyDesc: string }[] => [
+  { key: 'landing_pages', label: lang === 'ar' ? 'صفحات الهبوط' : 'Landing Pages', icon: <Layout className="w-4 h-4" />, emptyText: lang === 'ar' ? 'لا توجد صفحات هبوط بعد' : 'No landing pages yet', emptyDesc: lang === 'ar' ? 'أنشئ أول صفحة هبوط لبدء البيع' : 'Create your first landing page to start selling' },
+  { key: 'video_ads', label: lang === 'ar' ? 'إعلانات الفيديو' : 'Video Ads', icon: <Video className="w-4 h-4" />, emptyText: lang === 'ar' ? 'لا توجد إعلانات فيديو بعد' : 'No video ads yet', emptyDesc: lang === 'ar' ? 'أنشئ إعلانات فيديو بالذكاء الاصطناعي' : 'Generate AI-powered video ads for your products' },
+  { key: 'ad_images', label: lang === 'ar' ? 'صور إعلانية' : 'Ad Images', icon: <Image className="w-4 h-4" />, emptyText: lang === 'ar' ? 'لا توجد صور إعلانية بعد' : 'No ad images yet', emptyDesc: lang === 'ar' ? 'أنشئ تصاميم إعلانية احترافية في ثوانٍ' : 'Create stunning ad creatives in seconds' },
 ];
 
 export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const CATEGORIES = getCATEGORIES(lang);
   const { flow: onboardingFlow } = useOnboardingFlow();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   const navigate = useNavigate();
