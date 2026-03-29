@@ -176,6 +176,7 @@ function getLanguageFromDialect(dialect: string): string {
 const VIDEO_LENGTHS = [
   { value: 15 as const, label: '15s', description: 'Quick hook ad', icon: '⚡' },
   { value: 30 as const, label: '30s', description: 'Standard ad', icon: '🎬' },
+  { value: 45 as const, label: '45s', description: 'Extended ad', icon: '🎥' },
 ];
 
 
@@ -211,7 +212,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: getLanguageFromDialect(defaultDialect), dialect: defaultDialect,
-    videoType: 'ugc', videoSize: '9:16', videoLength: 10,
+    videoType: 'ugc', videoSize: '9:16', videoLength: 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
   });
@@ -600,7 +601,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({getVideoAdCreditCost(form.videoLength || 10)} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({getVideoAdCreditCost(form.videoLength || 10)} {t('intake.credits')})</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</>}
                 </button>
               </div>
             </div>
