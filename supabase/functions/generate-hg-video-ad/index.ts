@@ -541,10 +541,11 @@ function buildHeyGenPromptWithTimeline(args: {
   productInteraction?: string;
   accent: string;
   showCaptions?: boolean;
+  videoSize?: string;
 }) {
   const {
     productName, description, narration, language, dialect,
-    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction, accent, showCaptions,
+    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction, accent, showCaptions, videoSize,
   } = args;
 
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
@@ -565,7 +566,9 @@ function buildHeyGenPromptWithTimeline(args: {
     }
   }
 
-  return `Create a ${videoLength}-second UGC-style product advertisement video.
+  const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+
+  return `Create a ${videoLength}-second UGC-style product advertisement video in ${orientLabel} format.
 
 VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact settings):
 - ACCENT: ${accent}
@@ -583,10 +586,12 @@ SCRIPT TO FOLLOW (speak these exact words):
 
 PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
 
+VIDEO FORMAT: ${orientLabel} — the entire video MUST be shot and rendered in ${videoSize === "16:9" ? "horizontal landscape (wider than tall)" : "vertical portrait (taller than wide)"} orientation. Do NOT change the orientation mid-video.
+
 VIDEO STYLE:
 - UGC / selfie-style, natural feel — like a real person reviewing a product
 - The presenter talks directly to camera, holding and showing the product
-- Medium shot, waist-up framing
+- ${videoSize === "16:9" ? "Wide framing with presenter slightly off-center, showing more environment" : "Medium shot, waist-up framing"}
 - Clean, well-lit interior setting appropriate for the product
 - The presenter should pick up the product, show it, and demonstrate it naturally
 - Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
@@ -723,6 +728,7 @@ Deno.serve(async (req) => {
       productInteraction: script?.productInteraction,
       accent,
       showCaptions: showCaptions === true,
+      videoSize: veoAspectRatio,
     });
 
     // ── STEP 4: Upload assets to HeyGen ──
