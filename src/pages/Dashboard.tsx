@@ -350,15 +350,15 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {/* Metrics */}
         <div className="grid grid-cols-2 gap-1">
           {(isReady ? [
-            { label: 'Stop Rate', value: `${metrics.stopRate}%`, color: 'text-sky-600 dark:text-sky-400' },
+            { label: lang === 'ar' ? 'معدل التوقف' : 'Stop Rate', value: `${metrics.stopRate}%`, color: 'text-sky-600 dark:text-sky-400' },
             { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
             { label: 'CPC', value: `$${metrics.cpc}`, color: 'text-rose-600 dark:text-rose-400' },
-            { label: 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
+            { label: lang === 'ar' ? 'التفاعل' : 'Engage', value: `${metrics.engagement}%`, color: 'text-violet-600 dark:text-violet-400' },
           ] : [
-            { label: 'Stop Rate', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'معدل التوقف' : 'Stop Rate', value: '0%', color: 'text-muted-foreground' },
             { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
             { label: 'CPC', value: '$0', color: 'text-muted-foreground' },
-            { label: 'Engage', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'التفاعل' : 'Engage', value: '0%', color: 'text-muted-foreground' },
           ]).map(m => (
             <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
               <span className="text-[10px] text-muted-foreground">{m.label}</span>
