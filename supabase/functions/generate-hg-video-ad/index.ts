@@ -690,7 +690,7 @@ Deno.serve(async (req) => {
       cost_usd: 0.003,
     });
 
-    // ── STEP 1: Generate detailed timeline via KIE LLM ──
+    // ── STEP 1: Generate detailed timeline via KIE LLM (3 retries) ──
     console.log(`[HG-Pipeline] Step 1: Generating timeline via KIE for project ${projectId}`);
 
     const timeline = await generateTimeline({
@@ -709,9 +709,12 @@ Deno.serve(async (req) => {
       sb,
     });
 
-    console.log(`[HG-Pipeline] Timeline: ${timeline ? `${timeline.length} entries` : "FAILED (will proceed without)"}`);
+    if (!timeline || timeline.length === 0) {
+      throw new Error("Timeline generation failed after 3 attempts");
+    }
+    console.log(`[HG-Pipeline] Timeline: ${timeline.length} entries ✅`);
 
-    // ── STEP 2: Generate first frame via KIE Nano Banana 2 ──
+    // ── STEP 2: Generate first frame via KIE Nano Banana 2 (3 retries) ──
     console.log(`[HG-Pipeline] Step 2: Generating first frame via KIE Nano Banana 2`);
 
     let firstFrameUrl: string | null = null;
@@ -728,7 +731,11 @@ Deno.serve(async (req) => {
         aspectRatio: veoAspectRatio,
         sb,
       });
-      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — using product image"}`);
+
+      if (!firstFrameUrl) {
+        throw new Error("First frame generation failed after 3 attempts");
+      }
+      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl.substring(0, 80)} ✅`);
     }
 
     const effectiveFirstFrame = firstFrameUrl || productImageUrl;
@@ -757,23 +764,36 @@ Deno.serve(async (req) => {
       videoSize: veoAspectRatio,
     });
 
-    // ── STEP 4: Upload assets to HeyGen ──
+    // ── STEP 4: Upload assets to HeyGen (3 retries) ──
     console.log(`[HG-Pipeline] Step 4: Uploading assets to HeyGen`);
 
     const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
-    const files: Array<{ asset_id: string }> = [];
+    const MAX_STEP_RETRIES = 3;
+    let files: Array<{ asset_id: string }> = [];
 
-    if (productImageUrl) {
-      const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-      files.push({ asset_id: productAssetId });
+    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+      try {
+        files = [];
+        if (productImageUrl) {
+          const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
+          files.push({ asset_id: productAssetId });
+        }
+        if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
+          const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
+          files.push({ asset_id: firstFrameAssetId });
+        }
+        console.log(`[HG-Pipeline] Asset upload succeeded (attempt ${attempt}): ${files.length} files ✅`);
+        break;
+      } catch (uploadErr) {
+        console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+        if (attempt >= MAX_STEP_RETRIES) {
+          throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+        }
+        await new Promise(r => setTimeout(r, attempt * 3000));
+      }
     }
 
-    if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
-      const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
-      files.push({ asset_id: firstFrameAssetId });
-    }
-
-    // ── STEP 5: Call HeyGen Video Agent API ──
+    // ── STEP 5: Call HeyGen Video Agent API (3 retries) ──
     console.log(`[HG-Pipeline] Step 5: Calling HeyGen Video Agent API`);
     console.log(`[HG-Pipeline] Prompt length: ${prompt.length}, Files: ${files.length}`);
     console.log(`[HG-Pipeline] Callback URL: ${callbackUrl}`);
@@ -785,34 +805,49 @@ Deno.serve(async (req) => {
       callback_url: callbackUrl,
     };
 
-    const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
-      method: "POST",
-      headers: {
-        "X-API-KEY": HEYGEN_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(heygenPayload),
-    });
+    let videoId: string | null = null;
 
-    const heygenRespText = await heygenResp.text();
-    console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}]: ${heygenRespText.substring(0, 500)}`);
+    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+      try {
+        const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+          method: "POST",
+          headers: {
+            "X-API-KEY": HEYGEN_API_KEY,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(heygenPayload),
+        });
 
-    let heygenData: any;
-    try {
-      heygenData = JSON.parse(heygenRespText);
-    } catch {
-      throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+        const heygenRespText = await heygenResp.text();
+        console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+
+        let heygenData: any;
+        try {
+          heygenData = JSON.parse(heygenRespText);
+        } catch {
+          throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+        }
+
+        if (!heygenResp.ok || heygenData.error) {
+          throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+        }
+
+        videoId = heygenData.data?.video_id;
+        if (!videoId) {
+          throw new Error("HeyGen did not return a video_id");
+        }
+
+        heygenDispatched = true;
+        console.log(`[HG-Pipeline] HeyGen dispatched (attempt ${attempt}): video_id=${videoId} ✅`);
+        break;
+      } catch (hgErr) {
+        console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
+        if (attempt >= MAX_STEP_RETRIES) {
+          throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+        }
+        await new Promise(r => setTimeout(r, attempt * 5000));
+      }
     }
-
-    if (!heygenResp.ok || heygenData.error) {
-      throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
-    }
-
-    const videoId = heygenData.data?.video_id;
-    if (!videoId) {
-      throw new Error(`HeyGen did not return a video_id`);
-    }
-    heygenDispatched = true;
 
     // ── STEP 6: Save pipeline state ──
     await sb.from("generation_costs").insert({
