@@ -168,16 +168,22 @@ function MobileVideoCarousel({ videos }: { videos: string[] }) {
         onTouchEnd={handleTouchEnd}
       >
         <div
-          className="flex transition-transform duration-500 ease-out items-center"
+          className="flex transition-transform duration-500 ease-out"
           style={{
             transform: `translateX(calc(50% - ${activeIndex * 55}% - 27.5%))`,
+            alignItems: 'center',
           }}
         >
           {videos.map((src, i) => (
             <div
               key={i}
               className="flex-shrink-0 px-1.5 transition-all duration-500"
-              style={{ width: '55%' }}
+              style={{
+                width: '55%',
+                transform: i === activeIndex ? 'scale(1.15)' : 'scale(0.75)',
+                opacity: i === activeIndex ? 1 : 0.45,
+                zIndex: i === activeIndex ? 10 : 1,
+              }}
               onClick={() => setActiveIndex(i)}
             >
               <VideoMockup src={src} delay={0} isActive={i === activeIndex} />
