@@ -731,6 +731,7 @@ Deno.serve(async (req) => {
       productInteraction: script?.productInteraction,
       accent,
       showCaptions: showCaptions === true,
+      showDesignElements: showDesignElements !== false,
       videoSize: veoAspectRatio,
     });
 
