@@ -105,6 +105,7 @@ const VIDEO_PIPELINE_ORDER = [
   'kie_nano_banana_first_frame',
   'kie_sora2_video',
   'kie_sora2_video_30s',
+  'heygen_video_generation',
 ];
 
 function isVideoCallType(type: string): boolean {
