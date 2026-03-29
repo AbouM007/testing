@@ -1610,10 +1610,40 @@ ${typoHeader}
 ${socialProofTypography}
 ${productRef}`,
 
-      // ── BLOCK 3: HOW TO USE + SHIPPING + TRUST ──
+      // ── BLOCK 3: COMPARISON + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 3 of 5 — COMPARISON & LIFESTYLE for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ LIFESTYLE PHOTOGRAPHY (top 40%):
+- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context relevant to ${targetCountry}.
+- CINEMATIC LIGHTING: Golden hour warmth or dramatic indoor mood. Shallow depth of field — product razor-sharp, background beautifully blurred with bokeh.
+- The scene tells a STORY — "this is what your life looks like with this product."
+- Color grading: warm tones with ${hex} accent highlights. Premium lifestyle photography.
+
+▸ COMPARISON TABLE (40%-75%):
+- Clean side-by-side comparison layout:
+  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
+  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
+  * A section title above the comparison.
+
+▸ STATS STRIP (75%-100%):
+- A row of stats in glassmorphism pills: "${tc.stats?.userCount || '50,000+'}", "${tc.stats?.rating || '4.9★'}", "${tc.stats?.satisfactionRate || '98%'}".
+- Large bold numbers in ${hex} + small labels. Confidence-building strip.
+
+${typoHeader}
+- Comparison title: "${tc.comparison?.title || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 4: HOW TO USE + SHIPPING + TRUST ──
+      `${vStitch}
+
+BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
