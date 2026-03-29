@@ -362,6 +362,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
           videoType: 'ugc', videoLength: form.videoLength,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
+          isHgFlow,
         },
       });
       if (error) throw error;
