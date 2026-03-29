@@ -1267,14 +1267,14 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
       : `\nTypography (Copy each line below EXACTLY as written — zero rephrasing, zero approximation. Render ONLY these exact quoted strings in ${language}; English labels are layout instructions — NEVER render them):`;
 
     // ══════════════════════════════════════════════
-    //  ADVANCED LP — 5 BLOCKS (the ultimate experience)
+    //  ADVANCED LP — 6 BLOCKS (the ultimate experience)
     // ══════════════════════════════════════════════
     const advancedPrompts = [
 
       // ── BLOCK 1: HERO — Cinematic Product Reveal ──
       `${vStitch}
 
-BLOCK 1 of 5 — CINEMATIC HERO REVEAL for "${productName}"
+BLOCK 1 of 6 — CINEMATIC HERO REVEAL for "${productName}"
 
 Think: Apple product launch × Nike campaign × luxury perfume ad. This first impression must make jaws drop.
 
@@ -1329,7 +1329,7 @@ ${productRef}`,
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
       `${vStitch}
 
-BLOCK 2 of 5 — PRODUCT DEEP DIVE for "${productName}"
+BLOCK 2 of 6 — PRODUCT DEEP DIVE for "${productName}"
 
 This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
 
@@ -1374,7 +1374,7 @@ ${productRef}`,
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
       `${vStitch}
 
-BLOCK 3 of 5 — SOCIAL PROOF & CREDIBILITY for "${productName}"
+BLOCK 3 of 6 — SOCIAL PROOF & CREDIBILITY for "${productName}"
 
 This block makes the viewer think: "Everyone loves this — I need it too." Build overwhelming social proof.
 
@@ -1413,10 +1413,44 @@ ${socialProofTypography}
 - Comparison title: "${tc.comparison?.title || ''}"
 ${productRef}`,
 
-      // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
+      // ── BLOCK 4: BRAND STORY + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 4 of 6 — BRAND STORY & LIFESTYLE for "${productName}"
+
+This block tells the brand's story and shows the product in real-life aspirational scenarios. It bridges credibility with desire.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ BRAND STORY (top 40%):
+- A cinematic lifestyle scene: the product being used naturally in a beautiful real-world setting relevant to ${targetCountry}.
+- CINEMATIC LIGHTING: Golden hour warmth or dramatic indoor mood. Shallow depth of field — product razor-sharp, background beautifully blurred with bokeh.
+- The scene tells a STORY — "this is what your life looks like with this product."
+- Color grading: warm tones with ${hex} accent highlights. Premium lifestyle photography.
+- A small elegant brand tagline overlaid in refined typography.
+
+▸ CUSTOMER LIFESTYLE GALLERY (40%-70%):
+- 3 MINI LIFESTYLE VIGNETTES arranged horizontally:
+  * Each in a rounded glassmorphism frame with thin ${hex} border.
+  * Each shows a DIFFERENT person using the product in a different context/setting.
+  * Diverse, aspirational, photorealistic. Matches the target demographic of ${targetCountry}.
+- Below the gallery: a subtle stats strip: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in elegant glassmorphism pills.
+
+▸ COMPARISON TABLE (70%-100%):
+- Clean side-by-side comparison layout:
+  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
+  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
+  * A section title above the comparison.
+
+${typoHeader}
+- Comparison title: "${tc.comparison?.title || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 5: HOW TO USE + TRUST SIGNALS ──
+      `${vStitch}
+
+BLOCK 5 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
 
@@ -1461,7 +1495,7 @@ ${productRef}`,
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
       `${vStitch}
 
-BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 This is the CRESCENDO. Everything has built to this moment. The viewer must feel COMPELLED to act NOW. Maximum drama, maximum urgency, maximum desire.
 
@@ -1508,14 +1542,14 @@ ${productRef}`,
     ];
 
     // ══════════════════════════════════════════════
-    //  DETAILED LP — 4 BLOCKS
+    //  DETAILED LP — 5 BLOCKS
     // ══════════════════════════════════════════════
     const detailedPrompts = [
 
       // ── BLOCK 1: HERO + FEATURES ──
       `${vStitch}
 
-BLOCK 1 of 4 — CINEMATIC HERO + FEATURES for "${productName}"
+BLOCK 1 of 5 — CINEMATIC HERO + FEATURES for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1548,7 +1582,7 @@ ${productRef}`,
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+BLOCK 2 of 5 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1576,10 +1610,40 @@ ${typoHeader}
 ${socialProofTypography}
 ${productRef}`,
 
-      // ── BLOCK 3: HOW TO USE + SHIPPING + TRUST ──
+      // ── BLOCK 3: COMPARISON + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 3 of 5 — COMPARISON & LIFESTYLE for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ LIFESTYLE PHOTOGRAPHY (top 40%):
+- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context relevant to ${targetCountry}.
+- CINEMATIC LIGHTING: Golden hour warmth or dramatic indoor mood. Shallow depth of field — product razor-sharp, background beautifully blurred with bokeh.
+- The scene tells a STORY — "this is what your life looks like with this product."
+- Color grading: warm tones with ${hex} accent highlights. Premium lifestyle photography.
+
+▸ COMPARISON TABLE (40%-75%):
+- Clean side-by-side comparison layout:
+  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
+  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
+  * A section title above the comparison.
+
+▸ STATS STRIP (75%-100%):
+- A row of stats in glassmorphism pills: "${tc.stats?.userCount || '50,000+'}", "${tc.stats?.rating || '4.9★'}", "${tc.stats?.satisfactionRate || '98%'}".
+- Large bold numbers in ${hex} + small labels. Confidence-building strip.
+
+${typoHeader}
+- Comparison title: "${tc.comparison?.title || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 4: HOW TO USE + SHIPPING + TRUST ──
+      `${vStitch}
+
+BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1614,10 +1678,10 @@ ${typoHeader}
 - Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 4: OFFER + CTA ──
+      // ── BLOCK 5: OFFER + CTA ──
       `${vStitch}
 
-BLOCK 4 of 4 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1654,14 +1718,14 @@ ${productRef}`,
     ];
 
     // ══════════════════════════════════════════════
-    //  SIMPLE LP — 3 BLOCKS
+    //  SIMPLE LP — 4 BLOCKS
     // ══════════════════════════════════════════════
     const simplePrompts = [
 
       // ── BLOCK 1: HERO + BENEFITS ──
       `${vStitch}
 
-BLOCK 1 of 3 — CINEMATIC HERO + BENEFITS for "${productName}"
+BLOCK 1 of 4 — CINEMATIC HERO + BENEFITS for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1704,30 +1768,27 @@ ${typoHeader}
 - Feature 4: "${tc.features?.f4 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 2: SOCIAL PROOF + BEFORE/AFTER + USAGE ──
+      // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 3 — TRANSFORMATION + SOCIAL PROOF + USAGE for "${productName}"
+BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
-▸ BEFORE/AFTER (top 28%):
+▸ BEFORE/AFTER (top 40%):
 - Dramatic horizontal split: LEFT desaturated/cold "Before" problem scene with dark overlay + Before label in dark badge. RIGHT vibrant ${hex}-tinted "After" solution with product visible + After label in ${hex} badge.
 - Diagonal gradient divider with ${hex} glow edge.
 - SMALL STATS BADGE overlapping the divider: a pill showing satisfaction rate (e.g. "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"). Adds credibility.
 
-▸ REVIEWS (28%-60%):
+▸ REVIEWS (40%-100%):
 - Reviews section title: bold, with small rendered 3D star icons flanking it.
 - 3 REVIEW CARDS with slight rotation and overlap:
   * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
   * ${isRTL ? 'One ultra-short review chip (2-4 words max from Typography) below the stars. Keep tiny and clean.' : 'Short quote in lighter weight text.'}
   * Center card slightly larger.
 - STATS STRIP below cards: a horizontal bar with "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.reviewCount || '3,200+'}" reviews count in glassmorphism pills.
-- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle. Fills what would be empty space.
+- PRODUCT MICRO-SHOT: A small floating product image beside the reviews, showing it from a new angle.
 
-▸ QUICK USAGE GUIDE (60%-100%):
-- Usage title with small numbered-list 3D icon.
-- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
 ${typoHeader}
 - Before label: "${tc.beforeAfter?.beforeLabel || ''}"
 - After label: "${tc.beforeAfter?.afterLabel || ''}"
@@ -1737,16 +1798,42 @@ ${typoHeader}
 - Rating: "${tc.stats?.rating || '4.9★'}"
 - Review count: "${tc.stats?.reviewCount || '3,200+'}"
 ${socialProofTypography}
+${productRef}`,
+
+      // ── BLOCK 3: USAGE GUIDE + SHIPPING ──
+      `${vStitch}
+
+BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ QUICK USAGE GUIDE (top 45%):
+- Usage title with small numbered-list 3D icon.
+- 3 steps vertically: each with LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes showing each usage stage.
+
+▸ SHIPPING & TRUST (45%-100%):
+- SHIPPING CARD: Large glassmorphism card. Rendered 3D delivery truck icon in ${hex}, shipping title, delivery time, Cash on Delivery badge.${deliveryPrompt}
+- 3 TRUST BADGES below in horizontal row: glassmorphism cards, ${hex} icon circles with 3D-rendered icons (shield/truck/package), bold titles. Confidence strip.
+- STATS MICRO-STRIP: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in a small glassmorphism pill.
+
+${typoHeader}
 - Usage guide title: "${tc.howToUse?.title || ''}"
 - Step 1: "${tc.howToUse?.step1 || ''}"
 - Step 2: "${tc.howToUse?.step2 || ''}"
 - Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 ${productRef}`,
 
-      // ── BLOCK 3: SHIPPING + TRUST + OFFER + CTA ──
+      // ── BLOCK 4: OFFER + CTA ──
       `${vStitch}
 
-BLOCK 3 of 3 — TRUST + OFFER + CTA CLIMAX for "${productName}"
+BLOCK 4 of 4 — OFFER + CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1801,10 +1888,9 @@ ${productRef}`,
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: 9:16 — Simple=1K, Detailed/Advanced=2K
-    const blockResolution = selectedType === 'simple' ? '1K' : '2K';
+    // Per-block Kie.ai config: 9:16 — all tiers use 2K resolution
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: blockResolution }));
+      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '2K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt

@@ -41,7 +41,7 @@ async function tryRecoverKieProject(
 
   // Determine expected block count from LP type
   const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-  const expectedBlocks = lpType === 'advanced' ? 5 : lpType === 'detailed' ? 4 : 3;
+  const expectedBlocks = lpType === 'advanced' ? 6 : lpType === 'detailed' ? 5 : 4;
   if (taskEntries.length < expectedBlocks) {
     console.log(`[Recovery] Project ${project.id}: only ${taskEntries.length}/${expectedBlocks} task IDs saved — can't recover`);
     return false;
@@ -130,8 +130,8 @@ async function tryRecoverKieProject(
       generatedImages[idx] = urlData.publicUrl;
       console.log(`[Recovery] Block ${idx + 1} uploaded: ${urlData.publicUrl.slice(0, 80)}`);
 
-      // Log image generation cost — 3 blocks=Simple(1K=$0.04), 4+=Detailed/Advanced(2K=$0.06)
-      const kieCostUsd = expectedBlocks <= 3 ? 0.04 : 0.06;
+      // Log image generation cost — all tiers use 2K resolution ($0.06)
+      const kieCostUsd = 0.06;
       await serviceClient.from('generation_costs').insert({
         project_id: project.id,
         model: 'nano-banana-2',
