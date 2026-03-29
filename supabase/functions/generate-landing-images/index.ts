@@ -1725,7 +1725,7 @@ ${productRef}`,
       // ── BLOCK 1: HERO + BENEFITS ──
       `${vStitch}
 
-BLOCK 1 of 3 — CINEMATIC HERO + BENEFITS for "${productName}"
+BLOCK 1 of 4 — CINEMATIC HERO + BENEFITS for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
