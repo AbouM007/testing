@@ -203,6 +203,7 @@ export async function exportLandingPageImage({
 
 export function prepareDownloadWindow() {
   if (typeof window === 'undefined') return null;
+  if (isEmbeddedPreview()) return null;
   if (!isLikelyMobileDevice()) return null;
 
   try {
@@ -248,12 +249,6 @@ export async function triggerBlobDownload(
     // File constructor/share may fail on older browsers
   }
 
-  if (pendingWindow && !pendingWindow.closed) {
-    writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
-    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-    return 'opened';
-  }
-
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = filename;
@@ -261,9 +256,19 @@ export async function triggerBlobDownload(
   document.body.appendChild(link);
   link.click();
 
+  if (pendingWindow && !pendingWindow.closed) {
+    window.setTimeout(() => {
+      if (!pendingWindow.closed) {
+        writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
+      }
+    }, 700);
+  }
+
   window.setTimeout(() => {
     if (link.parentNode) link.parentNode.removeChild(link);
-    URL.revokeObjectURL(downloadUrl);
+    if (!pendingWindow || pendingWindow.closed) {
+      URL.revokeObjectURL(downloadUrl);
+    }
   }, 3000);
 
   return 'downloaded';
