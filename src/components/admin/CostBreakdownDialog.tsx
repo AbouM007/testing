@@ -23,6 +23,8 @@ function estimateCost(entry: CostEntry): number {
   if (entry.call_type === 'kie_nano_banana_first_frame') return 0.04;
   if (entry.call_type === 'kie_sora2_video') return 0.175;
   if (entry.call_type === 'kie_sora2_video_30s') return 0.35;
+  // HeyGen Video Agent ($0.0333/sec)
+  if (entry.call_type === 'heygen_video_generation') return 0.50; // fallback estimate for 15s
   // KIE text generation (script, timeline, choreography, scene planner)
   if (entry.call_type === 'kie_text_script') return 0.003;
   if (entry.call_type === 'kie_text_timeline') return 0.003;
