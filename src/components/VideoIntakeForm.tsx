@@ -554,8 +554,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               </div>
 
               {/* Design Elements toggle */}
-              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/40 border border-border">
-                <label className="text-sm font-medium text-foreground flex items-center gap-1.5">
+              <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/40 border border-border" dir="ltr">
+                <label className="text-sm font-medium text-foreground flex items-center gap-1.5" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                   <Settings2 className="w-4 h-4" /> {lang === 'ar' ? 'عناصر التصميم' : 'Design Elements'}
                 </label>
                 <button
