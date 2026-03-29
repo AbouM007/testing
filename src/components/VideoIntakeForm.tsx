@@ -565,16 +565,30 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                         </button>
                       </div>
                       {isEditing ? (
-                        <textarea
-                          value={script.narration}
-                          onChange={e => {
-                            const newScripts = [...(form.scripts || [])];
-                            newScripts[idx] = { ...script, narration: e.target.value };
-                            setForm(prev => ({ ...prev, scripts: newScripts }));
-                          }}
-                          rows={4}
-                          className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
-                        />
+                        <div>
+                          <textarea
+                            value={script.narration}
+                            onChange={e => {
+                              const maxW = Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05);
+                              const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
+                              if (words > maxW) return;
+                              const newScripts = [...(form.scripts || [])];
+                              newScripts[idx] = { ...script, narration: e.target.value };
+                              setForm(prev => ({ ...prev, scripts: newScripts }));
+                            }}
+                            rows={4}
+                            className={`w-full px-3 py-2 rounded-lg bg-secondary border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none ${
+                              script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                                ? 'border-destructive' : 'border-border'
+                            }`}
+                          />
+                          <p className={`text-[10px] mt-1 ${
+                            script.narration.trim().split(/\s+/).filter(Boolean).length >= Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)
+                              ? 'text-destructive font-medium' : 'text-muted-foreground'
+                          }`}>
+                            {script.narration.trim().split(/\s+/).filter(Boolean).length}/{Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05)} words
+                          </p>
+                        </div>
                       ) : (
                         <p className="text-xs text-foreground/80 line-clamp-4">{script.narration}</p>
                       )}
