@@ -609,6 +609,7 @@ CRITICAL VIDEO RULES:
 - ABSOLUTELY NO static images at any point in the video. Every single frame must be MOTION VIDEO — either the presenter talking/moving, B-roll footage showing the product in use, or dynamic camera movements. NEVER show a still photograph or frozen image of the product.
 - If you need to showcase the product, show it as LIVE VIDEO: the presenter holding it, demonstrating it, rotating it in their hands, or show B-roll video of the product being used — NOT a static product photo.
 - ${showCaptions ? 'Add dynamic word-by-word captions/subtitles at the bottom of the video that follow the narration in real-time. Use bold white text with a semi-transparent dark background for readability. The captions must be synchronized with the speech.' : 'NO captions, NO subtitles on the video'}
+- ${showDesignElements !== false ? '' : 'Do NOT include any design elements, graphics, overlays, lower-thirds, animated text, motion graphics, transitions effects, or any visual design embellishments. Keep the video raw and natural — only the presenter and the product, nothing else on screen.'}
 - NO text overlays, NO watermarks on the video
 - NO background music — only the presenter's voice
 - The product must be visible throughout the video but always in MOTION, never as a still image
