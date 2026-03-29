@@ -681,7 +681,7 @@ export default function Dashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
-            <p className="text-muted-foreground mt-1">{projects.length} {t('dashboard.landingPagesGenerated')}</p>
+            <p className="text-muted-foreground mt-1">{totalProjectCount.toLocaleString()} {t('dashboard.landingPagesGenerated')}</p>
           </div>
           <Link
             to="/new"
