@@ -1,0 +1,2 @@
+ALTER TABLE projects DROP CONSTRAINT projects_status_check;
+ALTER TABLE projects ADD CONSTRAINT projects_status_check CHECK (status = ANY (ARRAY['draft'::text, 'generating'::text, 'ready'::text, 'published'::text, 'failed'::text, 'pending_payment'::text, 'done'::text]));

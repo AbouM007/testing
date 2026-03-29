@@ -106,7 +106,7 @@ export default function ProjectPreview() {
   const projectGenerationFlow = dbProject?.generation_flow ?? flow;
   const shouldShowWatermarkUi = projectGenerationFlow === 'watermark' && planIsFree;
   const isAdImage = dbProject?.generation_flow === 'ad_image';
-  const isVideoAd = dbProject?.generation_flow === 'video_ad';
+  const isVideoAd = dbProject?.generation_flow === 'video_ad' || dbProject?.generation_flow === 'hg_video_ad' || dbProject?.generation_flow === 'veo_video_ad';
 
   // Extract ad image URL and size info
   const adImageUrl = isAdImage
@@ -118,7 +118,7 @@ export default function ProjectPreview() {
 
   const videoScenes = useMemo(() => (
     isVideoAd && Array.isArray(dbProject?.generated_images)
-      ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
+      ? dbProject.generated_images.filter((img: any) => img?.url || img?.videoUrl).map((img: any) => ({
           url: img.url,
           voiceoverUrl: img.voiceoverUrl || '',
           videoUrl: img.videoUrl || '',

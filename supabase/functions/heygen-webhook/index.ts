@@ -91,13 +91,17 @@ Deno.serve(async (req) => {
         images.push({ url: "", videoUrl: finalUrl, type: "video_scene", sceneIndex: 0 });
       }
 
-      await sb.from("projects").update({
+      const { error: updateError } = await sb.from("projects").update({
         status: "done",
         generated_images: images,
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HeyGen-Webhook] Project ${projectId} finalized as DONE`);
+      if (updateError) {
+        console.error(`[HeyGen-Webhook] DB update FAILED for project ${projectId}:`, updateError);
+      } else {
+        console.log(`[HeyGen-Webhook] Project ${projectId} finalized as DONE`);
+      }
     } else if (isFail) {
       const failMsg = eventData.msg || eventData.message || "HeyGen video generation failed";
       console.error(`[HeyGen-Webhook] Video failed for project ${projectId}: ${failMsg}`);
