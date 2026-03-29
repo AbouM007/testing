@@ -848,8 +848,8 @@ Deno.serve(async (req) => {
           // HeyGen was never called — safe to mark as failed and refund.
           const proj = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
           if (proj.data) {
-            const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 10;
-            const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
+            const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 15;
+            const refundAmount = vl >= 45 ? 40 : vl >= 30 ? 30 : 15;
 
             await sb.rpc("add_credits", {
               p_user_id: proj.data.user_id,

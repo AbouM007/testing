@@ -126,6 +126,7 @@ function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn
   if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
   if (videoLength <= 20) return { speakingSec: 19, wordsEn: [50, 60], wordsAr: [48, 56] };
   if (videoLength <= 30) return { speakingSec: 28, wordsEn: [75, 85], wordsAr: [70, 80] };
+  if (videoLength <= 45) return { speakingSec: 42, wordsEn: [115, 130], wordsAr: [105, 120] };
   return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
 }
 
@@ -262,10 +263,12 @@ CRITICAL — ${videoLength}s VIDEO STRUCTURE:
 This video uses an A-roll → B-roll → A-roll structure via video extension.
 - For 20s videos: segment 1 is 10s A-roll hook, then ONE 10s extend that contains 5s B-roll product demo followed by 5s A-roll CTA.
 - For 30s videos: segment 1 is 10s A-roll hook, segment 2 is 10s B-roll demo, segment 3 is 10s A-roll CTA.
+- For 45s videos: segment 1 is 10s A-roll hook, segment 2 is 15s B-roll demo/features, segment 3 is 10s A-roll deeper benefits, segment 4 is 10s A-roll CTA.
 
-Write the narration as a CONTINUOUS flow that covers all 3 segments. The narration should be structured so:
+Write the narration as a CONTINUOUS flow that covers all segments. The narration should be structured so:
 - For 20s: first 10s covers the hook/introduction (A-roll), next 5s covers the product demo (B-roll voiceover), final 5s covers the CTA (A-roll).
 - For 30s: first 10s covers the hook/introduction (A-roll), middle 10s covers the product demo (B-roll voiceover), final 10s covers the CTA (A-roll).
+- For 45s: first 10s covers hook (A-roll), next 15s covers product demo/features (B-roll), next 10s covers deeper benefits/testimonial (A-roll), final 10s covers CTA (A-roll).
 The narration must flow naturally across all segments with no abrupt breaks.
 IMPORTANT: also return a segmentNarration array split exactly at these performance boundaries so no word is cut mid-segment.
 ` : ""}

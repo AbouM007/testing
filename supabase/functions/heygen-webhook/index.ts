@@ -106,8 +106,8 @@ Deno.serve(async (req) => {
       const failMsg = eventData.msg || eventData.message || "HeyGen video generation failed";
       console.error(`[HeyGen-Webhook] Video failed for project ${projectId}: ${failMsg}`);
 
-      const vl = (project.text_content as any)?.intake_inputs?.videoLength ?? 10;
-      const refundAmount = vl >= 30 ? 20 : vl >= 20 ? 15 : 10;
+      const vl = (project.text_content as any)?.intake_inputs?.videoLength ?? 15;
+      const refundAmount = vl >= 45 ? 40 : vl >= 30 ? 30 : 15;
 
       await sb.rpc("add_credits", {
         p_user_id: project.user_id,
