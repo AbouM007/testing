@@ -185,7 +185,7 @@ serve(async (req) => {
   try {
     const {
       productName, productDescription, targetCountry, language, dialect,
-      videoType, videoLength, presenterGender, ageRange,
+      videoType, videoLength, presenterGender, ageRange, isHgFlow,
     } = await req.json();
 
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
@@ -199,7 +199,7 @@ serve(async (req) => {
     const effectiveDialect = resolved.dialect;
     const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
     const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
-    const durationGuidance = getDurationGuidance(videoLength, arabic);
+    const durationGuidance = getDurationGuidance(videoLength, arabic, !!isHgFlow);
 
     const dialectExamples: Record<string, string> = {
       "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
