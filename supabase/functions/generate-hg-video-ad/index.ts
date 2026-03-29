@@ -469,7 +469,7 @@ CRITICAL — NO STATIC IMAGES:
         body: JSON.stringify({
           model: KIE_MODEL,
           messages: [
-            { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+            { role: "system", content: "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool." },
             { role: "user", content: prompt },
           ],
           tools: [{
