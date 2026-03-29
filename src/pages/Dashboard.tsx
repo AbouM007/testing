@@ -391,8 +391,9 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
   onGenerate: (id: string) => void; userId?: string; isFirstProject?: boolean;
 }) {
+  const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
-  const label = `Generate Now (${creditCost} credits)`;
+  const label = lang === 'ar' ? `إنشاء الآن (${creditCost} رصيد)` : `Generate Now (${creditCost} credits)`;
 
   return (
     <div className="space-y-1.5">
