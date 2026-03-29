@@ -156,8 +156,8 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         )}
         {isFailed && (
           <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
-            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">Failed</span>
-            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">Credits Refunded</span>
+            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
+            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
           </div>
         )}
         {isReady && videoUrl && (
