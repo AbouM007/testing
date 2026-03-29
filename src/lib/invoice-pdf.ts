@@ -46,7 +46,7 @@ export function generateInvoicePdf(data: InvoiceData) {
 <body>
   <div class="header">
     <div>
-      <div class="brand">PageZ</div>
+      <div class="brand">CreaX</div>
       <div class="invoice-label">Invoice</div>
     </div>
     <div style="text-align: right;">
@@ -93,9 +93,9 @@ export function generateInvoicePdf(data: InvoiceData) {
   </table>
 
   <div class="footer">
-    <p>Thank you for your purchase · PageZ Platform</p>
+    <p>Thank you for your purchase · CreaX Platform</p>
     <p style="margin-top: 4px;">This is a system-generated invoice</p>
-    <p style="margin-top: 12px; font-size: 11px; color: #999;">PageZ is a service provided by <strong style="color: #666;">SOLUTIONS AGENCY LLC</strong></p>
+    <p style="margin-top: 12px; font-size: 11px; color: #999;">CreaX is a service provided by <strong style="color: #666;">SOLUTIONS AGENCY LLC</strong></p>
   </div>
 </body>
 </html>`;

@@ -24,8 +24,8 @@ export default function Terms() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'باستخدامك لمنصة PageZ ("الخدمة")، وهي منتج تابع لشركة SOLUTIONS AGENCY LLC ("الشركة")، فإنك توافق على الالتزام بشروط الخدمة هذه. إذا كنت لا توافق، فلا يحق لك استخدام الخدمة.'
-              : 'By accessing or using PageZ ("the Service"), a product of SOLUTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.'}
+              ? 'باستخدامك لمنصة CreaX ("الخدمة")، وهي منتج تابع لشركة SOLUTIONS AGENCY LLC ("الشركة")، فإنك توافق على الالتزام بشروط الخدمة هذه. إذا كنت لا توافق، فلا يحق لك استخدام الخدمة.'
+              : 'By accessing or using CreaX ("the Service"), a product of SOLUTIONS AGENCY LLC ("the Company"), you agree to be bound by these Terms of Service. If you do not agree, you may not use the Service.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -33,8 +33,8 @@ export default function Terms() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'PageZ هي منصة تعمل بالذكاء الاصطناعي لإنشاء صفحات هبوط احترافية. يمكن للمستخدمين إنشاء وإدارة ونشر صفحات هبوط لمنتجاتهم باستخدام نظام ائتمان.'
-              : 'PageZ provides an AI-powered landing page generation platform. Users can create, manage, and publish landing pages for their products using a credit-based system.'}
+              ? 'CreaX هي منصة تعمل بالذكاء الاصطناعي لإنشاء صفحات هبوط احترافية. يمكن للمستخدمين إنشاء وإدارة ونشر صفحات هبوط لمنتجاتهم باستخدام نظام ائتمان.'
+              : 'CreaX provides an AI-powered landing page generation platform. Users can create, manage, and publish landing pages for their products using a credit-based system.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -107,7 +107,7 @@ export default function Terms() {
             {ar
               ? 'لأي استفسارات حول هذه الشروط، يرجى التواصل معنا عبر '
               : 'For questions regarding these terms, please contact us at '}
-            <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a>
+            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا.' : ' or through our WhatsApp support channel.'}
           </p>
         </div>
