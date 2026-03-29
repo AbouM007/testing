@@ -41,7 +41,7 @@ async function tryRecoverKieProject(
 
   // Determine expected block count from LP type
   const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-  const expectedBlocks = lpType === 'advanced' ? 5 : lpType === 'detailed' ? 4 : 3;
+  const expectedBlocks = lpType === 'advanced' ? 6 : lpType === 'detailed' ? 5 : 4;
   if (taskEntries.length < expectedBlocks) {
     console.log(`[Recovery] Project ${project.id}: only ${taskEntries.length}/${expectedBlocks} task IDs saved — can't recover`);
     return false;
