@@ -24,8 +24,8 @@ export default function RefundPolicy() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تعمل PageZ بنظام الأرصدة. عند شراء باقة (Starter أو Seller أو Growth أو Agency)، تحصل على عدد محدد من الأرصدة التي يمكن استخدامها لإنشاء صفحات هبوط.'
-              : 'PageZ operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.'}
+              ? 'تعمل CreaX بنظام الأرصدة. عند شراء باقة (Starter أو Seller أو Growth أو Agency)، تحصل على عدد محدد من الأرصدة التي يمكن استخدامها لإنشاء صفحات هبوط.'
+              : 'CreaX operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
