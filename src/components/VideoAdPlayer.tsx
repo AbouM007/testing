@@ -63,9 +63,9 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
     const onLoaded = () => {
       const dur = video.duration || 0;
+      video.playbackRate = 1.1;
       if (usePlaylist) {
         sceneDurations.current[currentSceneIdx] = dur;
-        // Total duration = sum of known scene durations
         const total = sceneDurations.current.reduce((s, d) => s + (d || 0), 0);
         setDuration(total);
       } else {
