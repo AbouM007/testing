@@ -433,6 +433,7 @@ export default function Dashboard() {
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   const navigate = useNavigate();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [totalProjectCount, setTotalProjectCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
@@ -499,16 +500,18 @@ export default function Dashboard() {
         );
       }
 
-      const { data: projectsData, error: projectsError } = await supabase
+      const { data: projectsData, error: projectsError, count: projectsCount } = await supabase
         .from('projects')
-        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content')
-        .order('created_at', { ascending: false });
+        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
+        .order('created_at', { ascending: false })
+        .range(0, 2999);
 
       if (projectsError) {
         console.error('Failed to load projects', projectsError);
         setProjects([]);
       } else {
         setProjects((projectsData as ProjectRow[]) || []);
+        setTotalProjectCount(projectsCount ?? projectsData?.length ?? 0);
       }
 
       setLoading(false);
@@ -678,7 +681,7 @@ export default function Dashboard() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
-            <p className="text-muted-foreground mt-1">{projects.length} {t('dashboard.landingPagesGenerated')}</p>
+            <p className="text-muted-foreground mt-1">{totalProjectCount.toLocaleString()} {t('dashboard.landingPagesGenerated')}</p>
           </div>
           <Link
             to="/new"
