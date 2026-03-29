@@ -23,6 +23,8 @@ function estimateCost(entry: CostEntry): number {
   if (entry.call_type === 'kie_nano_banana_first_frame') return 0.04;
   if (entry.call_type === 'kie_sora2_video') return 0.175;
   if (entry.call_type === 'kie_sora2_video_30s') return 0.35;
+  // HeyGen Video Agent ($0.0333/sec)
+  if (entry.call_type === 'heygen_video_generation') return 0.50; // fallback estimate for 15s
   // KIE text generation (script, timeline, choreography, scene planner)
   if (entry.call_type === 'kie_text_script') return 0.003;
   if (entry.call_type === 'kie_text_timeline') return 0.003;
@@ -73,6 +75,7 @@ function callTypeLabel(type: string): string {
     case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana 2)';
     case 'kie_sora2_video': return '🎬 Video 15s (Sora 2)';
     case 'kie_sora2_video_30s': return '🎬 Video 30s (Sora 2)';
+    case 'heygen_video_generation': return '🎥 HeyGen Video Agent';
     default: return type;
   }
 }
@@ -86,6 +89,7 @@ const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: 
   'kie-gemini-2.5-flash': { input: 'KIE text', output: '~$0.002-0.003/call' },
   'nano-banana-2': { input: 'flat', output: '$0.04/image (8 KIE credits)' },
   'sora-2': { input: 'flat', output: '$0.175/15s video (35 KIE credits)' },
+  'heygen-video-agent': { input: '$0.0333/sec', output: '15s=$0.50 · 30s=$1.00 · 45s=$1.50' },
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
   'google/gemini-2.5-pro': { input: '$1.25/1M', output: '$5.00/1M' },
   'google/gemini-3.1-flash-image-preview': { input: '$0.10/1M', output: '$0.40/1M', perImage: '$0.0315' },
@@ -102,6 +106,7 @@ const VIDEO_PIPELINE_ORDER = [
   'kie_nano_banana_first_frame',
   'kie_sora2_video',
   'kie_sora2_video_30s',
+  'heygen_video_generation',
 ];
 
 function isVideoCallType(type: string): boolean {
