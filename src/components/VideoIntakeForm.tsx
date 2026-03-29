@@ -176,6 +176,7 @@ function getLanguageFromDialect(dialect: string): string {
 const VIDEO_LENGTHS = [
   { value: 15 as const, label: '15s', description: 'Quick hook ad', icon: '⚡' },
   { value: 30 as const, label: '30s', description: 'Standard ad', icon: '🎬' },
+  { value: 45 as const, label: '45s', description: 'Extended ad', icon: '🎥' },
 ];
 
 

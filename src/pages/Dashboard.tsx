@@ -570,7 +570,7 @@ export default function Dashboard() {
     let creditCost = 0;
     if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
       const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-      creditCost = videoLength >= 30 ? 20 : videoLength >= 20 ? 15 : 10;
+      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
     } else if (flow === 'ad_image') {
       creditCost = 3;
     } else {
