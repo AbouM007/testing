@@ -229,7 +229,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         )}
 
         <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-          *Estimated potential — actual results vary
+          {lang === 'ar' ? '*أرقام تقديرية — النتائج الفعلية قد تختلف' : '*Estimated potential — actual results vary'}
         </p>
       </div>
     </div>
