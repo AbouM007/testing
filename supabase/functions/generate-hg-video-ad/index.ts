@@ -409,7 +409,12 @@ Create a timeline with entries every 2-5 seconds. Each entry must include:
 TIMING RULES:
 - The ENTIRE narration must be distributed across all timeline segments
 - The first 3 seconds must have a strong visual hook
-- End with a clear CTA scene${scriptEnforcement}`;
+- End with a clear CTA scene
+
+CRITICAL — NO STATIC IMAGES:
+- Every visual description MUST describe MOTION VIDEO — a person talking, demonstrating, B-roll of the product being used, camera movements, etc.
+- NEVER describe showing a static product photo or still image at any point
+- Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
 
   try {
     const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
