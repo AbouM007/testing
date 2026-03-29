@@ -586,10 +586,12 @@ SCRIPT TO FOLLOW (speak these exact words):
 
 PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
 
+VIDEO FORMAT: ${orientLabel} — the entire video MUST be shot and rendered in ${videoSize === "16:9" ? "horizontal landscape (wider than tall)" : "vertical portrait (taller than wide)"} orientation. Do NOT change the orientation mid-video.
+
 VIDEO STYLE:
 - UGC / selfie-style, natural feel — like a real person reviewing a product
 - The presenter talks directly to camera, holding and showing the product
-- Medium shot, waist-up framing
+- ${videoSize === "16:9" ? "Wide framing with presenter slightly off-center, showing more environment" : "Medium shot, waist-up framing"}
 - Clean, well-lit interior setting appropriate for the product
 - The presenter should pick up the product, show it, and demonstrate it naturally
 - Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
