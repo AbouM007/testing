@@ -39,8 +39,8 @@ export function WhatsAppButton() {
 
   const message = encodeURIComponent(
     lang === 'ar'
-      ? "مرحبا! أنا مهتم بخدمات صفحات الهبوط من *PageZ*"
-      : "Hey! I'm interested in *PageZ* Landing Page services?"
+      ? "مرحبا! أنا مهتم بخدمات صفحات الهبوط من *CreaX**"
+      : "Hey! I'm interested in *CreaX** Landing Page services?"
   );
 
   return (

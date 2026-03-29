@@ -18,8 +18,11 @@ const FONT: Record<string, number[]> = {
   N: [0b10001,0b11001,0b10101,0b10011,0b10001,0b10001,0b10001],
   ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
   Z: [0b11111,0b00001,0b00010,0b00100,0b01000,0b10000,0b11111],
+  C: [0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110],
+  X: [0b10001,0b10001,0b01010,0b00100,0b01010,0b10001,0b10001],
   '.': [0b00000,0b00000,0b00000,0b00000,0b00000,0b01100,0b01100],
   a: [0b00000,0b00000,0b01110,0b00001,0b01111,0b10001,0b01111],
+  r: [0b00000,0b00000,0b10110,0b11001,0b10000,0b10000,0b10000],
   g: [0b00000,0b00000,0b01111,0b10001,0b10001,0b01111,0b00001],
   e: [0b00000,0b00000,0b01110,0b10001,0b11111,0b10000,0b01110],
   l: [0b01100,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110],
@@ -177,8 +180,8 @@ Deno.serve(async (req) => {
 
     // 2) NO diagonal crosshatch lines — removed entirely
 
-    // 3) Tile "UPGRADE PLAN" / "PageZ.live" text — smaller, more spaced out, lower opacity
-    const TEXTS = ["UPGRADE PLAN", "PageZ.live"];
+    // 3) Tile "UPGRADE PLAN" / "CreaX" text — smaller, more spaced out, lower opacity
+    const TEXTS = ["UPGRADE PLAN", "CreaX"];
     const scale = Math.max(2, Math.round(w * 0.005)); // smaller text (was 0.008)
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;

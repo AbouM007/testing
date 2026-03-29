@@ -17,11 +17,11 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Your verification code for PageZ',
-  invite: "You've been invited to PageZ",
-  magiclink: 'Your login link for PageZ',
-  recovery: 'Reset your password for PageZ',
-  email_change: 'Confirm your new email for PageZ',
+  signup: 'Your verification code for CreaX',
+  invite: "You've been invited to CreaX",
+  magiclink: 'Your login link for CreaX',
+  recovery: 'Reset your password for CreaX',
+  email_change: 'Confirm your new email for CreaX',
   reauthentication: 'Your verification code',
 }
 
@@ -36,7 +36,7 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "PageZ Solutions"
+const SITE_NAME = "CreaX"
 const SENDER_DOMAIN = "noreply.pagez.live"
 const ROOT_DOMAIN = "pagez.live"
 const FROM_DOMAIN = "noreply.pagez.live"

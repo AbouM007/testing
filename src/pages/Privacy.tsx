@@ -107,7 +107,7 @@ export default function Privacy() {
             {ar
               ? 'لأي استفسارات تتعلق بالخصوصية، يرجى التواصل مع SOLUTIONS AGENCY LLC عبر '
               : 'For privacy-related inquiries, please contact SOLUTIONS AGENCY LLC at '}
-            <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a>
+            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا.' : ' or through our WhatsApp support channel.'}
           </p>
         </div>

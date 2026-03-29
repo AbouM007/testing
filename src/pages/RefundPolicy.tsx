@@ -24,8 +24,8 @@ export default function RefundPolicy() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تعمل PageZ بنظام الأرصدة. عند شراء باقة (Starter أو Seller أو Growth أو Agency)، تحصل على عدد محدد من الأرصدة التي يمكن استخدامها لإنشاء صفحات هبوط.'
-              : 'PageZ operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.'}
+              ? 'تعمل CreaX بنظام الأرصدة. عند شراء باقة (Starter أو Seller أو Growth أو Agency)، تحصل على عدد محدد من الأرصدة التي يمكن استخدامها لإنشاء صفحات هبوط.'
+              : 'CreaX operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -56,7 +56,7 @@ export default function RefundPolicy() {
             {ar
               ? 'لطلب استرداد، يرجى التواصل معنا عبر البريد الإلكتروني '
               : 'To request a refund, please contact us via email at '}
-            <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a>
+            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
             {ar
               ? ' أو WhatsApp مع بريدك الإلكتروني ووصف المشكلة. تتم مراجعة طلبات الاسترداد خلال 3-5 أيام عمل.'
               : ' or WhatsApp with your account email and a description of the issue. Refund requests are reviewed within 3–5 business days.'}
@@ -67,8 +67,8 @@ export default function RefundPolicy() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تتم معالجة المدفوعات عبر Paddle، وكيل البيع المعتمد لدينا. Paddle هو البائع المعتمد لخدمات PageZ. سيتم معالجة المبالغ المستردة المعتمدة إلى وسيلة الدفع الأصلية. قد يستغرق ظهور المبلغ المسترد في كشف حسابك من 5 إلى 10 أيام عمل.'
-              : 'Payments are processed via Paddle, our Merchant of Record. Paddle is the authorized reseller of PageZ services. Approved refunds will be processed back to the original payment method. It may take 5–10 business days for the refund to appear on your statement.'}
+              ? 'تتم معالجة المدفوعات عبر Paddle، وكيل البيع المعتمد لدينا. Paddle هو البائع المعتمد لخدمات CreaX. سيتم معالجة المبالغ المستردة المعتمدة إلى وسيلة الدفع الأصلية. قد يستغرق ظهور المبلغ المسترد في كشف حسابك من 5 إلى 10 أيام عمل.'
+              : 'Payments are processed via Paddle, our Merchant of Record. Paddle is the authorized reseller of CreaX services. Approved refunds will be processed back to the original payment method. It may take 5–10 business days for the refund to appear on your statement.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -96,7 +96,7 @@ export default function RefundPolicy() {
             {ar
               ? 'لاستفسارات الاسترداد، يرجى التواصل مع SOLUTIONS AGENCY LLC عبر '
               : 'For refund inquiries, please reach out to SOLUTIONS AGENCY LLC at '}
-            <a href="mailto:Support@pagez.live" className="text-primary underline">Support@pagez.live</a>
+            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا. نسعى لحل جميع طلبات الاسترداد بسرعة وعدالة.' : ' or through our WhatsApp support channel. We aim to resolve all refund requests promptly and fairly.'}
           </p>
         </div>
