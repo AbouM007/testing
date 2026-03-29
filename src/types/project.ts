@@ -130,6 +130,7 @@ export interface VideoIntakeFormData {
   presenterGender: PresenterGender;
   ageRange: AgeRange;
   brandColor?: string[];
+  showCaptions?: boolean;
   // AI-generated
   scripts?: VideoScript[];
   selectedScript?: VideoScript;

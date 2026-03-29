@@ -690,7 +690,7 @@ export default function NewProject() {
           intake_inputs: {
             dialect: data.dialect, videoType: data.videoType, videoSize: data.videoSize,
             videoLength: data.videoLength, presenterGender: data.presenterGender, ageRange: data.ageRange,
-            selectedScript: data.selectedScript, timeline: data.timeline,
+            selectedScript: data.selectedScript, timeline: data.timeline, showCaptions: data.showCaptions || false,
           },
         } as any,
         is_non_latin: false, status: 'generating', generation_flow: creationType === 'hg_video' ? 'hg_video_ad' : 'video_ad',
@@ -730,7 +730,7 @@ export default function NewProject() {
         presenterGender: data.presenterGender, ageRange: data.ageRange,
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
-        brandColor: brandColors,
+        brandColor: brandColors, showCaptions: data.showCaptions || false,
       },
     }).catch(err => console.warn(`${videoFunctionName} invoke error:`, err));
 
