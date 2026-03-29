@@ -95,7 +95,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 
   const isGenerating = project.status === 'generating' || project.status === 'merging';
   const isFailed = project.status === 'failed';
-  const isReady = project.status === 'ready';
+  const isReady = project.status === 'ready' || project.status === 'done';
 
   const metrics = useMemo(() => videoMetrics(project.id), [project.id]);
 
