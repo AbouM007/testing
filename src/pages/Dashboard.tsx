@@ -151,7 +151,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isGenerating && (
           <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
             <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">Generating...</span>
+            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">{lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</span>
           </div>
         )}
         {isFailed && (
