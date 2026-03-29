@@ -84,7 +84,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
                 ['--scroll-distance' as string]: scrollDistance,
               }}
             >
-              <img ref={imgRef} src={image} alt={name} className="w-full" loading="eager" onLoad={updateScrollDistance} />
+              <img ref={imgRef} src={image} alt={name} className="w-full min-h-[300px] sm:min-h-[560px] object-cover object-top" loading="eager" onLoad={updateScrollDistance} />
             </div>
           </div>
           <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
