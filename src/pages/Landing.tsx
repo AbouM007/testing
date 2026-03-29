@@ -11,14 +11,14 @@ import { Footer } from '@/components/Footer';
 import { useRef, useState } from 'react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useLanguage } from '@/contexts/LanguageContext';
-import exampleLp1 from '@/assets/example-lp-1.webp';
-import exampleLp2 from '@/assets/example-lp-2.webp';
-import exampleLp3 from '@/assets/example-lp-3.webp';
+import showcaseSinkRack from '@/assets/showcase-sink-rack.webp';
+import showcasePowerWasher from '@/assets/showcase-power-washer.webp';
+import showcaseHairOil from '@/assets/showcase-hair-oil.webp';
 
 const showcaseItems = [
-  { name: 'LED Flashlight', color: '#3B82F6', image: exampleLp1 },
-  { name: 'Shoe Cabinet', color: '#F97316', image: exampleLp2 },
-  { name: 'Security Safe Box', color: '#7C3AED', image: exampleLp3 },
+  { name: 'Sink Rack', color: '#E53E3E', image: showcaseSinkRack },
+  { name: 'Power Washer', color: '#E53E3E', image: showcasePowerWasher },
+  { name: 'Hair Oil', color: '#C53030', image: showcaseHairOil },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
