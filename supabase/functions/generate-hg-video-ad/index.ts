@@ -512,14 +512,42 @@ CRITICAL — NO STATIC IMAGES:
       }
 
       const data = await response.json();
+      let parsed: any = null;
+
+      // Primary: extract from tool call
       const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-      if (!toolCall) {
-        console.warn(`[HG-Timeline] No tool call in response on attempt ${attempt}`);
+      if (toolCall?.function?.arguments) {
+        try {
+          parsed = JSON.parse(toolCall.function.arguments);
+        } catch (e) {
+          console.warn(`[HG-Timeline] Failed to parse tool call arguments on attempt ${attempt}:`, e);
+        }
+      }
+
+      // Fallback: extract JSON from text content when model ignores tool_choice
+      if (!parsed) {
+        const msgContent = data.choices?.[0]?.message?.content;
+        const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
+        if (textContent.trim()) {
+          console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content on attempt ${attempt}`);
+          const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
+          if (jsonMatch?.[1]) {
+            try {
+              const extracted = JSON.parse(jsonMatch[1].trim());
+              parsed = extracted.timeline ? extracted : { timeline: extracted };
+            } catch (e) {
+              console.warn(`[HG-Timeline] Fallback JSON parse failed on attempt ${attempt}:`, e);
+            }
+          }
+        }
+      }
+
+      if (!parsed?.timeline?.length) {
+        console.warn(`[HG-Timeline] Empty or invalid timeline on attempt ${attempt}`);
         if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
         return null;
       }
 
-      const parsed = JSON.parse(toolCall.function.arguments);
       console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
 
       // Log cost
