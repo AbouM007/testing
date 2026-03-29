@@ -587,8 +587,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                             </p>
                           </>
                         );
-                      })()
-                      ) : (
+                      })()) : (
                         <p className="text-xs text-foreground/80 line-clamp-4">{script.narration}</p>
                       )}
                       <div className="flex flex-wrap gap-1 mt-2">
