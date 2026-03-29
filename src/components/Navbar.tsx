@@ -27,8 +27,8 @@ export function Navbar() {
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
         {/* Logo */}
         <Link to="/" className="flex items-center gap-1.5 shrink-0">
-          <img src={logo} alt="PageZ" className="w-7 h-7 rounded-lg object-contain" />
-          <span className="text-lg font-bold tracking-tight text-foreground">PageZ</span>
+          <img src={logo} alt="CreaX" className="w-7 h-7 rounded-lg object-contain" />
+          <span className="text-lg font-bold tracking-tight text-foreground">CreaX</span>
         </Link>
 
         {/* Desktop nav */}

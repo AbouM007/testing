@@ -2,7 +2,7 @@ import { Construction, Wrench } from 'lucide-react';
 
 export default function Maintenance() {
   // Maintenance page is shown before LanguageProvider, so we detect from localStorage
-  const lang = typeof window !== 'undefined' ? localStorage.getItem('pagez-lang') || 'en' : 'en';
+  const lang = typeof window !== 'undefined' ? localStorage.getItem('creax-lang') || 'en' : 'en';
   const ar = lang === 'ar';
 
   return (
