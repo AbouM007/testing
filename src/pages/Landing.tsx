@@ -76,19 +76,16 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
         >
           <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
           <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px] bg-black">
-            <img
-              ref={imgRef}
-              src={image}
-              alt={name}
-              loading="eager"
-              onLoad={updateScrollDistance}
-              className="absolute top-0 left-0 w-full min-h-full object-cover object-top"
+            <div
+              className="absolute top-0 left-0 w-full"
               style={{
                 animation: `mockup-scroll-img ${scrollDuration} ${scrollDelay} ease-in-out infinite alternate`,
                 animationPlayState: hovered ? 'paused' : 'running',
                 ['--scroll-distance' as string]: scrollDistance,
               }}
-            />
+            >
+              <img ref={imgRef} src={image} alt={name} className="w-full min-h-[300px] sm:min-h-[560px] object-cover object-top" loading="eager" onLoad={updateScrollDistance} />
+            </div>
           </div>
           <div className="absolute bottom-[4px] sm:bottom-[8px] left-1/2 -translate-x-1/2 w-[40px] sm:w-[100px] h-[3px] sm:h-[4px] bg-white/20 rounded-full" />
         </div>
