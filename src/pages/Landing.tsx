@@ -207,7 +207,7 @@ function MobileVideoCarousel({ videos }: { videos: string[] }) {
 
 export default function Landing() {
   const isMobile = useIsMobile();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const showcaseRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: showcaseRef, offset: ['start end', 'end start'] });
   const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
