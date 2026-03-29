@@ -234,7 +234,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
     // Multi-scene: merge then speed up
     setDownloading(true);
-    toast.info('Merging & speeding up scenes for download…');
+    toast.info('Preparing video for download…');
     try {
       const mergedUrl = await mergeSceneVideos(sceneUrls.map((url) => ({ url })));
       const spedUrl = await speedUpVideo(mergedUrl, 1.1);
