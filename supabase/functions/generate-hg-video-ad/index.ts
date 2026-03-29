@@ -555,14 +555,20 @@ VIDEO STYLE:
 - Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
 - End with a confident call-to-action and smile
 ${timelineSection}
+SPEAKING PACE (CRITICAL):
+- The presenter MUST speak at a NORMAL, natural conversational speed — like a real person excitedly telling a friend about a product. NOT slow, NOT robotic, NOT overly enunciated.
+- Speech must be CONTINUOUS and FLOWING. The presenter should only pause briefly at commas and periods — NO long pauses, NO dramatic silences, NO gaps between sentences.
+- The entire script must be delivered within the ${videoLength}-second duration. If the script is short, speak at normal pace and fill remaining time with natural product demonstration — do NOT slow down the speech to fill time.
+- Target speaking rate: natural fast-casual conversation pace. Think excited social media creator, NOT news anchor.
+- ZERO dead air — the presenter is either speaking or transitioning between sentences with minimal breath pauses.
+
 CRITICAL VIDEO RULES:
 - ABSOLUTELY NO static images at any point in the video. Every single frame must be MOTION VIDEO — either the presenter talking/moving, B-roll footage showing the product in use, or dynamic camera movements. NEVER show a still photograph or frozen image of the product.
 - If you need to showcase the product, show it as LIVE VIDEO: the presenter holding it, demonstrating it, rotating it in their hands, or show B-roll video of the product being used — NOT a static product photo.
 - NO text overlays, NO captions, NO subtitles, NO watermarks on the video
 - NO background music — only the presenter's voice
 - The product must be visible throughout the video but always in MOTION, never as a still image
-- The voiceover should fill 95% of the video — minimal silence
-- Fast, energetic, conversational speaking pace
+- The voiceover should fill 95%+ of the video — minimal silence
 - Every second of the video must contain real movement and action — zero static moments`;
 }
 
