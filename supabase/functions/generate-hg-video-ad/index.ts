@@ -540,6 +540,7 @@ function buildHeyGenPromptWithTimeline(args: {
   timeline: any[] | null;
   productInteraction?: string;
   accent: string;
+  showCaptions?: boolean;
 }) {
   const {
     productName, description, narration, language, dialect,
