@@ -566,7 +566,9 @@ function buildHeyGenPromptWithTimeline(args: {
     }
   }
 
-  return `Create a ${videoLength}-second UGC-style product advertisement video.
+  const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+
+  return `Create a ${videoLength}-second UGC-style product advertisement video in ${orientLabel} format.
 
 VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact settings):
 - ACCENT: ${accent}
