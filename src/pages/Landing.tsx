@@ -15,10 +15,10 @@ import showcaseNailGun from '@/assets/showcase-nail-gun.webp';
 import showcasePowerWasher from '@/assets/showcase-power-washer.webp';
 import showcaseHairOil from '@/assets/showcase-hair-oil.webp';
 
-const showcaseItems = [
-  { name: 'Nail Gun Kit', color: '#E53E3E', image: showcaseNailGun },
-  { name: 'Power Washer', color: '#E53E3E', image: showcasePowerWasher },
-  { name: 'Hair Oil', color: '#C53030', image: showcaseHairOil },
+const showcaseItemsData = [
+  { name: 'Nail Gun Kit', nameAr: 'مسدس مسامير', color: '#E53E3E', image: showcaseNailGun },
+  { name: 'Power Washer', nameAr: 'غسالة ضغط', color: '#E53E3E', image: showcasePowerWasher },
+  { name: 'Hair Oil', nameAr: 'زيت الشعر', color: '#C53030', image: showcaseHairOil },
 ];
 
 function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, generatedIn }: { name: string; color: string; delay?: number; image: string; isMobile: boolean; index?: number; generatedIn: string }) {
@@ -421,8 +421,8 @@ export default function Landing() {
             </motion.div>
 
             <div className={`${isMobile ? 'relative h-[360px] w-full flex items-center justify-center' : 'flex flex-row items-center justify-center gap-10'}`}>
-              {showcaseItems.map((item, i) => (
-                <IPhoneMockup key={item.name} name={item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
+              {showcaseItemsData.map((item, i) => (
+                <IPhoneMockup key={item.name} name={lang === 'ar' ? item.nameAr : item.name} color={item.color} image={item.image} isMobile={!!isMobile} delay={i * 0.15} index={i} generatedIn={t('landing.generatedIn')} />
               ))}
             </div>
           </div>
