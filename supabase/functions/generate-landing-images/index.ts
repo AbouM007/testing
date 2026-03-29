@@ -1582,7 +1582,7 @@ ${productRef}`,
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+BLOCK 2 of 5 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
