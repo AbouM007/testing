@@ -203,7 +203,7 @@ export async function exportLandingPageImage({
 
 export function prepareDownloadWindow() {
   if (typeof window === 'undefined') return null;
-  if (!isLikelyMobileDevice() && !isEmbeddedPreview()) return null;
+  if (!isLikelyMobileDevice()) return null;
 
   try {
     const popup = window.open('', '_blank');
@@ -252,14 +252,6 @@ export async function triggerBlobDownload(
     writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
     return 'opened';
-  }
-
-  if (isLikelyMobileDevice() || isEmbeddedPreview()) {
-    const openedWindow = window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-    if (openedWindow) {
-      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60000);
-      return 'opened';
-    }
   }
 
   const link = document.createElement('a');
