@@ -107,7 +107,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
   );
 }
 
-function VideoMockup({ src, delay }: { src: string; delay: number }) {
+function VideoMockup({ src, delay, isActive = true }: { src: string; delay: number; isActive?: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
 
@@ -117,11 +117,11 @@ function VideoMockup({ src, delay }: { src: string; delay: number }) {
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ delay, duration: 0.6 }}
-      className="flex flex-col items-center"
+      className={`flex flex-col items-center transition-all duration-500 ${isActive ? 'scale-100 opacity-100' : 'scale-[0.75] opacity-50'}`}
     >
       <div
         className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl group cursor-pointer"
-        style={{ boxShadow: '0 25px 60px -15px hsl(var(--primary) / 0.15)' }}
+        style={{ boxShadow: isActive ? '0 25px 60px -15px hsl(var(--primary) / 0.15)' : 'none' }}
         onClick={() => {
           const v = videoRef.current;
           if (!v) return;
@@ -143,6 +143,59 @@ function VideoMockup({ src, delay }: { src: string; delay: number }) {
         </div>
       </div>
     </motion.div>
+  );
+}
+
+function MobileVideoCarousel({ videos }: { videos: string[] }) {
+  const [activeIndex, setActiveIndex] = useState(1);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef(0);
+
+  const handleTouchStart = (e: React.TouchEvent) => { touchStart.current = e.touches[0].clientX; };
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const diff = touchStart.current - e.changedTouches[0].clientX;
+    if (Math.abs(diff) > 40) {
+      setActiveIndex(prev => diff > 0 ? Math.min(prev + 1, videos.length - 1) : Math.max(prev - 1, 0));
+    }
+  };
+
+  return (
+    <div className="flex flex-col items-center gap-4">
+      <div
+        ref={containerRef}
+        className="relative w-full overflow-hidden"
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+      >
+        <div
+          className="flex transition-transform duration-500 ease-out items-center"
+          style={{
+            transform: `translateX(calc(50% - ${activeIndex * 55}% - 27.5%))`,
+          }}
+        >
+          {videos.map((src, i) => (
+            <div
+              key={i}
+              className="flex-shrink-0 px-1.5 transition-all duration-500"
+              style={{ width: '55%' }}
+              onClick={() => setActiveIndex(i)}
+            >
+              <VideoMockup src={src} delay={0} isActive={i === activeIndex} />
+            </div>
+          ))}
+        </div>
+      </div>
+      {/* Dots */}
+      <div className="flex gap-2">
+        {videos.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setActiveIndex(i)}
+            className={`w-2 h-2 rounded-full transition-all duration-300 ${i === activeIndex ? 'bg-primary w-5' : 'bg-muted-foreground/30'}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 
