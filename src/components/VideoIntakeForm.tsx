@@ -204,6 +204,18 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
+
+  // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
+  const getMaxWords = (len: number) => {
+    if (isHgFlow) {
+      if (len >= 45) return 98;
+      if (len >= 30) return 65;
+      return 34;
+    }
+    if (len >= 45) return 130;
+    if (len >= 30) return 85;
+    return 46;
+  };
   
 
   const defaultDialect = getDefaultDialect('Morocco');
