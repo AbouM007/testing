@@ -239,7 +239,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 /* ── Ad Image Card ─────────────────────────────── */
 
 function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const images = project.generated_images as any[] | null;
   const imageUrl = (typeof images?.[0] === 'string' ? images[0] : images?.[0]?.url) || project.image_url;
 
