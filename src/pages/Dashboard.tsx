@@ -426,7 +426,8 @@ const getCATEGORIES = (lang: string): { key: ProjectCategory; label: string; ico
 
 export default function Dashboard() {
   const { user, profile, refreshProfile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const CATEGORIES = getCATEGORIES(lang);
   const { flow: onboardingFlow } = useOnboardingFlow();
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   const navigate = useNavigate();
