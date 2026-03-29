@@ -126,6 +126,7 @@ function getVoiceoverTarget(videoLength: number): { speakingSec: number; wordsEn
   if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
   if (videoLength <= 20) return { speakingSec: 19, wordsEn: [50, 60], wordsAr: [48, 56] };
   if (videoLength <= 30) return { speakingSec: 28, wordsEn: [75, 85], wordsAr: [70, 80] };
+  if (videoLength <= 45) return { speakingSec: 42, wordsEn: [115, 130], wordsAr: [105, 120] };
   return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
 }
 
