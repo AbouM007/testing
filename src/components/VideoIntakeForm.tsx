@@ -356,7 +356,12 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   };
 
   const generateScripts = async () => {
+    if (scriptRequestInFlightRef.current) return;
+
+    scriptRequestInFlightRef.current = true;
+    const requestId = ++scriptRequestIdRef.current;
     setLoadingScripts(true);
+
     try {
       const { data, error } = await supabase.functions.invoke('generate-video-scripts', {
         body: {
@@ -367,14 +372,27 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           isHgFlow,
         },
       });
+
+      if (requestId !== scriptRequestIdRef.current) return;
       if (error) throw error;
+
       if (data?.scripts) {
-        setForm(prev => ({ ...prev, scripts: data.scripts }));
+        setForm(prev => ({ ...prev, scripts: data.scripts, selectedScript: data.scripts[0] }));
+        setEditingScriptIdx(null);
         setStep(2);
-      } else throw new Error('No scripts returned');
+      } else {
+        throw new Error('No scripts returned');
+      }
     } catch (err: any) {
-      toast.error(err?.message || t('videoIntake.failedScripts'));
-    } finally { setLoadingScripts(false); }
+      if (requestId === scriptRequestIdRef.current) {
+        toast.error(err?.message || t('videoIntake.failedScripts'));
+      }
+    } finally {
+      if (requestId === scriptRequestIdRef.current) {
+        scriptRequestInFlightRef.current = false;
+        setLoadingScripts(false);
+      }
+    }
   };
 
   const hasProductSource = form.productName.trim().length > 0;
