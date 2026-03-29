@@ -75,9 +75,7 @@ function IPhoneMockup({ name, color, delay = 0, image, isMobile, index = 0, gene
           }}
         >
           <div className="hidden sm:block absolute top-0 left-1/2 -translate-x-1/2 z-20 w-[120px] h-[28px] bg-[#1a1a1e] rounded-b-2xl" />
-          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px]">
-            {/* Static fill so container is never black */}
-            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover object-top" aria-hidden="true" />
+          <div ref={containerRef} className="relative rounded-[1.7rem] sm:rounded-[2.2rem] overflow-hidden w-[150px] h-[300px] sm:w-[280px] sm:h-[560px] bg-black">
             <div
               className="absolute top-0 left-0 w-full"
               style={{
