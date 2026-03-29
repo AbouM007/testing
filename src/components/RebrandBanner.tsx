@@ -11,7 +11,7 @@ export function RebrandBanner() {
       <span className="inline-flex items-center justify-center gap-2 pr-6">
         <Sparkles className="w-3.5 h-3.5 shrink-0 hidden sm:block" />
         <span className="flex flex-col sm:flex-row sm:gap-1.5 items-center leading-tight">
-          <span>Welcome to <span className="font-black">CreaX</span></span>
+          <span>Welcome to <span className="font-black">CreaX</span> — formerly PageZ</span>
           <span className="hidden sm:inline">—</span>
           <span className="text-white/80 sm:text-white">Stay tuned for the EVOLUTION</span>
         </span>
