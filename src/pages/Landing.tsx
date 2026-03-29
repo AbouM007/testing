@@ -260,7 +260,7 @@ export default function Landing() {
       <main className="pt-16">
 
         {/* ─── HERO ─── */}
-        <section className="relative overflow-hidden px-5 pt-20 pb-16 sm:pt-28 sm:pb-24">
+        <section className="relative overflow-hidden px-5 pt-14 pb-10 sm:pt-20 sm:pb-16">
           {/* Soft gradient blobs */}
           <div className="absolute inset-0 pointer-events-none">
             <div className="absolute -top-32 -left-32 w-[500px] h-[500px] rounded-full opacity-[0.12] blur-[100px]" style={{ background: 'hsl(var(--primary))' }} />
@@ -293,7 +293,7 @@ export default function Landing() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.2 }}
-              className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
+              className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed"
             >
               {t('landing.heroDesc')}
             </motion.p>
@@ -344,7 +344,7 @@ export default function Landing() {
         </section>
 
         {/* ─── SOCIAL PROOF STATS ─── */}
-        <section className="py-10 sm:py-14 px-5">
+        <section className="py-6 sm:py-10 px-5">
           <div className="max-w-4xl mx-auto">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {stats.map(({ icon: Icon, value, label }, i) => (
@@ -368,9 +368,9 @@ export default function Landing() {
         </section>
 
         {/* ─── SERVICES ─── */}
-        <section className="py-16 sm:py-24 px-5">
+        <section className="py-10 sm:py-16 px-5">
           <div className="max-w-5xl mx-auto">
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-10">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-5">
                 <Layers className="w-3.5 h-3.5" />
                 {t('landing.servicesBadge')}
@@ -403,13 +403,13 @@ export default function Landing() {
         </section>
 
         {/* ─── SHOWCASE ─── */}
-        <section ref={showcaseRef} className="relative py-16 sm:py-24 px-5 overflow-hidden">
+        <section ref={showcaseRef} className="relative py-10 sm:py-16 px-5 overflow-hidden">
           <motion.div className="absolute inset-0 pointer-events-none" style={{ y: bgY }}>
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full opacity-[0.12] blur-[120px]" style={{ background: 'hsl(var(--primary))' }} />
           </motion.div>
 
           <div className="relative z-10 max-w-6xl mx-auto">
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12 sm:mb-16">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-8 sm:mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-5">
                 <Clock className="w-3.5 h-3.5" />
                 {t('landing.showcaseBadge')}
@@ -429,9 +429,9 @@ export default function Landing() {
         </section>
 
         {/* ─── VIDEO SHOWCASE ─── */}
-        <section className="py-16 sm:py-24 px-5">
+        <section className="py-10 sm:py-16 px-5">
           <div className="max-w-6xl mx-auto">
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12 sm:mb-16">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-8 sm:mb-12">
               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-semibold mb-5">
                 <Video className="w-3.5 h-3.5" />
                 Video Ads
@@ -455,9 +455,9 @@ export default function Landing() {
         </section>
 
         {/* ─── HOW IT WORKS ─── */}
-        <section className="py-16 sm:py-24 px-5">
+        <section className="py-10 sm:py-16 px-5">
           <div className="max-w-4xl mx-auto">
-            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-14">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-10">
               <h2 className="text-3xl sm:text-4xl font-black text-foreground tracking-tighter mb-3">{t('landing.howItWorks')}</h2>
               <p className="text-muted-foreground text-sm sm:text-base">{t('landing.featuresDesc')}</p>
             </motion.div>
@@ -489,7 +489,7 @@ export default function Landing() {
         </section>
 
         {/* ─── FEATURES GRID ─── */}
-        <section className="py-14 sm:py-20 px-5 bg-card/40">
+        <section className="py-10 sm:py-14 px-5 bg-card/40">
           <div className="max-w-5xl mx-auto">
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-12">
               <h2 className="text-2xl sm:text-4xl font-black text-foreground tracking-tighter mb-3">{t('landing.featuresTitle')}</h2>
@@ -527,7 +527,7 @@ export default function Landing() {
         </section>
 
         {/* ─── CTA ─── */}
-        <section className="py-20 sm:py-28 px-5">
+        <section className="py-12 sm:py-18 px-5">
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             whileInView={{ opacity: 1, scale: 1 }}
