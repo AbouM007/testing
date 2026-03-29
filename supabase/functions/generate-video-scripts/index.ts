@@ -483,32 +483,41 @@ ${prompt}
 
 REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
 
-        const retryModels = KIE_MODELS;
+        const retryModels = [KIE_MODELS[0]]; // Only try primary model for Arabic retry to save time
         for (const retryModel of retryModels) {
-          const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${KIE_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              ...createRequestBody(retryModel),
-              messages: [
-                { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
-                { role: "user", content: retryPrompt },
-              ],
-            }),
-          });
+          const retryController = new AbortController();
+          const retryTimer = setTimeout(() => retryController.abort(), PER_CALL_TIMEOUT_MS);
+          try {
+            const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${KIE_API_KEY}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                ...createRequestBody(retryModel),
+                messages: [
+                  { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
+                  { role: "user", content: retryPrompt },
+                ],
+              }),
+              signal: retryController.signal,
+            });
+            clearTimeout(retryTimer);
 
-          if (!retryResp.ok) continue;
+            if (!retryResp.ok) continue;
 
-          const retryData = await retryResp.json();
-          const retryParsed = parseAIResponse(retryData);
-          const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
-          if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
-            parsed = retryParsed;
-            console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
-            break;
+            const retryData = await retryResp.json();
+            const retryParsed = parseAIResponse(retryData);
+            const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
+            if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
+              parsed = retryParsed;
+              console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
+              break;
+            }
+          } catch (retryErr: any) {
+            clearTimeout(retryTimer);
+            console.warn(`[RETRY][${retryModel}] ${retryErr.name === "AbortError" ? "Timed out" : retryErr.message}`);
           }
         }
       }
