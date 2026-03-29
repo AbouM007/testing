@@ -319,7 +319,7 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             </div>
             <div className="absolute top-2 end-2">
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
-                ✅ Ready
+                ✅ {lang === 'ar' ? 'جاهز' : 'Ready'}
               </span>
             </div>
           </>
