@@ -18,7 +18,7 @@ export default function AdminLayout() {
             <div className="flex items-center gap-3">
               <SidebarTrigger />
               <div className="flex items-center gap-2">
-                <img src={adminLogo} alt="CreaX" className="w-6 h-6 rounded object-contain" />
+                <img src={adminLogo} alt="CreaX" className="w-12 h-12 rounded object-contain" />
                 <span className="text-sm font-bold text-foreground">Admin</span>
               </div>
             </div>

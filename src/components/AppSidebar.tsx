@@ -39,7 +39,7 @@ export function AppSidebar() {
       <SidebarContent>
         {/* Logo */}
         <div className={`flex items-center gap-2 px-4 py-4 ${collapsed ? 'justify-center px-2' : ''}`}>
-          <img src={logo} alt="CreaX" className="w-7 h-7 rounded-lg object-contain shrink-0" />
+          <img src={logo} alt="CreaX" className="w-14 h-14 rounded-lg object-contain shrink-0" />
           {!collapsed && <span className="text-lg font-bold tracking-tight text-foreground">CreaX</span>}
         </div>
 
