@@ -485,13 +485,13 @@ CRITICAL — NO STATIC IMAGES:
                     items: {
                       type: "object",
                       properties: {
-                        timestamp: { type: "string" },
-                        visual: { type: "string" },
+                        timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
+                        visual: { type: "string", description: "Visual/camera description for this scene" },
                         textOverlay: { type: "string" },
-                        narration: { type: "string" },
+                        narration: { type: "string", description: "The narration text spoken during this scene" },
                         transition: { type: "string" },
                       },
-                      required: ["timestamp", "visual"],
+                      required: ["timestamp", "visual", "narration"],
                       additionalProperties: false,
                     },
                   },
