@@ -38,6 +38,36 @@ const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
   turkey: { language: "Turkish", dialect: "Turkish" },
 };
 
+/* ── Country → HeyGen Voice Accent mapping ──────────────── */
+const COUNTRY_ACCENT: Record<string, string> = {
+  morocco: "Arabic (Morocco)",
+  algeria: "Arabic (Algeria)",
+  tunisia: "Arabic (Tunisia)",
+  egypt: "Arabic (Egypt)",
+  "saudi arabia": "Arabic (Saudi Arabia)",
+  uae: "Arabic (UAE)",
+  "united arab emirates": "Arabic (UAE)",
+  qatar: "Arabic (Qatar)",
+  kuwait: "Arabic (Kuwait)",
+  jordan: "Arabic (Jordan)",
+  lebanon: "Arabic (Lebanon)",
+  syria: "Arabic (Syria)",
+  palestine: "Arabic (Palestine)",
+  iraq: "Arabic (Iraq)",
+  "united states": "English (US)",
+  "united kingdom": "English (UK)",
+  france: "French (France)",
+  spain: "Spanish (Spain)",
+  brazil: "Portuguese (Brazil)",
+  germany: "German (Germany)",
+  turkey: "Turkish (Turkey)",
+};
+
+function resolveAccent(targetCountry?: string): string {
+  const country = (targetCountry || "").trim().toLowerCase();
+  return COUNTRY_ACCENT[country] || "Auto";
+}
+
 const DIALECT_DIRECTIVES: Record<string, string> = {
   "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
   "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
@@ -509,10 +539,11 @@ function buildHeyGenPromptWithTimeline(args: {
   videoLength: number;
   timeline: any[] | null;
   productInteraction?: string;
+  accent: string;
 }) {
   const {
     productName, description, narration, language, dialect,
-    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction,
+    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction, accent,
   } = args;
 
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
@@ -534,6 +565,11 @@ function buildHeyGenPromptWithTimeline(args: {
   }
 
   return `Create a ${videoLength}-second UGC-style product advertisement video.
+
+VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact settings):
+- ACCENT: ${accent}
+- SPEED: 1.2 (speak 20% faster than default — this is mandatory, do NOT use default speed)
+- The presenter MUST use a ${accent} accent. The voice must sound authentically local to ${targetCountry}.
 
 LANGUAGE (CRITICAL): ${dialectNote}
 
@@ -667,6 +703,9 @@ Deno.serve(async (req) => {
     // ── STEP 3: Build comprehensive prompt with timeline ──
     console.log(`[HG-Pipeline] Step 3: Building HeyGen prompt with timeline`);
 
+    const accent = resolveAccent(targetCountry);
+    console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
+
     const prompt = buildHeyGenPromptWithTimeline({
       productName,
       description,
@@ -679,6 +718,7 @@ Deno.serve(async (req) => {
       videoLength: effectiveVideoLength,
       timeline,
       productInteraction: script?.productInteraction,
+      accent,
     });
 
     // ── STEP 4: Upload assets to HeyGen ──
