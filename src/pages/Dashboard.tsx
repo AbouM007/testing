@@ -224,7 +224,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             onClick={handleDownload}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-4 h-4" /> Download Video
+             <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل الفيديو' : 'Download Video'}
           </button>
         )}
 
