@@ -199,41 +199,57 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
 
   const handleDownload = async () => {
     if (downloading) return;
+    const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
 
-    // Single video: direct download
+    // Single video: speed up then download
     if (!usePlaylist && singleUrl) {
-      const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
-      const link = document.createElement('a');
-      link.href = singleUrl;
-      link.download = `${safeName}.mp4`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      toast.success('Download started');
+      setDownloading(true);
+      toast.info('Speeding up video for download…');
+      try {
+        const spedUrl = await speedUpVideo(singleUrl, 1.1);
+        const link = document.createElement('a');
+        link.href = spedUrl;
+        link.download = `${safeName}.mp4`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success('Download started');
+        setTimeout(() => URL.revokeObjectURL(spedUrl), 60000);
+      } catch (err) {
+        console.error('Speed-up failed, downloading original:', err);
+        const link = document.createElement('a');
+        link.href = singleUrl;
+        link.download = `${safeName}.mp4`;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        toast.success('Download started (original speed)');
+      } finally {
+        setDownloading(false);
+      }
       return;
     }
 
-    // Multi-scene: merge client-side then download
+    // Multi-scene: merge then speed up
     setDownloading(true);
-    toast.info('Merging scenes for download…');
+    toast.info('Merging & speeding up scenes for download…');
     try {
       const mergedUrl = await mergeSceneVideos(sceneUrls.map((url) => ({ url })));
-      const safeName = projectName.trim().replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').slice(0, 80) || 'video-ad';
+      const spedUrl = await speedUpVideo(mergedUrl, 1.1);
+      URL.revokeObjectURL(mergedUrl);
       const link = document.createElement('a');
-      link.href = mergedUrl;
+      link.href = spedUrl;
       link.download = `${safeName}.mp4`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       toast.success('Download started');
-      // Revoke after a delay
-      setTimeout(() => URL.revokeObjectURL(mergedUrl), 60000);
+      setTimeout(() => URL.revokeObjectURL(spedUrl), 60000);
     } catch (err) {
-      console.error('Merge for download failed:', err);
-      toast.error('Failed to merge video. Downloading individual scenes instead.');
-      // Fallback: download first scene
+      console.error('Merge/speed-up for download failed:', err);
+      toast.error('Failed to process video. Downloading first scene instead.');
       const link = document.createElement('a');
       link.href = sceneUrls[0];
       link.download = `${projectName || 'video'}-scene-1.mp4`;
