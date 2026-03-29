@@ -118,7 +118,7 @@ export default function ProjectPreview() {
 
   const videoScenes = useMemo(() => (
     isVideoAd && Array.isArray(dbProject?.generated_images)
-      ? dbProject.generated_images.filter((img: any) => img?.url).map((img: any) => ({
+      ? dbProject.generated_images.filter((img: any) => img?.url || img?.videoUrl).map((img: any) => ({
           url: img.url,
           voiceoverUrl: img.voiceoverUrl || '',
           videoUrl: img.videoUrl || '',
