@@ -398,7 +398,7 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
     <div className="space-y-1.5">
       {isFirstProject && (
         <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
-          🎁 Generate this project to receive 5 welcome credits!
+          🎁 {lang === 'ar' ? 'أنشئ هذا المشروع للحصول على 5 أرصدة ترحيبية!' : 'Generate this project to receive 5 welcome credits!'}
         </div>
       )}
       <button
