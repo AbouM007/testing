@@ -75,6 +75,7 @@ function callTypeLabel(type: string): string {
     case 'kie_nano_banana_first_frame': return '🎨 First Frame (Nano Banana 2)';
     case 'kie_sora2_video': return '🎬 Video 15s (Sora 2)';
     case 'kie_sora2_video_30s': return '🎬 Video 30s (Sora 2)';
+    case 'heygen_video_generation': return '🎥 HeyGen Video Agent';
     default: return type;
   }
 }
