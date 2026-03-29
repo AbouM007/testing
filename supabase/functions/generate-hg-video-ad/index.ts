@@ -544,7 +544,7 @@ function buildHeyGenPromptWithTimeline(args: {
 }) {
   const {
     productName, description, narration, language, dialect,
-    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction, accent,
+    targetCountry, presenterGender, ageRange, videoLength, timeline, productInteraction, accent, showCaptions,
   } = args;
 
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
