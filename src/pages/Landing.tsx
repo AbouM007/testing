@@ -163,7 +163,7 @@ function MobileVideoCarousel({ videos }: { videos: string[] }) {
     <div className="flex flex-col items-center gap-4">
       <div
         ref={containerRef}
-        className="relative w-full overflow-hidden"
+        className="relative w-full overflow-visible"
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
