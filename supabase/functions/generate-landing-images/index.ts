@@ -1329,7 +1329,7 @@ ${productRef}`,
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
       `${vStitch}
 
-BLOCK 2 of 5 — PRODUCT DEEP DIVE for "${productName}"
+BLOCK 2 of 6 — PRODUCT DEEP DIVE for "${productName}"
 
 This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
 
