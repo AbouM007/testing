@@ -248,7 +248,7 @@ export default function Landing() {
   ];
 
   const stats = [
-    { value: '<60s', label: t('landing.generationTime'), icon: Timer },
+    { value: lang === 'ar' ? 'أقل من 60 ثانية' : '<60s', label: t('landing.generationTime'), icon: Timer },
     { value: '10K+', label: 'Projects Generated', icon: Layers },
     { value: '40+', label: t('landing.languages'), icon: Languages },
     { value: '98%', label: 'Satisfaction Rate', icon: Star },
