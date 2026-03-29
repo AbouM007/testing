@@ -589,6 +589,14 @@ PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, au
 
 VIDEO FORMAT: ${orientLabel} — the entire video MUST be shot and rendered in ${videoSize === "16:9" ? "horizontal landscape (wider than tall)" : "vertical portrait (taller than wide)"} orientation. Do NOT change the orientation mid-video.
 
+FIRST FRAME / OPENING SHOT (CRITICAL):
+- The video MUST open with the first-frame reference image provided in the assets. Use it as the starting visual — the presenter in that exact pose, holding the exact product, in the same setting.
+- The presenter must begin talking immediately from this first frame with perfect lip sync. The opening must feel like the presenter naturally starts speaking from this pose.
+
+PRODUCT IDENTITY (CRITICAL):
+- The product shown in the video MUST be the EXACT product from the reference images provided in the assets. Do NOT substitute, replace, or use a generic/similar product. The product's shape, color, packaging, label, and branding must match the uploaded product image EXACTLY.
+- Every time the product appears on screen, it MUST be recognizably the same product from the assets — same packaging, same colors, same label.
+
 VIDEO STYLE:
 - UGC / selfie-style, natural feel — like a real person reviewing a product
 - The presenter talks directly to camera, holding and showing the product
@@ -605,16 +613,20 @@ SPEAKING PACE (CRITICAL):
 - Target speaking rate: natural fast-casual conversation pace. Think excited social media creator, NOT news anchor.
 - ZERO dead air — the presenter is either speaking or transitioning between sentences with minimal breath pauses.
 
-CRITICAL VIDEO RULES:
-- ABSOLUTELY NO static images at any point in the video. Every single frame must be MOTION VIDEO — either the presenter talking/moving, B-roll footage showing the product in use, or dynamic camera movements. NEVER show a still photograph or frozen image of the product.
-- If you need to showcase the product, show it as LIVE VIDEO: the presenter holding it, demonstrating it, rotating it in their hands, or show B-roll video of the product being used — NOT a static product photo.
+ABSOLUTE BAN ON STATIC IMAGES (CRITICAL — THIS IS THE #1 RULE):
+- NEVER, under ANY circumstance, show a static image, still photograph, frozen frame, or motionless picture of the product or anything else at any point in the video. This is strictly FORBIDDEN.
+- Every single frame of the entire ${videoLength}-second video must contain REAL MOTION VIDEO — people moving, hands gesturing, product being rotated, camera panning, etc.
+- If you want to showcase the product close-up, it MUST be as LIVE VIDEO: the presenter actively holding it, rotating it in their hands, demonstrating it, opening it, applying it — with real continuous motion. NEVER a still product photo with a zoom/pan effect applied on top.
+- B-roll segments MUST be real video footage showing the EXACT same product (matching the uploaded assets) being used, unboxed, or demonstrated — NOT stock footage, NOT generic similar products, NOT static images with artificial motion/ken-burns effects applied.
+- Keep B-roll segments SHORT (2-4 seconds maximum each). The majority of the video should be the presenter talking to camera.
+- ANY frame that looks like a photograph or still image is a FAILURE. The entire video must feel like continuous, natural, handheld video recording.
+
+ADDITIONAL RULES:
 - ${showCaptions ? 'Add dynamic word-by-word captions/subtitles at the bottom of the video that follow the narration in real-time. Use bold white text with a semi-transparent dark background for readability. The captions must be synchronized with the speech.' : 'NO captions, NO subtitles on the video'}
 - ${showDesignElements !== false ? '' : 'Do NOT include any design elements, graphics, overlays, lower-thirds, animated text, motion graphics, transitions effects, or any visual design embellishments. Keep the video raw and natural — only the presenter and the product, nothing else on screen.'}
 - NO text overlays, NO watermarks on the video
 - NO background music — only the presenter's voice
-- The product must be visible throughout the video but always in MOTION, never as a still image
-- The voiceover should fill 95%+ of the video — minimal silence
-- Every second of the video must contain real movement and action — zero static moments`;
+- The voiceover should fill 95%+ of the video — minimal silence`;
 }
 
 /* ── Main handler ──────────────────────────────────── */
