@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { ProductReviewDialog } from './ProductReviewDialog';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -204,6 +204,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const [fetchedAllImageUrls, setFetchedAllImageUrls] = useState<string[]>([]);
   const [loadingScripts, setLoadingScripts] = useState(false);
   const [editingScriptIdx, setEditingScriptIdx] = useState<number | null>(null);
+  const scriptRequestIdRef = useRef(0);
+  const scriptRequestInFlightRef = useRef(false);
 
   // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
   const getMaxWords = (len: number) => {
@@ -354,7 +356,12 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   };
 
   const generateScripts = async () => {
+    if (scriptRequestInFlightRef.current) return;
+
+    scriptRequestInFlightRef.current = true;
+    const requestId = ++scriptRequestIdRef.current;
     setLoadingScripts(true);
+
     try {
       const { data, error } = await supabase.functions.invoke('generate-video-scripts', {
         body: {
@@ -365,14 +372,27 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           isHgFlow,
         },
       });
+
+      if (requestId !== scriptRequestIdRef.current) return;
       if (error) throw error;
+
       if (data?.scripts) {
-        setForm(prev => ({ ...prev, scripts: data.scripts }));
+        setForm(prev => ({ ...prev, scripts: data.scripts, selectedScript: data.scripts[0] }));
+        setEditingScriptIdx(null);
         setStep(2);
-      } else throw new Error('No scripts returned');
+      } else {
+        throw new Error('No scripts returned');
+      }
     } catch (err: any) {
-      toast.error(err?.message || t('videoIntake.failedScripts'));
-    } finally { setLoadingScripts(false); }
+      if (requestId === scriptRequestIdRef.current) {
+        toast.error(err?.message || t('videoIntake.failedScripts'));
+      }
+    } finally {
+      if (requestId === scriptRequestIdRef.current) {
+        scriptRequestInFlightRef.current = false;
+        setLoadingScripts(false);
+      }
+    }
   };
 
   const hasProductSource = form.productName.trim().length > 0;
