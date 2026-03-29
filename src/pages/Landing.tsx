@@ -249,9 +249,9 @@ export default function Landing() {
 
   const stats = [
     { value: lang === 'ar' ? 'أقل من 60 ثانية' : '<60s', label: t('landing.generationTime'), icon: Timer },
-    { value: '10K+', label: 'Projects Generated', icon: Layers },
+    { value: '10K+', label: lang === 'ar' ? 'مشروع تم إنشاؤه' : 'Projects Generated', icon: Layers },
     { value: '40+', label: t('landing.languages'), icon: Languages },
-    { value: '98%', label: 'Satisfaction Rate', icon: Star },
+    { value: '98%', label: lang === 'ar' ? 'نسبة الرضا' : 'Satisfaction Rate', icon: Star },
   ];
 
   return (
