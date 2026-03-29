@@ -204,7 +204,7 @@ export function VideoAdPlayer({ scenes, projectName, videoSize = '9:16', serverM
     // Single video: speed up then download
     if (!usePlaylist && singleUrl) {
       setDownloading(true);
-      toast.info('Speeding up video for download…');
+      toast.info('Preparing video for download…');
       try {
         const spedUrl = await speedUpVideo(singleUrl, 1.1);
         const link = document.createElement('a');
