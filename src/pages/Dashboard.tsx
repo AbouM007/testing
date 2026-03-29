@@ -909,7 +909,7 @@ export default function Dashboard() {
                   {n}
                 </button>
               ))}
-              <span className="text-xs text-muted-foreground">per page</span>
+              <span className="text-xs text-muted-foreground">{lang === 'ar' ? 'لكل صفحة' : 'per page'}</span>
             </div>
 
             {/* Page navigation */}
