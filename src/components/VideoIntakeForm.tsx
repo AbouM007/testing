@@ -564,17 +564,30 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                           <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
                         </button>
                       </div>
-                      {isEditing ? (
-                        <textarea
-                          value={script.narration}
-                          onChange={e => {
-                            const newScripts = [...(form.scripts || [])];
-                            newScripts[idx] = { ...script, narration: e.target.value };
-                            setForm(prev => ({ ...prev, scripts: newScripts }));
-                          }}
-                          rows={4}
-                          className="w-full px-3 py-2 rounded-lg bg-secondary border border-border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none"
-                        />
+                      {isEditing ? (() => {
+                        const maxWords = Math.ceil((form.videoLength >= 45 ? 130 : form.videoLength >= 30 ? 85 : 46) * 1.05);
+                        const currentWords = script.narration.trim().split(/\s+/).filter(Boolean).length;
+                        const atLimit = currentWords >= maxWords;
+                        return (
+                          <>
+                            <textarea
+                              value={script.narration}
+                              onChange={e => {
+                                const words = e.target.value.trim().split(/\s+/).filter(Boolean).length;
+                                if (words > maxWords) return;
+                                const newScripts = [...(form.scripts || [])];
+                                newScripts[idx] = { ...script, narration: e.target.value };
+                                setForm(prev => ({ ...prev, scripts: newScripts }));
+                              }}
+                              rows={4}
+                              className={`w-full px-3 py-2 rounded-lg bg-secondary border text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary/50 resize-none ${atLimit ? 'border-destructive' : 'border-border'}`}
+                            />
+                            <p className={`text-[10px] mt-1 ${atLimit ? 'text-destructive font-medium' : 'text-muted-foreground'}`}>
+                              {currentWords}/{maxWords} words
+                            </p>
+                          </>
+                        );
+                      })()
                       ) : (
                         <p className="text-xs text-foreground/80 line-clamp-4">{script.narration}</p>
                       )}
