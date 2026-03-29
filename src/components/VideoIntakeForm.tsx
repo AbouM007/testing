@@ -373,7 +373,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
       <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
         <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
         <p>
-          <span className="font-bold">Beta Feature</span> — Video generation is still in testing. If a generation fails, your credits will be <span className="font-bold">automatically refunded</span>.
+          {lang === 'ar' ? (
+            <><span className="font-bold">ميزة تجريبية</span> — إنشاء الفيديو لا يزال في مرحلة الاختبار. إذا فشل الإنشاء، سيتم <span className="font-bold">استرداد رصيدك تلقائيًا</span>.</>
+          ) : (
+            <><span className="font-bold">Beta Feature</span> — Video generation is still in testing. If a generation fails, your credits will be <span className="font-bold">automatically refunded</span>.</>
+          )}
         </p>
       </div>
       {/* Progress bar */}
