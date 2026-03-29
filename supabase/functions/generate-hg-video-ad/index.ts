@@ -576,14 +576,17 @@ function buildHeyGenPromptWithTimeline(args: {
 
   let timelineSection = "";
   if (timeline && timeline.length > 0) {
-    timelineSection = "\n\nDETAILED SECOND-BY-SECOND TIMELINE (follow this EXACTLY):\n";
-    for (const entry of timeline) {
-      timelineSection += `\n[${entry.timestamp}]\n`;
+    timelineSection = "\n\nSCENE-BY-SCENE PRODUCTION PLAN (follow this flow naturally — do NOT force exact timings):\n";
+    for (let i = 0; i < timeline.length; i++) {
+      const entry = timeline[i];
+      const sceneLabel = entry.timestamp || `Scene ${i + 1}`;
+      timelineSection += `\n[${sceneLabel}]\n`;
       timelineSection += `  VISUAL: ${entry.visual}\n`;
       if (entry.narration) timelineSection += `  NARRATION: "${entry.narration}"\n`;
       if (entry.textOverlay) timelineSection += `  TEXT OVERLAY: ${entry.textOverlay}\n`;
-      if (entry.transition) timelineSection += `  TRANSITION: ${entry.transition}\n`;
+      if (entry.transition) timelineSection += `  TRANSITION TO NEXT: ${entry.transition}\n`;
     }
+    timelineSection += `\nIMPORTANT: These scenes describe the FLOW of the video. Let the presenter speak at a natural pace — do NOT force specific durations per scene. The total video should be approximately ${args.videoLength} seconds.\n`;
   }
 
   const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
