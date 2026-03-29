@@ -424,7 +424,7 @@ async function generateTimeline(args: {
     ? `\n\nCRITICAL: ALL narration MUST be in Arabic script. ${dialectInstr} Write plain natural text without diacritics.`
     : `\n\nCRITICAL: Keep narration in ${args.language}. Do not mix languages.`;
 
-  const prompt = `Create a detailed second-by-second timeline for a ${args.videoLength}-second ${args.videoType} video ad.
+  const prompt = `Create a scene-based production plan for a ${args.videoLength}-second ${args.videoType} video ad.
 
 SCRIPT: "${args.narration}"
 PRODUCT: "${args.productName}"
@@ -435,17 +435,20 @@ VIDEO SIZE: ${args.videoSize}
 PRESENTER: ${args.presenterGender}, age ${args.ageRange}
 VIDEO LENGTH LIMIT: ${args.videoLength} seconds maximum
 
-Create a timeline with entries every 2-5 seconds. Each entry must include:
-- Exact timestamp (e.g. "0:00", "0:03")
-- Visual description (camera angle, scene, product placement, presenter actions)
-- Text overlay if any
-- Narration for that segment
-- Transition type between scenes
+Divide the video into 3-5 SCENES (NOT second-by-second). Each scene is a logical part of the ad. For each scene include:
+- Scene label (e.g. "Scene 1: Hook", "Scene 2: Product Demo")
+- Visual description (camera angle, setting, presenter actions, product placement)
+- The narration text that the presenter says during this scene
+- Optional text overlay
+- Transition to the next scene
 
-TIMING RULES:
-- The ENTIRE narration must be distributed across all timeline segments
-- The first 3 seconds must have a strong visual hook
-- End with a clear CTA scene
+SCENE STRUCTURE RULES:
+- Scene 1 should be a strong hook that grabs attention
+- Middle scenes should demonstrate and showcase the product
+- Last scene should be a clear CTA
+- Distribute the ENTIRE narration across all scenes — every word must be assigned to a scene
+- Do NOT specify exact timestamps or durations — let the presenter speak naturally and the scenes will flow organically
+- Each scene's narration should be a complete thought / sentence(s) — never split mid-sentence
 
 CRITICAL — NO STATIC IMAGES:
 - Every visual description MUST describe MOTION VIDEO — a person talking, demonstrating, B-roll of the product being used, camera movements, etc.
@@ -466,7 +469,7 @@ CRITICAL — NO STATIC IMAGES:
         body: JSON.stringify({
           model: KIE_MODEL,
           messages: [
-            { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+            { role: "system", content: "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool." },
             { role: "user", content: prompt },
           ],
           tools: [{
@@ -482,13 +485,13 @@ CRITICAL — NO STATIC IMAGES:
                     items: {
                       type: "object",
                       properties: {
-                        timestamp: { type: "string" },
-                        visual: { type: "string" },
+                        timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
+                        visual: { type: "string", description: "Visual/camera description for this scene" },
                         textOverlay: { type: "string" },
-                        narration: { type: "string" },
+                        narration: { type: "string", description: "The narration text spoken during this scene" },
                         transition: { type: "string" },
                       },
-                      required: ["timestamp", "visual"],
+                      required: ["timestamp", "visual", "narration"],
                       additionalProperties: false,
                     },
                   },
@@ -573,14 +576,17 @@ function buildHeyGenPromptWithTimeline(args: {
 
   let timelineSection = "";
   if (timeline && timeline.length > 0) {
-    timelineSection = "\n\nDETAILED SECOND-BY-SECOND TIMELINE (follow this EXACTLY):\n";
-    for (const entry of timeline) {
-      timelineSection += `\n[${entry.timestamp}]\n`;
+    timelineSection = "\n\nSCENE-BY-SCENE PRODUCTION PLAN (follow this flow naturally — do NOT force exact timings):\n";
+    for (let i = 0; i < timeline.length; i++) {
+      const entry = timeline[i];
+      const sceneLabel = entry.timestamp || `Scene ${i + 1}`;
+      timelineSection += `\n[${sceneLabel}]\n`;
       timelineSection += `  VISUAL: ${entry.visual}\n`;
       if (entry.narration) timelineSection += `  NARRATION: "${entry.narration}"\n`;
       if (entry.textOverlay) timelineSection += `  TEXT OVERLAY: ${entry.textOverlay}\n`;
-      if (entry.transition) timelineSection += `  TRANSITION: ${entry.transition}\n`;
+      if (entry.transition) timelineSection += `  TRANSITION TO NEXT: ${entry.transition}\n`;
     }
+    timelineSection += `\nIMPORTANT: These scenes describe the FLOW of the video. Let the presenter speak at a natural pace — do NOT force specific durations per scene. The total video should be approximately ${args.videoLength} seconds.\n`;
   }
 
   const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
