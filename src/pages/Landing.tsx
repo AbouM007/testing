@@ -383,7 +383,7 @@ export default function Landing() {
               <p className="text-muted-foreground max-w-xl mx-auto text-sm sm:text-base leading-relaxed">Generate high-converting video creatives for TikTok, Reels & Facebook — in under a minute.</p>
             </motion.div>
 
-            <div className={`${isMobile ? 'flex flex-col gap-6' : 'grid grid-cols-3 gap-8'}`}>
+            <div className="grid grid-cols-3 gap-3 sm:gap-8">
               {['/videos/showcase-vid1.mp4', '/videos/showcase-vid2.mp4', '/videos/showcase-vid3.mp4'].map((src, i) => (
                 <VideoMockup key={i} src={src} delay={i * 0.15} />
               ))}
