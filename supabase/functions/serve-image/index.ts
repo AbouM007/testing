@@ -177,8 +177,8 @@ Deno.serve(async (req) => {
 
     // 2) NO diagonal crosshatch lines — removed entirely
 
-    // 3) Tile "UPGRADE PLAN" / "PageZ.live" text — smaller, more spaced out, lower opacity
-    const TEXTS = ["UPGRADE PLAN", "PageZ.live"];
+    // 3) Tile "UPGRADE PLAN" / "CreaX" text — smaller, more spaced out, lower opacity
+    const TEXTS = ["UPGRADE PLAN", "CreaX"];
     const scale = Math.max(2, Math.round(w * 0.005)); // smaller text (was 0.008)
     const longestText = TEXTS.reduce((a, b) => a.length > b.length ? a : b);
     const textBlockW = longestText.length * 6 * scale;
