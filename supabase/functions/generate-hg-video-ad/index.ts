@@ -550,12 +550,15 @@ VIDEO STYLE:
 - Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
 - End with a confident call-to-action and smile
 ${timelineSection}
-IMPORTANT RULES:
+CRITICAL VIDEO RULES:
+- ABSOLUTELY NO static images at any point in the video. Every single frame must be MOTION VIDEO — either the presenter talking/moving, B-roll footage showing the product in use, or dynamic camera movements. NEVER show a still photograph or frozen image of the product.
+- If you need to showcase the product, show it as LIVE VIDEO: the presenter holding it, demonstrating it, rotating it in their hands, or show B-roll video of the product being used — NOT a static product photo.
 - NO text overlays, NO captions, NO subtitles, NO watermarks on the video
 - NO background music — only the presenter's voice
-- The product must be visible throughout the video
+- The product must be visible throughout the video but always in MOTION, never as a still image
 - The voiceover should fill 95% of the video — minimal silence
-- Fast, energetic, conversational speaking pace`;
+- Fast, energetic, conversational speaking pace
+- Every second of the video must contain real movement and action — zero static moments`;
 }
 
 /* ── Main handler ──────────────────────────────────── */
