@@ -446,83 +446,93 @@ CRITICAL — NO STATIC IMAGES:
 - NEVER describe showing a static product photo or still image at any point
 - Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
 
-  try {
-    const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: KIE_MODEL,
-        messages: [
-          { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
-          { role: "user", content: prompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "return_timeline",
-            description: "Return the video timeline",
-            parameters: {
-              type: "object",
-              properties: {
-                timeline: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      timestamp: { type: "string" },
-                      visual: { type: "string" },
-                      textOverlay: { type: "string" },
-                      narration: { type: "string" },
-                      transition: { type: "string" },
+  const MAX_RETRIES = 3;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    console.log(`[HG-Timeline] Attempt ${attempt}/${MAX_RETRIES}`);
+    try {
+      const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KIE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: KIE_MODEL,
+          messages: [
+            { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+            { role: "user", content: prompt },
+          ],
+          tools: [{
+            type: "function",
+            function: {
+              name: "return_timeline",
+              description: "Return the video timeline",
+              parameters: {
+                type: "object",
+                properties: {
+                  timeline: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        timestamp: { type: "string" },
+                        visual: { type: "string" },
+                        textOverlay: { type: "string" },
+                        narration: { type: "string" },
+                        transition: { type: "string" },
+                      },
+                      required: ["timestamp", "visual"],
+                      additionalProperties: false,
                     },
-                    required: ["timestamp", "visual"],
-                    additionalProperties: false,
                   },
                 },
+                required: ["timeline"],
+                additionalProperties: false,
               },
-              required: ["timeline"],
-              additionalProperties: false,
             },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "return_timeline" } },
-      }),
-    });
+          }],
+          tool_choice: { type: "function", function: { name: "return_timeline" } },
+        }),
+      });
 
-    if (!response.ok) {
-      console.warn(`[HG-Timeline] KIE API failed [${response.status}]`);
-      return null;
+      if (!response.ok) {
+        console.warn(`[HG-Timeline] KIE API failed [${response.status}] on attempt ${attempt}`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const data = await response.json();
+      const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+      if (!toolCall) {
+        console.warn(`[HG-Timeline] No tool call in response on attempt ${attempt}`);
+        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+        return null;
+      }
+
+      const parsed = JSON.parse(toolCall.function.arguments);
+      console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
+
+      // Log cost
+      const usage = data.usage;
+      await args.sb.from("generation_costs").insert({
+        project_id: args.projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_timeline",
+        input_tokens: usage?.prompt_tokens || 0,
+        output_tokens: usage?.completion_tokens || 0,
+        cost_usd: 0.003,
+      });
+
+      return parsed.timeline;
+    } catch (err) {
+      console.error(`[HG-Timeline] Error on attempt ${attempt}:`, err);
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
     }
-
-    const data = await response.json();
-    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) {
-      console.warn("[HG-Timeline] No tool call in response");
-      return null;
-    }
-
-    const parsed = JSON.parse(toolCall.function.arguments);
-    console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
-
-    // Log cost
-    const usage = data.usage;
-    await args.sb.from("generation_costs").insert({
-      project_id: args.projectId,
-      model: "kie-gemini-2.5-flash",
-      call_type: "kie_text_timeline",
-      input_tokens: usage?.prompt_tokens || 0,
-      output_tokens: usage?.completion_tokens || 0,
-      cost_usd: 0.003,
-    });
-
-    return parsed.timeline;
-  } catch (err) {
-    console.error("[HG-Timeline] Error:", err);
-    return null;
   }
+
+  console.warn("[HG-Timeline] All 3 attempts failed");
+  return null;
 }
 
 /* ── Build HeyGen prompt with timeline data ──────────── */
