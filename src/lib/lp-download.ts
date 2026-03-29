@@ -82,9 +82,21 @@ async function fetchImageAsElement(url: string): Promise<{ image: HTMLImageEleme
 }
 
 async function getProjectImageUrl(projectId: string, blockIndex: number, fallbackUrl: string) {
+  // First try fetching the original URL directly (faster, no proxy overhead)
+  try {
+    const directRes = await fetch(fallbackUrl, { mode: 'cors', cache: 'no-store' });
+    if (directRes.ok) {
+      const blob = await directRes.blob();
+      return URL.createObjectURL(blob);
+    }
+  } catch {
+    // CORS blocked — fall through to proxy
+  }
+
+  // Fallback to serve-image proxy
   const { data: { session } } = await supabase.auth.getSession();
   const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
-  const proxiedUrl = `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&v=${Date.now()}`;
+  const		proxiedUrl = `${baseUrl}/functions/v1/serve-image?(project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&v=${Date.now()}`;
 
   try {
     const res = await fetch(proxiedUrl, {
