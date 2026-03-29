@@ -895,7 +895,7 @@ export default function Dashboard() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-border">
             {/* Per-page selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">Show</span>
+              <span className="text-xs text-muted-foreground">{lang === 'ar' ? 'عرض' : 'Show'}</span>
               {[6, 12, 24].map(n => (
                 <button
                   key={n}
