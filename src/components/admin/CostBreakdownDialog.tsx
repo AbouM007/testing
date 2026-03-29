@@ -87,7 +87,7 @@ function modelShort(model: string): string {
 // Pricing reference table
 const PRICING_TABLE: Record<string, { input: string; output: string; perImage?: string }> = {
   'kie-gemini-2.5-flash': { input: 'KIE text', output: '~$0.002-0.003/call' },
-  'nano-banana-2': { input: 'flat', output: '$0.04/image (8 KIE credits)' },
+  'nano-banana-2': { input: 'flat', output: '$0.06/image 2K (12 KIE credits)' },
   'sora-2': { input: 'flat', output: '$0.175/15s video (35 KIE credits)' },
   'heygen-video-agent': { input: '$0.0333/sec', output: '15s=$0.50 · 30s=$1.00 · 45s=$1.50' },
   'google/gemini-2.5-flash': { input: '$0.15/1M', output: '$0.60/1M' },
