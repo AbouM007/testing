@@ -87,7 +87,7 @@ function lpMetrics(id: string, lpType?: string) {
 }
 
 function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const images = project.generated_images as any[] | null;
   const videoUrl = images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
@@ -151,13 +151,13 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isGenerating && (
           <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
             <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">Generating...</span>
+            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">{lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</span>
           </div>
         )}
         {isFailed && (
           <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
-            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">Failed</span>
-            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">Credits Refunded</span>
+            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
+            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
           </div>
         )}
         {isReady && videoUrl && (
@@ -171,7 +171,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         {isReady && (
           <div className="absolute top-2 end-2">
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
-              ✅ Ready
+              ✅ {lang === 'ar' ? 'جاهز' : 'Ready'}
             </span>
           </div>
         )}
@@ -202,13 +202,13 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         <div className="grid grid-cols-2 gap-1">
           {(isReady ? [
             { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-            { label: 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
-            { label: 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
+            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
+            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
             { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
           ] : [
             { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
-            { label: 'CVR', value: '0%', color: 'text-muted-foreground' },
-            { label: 'Purchase', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: '0%', color: 'text-muted-foreground' },
             { label: 'ROAS', value: '0x', color: 'text-muted-foreground' },
           ]).map(m => (
             <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
@@ -224,12 +224,12 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
             onClick={handleDownload}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
           >
-            <Download className="w-4 h-4" /> Download Video
+             <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل الفيديو' : 'Download Video'}
           </button>
         )}
 
         <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-          *Estimated potential — actual results vary
+          {lang === 'ar' ? '*أرقام تقديرية — النتائج الفعلية قد تختلف' : '*Estimated potential — actual results vary'}
         </p>
       </div>
     </div>
