@@ -541,6 +541,7 @@ function buildHeyGenPromptWithTimeline(args: {
   productInteraction?: string;
   accent: string;
   showCaptions?: boolean;
+  showDesignElements?: boolean;
   videoSize?: string;
 }) {
   const {
