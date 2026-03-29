@@ -726,6 +726,7 @@ Deno.serve(async (req) => {
       productInteraction: script?.productInteraction,
       accent,
       showCaptions: showCaptions === true,
+      videoSize: veoAspectRatio,
     });
 
     // ── STEP 4: Upload assets to HeyGen ──
