@@ -151,3 +151,42 @@ export async function mergeSceneVideos(scenes: MergeSceneInput[]): Promise<strin
 
   return URL.createObjectURL(new Blob([outputBuffer], { type: "video/mp4" }));
 }
+
+/**
+ * Speed up a video by a given factor (e.g. 1.1 = 10% faster).
+ * Returns a blob URL of the sped-up video.
+ */
+export async function speedUpVideo(videoUrl: string, factor = 1.1): Promise<string> {
+  const ffmpeg = await getFFmpeg();
+  const inputName = "speedup_input.mp4";
+  const outputName = "speedup_output.mp4";
+
+  const videoData = await fetchFile(videoUrl);
+  await ffmpeg.writeFile(inputName, videoData);
+
+  const pts = (1 / factor).toFixed(4);
+  const atempo = factor.toFixed(4);
+
+  const exitCode = await ffmpeg.exec([
+    "-i", inputName,
+    "-filter:v", `setpts=${pts}*PTS`,
+    "-filter:a", `atempo=${atempo}`,
+    "-y", outputName,
+  ]);
+
+  if (exitCode !== 0) throw new Error("Failed to speed up video");
+
+  const outputData = await ffmpeg.readFile(outputName);
+  if (typeof outputData === "string") throw new Error("Speed-up output is invalid");
+
+  const buf = outputData.buffer.slice(
+    outputData.byteOffset,
+    outputData.byteOffset + outputData.byteLength,
+  ) as ArrayBuffer;
+
+  // Cleanup
+  await ffmpeg.deleteFile(inputName).catch(() => {});
+  await ffmpeg.deleteFile(outputName).catch(() => {});
+
+  return URL.createObjectURL(new Blob([buf], { type: "video/mp4" }));
+}
