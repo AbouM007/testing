@@ -346,38 +346,47 @@ export default function Landing() {
 
             <div className={`${isMobile ? 'flex flex-col gap-6' : 'grid grid-cols-3 gap-8'}`}>
               {[
-                { src: '/videos/showcase-vid1.mp4', label: 'Video Ad 1' },
-                { src: '/videos/showcase-vid2.mp4', label: 'Video Ad 2' },
-                { src: '/videos/showcase-vid3.mp4', label: 'Video Ad 3' },
-              ].map((vid, i) => (
-                <motion.div
-                  key={vid.label}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.15, duration: 0.6 }}
-                  className="flex flex-col items-center"
-                >
-                  <div
-                    className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl group cursor-pointer"
-                    style={{ boxShadow: '0 25px 60px -15px hsl(var(--primary) / 0.15)' }}
+                { src: '/videos/showcase-vid1.mp4' },
+                { src: '/videos/showcase-vid2.mp4' },
+                { src: '/videos/showcase-vid3.mp4' },
+              ].map((vid, i) => {
+                const videoRef = useRef<HTMLVideoElement>(null);
+                const [playing, setPlaying] = useState(true);
+                return (
+                  <motion.div
+                    key={i}
+                    initial={{ opacity: 0, y: 30 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.15, duration: 0.6 }}
+                    className="flex flex-col items-center"
                   >
-                    <video
-                      src={vid.src}
-                      muted
-                      loop
-                      playsInline
-                      autoPlay
-                      className="w-full h-auto max-h-[480px] object-cover rounded-2xl sm:rounded-3xl"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl sm:rounded-3xl flex items-center justify-center">
-                      <Play className="w-12 h-12 text-white/90 drop-shadow-lg" />
+                    <div
+                      className="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl group cursor-pointer"
+                      style={{ boxShadow: '0 25px 60px -15px hsl(var(--primary) / 0.15)' }}
+                      onClick={() => {
+                        const v = videoRef.current;
+                        if (!v) return;
+                        if (v.paused) { v.play(); setPlaying(true); }
+                        else { v.pause(); setPlaying(false); }
+                      }}
+                    >
+                      <video
+                        ref={videoRef}
+                        src={vid.src}
+                        muted
+                        loop
+                        playsInline
+                        autoPlay
+                        className="w-full h-auto max-h-[480px] object-cover rounded-2xl sm:rounded-3xl"
+                      />
+                      <div className={`absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent ${playing ? 'opacity-0 group-hover:opacity-100' : 'opacity-100'} transition-opacity duration-300 rounded-2xl sm:rounded-3xl flex items-center justify-center`}>
+                        <Play className="w-12 h-12 text-white/90 drop-shadow-lg" />
+                      </div>
                     </div>
-                  </div>
-                  <p className="text-sm font-semibold text-foreground mt-3">{vid.label}</p>
-                  <p className="text-xs text-muted-foreground">{t('landing.generatedIn') || 'Generated in < 60s'}</p>
-                </motion.div>
-              ))}
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
