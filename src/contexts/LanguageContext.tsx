@@ -25,7 +25,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'dashboard.creditsBalance': 'Credits Balance',
     'dashboard.topUp': 'Top Up',
     'dashboard.projects': 'Projects',
-    'dashboard.landingPagesGenerated': 'landing pages generated',
+    'dashboard.landingPagesGenerated': 'projects created',
     'dashboard.newProject': 'New Project',
     'dashboard.searchProjects': 'Search projects...',
     'dashboard.noProjectsYet': 'No projects yet',
