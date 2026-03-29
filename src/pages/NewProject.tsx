@@ -730,7 +730,7 @@ export default function NewProject() {
         presenterGender: data.presenterGender, ageRange: data.ageRange,
         script: data.selectedScript, timeline: data.timeline,
         productImageUrl, productImageBase64: productImageBase64ForEdge,
-        brandColor: brandColors,
+        brandColor: brandColors, showCaptions: data.showCaptions || false,
       },
     }).catch(err => console.warn(`${videoFunctionName} invoke error:`, err));
 

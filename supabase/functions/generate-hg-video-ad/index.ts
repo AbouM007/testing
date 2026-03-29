@@ -633,6 +633,7 @@ Deno.serve(async (req) => {
       ageRange,
       script,
       productImageUrl,
+      showCaptions,
     } = body;
 
     const description = productDescription || descAlias || "";
