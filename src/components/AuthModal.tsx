@@ -151,7 +151,7 @@ export function AuthModal({ open, onClose, onAuthenticated }: AuthModalProps) {
                     <ShieldCheck className="w-7 h-7 text-primary" />
                   </div>
                   <div className="inline-flex items-center gap-2 mb-3">
-                    <img src={logo} alt="CreaX" className="w-7 h-7 rounded-lg object-contain" />
+                    <img src={logo} alt="CreaX" className="w-14 h-14 rounded-lg object-contain" />
                     <span className="text-xl font-black tracking-tight text-foreground">CreaX</span>
                   </div>
                   <h2 className="text-xl font-bold text-foreground">Verify your email</h2>
