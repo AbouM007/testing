@@ -703,6 +703,9 @@ Deno.serve(async (req) => {
     // ── STEP 3: Build comprehensive prompt with timeline ──
     console.log(`[HG-Pipeline] Step 3: Building HeyGen prompt with timeline`);
 
+    const accent = resolveAccent(targetCountry);
+    console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
+
     const prompt = buildHeyGenPromptWithTimeline({
       productName,
       description,
@@ -715,6 +718,7 @@ Deno.serve(async (req) => {
       videoLength: effectiveVideoLength,
       timeline,
       productInteraction: script?.productInteraction,
+      accent,
     });
 
     // ── STEP 4: Upload assets to HeyGen ──
