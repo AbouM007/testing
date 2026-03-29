@@ -405,7 +405,7 @@ Requirements:
     let parsed: any = null;
     let lastError = "AI did not return scripts in expected format";
 
-    const PER_CALL_TIMEOUT_MS = 25_000; // 25s max per KIE API call
+    const PER_CALL_TIMEOUT_MS = 40_000; // 40s max per KIE API call
 
     outer:
     for (const model of KIE_MODELS) {
@@ -442,6 +442,12 @@ Requirements:
             }
             const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
             lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
+
+            // Content filter = skip this model entirely, retrying won't help
+            if (finishReason === "content_filter") {
+              console.warn(`[${model}][Attempt ${attempt}] Content filtered — skipping to next model`);
+              break; // break inner loop, go to next model
+            }
           }
         } catch (fetchErr: any) {
           clearTimeout(timer);
