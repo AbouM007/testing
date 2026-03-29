@@ -945,7 +945,7 @@ export default function Dashboard() {
 
             {/* Info text */}
             <span className="text-xs text-muted-foreground">
-              {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, activeProjects.length)} of {activeProjects.length}
+              {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, activeProjects.length)} {lang === 'ar' ? 'من' : 'of'} {activeProjects.length}
             </span>
           </div>
         )}
