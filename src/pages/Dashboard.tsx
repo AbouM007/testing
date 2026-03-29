@@ -202,13 +202,13 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
         <div className="grid grid-cols-2 gap-1">
           {(isReady ? [
             { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-            { label: 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
-            { label: 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
+            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
+            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
             { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
           ] : [
             { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
-            { label: 'CVR', value: '0%', color: 'text-muted-foreground' },
-            { label: 'Purchase', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: '0%', color: 'text-muted-foreground' },
+            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: '0%', color: 'text-muted-foreground' },
             { label: 'ROAS', value: '0x', color: 'text-muted-foreground' },
           ]).map(m => (
             <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
