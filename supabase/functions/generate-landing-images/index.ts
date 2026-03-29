@@ -1413,10 +1413,44 @@ ${socialProofTypography}
 - Comparison title: "${tc.comparison?.title || ''}"
 ${productRef}`,
 
-      // ── BLOCK 4: HOW TO USE + TRUST SIGNALS ──
+      // ── BLOCK 4: BRAND STORY + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 4 of 6 — BRAND STORY & LIFESTYLE for "${productName}"
+
+This block tells the brand's story and shows the product in real-life aspirational scenarios. It bridges credibility with desire.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ BRAND STORY (top 40%):
+- A cinematic lifestyle scene: the product being used naturally in a beautiful real-world setting relevant to ${targetCountry}.
+- CINEMATIC LIGHTING: Golden hour warmth or dramatic indoor mood. Shallow depth of field — product razor-sharp, background beautifully blurred with bokeh.
+- The scene tells a STORY — "this is what your life looks like with this product."
+- Color grading: warm tones with ${hex} accent highlights. Premium lifestyle photography.
+- A small elegant brand tagline overlaid in refined typography.
+
+▸ CUSTOMER LIFESTYLE GALLERY (40%-70%):
+- 3 MINI LIFESTYLE VIGNETTES arranged horizontally:
+  * Each in a rounded glassmorphism frame with thin ${hex} border.
+  * Each shows a DIFFERENT person using the product in a different context/setting.
+  * Diverse, aspirational, photorealistic. Matches the target demographic of ${targetCountry}.
+- Below the gallery: a subtle stats strip: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}" in elegant glassmorphism pills.
+
+▸ COMPARISON TABLE (70%-100%):
+- Clean side-by-side comparison layout:
+  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
+  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
+  * A section title above the comparison.
+
+${typoHeader}
+- Comparison title: "${tc.comparison?.title || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 5: HOW TO USE + TRUST SIGNALS ──
+      `${vStitch}
+
+BLOCK 5 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
 
