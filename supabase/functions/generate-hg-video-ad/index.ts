@@ -12,6 +12,13 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+class NonRetryablePipelineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NonRetryablePipelineError";
+  }
+}
+
 /* ── Country → Dialect mapping ──────────────────────────── */
 
 const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
