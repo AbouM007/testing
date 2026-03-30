@@ -493,6 +493,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
+  const [retryingProjectIds, setRetryingProjectIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
   const [isFirstProject, setIsFirstProject] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -681,6 +682,7 @@ export default function Dashboard() {
     }
 
     setActivatingProjectId(projectId);
+    setRetryingProjectIds(prev => new Set(prev).add(projectId));
     try {
       // Reset status to pending_payment so activate-free-lp can pick it up
       const { error: resetError } = await supabase
@@ -694,9 +696,11 @@ export default function Dashboard() {
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
       setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
+      setRetryingProjectIds(prev => { const n = new Set(prev); n.delete(projectId); return n; });
       await refreshProfile();
       toast.success(t('dashboard.freeLpStarted'));
     } catch (error) {
+      setRetryingProjectIds(prev => { const n = new Set(prev); n.delete(projectId); return n; });
       toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
     } finally {
       setActivatingProjectId(null);
@@ -853,21 +857,22 @@ export default function Dashboard() {
               const creditCost = getProjectCreditCost(project);
               const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
+              const isRetrying = retryingProjectIds.has(project.id);
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !canGenerateDraft && (
+                  {isPending && !isRetrying && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {isPending && canGenerateDraft && (
+                  {isPending && !isRetrying && canGenerateDraft && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
-                  {isFailed && (
+                  {(isFailed || isRetrying) && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
-                      disabled={activatingProjectId === project.id}
+                      disabled={isRetrying}
                       className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
                     >
                       {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
@@ -886,21 +891,22 @@ export default function Dashboard() {
               const creditCost = getProjectCreditCost(project);
               const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
+              const isRetrying = retryingProjectIds.has(project.id);
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !canGenerateDraft && (
+                  {isPending && !isRetrying && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && canGenerateDraft && (
+                  {isPending && !isRetrying && canGenerateDraft && (
                     <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
-                  {isFailed && (
+                  {(isFailed || isRetrying) && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
-                      disabled={activatingProjectId === project.id}
+                      disabled={isRetrying}
                       className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
                     >
                       {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
@@ -922,6 +928,7 @@ export default function Dashboard() {
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
                const creditCost = getProjectCreditCost(project);
                const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
+               const isRetrying = retryingProjectIds.has(project.id);
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -985,7 +992,7 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {showDraftButton && !canGenerateDraft && (
+                  {showDraftButton && !isRetrying && !canGenerateDraft && (
                     <Link
                       to="/choose-plan"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
@@ -993,7 +1000,7 @@ export default function Dashboard() {
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {showDraftButton && canGenerateDraft && (
+                  {showDraftButton && !isRetrying && canGenerateDraft && (
                     <DraftGenerateButton
                       projectId={project.id}
                       flow={project.generation_flow}
@@ -1004,10 +1011,10 @@ export default function Dashboard() {
                       isFirstProject={false}
                     />
                   )}
-                  {(project.status as string) === 'failed' && (
+                  {((project.status as string) === 'failed' || isRetrying) && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
-                      disabled={activatingProjectId === project.id}
+                      disabled={isRetrying}
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-destructive text-destructive-foreground text-sm font-black hover:bg-destructive/90 transition-colors shadow-lg active:scale-[0.98] disabled:opacity-70"
                     >
                       {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
