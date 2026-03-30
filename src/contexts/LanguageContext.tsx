@@ -982,7 +982,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'status.pending_payment': 'بانتظار الدفع',
 
     // ChoosePlan
-    'choosePlan.freeBanner': '🎁 احصل على 5 كريديت ترحيبية مجاناً عند أول مشروع!',
+    'choosePlan.freeBanner': '🎁 احصل على 5 كريديت ترحيبية مجاناً عند أول اشتراك!',
     'choosePlan.title': 'اختر خطتك',
     'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً وتحصل على 5 كريديت ترحيبية مجانية عند أول إنشاء!',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
