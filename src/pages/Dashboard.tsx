@@ -88,6 +88,7 @@ function lpMetrics(id: string, lpType?: string) {
 
 function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id: string) => void }) {
   const { t, lang } = useLanguage();
+  const [showPlayer, setShowPlayer] = useState(false);
 
   const images = project.generated_images as any[] | null;
   const videoUrl = images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
@@ -129,6 +130,13 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
     }
   };
 
+  const handleThumbnailClick = (e: React.MouseEvent) => {
+    if (isReady && videoUrl) {
+      e.preventDefault();
+      setShowPlayer(true);
+    }
+  };
+
   const wrapperClass = isGenerating
     ? 'ring-2 ring-primary/50 animate-pulse-border scale-[1.03] z-10'
     : isFailed
@@ -138,101 +146,149 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
     : '';
 
   return (
-    <div className={`group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5 ${wrapperClass}`}>
-      {/* Thumbnail */}
-      <Link to={`/project/${project.id}`} className="block relative aspect-[9/14] bg-muted overflow-hidden">
-        {thumbnailUrl ? (
-          <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
-            <Video className="w-10 h-10 text-muted-foreground/40" />
-          </div>
-        )}
-        {isGenerating && (
-          <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
-            <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
-            <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">{lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</span>
-          </div>
-        )}
-        {isFailed && (
-          <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
-            <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
-            <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
-          </div>
-        )}
-        {isReady && videoUrl && (
-          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-            <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-              <Play className="w-5 h-5 text-foreground ms-0.5" fill="currentColor" />
+    <>
+      <div className={`group relative rounded-2xl overflow-hidden border border-border bg-card hover:border-primary/40 transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-0.5 ${wrapperClass}`}>
+        {/* Thumbnail */}
+        <div
+          onClick={handleThumbnailClick}
+          className={`block relative aspect-[9/14] bg-muted overflow-hidden ${isReady && videoUrl ? 'cursor-pointer' : ''}`}
+        >
+          {!isReady || !videoUrl ? (
+            <Link to={`/project/${project.id}`} className="block w-full h-full">
+              {thumbnailUrl ? (
+                <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                  <Video className="w-10 h-10 text-muted-foreground/40" />
+                </div>
+              )}
+            </Link>
+          ) : (
+            <>
+              {thumbnailUrl ? (
+                <img src={thumbnailUrl} alt={project.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                  <Video className="w-10 h-10 text-muted-foreground/40" />
+                </div>
+              )}
+            </>
+          )}
+          {isGenerating && (
+            <div className="absolute inset-0 bg-primary/5 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3">
+              <div className="w-14 h-14 rounded-full border-4 border-primary/30 border-t-primary animate-spin" />
+              <span className="text-xs font-bold text-primary px-3 py-1 rounded-full bg-primary/10">{lang === 'ar' ? 'جارٍ الإنشاء...' : 'Generating...'}</span>
             </div>
-          </div>
-        )}
-        {/* Top-right status pill */}
-        {isReady && (
-          <div className="absolute top-2 end-2">
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
-              ✅ {lang === 'ar' ? 'جاهز' : 'Ready'}
-            </span>
-          </div>
-        )}
-      </Link>
-
-      {/* Info + Metrics */}
-      <div className="p-3 space-y-2">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
-            <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button className="p-1 rounded-md hover:bg-secondary transition-colors text-muted-foreground shrink-0">
-                <MoreVertical className="w-3.5 h-3.5" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
-                <Trash2 className="w-3.5 h-3.5" /> {t('card.deleteProject')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          )}
+          {isFailed && (
+            <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
+              <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
+              <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
+            </div>
+          )}
+          {isReady && videoUrl && (
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
+              <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
+                <Play className="w-5 h-5 text-foreground ms-0.5" fill="currentColor" />
+              </div>
+            </div>
+          )}
+          {/* Top-right status pill */}
+          {isReady && (
+            <div className="absolute top-2 end-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/90 text-white flex items-center gap-1">
+                ✅ {lang === 'ar' ? 'جاهز' : 'Ready'}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Metrics */}
-        <div className="grid grid-cols-2 gap-1">
-          {(isReady ? [
-            { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
-            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
-            { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
-          ] : [
-            { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
-            { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: '0%', color: 'text-muted-foreground' },
-            { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: '0%', color: 'text-muted-foreground' },
-            { label: 'ROAS', value: '0x', color: 'text-muted-foreground' },
-          ]).map(m => (
-            <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
-              <span className="text-[10px] text-muted-foreground">{m.label}</span>
-              <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+        {/* Info + Metrics */}
+        <div className="p-3 space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">{new Date(project.created_at).toLocaleDateString()}</p>
             </div>
-          ))}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="p-1 rounded-md hover:bg-secondary transition-colors text-muted-foreground shrink-0">
+                  <MoreVertical className="w-3.5 h-3.5" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={handleDelete} className="gap-2 text-destructive focus:text-destructive">
+                  <Trash2 className="w-3.5 h-3.5" /> {t('card.deleteProject')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
+          {/* Metrics */}
+          <div className="grid grid-cols-2 gap-1">
+            {(isReady ? [
+              { label: 'CTR', value: `${metrics.ctr}%`, color: 'text-emerald-600 dark:text-emerald-400' },
+              { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: `${metrics.cvr}%`, color: 'text-blue-600 dark:text-blue-400' },
+              { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: `${metrics.purchaseRate}%`, color: 'text-violet-600 dark:text-violet-400' },
+              { label: 'ROAS', value: `${metrics.roas}x`, color: 'text-amber-600 dark:text-amber-400' },
+            ] : [
+              { label: 'CTR', value: '0%', color: 'text-muted-foreground' },
+              { label: lang === 'ar' ? 'معدل التحويل' : 'CVR', value: '0%', color: 'text-muted-foreground' },
+              { label: lang === 'ar' ? 'الشراء' : 'Purchase', value: '0%', color: 'text-muted-foreground' },
+              { label: 'ROAS', value: '0x', color: 'text-muted-foreground' },
+            ]).map(m => (
+              <div key={m.label} className="flex items-center justify-between px-2 py-1 rounded-md bg-secondary/60">
+                <span className="text-[10px] text-muted-foreground">{m.label}</span>
+                <span className={`text-[11px] font-bold ${m.color}`}>{m.value}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Download button */}
+          {isReady && videoUrl && (
+            <button
+              onClick={handleDownload}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
+            >
+               <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل الفيديو' : 'Download Video'}
+            </button>
+          )}
+
+          <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
+            {lang === 'ar' ? '*أرقام تقديرية — النتائج الفعلية قد تختلف' : '*Estimated potential — actual results vary'}
+          </p>
         </div>
-
-        {/* Download button */}
-        {isReady && videoUrl && (
-          <button
-            onClick={handleDownload}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-md shadow-primary/20 active:scale-[0.98]"
-          >
-             <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل الفيديو' : 'Download Video'}
-          </button>
-        )}
-
-        <p className="text-[8px] text-muted-foreground/50 text-center leading-tight">
-          {lang === 'ar' ? '*أرقام تقديرية — النتائج الفعلية قد تختلف' : '*Estimated potential — actual results vary'}
-        </p>
       </div>
-    </div>
+
+      {/* Inline Video Player Dialog */}
+      {showPlayer && videoUrl && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm" onClick={() => setShowPlayer(false)}>
+          <div className="relative w-full max-w-lg mx-4" onClick={(e) => e.stopPropagation()}>
+            <button
+              onClick={() => setShowPlayer(false)}
+              className="absolute -top-10 end-0 text-white/80 hover:text-white text-sm font-medium flex items-center gap-1"
+            >
+              ✕ {lang === 'ar' ? 'إغلاق' : 'Close'}
+            </button>
+            <video
+              src={videoUrl}
+              controls
+              autoPlay
+              className="w-full rounded-xl shadow-2xl"
+              style={{ maxHeight: '80vh' }}
+            />
+            <div className="flex items-center justify-center gap-3 mt-3">
+              <button
+                onClick={handleDownload}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all"
+              >
+                <Download className="w-4 h-4" /> {lang === 'ar' ? 'تحميل' : 'Download'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
