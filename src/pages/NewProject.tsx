@@ -78,8 +78,9 @@ export default function NewProject() {
       const pendingLp = sessionStorage.getItem('pendingGenerationData');
       const pendingAd = sessionStorage.getItem('pendingAdGenerationData');
       const pendingVideo = sessionStorage.getItem('pendingVideoGenerationData');
-      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
-      const pendingRaw = pendingLp || pendingAd || pendingVideo;
+      const pendingHgVideo = sessionStorage.getItem('pendingHgVideoGenerationData');
+      const pendingKey = pendingLp ? 'pendingGenerationData' : pendingAd ? 'pendingAdGenerationData' : pendingHgVideo ? 'pendingHgVideoGenerationData' : pendingVideo ? 'pendingVideoGenerationData' : null;
+      const pendingRaw = pendingLp || pendingAd || pendingHgVideo || pendingVideo;
 
       if (pendingRaw && pendingKey) {
         autoGenerateTriggered.current = true;
@@ -100,7 +101,8 @@ export default function NewProject() {
           if (!isPaid || !hasEnoughCredits) {
             // Save the project as pending_payment so it appears in the dashboard
             const data = JSON.parse(pendingRaw);
-            const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
+            const flowType = pendingKey === 'pendingHgVideoGenerationData' ? 'hg_video_ad'
+              : pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
               : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'test_lp';
 
             const { error: insertErr } = await supabase.from('projects').insert({
@@ -139,7 +141,11 @@ export default function NewProject() {
             const data = JSON.parse(pendingRaw);
             setPostAuthProcessing(true);
 
-            if (pendingKey === 'pendingVideoGenerationData') {
+            if (pendingKey === 'pendingHgVideoGenerationData') {
+              setCreationType('hg_video');
+              setMobileTypeChosen(true);
+              handleVideoSubmit(data);
+            } else if (pendingKey === 'pendingVideoGenerationData') {
               setCreationType('video');
               setMobileTypeChosen(true);
               handleVideoSubmit(data);
@@ -597,7 +603,8 @@ export default function NewProject() {
     setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
-      sessionStorage.setItem('pendingVideoGenerationData', JSON.stringify(serializableData));
+      const storageKey = creationType === 'hg_video' ? 'pendingHgVideoGenerationData' : 'pendingVideoGenerationData';
+      sessionStorage.setItem(storageKey, JSON.stringify(serializableData));
       setShowAuthModal(true);
       return;
     }
