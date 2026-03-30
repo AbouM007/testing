@@ -85,39 +85,46 @@ export default function NewProject() {
         autoGenerateTriggered.current = true;
 
         const resumeAfterAuth = async () => {
-          // Fetch fresh profile to check plan
-          const { data: freshProfile } = await supabase
-            .from('profiles').select('plan, credits').eq('id', user.id).maybeSingle();
+          // Fetch fresh profile with retry (profile trigger may not have completed yet)
+          let freshProfile: { plan: string; credits: number } | null = null;
+          for (let attempt = 0; attempt < 5; attempt++) {
+            const { data: p } = await supabase
+              .from('profiles').select('plan, credits').eq('id', user.id).maybeSingle();
+            if (p) { freshProfile = p; break; }
+            await new Promise(r => setTimeout(r, 800));
+          }
 
           const isPaid = freshProfile?.plan && freshProfile.plan !== 'free';
+          const hasEnoughCredits = (freshProfile?.credits ?? 0) >= 5;
 
-          if (!isPaid) {
+          if (!isPaid || !hasEnoughCredits) {
             // Save the project as pending_payment so it appears in the dashboard
-            try {
-              const data = JSON.parse(pendingRaw);
-              const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
-                : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'subscribe';
+            const data = JSON.parse(pendingRaw);
+            const flowType = pendingKey === 'pendingVideoGenerationData' ? 'video_ad'
+              : pendingKey === 'pendingAdGenerationData' ? 'ad_image' : 'test_lp';
 
-              await supabase.from('projects').insert({
-                user_id: user.id,
-                name: data.productName || 'Untitled Project',
-                description: data.productDescription || '',
-                target_country: data.targetCountry || 'Morocco',
-                price: data.price || '',
-                currency: data.currency || 'MAD',
-                language: data.language || 'English',
-                image_url: data.imageUrl || null,
-                brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
-                style_seed: { hex: data.brandColor || ['#7C3AED'] } as any,
-                sections: [] as any,
-                generated_images: [] as any,
-                text_content: { intake_inputs: data } as any,
-                is_non_latin: false,
-                status: 'pending_payment',
-                generation_flow: flowType,
-              });
-            } catch (err) {
-              console.warn('Failed to save draft project:', err);
+            const { error: insertErr } = await supabase.from('projects').insert({
+              user_id: user.id,
+              name: data.productName || 'Untitled Project',
+              description: data.productDescription || '',
+              target_country: data.targetCountry || 'Morocco',
+              price: data.price || '',
+              currency: data.currency || 'MAD',
+              language: data.language || 'English',
+              image_url: data.imageUrl || null,
+              brand_color: Array.isArray(data.brandColor) ? data.brandColor.join(',') : (data.brandColor || '#7C3AED'),
+              style_seed: { hex: data.brandColor || ['#7C3AED'] } as any,
+              sections: [] as any,
+              generated_images: [] as any,
+              text_content: { intake_inputs: data } as any,
+              is_non_latin: false,
+              status: 'pending_payment',
+              generation_flow: flowType,
+            });
+
+            if (insertErr) {
+              console.error('Failed to save draft project:', insertErr);
+              toast.error('Failed to save your project. Please try again.');
             }
 
             sessionStorage.removeItem(pendingKey);
