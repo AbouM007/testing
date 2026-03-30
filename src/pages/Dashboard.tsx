@@ -863,6 +863,7 @@ export default function Dashboard() {
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
+              const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
@@ -873,6 +874,16 @@ export default function Dashboard() {
                   )}
                   {isPending && isPaid && (
                     <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  )}
+                  {isFailed && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? 'إعادة المحاولة (3 رصيد)' : 'Retry (3 credits)'}
+                    </button>
                   )}
                 </div>
               );
