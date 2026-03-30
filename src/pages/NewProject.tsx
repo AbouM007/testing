@@ -597,7 +597,8 @@ export default function NewProject() {
     setGenerationFailed(false);
     if (!user) {
       const { imageFile, productImageBase64, ...serializableData } = data;
-      sessionStorage.setItem('pendingVideoGenerationData', JSON.stringify(serializableData));
+      const storageKey = creationType === 'hg_video' ? 'pendingHgVideoGenerationData' : 'pendingVideoGenerationData';
+      sessionStorage.setItem(storageKey, JSON.stringify(serializableData));
       setShowAuthModal(true);
       return;
     }
