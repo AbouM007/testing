@@ -32,7 +32,7 @@ interface ProjectRow {
 type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
 
 function getCategory(flow: string | null): ProjectCategory {
-  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'veo_video_ad') return 'video_ads';
+  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') return 'video_ads';
   if (flow === 'ad_image') return 'ad_images';
   return 'landing_pages';
 }
@@ -612,35 +612,35 @@ export default function Dashboard() {
     return (data?.length ?? 0) === 0;
   };
 
+  const getProjectCreditCost = (project: ProjectRow): number => {
+    const flow = project.generation_flow;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+
+    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad') {
+      const videoLength = Number(project.text_content?.intake_inputs?.videoLength || 15);
+      if (videoLength >= 30) return 20;
+      if (videoLength >= 20) return 15;
+      return 10;
+    }
+
+    if (flow === 'ad_image') return 3;
+    if (lpType === 'advanced') return 10;
+    if (lpType === 'detailed') return 8;
+    return 5;
+  };
+
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
-
-    const isPaid = profile?.plan && profile.plan !== 'free';
-    if (!isPaid) {
-      navigate('/choose-plan');
-      return;
-    }
 
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const flow = project.generation_flow;
-    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-
-    // Determine credit cost
-    let creditCost = 0;
-    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
-      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
-    } else if (flow === 'ad_image') {
-      creditCost = 3;
-    } else {
-      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-    }
+    const creditCost = getProjectCreditCost(project);
 
     // Check credits (welcome credits will be granted server-side before deduction)
     const userCredits = profile?.credits ?? 0;
-    const isWelcomeEligible = await checkWelcomeCreditsEligible(user.id);
+    const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
+    const isWelcomeEligible = isPaidPlan ? await checkWelcomeCreditsEligible(user.id) : false;
     const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
     if (effectiveCredits < creditCost) {
@@ -670,19 +670,7 @@ export default function Dashboard() {
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const flow = project.generation_flow;
-    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-
-    // Determine credit cost
-    let creditCost = 0;
-    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
-      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
-    } else if (flow === 'ad_image') {
-      creditCost = 3;
-    } else {
-      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-    }
+    const creditCost = getProjectCreditCost(project);
 
     // Check credits
     const userCredits = profile?.credits ?? 0;
@@ -862,19 +850,20 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
-              const isPaid = profile?.plan && profile.plan !== 'free';
-              const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-              const creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+              const creditCost = getProjectCreditCost(project);
+              const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
+              const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
+              const canGenerateDraft = availableCredits >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isPaid && (
+                  {isPending && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {isPending && isPaid && (
+                  {isPending && canGenerateDraft && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
@@ -896,18 +885,21 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
-              const isPaid = profile?.plan && profile.plan !== 'free';
+              const creditCost = getProjectCreditCost(project);
+              const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
+              const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
+              const canGenerateDraft = availableCredits >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isPaid && (
+                  {isPending && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && isPaid && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  {isPending && canGenerateDraft && (
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
                     <button
@@ -932,9 +924,10 @@ export default function Dashboard() {
               const showDraftButton = isPending || isDraft;
               const isReady = project.status === 'ready' || project.status === 'published';
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
-              const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-              const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-              const isPaid = profile?.plan && profile.plan !== 'free';
+               const creditCost = getProjectCreditCost(project);
+               const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
+               const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
+               const canGenerateDraft = availableCredits >= creditCost;
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -998,7 +991,7 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {showDraftButton && !isPaid && (
+                  {showDraftButton && !canGenerateDraft && (
                     <Link
                       to="/choose-plan"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
@@ -1006,7 +999,7 @@ export default function Dashboard() {
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {showDraftButton && isPaid && (
+                  {showDraftButton && canGenerateDraft && (
                     <DraftGenerateButton
                       projectId={project.id}
                       flow={project.generation_flow}
