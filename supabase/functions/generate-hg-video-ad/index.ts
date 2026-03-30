@@ -558,8 +558,19 @@ CRITICAL — NO STATIC IMAGES:
       const data = await response.json();
       let parsed: any = null;
 
+      // Debug: log full response structure
+      const msg = data.choices?.[0]?.message;
+      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${data.choices?.[0]?.finish_reason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
+      if (msg?.tool_calls?.length) {
+        console.log(`[HG-Timeline] Tool call name: ${msg.tool_calls[0]?.function?.name}, args preview: ${(msg.tool_calls[0]?.function?.arguments || "").substring(0, 300)}`);
+      }
+      if (msg?.content) {
+        const preview = typeof msg.content === "string" ? msg.content.substring(0, 300) : JSON.stringify(msg.content).substring(0, 300);
+        console.log(`[HG-Timeline] Content preview: ${preview}`);
+      }
+
       // Primary: extract from tool call
-      const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+      const toolCall = msg?.tool_calls?.[0];
       if (toolCall?.function?.arguments) {
         try {
           parsed = JSON.parse(toolCall.function.arguments);
@@ -570,24 +581,42 @@ CRITICAL — NO STATIC IMAGES:
 
       // Fallback: extract JSON from text content when model ignores tool_choice
       if (!parsed) {
-        const msgContent = data.choices?.[0]?.message?.content;
+        const msgContent = msg?.content;
         const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
         if (textContent.trim()) {
           console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content on attempt ${attempt}`);
-          const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
-          if (jsonMatch?.[1]) {
-            try {
-              const extracted = JSON.parse(jsonMatch[1].trim());
-              parsed = extracted.timeline ? extracted : { timeline: extracted };
-            } catch (e) {
-              console.warn(`[HG-Timeline] Fallback JSON parse failed on attempt ${attempt}:`, e);
+          // Try multiple extraction patterns
+          const patterns = [
+            /```(?:json)?\s*([\s\S]*?)```/,
+            /(\{[\s\S]*"timeline"[\s\S]*\})/,
+            /(\[[\s\S]*\])/,
+          ];
+          for (const pattern of patterns) {
+            const jsonMatch = textContent.match(pattern);
+            if (jsonMatch?.[1]) {
+              try {
+                const extracted = JSON.parse(jsonMatch[1].trim());
+                if (Array.isArray(extracted)) {
+                  parsed = { timeline: extracted };
+                } else if (extracted.timeline) {
+                  parsed = extracted;
+                } else {
+                  parsed = { timeline: [extracted] };
+                }
+                if (parsed?.timeline?.length) {
+                  console.log(`[HG-Timeline] Fallback parse succeeded with pattern ${pattern.source.substring(0, 30)}`);
+                  break;
+                }
+              } catch {
+                continue;
+              }
             }
           }
         }
       }
 
       if (!parsed?.timeline?.length) {
-        console.warn(`[HG-Timeline] Empty or invalid timeline on attempt ${attempt}`);
+        console.warn(`[HG-Timeline] Empty or invalid timeline on attempt ${attempt}. Raw message keys: ${Object.keys(msg || {}).join(",")}`);
         if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
         return null;
       }
