@@ -56,7 +56,7 @@ export default function RefundPolicy() {
             {ar
               ? 'لطلب استرداد، يرجى التواصل معنا عبر البريد الإلكتروني '
               : 'To request a refund, please contact us via email at '}
-            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
+            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
             {ar
               ? ' أو WhatsApp مع بريدك الإلكتروني ووصف المشكلة. تتم مراجعة طلبات الاسترداد خلال 3-5 أيام عمل.'
               : ' or WhatsApp with your account email and a description of the issue. Refund requests are reviewed within 3–5 business days.'}
@@ -96,7 +96,7 @@ export default function RefundPolicy() {
             {ar
               ? 'لاستفسارات الاسترداد، يرجى التواصل مع SOLUTIONS AGENCY LLC عبر '
               : 'For refund inquiries, please reach out to SOLUTIONS AGENCY LLC at '}
-            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
+            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا. نسعى لحل جميع طلبات الاسترداد بسرعة وعدالة.' : ' or through our WhatsApp support channel. We aim to resolve all refund requests promptly and fairly.'}
           </p>
         </div>

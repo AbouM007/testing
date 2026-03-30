@@ -49,7 +49,7 @@ export default function AboutUs() {
           </h2>
           <p className="text-muted-foreground">
             {ar ? 'لأي استفسار، تواصل معنا عبر البريد الإلكتروني' : 'For any inquiries, reach out to us at'}{' '}
-            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>{' '}
+            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>{' '}
             {ar ? 'أو عبر قناة WhatsApp الخاصة بنا.' : 'or through our WhatsApp support channel.'}
           </p>
 
