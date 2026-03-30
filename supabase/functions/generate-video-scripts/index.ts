@@ -183,26 +183,70 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const {
-      productName, productDescription, targetCountry, language, dialect,
-      videoType, videoLength, presenterGender, ageRange, isHgFlow,
-    } = await req.json();
+    const body = await req.json().catch(() => ({}));
 
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const sb = createClient(supabaseUrl, supabaseServiceKey);
+
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.replace("Bearer ", "") : "";
+    const { data: authData } = token ? await sb.auth.getUser(token) : { data: { user: null } };
+    const currentUser = authData.user;
+
+    if (body?.jobId) {
+      if (!currentUser) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const { data: job, error: jobError } = await sb
+        .from("script_generation_jobs")
+        .select("id, status, scripts, error_message")
+        .eq("id", body.jobId)
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+      if (jobError || !job) {
+        return new Response(JSON.stringify({ error: "Script job not found" }), {
+          status: 404,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return new Response(JSON.stringify({
+        status: job.status,
+        jobId: job.id,
+        scripts: job.status === "completed" ? job.scripts : undefined,
+        error: job.status === "failed" ? job.error_message : undefined,
+      }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const {
+      productName, productDescription, targetCountry, language, dialect,
+      videoType, videoLength, presenterGender, ageRange, isHgFlow,
+    } = body;
+
     const KIE_TEXT_BASE = "https://api.kie.ai";
     const KIE_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-pro"];
 
-    const resolved = resolveDialect(targetCountry, dialect, language);
-    const effectiveLanguage = resolved.language;
-    const effectiveDialect = resolved.dialect;
-    const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
-    const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
-    const durationGuidance = getDurationGuidance(videoLength, arabic, !!isHgFlow);
+    const generateScriptsForInput = async () => {
+      const resolved = resolveDialect(targetCountry, dialect, language);
+      const effectiveLanguage = resolved.language;
+      const effectiveDialect = resolved.dialect;
+      const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
+      const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
+      const durationGuidance = getDurationGuidance(videoLength, arabic, !!isHgFlow);
 
-    const dialectExamples: Record<string, string> = {
-      "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
+      const dialectExamples: Record<string, string> = {
+        "Moroccan Darija": `Use REAL Moroccan Darija vocabulary and phrasing. Examples:
 - "جرب دابا وماغاديش تندم"
 - "هاد المنتوج بزاف مزيان"
 TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
@@ -212,31 +256,31 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - Keep negation words JOINED as one word: "ماغاديش", "ماكاينش"
 - Write SHORT sentences: maximum 6 words per sentence. End each with a period.
 - Brand names must be transliterated to Arabic script phonetically`,
-      "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
+        "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples:
 - "جربها دلوقتي ومش هتندم" 
 - "المنتج ده فعلا رهيب"
 - Use short clear sentences (max 8-10 words each) separated by periods`,
-      "Saudi Arabic": `Use REAL Saudi Arabic. Examples:
+        "Saudi Arabic": `Use REAL Saudi Arabic. Examples:
 - "جربه الحين وما راح تندم"
 - Use short clear sentences separated by periods`,
-      "Gulf Arabic": `Use REAL Gulf/Khaliji Arabic. Examples:
+        "Gulf Arabic": `Use REAL Gulf/Khaliji Arabic. Examples:
 - "جربه الحين ما بتندم"
 - Use short clear sentences separated by periods`,
-      "Levantine Arabic": `Use REAL Levantine Arabic. Examples:
+        "Levantine Arabic": `Use REAL Levantine Arabic. Examples:
 - "جربو هلق وما رح تندم"
 - Use short clear sentences separated by periods`,
-      "Algerian Arabic": `Use REAL Algerian Arabic dialect. Examples:
+        "Algerian Arabic": `Use REAL Algerian Arabic dialect. Examples:
 - "جرب دابا وما تندمش"
 - Use short clear sentences separated by periods`,
-      "Tunisian Arabic": `Use REAL Tunisian Arabic dialect. Examples:
+        "Tunisian Arabic": `Use REAL Tunisian Arabic dialect. Examples:
 - "جرب توا وما تندمش"
 - Use short clear sentences separated by periods`,
-    };
+      };
 
-    const dialectExample = effectiveDialect && dialectExamples[effectiveDialect] ? dialectExamples[effectiveDialect] : "";
+      const dialectExample = effectiveDialect && dialectExamples[effectiveDialect] ? dialectExamples[effectiveDialect] : "";
 
-    const scriptEnforcement = arabic
-      ? `\n\nCRITICAL LANGUAGE RULES:
+      const scriptEnforcement = arabic
+        ? `\n\nCRITICAL LANGUAGE RULES:
 - ALL narration MUST be written 100% in Arabic script. ZERO Latin characters — even the brand name "${productName}" must be transliterated into Arabic script.
 - Write in the EXACT spoken dialect, NOT in Modern Standard Arabic. The text must sound like a REAL person talking in ${effectiveDialect || effectiveLanguage}.
 - ${dialectExample}
@@ -244,14 +288,14 @@ TTS-FRIENDLY RULES FOR DARIJA (CRITICAL):
 - Do NOT mix languages. Every single word must be in ${effectiveDialect || effectiveLanguage}.
 - Return plain voice-over text: no emojis, no bullet points, no hashtags, no stage directions, no Latin letters.
 - The script must sound like a real person casually talking to their friend.`
-      : `\n\nCRITICAL LANGUAGE & ACCENT RULES:
+        : `\n\nCRITICAL LANGUAGE & ACCENT RULES:
 - Write the ENTIRE script in ${effectiveLanguage} ONLY. Do not mix languages.
 - The script MUST sound like a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.${effectiveDialect ? `\n- Use ${effectiveDialect} accent, vocabulary, expressions, and slang that are natural to ${targetCountry}.` : ""}
 - Use casual, conversational tone — like talking to a friend on camera.
 - Return plain spoken narration only: no emojis, no bullet points, no hashtags, no brackets with directions.
 - The viewer must immediately recognize the speaker as someone from ${targetCountry}.`;
 
-    const prompt = `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}. Generate exactly 3 different marketing strategy options for a ${videoLength}-second UGC video ad.
+      const prompt = `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}. Generate exactly 3 different marketing strategy options for a ${videoLength}-second UGC video ad.
 
 PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
@@ -300,212 +344,267 @@ Requirements:
 - Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
 - Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
 
-    const createRequestBody = (model: string) => ({
-      model,
-      max_tokens: 4096,
-      temperature: 0.7,
-      messages: [
-        {
-          role: "system",
-          content: arabic
-            ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
-            : "You are a professional UGC video scriptwriter. Always respond using the requested tool.",
-        },
-        { role: "user", content: prompt },
-      ],
-      tools: [{
-        type: "function",
-        function: {
-          name: "return_scripts",
-          description: "Return 3 UGC video marketing strategy options with continuous narration and segment-safe narration parts",
-          parameters: {
-            type: "object",
-            properties: {
-              scripts: {
-                type: "array",
-                items: {
-                  type: "object",
-                  properties: {
-                    title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
-                    tone: { type: "string", description: "Brief tone description" },
-                    narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : `Full continuous narration text. Single paragraph, ready for voiceover.` },
-                    segmentNarration: {
-                      type: "array",
-                      items: { type: "string" },
-                      description: videoLength >= 30
-                        ? "Exactly 3 narration segments: [10s A-roll hook, 10s B-roll demo voiceover, 10s A-roll CTA]."
-                        : videoLength >= 20
-                          ? "Exactly 3 narration segments: [10s A-roll hook, 5s B-roll demo voiceover, 5s A-roll CTA inside the same 10s extend]."
-                          : "Exactly 1 narration segment containing the full 10s A-roll narration.",
+      const createRequestBody = (model: string) => ({
+        model,
+        max_tokens: 4096,
+        temperature: 0.7,
+        messages: [
+          {
+            role: "system",
+            content: arabic
+              ? `You are a professional UGC video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration scripts in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية). NEVER write in English or Latin characters. This is absolutely non-negotiable. Always respond using the requested tool.`
+              : "You are a professional UGC video scriptwriter. Always respond using the requested tool.",
+          },
+          { role: "user", content: prompt },
+        ],
+        tools: [{
+          type: "function",
+          function: {
+            name: "return_scripts",
+            description: "Return 3 UGC video marketing strategy options with continuous narration and segment-safe narration parts",
+            parameters: {
+              type: "object",
+              properties: {
+                scripts: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string", description: arabic ? "Marketing strategy title in Arabic script" : "Marketing strategy title" },
+                      tone: { type: "string", description: "Brief tone description" },
+                      narration: { type: "string", description: arabic ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} using Arabic script. ZERO Latin characters.` : "Full continuous narration text. Single paragraph, ready for voiceover." },
+                      segmentNarration: {
+                        type: "array",
+                        items: { type: "string" },
+                        description: videoLength >= 30
+                          ? "Exactly 3 narration segments: [10s A-roll hook, 10s B-roll demo voiceover, 10s A-roll CTA]."
+                          : videoLength >= 20
+                            ? "Exactly 3 narration segments: [10s A-roll hook, 5s B-roll demo voiceover, 5s A-roll CTA inside the same 10s extend]."
+                            : "Exactly 1 narration segment containing the full 10s A-roll narration.",
+                      },
+                      sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
+                      productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
+                      brollVisual: { type: "string", description: "What product close-up shots should show" },
                     },
-                    sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
-                    productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
-                    brollVisual: { type: "string", description: "What product close-up shots should show" },
+                    required: ["title", "tone", "narration", "segmentNarration", "sellingPoints", "productInteraction", "brollVisual"],
+                    additionalProperties: false,
                   },
-                  required: ["title", "tone", "narration", "segmentNarration", "sellingPoints", "productInteraction", "brollVisual"],
-                  additionalProperties: false,
                 },
               },
+              required: ["scripts"],
+              additionalProperties: false,
             },
-            required: ["scripts"],
-            additionalProperties: false,
           },
-        },
-      }],
-      tool_choice: { type: "function", function: { name: "return_scripts" } },
-    });
+        }],
+        tool_choice: { type: "function", function: { name: "return_scripts" } },
+      });
 
-    function extractTextContent(content: unknown): string {
-      if (typeof content === "string") return content;
-      if (Array.isArray(content)) {
-        return content
-          .map((part) => {
-            if (typeof part === "string") return part;
-            if (part && typeof part === "object" && "text" in part) return String((part as { text?: unknown }).text ?? "");
-            return "";
-          })
-          .join("\n")
-          .trim();
-      }
-      return "";
-    }
-
-    function parseAIResponse(data: any): any | null {
-      const message = data?.choices?.[0]?.message;
-      const toolCall = message?.tool_calls?.[0];
-      if (toolCall?.function?.arguments) {
-        try {
-          return JSON.parse(toolCall.function.arguments);
-        } catch (error) {
-          console.warn("[FALLBACK] Failed to parse tool call arguments", error);
+      function extractTextContent(content: unknown): string {
+        if (typeof content === "string") return content;
+        if (Array.isArray(content)) {
+          return content
+            .map((part) => {
+              if (typeof part === "string") return part;
+              if (part && typeof part === "object" && "text" in part) return String((part as { text?: unknown }).text ?? "");
+              return "";
+            })
+            .join("\n")
+            .trim();
         }
+        return "";
       }
 
-      const textContent = extractTextContent(message?.content);
-      if (!textContent.trim()) {
-        console.warn("[FALLBACK] Empty model response", JSON.stringify(data?.choices?.[0] ?? {}));
+      function parseAIResponse(data: any): any | null {
+        const message = data?.choices?.[0]?.message;
+        const toolCall = message?.tool_calls?.[0];
+        if (toolCall?.function?.arguments) {
+          try {
+            return JSON.parse(toolCall.function.arguments);
+          } catch (error) {
+            console.warn("[FALLBACK] Failed to parse tool call arguments", error);
+          }
+        }
+
+        const textContent = extractTextContent(message?.content);
+        if (!textContent.trim()) {
+          console.warn("[FALLBACK] Empty model response", JSON.stringify(data?.choices?.[0] ?? {}));
+          return null;
+        }
+
+        console.warn("[FALLBACK] No tool call in response, attempting to parse text content as JSON");
+        const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
+        if (jsonMatch?.[1]) {
+          try {
+            const extracted = JSON.parse(jsonMatch[1].trim());
+            return extracted.scripts ? extracted : { scripts: extracted };
+          } catch (error) {
+            console.warn("[FALLBACK] Failed to parse JSON text content", error);
+          }
+        }
+
+        console.warn("[FALLBACK] Unparseable text response", textContent.slice(0, 500));
         return null;
       }
 
-      console.warn("[FALLBACK] No tool call in response, attempting to parse text content as JSON");
-      const jsonMatch = textContent.match(/```(?:json)?\s*([\s\S]*?)```/) || textContent.match(/(\{[\s\S]*\})/);
-      if (jsonMatch?.[1]) {
+      let parsed: any = null;
+      let lastError = "AI did not return scripts in expected format";
+      const PER_CALL_TIMEOUT_MS = 70_000;
+
+      for (const model of KIE_MODELS) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), PER_CALL_TIMEOUT_MS);
+
         try {
-          const extracted = JSON.parse(jsonMatch[1].trim());
-          return extracted.scripts ? extracted : { scripts: extracted };
-        } catch (error) {
-          console.warn("[FALLBACK] Failed to parse JSON text content", error);
-        }
-      }
-
-      console.warn("[FALLBACK] Unparseable text response", textContent.slice(0, 500));
-      return null;
-    }
-
-    let parsed: any = null;
-    let lastError = "AI did not return scripts in expected format";
-
-    const PER_CALL_TIMEOUT_MS = 70_000; // Give the primary model enough time before considering it failed
-
-    outer:
-    for (const model of KIE_MODELS) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), PER_CALL_TIMEOUT_MS);
-
-      try {
-        const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify(createRequestBody(model)),
-          signal: controller.signal,
-        });
-
-        clearTimeout(timer);
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          console.error(`[${model}] AI gateway error:`, resp.status, errText);
-          lastError = `AI gateway returned ${resp.status} on ${model}`;
-          if (resp.status === 429 || resp.status === 402) {
-            return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
-              status: resp.status,
-              headers: { ...corsHeaders, "Content-Type": "application/json" },
-            });
-          }
-        } else {
-          const data = await resp.json();
-          parsed = parseAIResponse(data);
-          if (parsed?.scripts?.length > 0) {
-            console.log(`[${model}] Successfully parsed ${parsed.scripts.length} scripts`);
-            break outer;
-          }
-
-          const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
-          lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
-
-          // Content filter = move to next model, but never launch a retry while this one may still be processing
-          if (finishReason === "content_filter") {
-            console.warn(`[${model}] Content filtered — trying next model`);
-            continue;
-          }
-        }
-      } catch (fetchErr: any) {
-        clearTimeout(timer);
-        if (fetchErr.name === "AbortError") {
-          console.warn(`[${model}] Timed out after ${PER_CALL_TIMEOUT_MS}ms — stopping instead of launching overlapping retries`);
-          return new Response(JSON.stringify({ error: "Script generation is taking longer than expected. Please wait a bit and try again — no automatic retry was started." }), {
-            status: 504,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+            body: JSON.stringify(createRequestBody(model)),
+            signal: controller.signal,
           });
+
+          clearTimeout(timer);
+
+          if (!resp.ok) {
+            const errText = await resp.text();
+            console.error(`[${model}] AI gateway error:`, resp.status, errText);
+            lastError = `AI gateway returned ${resp.status} on ${model}`;
+            if (resp.status === 429 || resp.status === 402) throw new Error(resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted.");
+          } else {
+            const data = await resp.json();
+            parsed = parseAIResponse(data);
+            if (parsed?.scripts?.length > 0) {
+              console.log(`[${model}] Successfully parsed ${parsed.scripts.length} scripts`);
+              break;
+            }
+
+            const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
+            lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
+            if (finishReason === "content_filter") {
+              console.warn(`[${model}] Content filtered — trying next model`);
+              continue;
+            }
+          }
+        } catch (fetchErr: any) {
+          clearTimeout(timer);
+          if (fetchErr.name === "AbortError") {
+            throw new Error(`Script generation timed out on ${model}`);
+          }
+          throw fetchErr instanceof Error ? fetchErr : new Error(String(fetchErr));
         }
-
-        console.error(`[${model}] Fetch error:`, fetchErr);
-        lastError = `${model} fetch error: ${fetchErr.message}`;
       }
 
-      console.warn(`[${model}] exhausted, trying next fallback model...`);
-    }
+      if (!parsed?.scripts?.length) throw new Error(`${lastError}. Please try again.`);
 
-    if (!parsed?.scripts?.length) {
-      throw new Error(`${lastError}. Please try again.`);
-    }
-
-    for (const script of parsed.scripts) {
-      const providedSegments = Array.isArray(script?.segmentNarration)
-        ? script.segmentNarration
-            .map((segment: unknown) => typeof segment === "string" ? segment.trim() : "")
-            .filter(Boolean)
-        : [];
-
-      script.segmentNarration = providedSegments.length > 0
-        ? providedSegments
-        : splitNarrationIntoSegments(String(script?.narration || ""), videoLength);
-    }
-
-    // IMPORTANT: never launch a second upstream call after a successful result.
-    // If Arabic was requested but the model returned Latin text, keep the successful
-    // result and let the user see it instead of hiding it behind an automatic retry.
-    if (arabic && parsed.scripts?.length > 0) {
-      const firstNarration = parsed.scripts[0].narration || "";
-      if (!isArabicText(firstNarration)) {
-        console.warn("[LANGUAGE WARNING] Arabic was requested but the returned scripts were not primarily Arabic script. Returning the successful result without auto-retrying.");
-      }
-    }
-
-    // Post-process: strip any diacritics the AI may have added despite instructions
-    if (arabic && parsed.scripts) {
       for (const script of parsed.scripts) {
-        if (script.narration) script.narration = stripDiacritics(script.narration);
-        if (script.title) script.title = stripDiacritics(script.title);
-        if (Array.isArray(script.segmentNarration)) {
-          script.segmentNarration = script.segmentNarration.map((segment: string) => stripDiacritics(segment));
+        const providedSegments = Array.isArray(script?.segmentNarration)
+          ? script.segmentNarration.map((segment: unknown) => typeof segment === "string" ? segment.trim() : "").filter(Boolean)
+          : [];
+        script.segmentNarration = providedSegments.length > 0
+          ? providedSegments
+          : splitNarrationIntoSegments(String(script?.narration || ""), videoLength);
+      }
+
+      if (arabic && parsed.scripts?.length > 0) {
+        const firstNarration = parsed.scripts[0].narration || "";
+        if (!isArabicText(firstNarration)) {
+          console.warn("[LANGUAGE WARNING] Arabic was requested but the returned scripts were not primarily Arabic script. Returning the successful result without auto-retrying.");
         }
       }
+
+      if (arabic && parsed.scripts) {
+        for (const script of parsed.scripts) {
+          if (script.narration) script.narration = stripDiacritics(script.narration);
+          if (script.title) script.title = stripDiacritics(script.title);
+          if (Array.isArray(script.segmentNarration)) {
+            script.segmentNarration = script.segmentNarration.map((segment: string) => stripDiacritics(segment));
+          }
+        }
+      }
+
+      console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
+      return parsed.scripts;
+    };
+
+    if (!currentUser) {
+      const scripts = await generateScriptsForInput();
+      return new Response(JSON.stringify({ status: "completed", scripts }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
-    console.log(`Generated ${parsed.scripts.length} scripts for ${productName} (${effectiveDialect || effectiveLanguage}, ${targetCountry})`);
+    const payloadForHash = {
+      productName, productDescription, targetCountry, language, dialect,
+      videoType, videoLength, presenterGender, ageRange, isHgFlow,
+    };
+    const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payloadForHash)));
+    const requestHash = Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, "0")).join("");
 
-    return new Response(JSON.stringify({ scripts: parsed.scripts }), {
+    const { data: existingJob } = await sb
+      .from("script_generation_jobs")
+      .select("id, status, scripts, error_message")
+      .eq("user_id", currentUser.id)
+      .eq("request_hash", requestHash)
+      .maybeSingle();
+
+    if (existingJob?.status === "completed" && existingJob.scripts) {
+      return new Response(JSON.stringify({ status: "completed", jobId: existingJob.id, scripts: existingJob.scripts }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (existingJob?.status === "processing") {
+      return new Response(JSON.stringify({ status: "processing", jobId: existingJob.id }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    let jobId = existingJob?.id;
+    if (jobId) {
+      await sb.from("script_generation_jobs").update({
+        status: "processing",
+        scripts: null,
+        error_message: null,
+        request_payload: payloadForHash,
+        started_at: new Date().toISOString(),
+        completed_at: null,
+      }).eq("id", jobId);
+    } else {
+      const { data: insertedJob, error: insertError } = await sb
+        .from("script_generation_jobs")
+        .insert({
+          user_id: currentUser.id,
+          request_hash: requestHash,
+          status: "processing",
+          request_payload: payloadForHash,
+        })
+        .select("id")
+        .single();
+
+      if (insertError || !insertedJob) throw new Error(insertError?.message || "Failed to create script generation job");
+      jobId = insertedJob.id;
+    }
+
+    EdgeRuntime.waitUntil((async () => {
+      try {
+        const scripts = await generateScriptsForInput();
+        await sb.from("script_generation_jobs").update({
+          status: "completed",
+          scripts,
+          error_message: null,
+          completed_at: new Date().toISOString(),
+        }).eq("id", jobId);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error("generate-video-scripts background error:", message);
+        await sb.from("script_generation_jobs").update({
+          status: "failed",
+          error_message: message,
+          completed_at: new Date().toISOString(),
+        }).eq("id", jobId);
+      }
+    })());
+
+    return new Response(JSON.stringify({ status: "processing", jobId }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {

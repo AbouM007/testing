@@ -376,10 +376,44 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
       if (requestId !== scriptRequestIdRef.current) return;
       if (error) throw error;
 
-      if (data?.scripts) {
-        setForm(prev => ({ ...prev, scripts: data.scripts, selectedScript: data.scripts[0] }));
+      const applyScripts = (scripts: VideoScript[]) => {
+        setForm(prev => ({ ...prev, scripts, selectedScript: scripts[0] }));
         setEditingScriptIdx(null);
         setStep(2);
+      };
+
+      if (data?.status === 'completed' && data?.scripts?.length) {
+        applyScripts(data.scripts as VideoScript[]);
+        return;
+      }
+
+      if (data?.status === 'processing' && data?.jobId) {
+        for (let attempt = 0; attempt < 40; attempt++) {
+          await new Promise((resolve) => setTimeout(resolve, 3000));
+          if (requestId !== scriptRequestIdRef.current) return;
+
+          const { data: pollData, error: pollError } = await supabase.functions.invoke('generate-video-scripts', {
+            body: { jobId: data.jobId },
+          });
+
+          if (requestId !== scriptRequestIdRef.current) return;
+          if (pollError) throw pollError;
+
+          if (pollData?.status === 'completed' && pollData?.scripts?.length) {
+            applyScripts(pollData.scripts as VideoScript[]);
+            return;
+          }
+
+          if (pollData?.status === 'failed') {
+            throw new Error(pollData?.error || t('videoIntake.failedScripts'));
+          }
+        }
+
+        throw new Error('Script generation is still processing. Please wait a moment and try again.');
+      }
+
+      if (data?.scripts?.length) {
+        applyScripts(data.scripts as VideoScript[]);
       } else {
         throw new Error('No scripts returned');
       }
