@@ -47,10 +47,10 @@ const items = [
     descKey: 'creation.videoAdDesc',
     credits: '15+',
     requiresAuth: false,
-    adminOnly: true,
+    adminOnly: false,
     iconBg: 'bg-emerald-500/15',
     iconColor: 'text-emerald-500',
-    hiddenBadge: true,
+    beta: true,
   },
 ];
 
