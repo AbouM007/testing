@@ -538,7 +538,8 @@ export default function Dashboard() {
   }, [refreshProfile, searchParams, setSearchParams]);
 
   useEffect(() => {
-    if (!user) return;
+    const userId = user?.id;
+    if (!userId) return;
 
     const fetchProjects = async () => {
       setLoading(true);
@@ -562,13 +563,13 @@ export default function Dashboard() {
         supabase
           .from('projects')
           .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .order('created_at', { ascending: false })
           .range(0, 2999),
         supabase
           .from('generation_failures')
           .select('project_id')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .not('project_id', 'is', null),
       ]);
 
@@ -595,7 +596,7 @@ export default function Dashboard() {
       .channel('dashboard-projects')
       .on(
         'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'projects', filter: `user_id=eq.${user.id}` },
+        { event: 'UPDATE', schema: 'public', table: 'projects', filter: `user_id=eq.${userId}` },
         (payload) => {
           const updated = payload.new as any;
           setProjects(prev => prev.map(p =>
@@ -608,13 +609,13 @@ export default function Dashboard() {
       .subscribe();
 
     return () => { supabase.removeChannel(channel); };
-  }, [user]);
+  }, [user?.id]);
 
   // Check welcome credits eligibility on load
   useEffect(() => {
-    if (!user) return;
+    if (!user?.id) return;
     checkWelcomeCreditsEligible(user.id).then(setIsFirstProject);
-  }, [user]);
+  }, [user?.id]);
 
   /** Check if user qualifies for the 5 welcome credits (never received before) */
   const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
