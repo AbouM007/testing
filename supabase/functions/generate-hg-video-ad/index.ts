@@ -242,6 +242,130 @@ async function generateFirstFrame(args: {
   }
 
   const MAX_RETRIES = 3;
+  const POLLS_PER_WINDOW = 18;
+  const POLL_INTERVAL_MS = 5000;
+
+  const createFirstFrameTask = async (framePrompt: string, kieAspectRatio: string) => {
+    const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${KIE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "nano-banana-2",
+        input: {
+          prompt: framePrompt,
+          image_input: [args.productImageUrl],
+          aspect_ratio: kieAspectRatio,
+          resolution: "1K",
+          output_format: "png",
+        },
+      }),
+    });
+
+    if (!createResp.ok) {
+      throw new Error(`createTask failed [${createResp.status}]`);
+    }
+
+    const createData = await createResp.json();
+    const taskId = createData?.data?.taskId;
+    if (!taskId) {
+      throw new Error("No taskId returned");
+    }
+
+    return taskId as string;
+  };
+
+  const pollFirstFrameTask = async (taskId: string) => {
+    let imageUrl: string | null = null;
+
+    for (let i = 0; i < POLLS_PER_WINDOW; i++) {
+      await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
+
+      try {
+        const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+          headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+        });
+        if (!pollResp.ok) continue;
+
+        const pollData = await pollResp.json();
+        const state = pollData?.data?.state || pollData?.data?.status;
+
+        if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
+          if (i % 10 === 0) console.log(`[HG-FirstFrame] Still ${state} for task ${taskId} (poll ${i + 1}/${POLLS_PER_WINDOW})`);
+          continue;
+        }
+
+        if (state === "fail" || state === "failed" || state === "error") {
+          return {
+            status: "failed" as const,
+            reason: pollData?.data?.errorMsg || "unknown",
+            imageUrl: null,
+          };
+        }
+
+        if (state === "success" || state === "completed") {
+          const resultJsonStr = pollData?.data?.resultJson;
+          if (resultJsonStr) {
+            try {
+              const resultJson = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
+              imageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || null;
+            } catch {
+              // ignore malformed provider payload and try fallback fields below
+            }
+          }
+          if (!imageUrl) {
+            imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
+          }
+
+          if (imageUrl) {
+            return { status: "success" as const, imageUrl };
+          }
+
+          return {
+            status: "failed" as const,
+            reason: "Task completed without an image URL",
+            imageUrl: null,
+          };
+        }
+      } catch {
+        continue;
+      }
+    }
+
+    return { status: "pending" as const, imageUrl: null };
+  };
+
+  const storeFirstFrame = async (imageUrl: string) => {
+    const imgResp = await fetch(imageUrl);
+    if (!imgResp.ok) {
+      throw new Error(`Download failed [${imgResp.status}]`);
+    }
+
+    const imageBytes = new Uint8Array(await imgResp.arrayBuffer());
+    const storagePath = `video-ads/${args.projectId}/hg-first-frame.png`;
+
+    await args.sb.storage.from("landing-images").upload(storagePath, imageBytes, {
+      contentType: "image/png",
+      upsert: true,
+    });
+
+    const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
+    console.log(`[HG-FirstFrame] Generated and stored: ${urlData.publicUrl}`);
+
+    await args.sb.from("generation_costs").insert({
+      project_id: args.projectId,
+      model: "nano-banana-2",
+      call_type: "kie_nano_banana_first_frame",
+      block_index: 0,
+      cost_usd: 0.04,
+    });
+
+    return urlData.publicUrl as string;
+  };
+
+  let currentTaskId: string | null = null;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     console.log(`[HG-FirstFrame] Attempt ${attempt}/${MAX_RETRIES}`);
@@ -258,116 +382,36 @@ async function generateFirstFrame(args: {
       if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
       else if (args.aspectRatio === "1:1") kieAspectRatio = "1:1";
 
-      const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${KIE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: "nano-banana-2",
-          input: {
-            prompt: framePrompt,
-            image_input: [args.productImageUrl],
-            aspect_ratio: kieAspectRatio,
-            resolution: "1K",
-            output_format: "png",
-          },
-        }),
-      });
+      if (!currentTaskId) {
+        currentTaskId = await createFirstFrameTask(framePrompt, kieAspectRatio);
+        console.log(`[HG-FirstFrame] Task created: ${currentTaskId}, polling...`);
+      } else {
+        console.log(`[HG-FirstFrame] Reusing pending task ${currentTaskId} instead of creating a new retry task`);
+      }
 
-      if (!createResp.ok) {
-        console.warn(`[HG-FirstFrame] createTask failed [${createResp.status}]`);
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+      const pollResult = await pollFirstFrameTask(currentTaskId);
+
+      if (pollResult.status === "success" && pollResult.imageUrl) {
+        return await storeFirstFrame(pollResult.imageUrl);
+      }
+
+      if (pollResult.status === "failed") {
+        console.warn(`[HG-FirstFrame] Task ${currentTaskId} FAILED: ${pollResult.reason || "unknown"}`);
+        currentTaskId = null;
+        if (attempt < MAX_RETRIES) {
+          await new Promise((r) => setTimeout(r, attempt * 3000));
+          continue;
+        }
         return null;
       }
 
-      const createData = await createResp.json();
-      const taskId = createData?.data?.taskId;
-      if (!taskId) {
-        console.warn("[HG-FirstFrame] No taskId returned");
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-        return null;
+      console.log(`[HG-FirstFrame] Task ${currentTaskId} is still pending after polling window; continuing to wait instead of launching a duplicate retry`);
+
+      if (attempt < MAX_RETRIES) {
+        continue;
       }
 
-      console.log(`[HG-FirstFrame] Task created: ${taskId}, polling...`);
-
-      // Poll for result (max 90s to stay within edge function timeout)
-      const MAX_POLLS = 18;
-      let imageUrl: string | null = null;
-
-      for (let i = 0; i < MAX_POLLS; i++) {
-        await new Promise(r => setTimeout(r, 5000));
-
-        try {
-          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
-            headers: { Authorization: `Bearer ${KIE_API_KEY}` },
-          });
-          if (!pollResp.ok) continue;
-
-          const pollData = await pollResp.json();
-          const state = pollData?.data?.state || pollData?.data?.status;
-
-          if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
-            if (i % 10 === 0) console.log(`[HG-FirstFrame] Still ${state} (poll ${i + 1}/${MAX_POLLS})`);
-            continue;
-          }
-
-          if (state === "fail" || state === "failed" || state === "error") {
-            console.warn(`[HG-FirstFrame] Task FAILED: ${pollData?.data?.errorMsg || "unknown"}`);
-            break; // retry outer loop
-          }
-
-          if (state === "success" || state === "completed") {
-            const resultJsonStr = pollData?.data?.resultJson;
-            if (resultJsonStr) {
-              try {
-                const resultJson = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
-                imageUrl = resultJson?.resultUrls?.[0] || resultJson?.url || null;
-              } catch { /* ignore */ }
-            }
-            if (!imageUrl) {
-              imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
-            }
-            break;
-          }
-        } catch { continue; }
-      }
-
-      if (!imageUrl) {
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-        return null;
-      }
-
-      // Download and store in Supabase
-      const imgResp = await fetch(imageUrl);
-      if (!imgResp.ok) {
-        console.warn(`[HG-FirstFrame] Download failed [${imgResp.status}]`);
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-        return null;
-      }
-
-      const imageBytes = new Uint8Array(await imgResp.arrayBuffer());
-      const storagePath = `video-ads/${args.projectId}/hg-first-frame.png`;
-
-      await args.sb.storage.from("landing-images").upload(storagePath, imageBytes, {
-        contentType: "image/png",
-        upsert: true,
-      });
-
-      const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
-      console.log(`[HG-FirstFrame] Generated and stored: ${urlData.publicUrl}`);
-
-      // Log cost
-      await args.sb.from("generation_costs").insert({
-        project_id: args.projectId,
-        model: "nano-banana-2",
-        call_type: "kie_nano_banana_first_frame",
-        block_index: 0,
-        cost_usd: 0.04,
-      });
-
-      return urlData.publicUrl;
+      return null;
     } catch (err) {
       console.warn(`[HG-FirstFrame] Error on attempt ${attempt}:`, err);
       if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
