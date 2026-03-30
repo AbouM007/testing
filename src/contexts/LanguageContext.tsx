@@ -992,10 +992,10 @@ const translations: Record<Lang, Record<string, string>> = {
     // Dashboard pending
     'dashboard.pendingPayment': 'بانتظار الدفع',
     'dashboard.choosePlan': 'اختر خطة',
-    'dashboard.generateFreeLpNow': 'إنشاء صفحة الهبوط المجانية الآن',
-    'dashboard.generatingFreeLp': 'جاري بدء الإنشاء المجاني...',
-    'dashboard.freeLpStarted': 'تم بدء إنشاء الصفحة المجانية',
-    'dashboard.freeLpStartFailed': 'تعذر بدء إنشاء الصفحة المجانية',
+    'dashboard.generateFreeLpNow': 'إنشاء الآن',
+    'dashboard.generatingFreeLp': 'جاري بدء الإنشاء...',
+    'dashboard.freeLpStarted': 'تم بدء الإنشاء',
+    'dashboard.freeLpStartFailed': 'تعذر بدء الإنشاء',
 
     // Buy Credits
     'buyCredits.badge': 'بدون التزام',
