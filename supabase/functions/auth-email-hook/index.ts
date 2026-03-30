@@ -17,11 +17,11 @@ const corsHeaders = {
 }
 
 const EMAIL_SUBJECTS: Record<string, string> = {
-  signup: 'Your verification code for CreaX',
-  invite: "You've been invited to CreaX",
-  magiclink: 'Your login link for CreaX',
-  recovery: 'Reset your password for CreaX',
-  email_change: 'Confirm your new email for CreaX',
+  signup: 'Your verification code for Creax',
+  invite: "You've been invited to Creax",
+  magiclink: 'Your login link for Creax',
+  recovery: 'Reset your password for Creax',
+  email_change: 'Confirm your new email for Creax',
   reauthentication: 'Your verification code',
 }
 
