@@ -567,13 +567,18 @@ CRITICAL — NO STATIC IMAGES:
 
       // Debug: log full response structure
       const msg = data.choices?.[0]?.message;
-      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${data.choices?.[0]?.finish_reason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
+      const finishReason = data.choices?.[0]?.finish_reason;
+      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${finishReason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
       if (msg?.tool_calls?.length) {
         console.log(`[HG-Timeline] Tool call name: ${msg.tool_calls[0]?.function?.name}, args preview: ${(msg.tool_calls[0]?.function?.arguments || "").substring(0, 300)}`);
       }
       if (msg?.content) {
         const preview = typeof msg.content === "string" ? msg.content.substring(0, 300) : JSON.stringify(msg.content).substring(0, 300);
         console.log(`[HG-Timeline] Content preview: ${preview}`);
+      }
+
+      if (finishReason === "content_filter") {
+        throw new NonRetryablePipelineError("Timeline generation was blocked by provider content filtering");
       }
 
       // Primary: extract from tool call
@@ -592,7 +597,6 @@ CRITICAL — NO STATIC IMAGES:
         const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
         if (textContent.trim()) {
           console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content on attempt ${attempt}`);
-          // Try multiple extraction patterns
           const patterns = [
             /```(?:json)?\s*([\s\S]*?)```/,
             /(\{[\s\S]*"timeline"[\s\S]*\})/,
@@ -603,13 +607,9 @@ CRITICAL — NO STATIC IMAGES:
             if (jsonMatch?.[1]) {
               try {
                 const extracted = JSON.parse(jsonMatch[1].trim());
-                if (Array.isArray(extracted)) {
-                  parsed = { timeline: extracted };
-                } else if (extracted.timeline) {
-                  parsed = extracted;
-                } else {
-                  parsed = { timeline: [extracted] };
-                }
+                if (Array.isArray(extracted)) parsed = { timeline: extracted };
+                else if (extracted.timeline) parsed = extracted;
+                else parsed = { timeline: [extracted] };
                 if (parsed?.timeline?.length) {
                   console.log(`[HG-Timeline] Fallback parse succeeded with pattern ${pattern.source.substring(0, 30)}`);
                   break;
@@ -643,6 +643,10 @@ CRITICAL — NO STATIC IMAGES:
 
       return parsed.timeline;
     } catch (err) {
+      if (err instanceof NonRetryablePipelineError) {
+        console.error(`[HG-Timeline] Non-retryable error on attempt ${attempt}: ${err.message}`);
+        throw err;
+      }
       console.error(`[HG-Timeline] Error on attempt ${attempt}:`, err);
       if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
     }
