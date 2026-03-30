@@ -984,7 +984,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // ChoosePlan
     'choosePlan.freeBanner': '🎁 احصل على 5 كريديت ترحيبية مجاناً عند أول اشتراك!',
     'choosePlan.title': 'اختر خطتك',
-    'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً وتحصل على 5 كريديت ترحيبية مجانية عند أول إنشاء!',
+    'choosePlan.desc': 'اختر خطة للبدء. يتم تفعيل خطتك فوراً وتحصل على 5 كريديت ترحيبية مجانية عند أول اشتراك!',
     'choosePlan.contactWhatsApp': 'اشترك عبر واتساب',
     'choosePlan.footer': 'يتم تفعيل خطتك تلقائياً بعد الدفع. توجه إلى لوحة المشاريع لإنشاء صفحة الهبوط الأولى!',
     'choosePlan.currentPlan': 'الخطة الحالية',
