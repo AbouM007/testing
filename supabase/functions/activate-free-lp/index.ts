@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       return json({ error: 'Forbidden' }, 403);
     }
 
-    if (project.status !== 'pending_payment') {
+    if (project.status !== 'pending_payment' && project.status !== 'failed') {
       return json({ error: 'Project is not waiting for activation' }, 409);
     }
 
@@ -130,7 +130,7 @@ Deno.serve(async (req) => {
 
     // ── Determine credit cost based on flow ──
     let creditCost: number;
-    if (flow === 'video_ad' || flow === 'hg_video_ad') {
+    if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') {
       creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
@@ -161,18 +161,17 @@ Deno.serve(async (req) => {
     const { error: statusError } = await adminClient
       .from('projects')
       .update({ status: 'generating' })
-      .eq('id', project.id)
-      .eq('status', 'pending_payment');
+      .eq('id', project.id);
 
     if (statusError) throw statusError;
 
     // ── Dispatch correct generation based on flow ──
-    if (flow === 'video_ad' || flow === 'hg_video_ad') {
+    if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') {
       // Parse brand colors
       const brandColorRaw = project.brand_color || '#7C3AED';
       const brandColors = brandColorRaw.includes(',') ? brandColorRaw.split(',') : [brandColorRaw];
 
-      const videoFunctionName = flow === 'hg_video_ad' ? 'generate-hg-video-ad' : 'generate-video-ad';
+      const videoFunctionName = (flow === 'hg_video_ad' || flow === 'ugc_video_ad') ? 'generate-hg-video-ad' : 'generate-video-ad';
 
       fetch(`${SUPABASE_URL}/functions/v1/${videoFunctionName}`, {
         method: 'POST',

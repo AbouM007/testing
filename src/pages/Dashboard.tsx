@@ -684,14 +684,7 @@ export default function Dashboard() {
     setActivatingProjectId(projectId);
     setRetryingProjectIds(prev => new Set(prev).add(projectId));
     try {
-      // Reset status to pending_payment so activate-free-lp can pick it up
-      const { error: resetError } = await supabase
-        .from('projects')
-        .update({ status: 'pending_payment' })
-        .eq('id', projectId);
-      if (resetError) throw resetError;
-
-      // Trigger generation directly (skip plan check)
+      // Trigger generation directly — edge function now accepts 'failed' status
       const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
