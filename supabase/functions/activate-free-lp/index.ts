@@ -84,27 +84,6 @@ Deno.serve(async (req) => {
       throw profileError ?? new Error('Profile not found');
     }
 
-    // ── Welcome credits: grant 5 credits on first generation for paid users ──
-    const isFreeUser = (profile.plan || 'free') === 'free';
-    if (!isFreeUser) {
-      const { data: existingWelcome } = await adminClient
-        .from('credit_transactions')
-        .select('id')
-        .eq('user_id', requester.id)
-        .eq('type', 'admin_gift')
-        .eq('description', 'Welcome credits (first generation)')
-        .limit(1);
-
-      if ((existingWelcome?.length ?? 0) === 0) {
-        await adminClient.rpc('add_credits', {
-          p_user_id: requester.id,
-          p_amount: 5,
-          p_type: 'admin_gift',
-          p_description: 'Welcome credits (first generation)',
-          p_performed_by: requester.id,
-        });
-      }
-    }
 
     // ── Fetch project ──
     const { data: project, error: projectError } = await adminClient
