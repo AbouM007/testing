@@ -120,13 +120,13 @@ function isArabicText(text: string): boolean {
 
 function getVoiceoverTarget(videoLength: number, isHgFlow = false): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
   if (isHgFlow) {
-    // HeyGen uses natural speech pacing (~2.3 words/sec), NO speedup
-    if (videoLength <= 10) return { speakingSec: 9, wordsEn: [18, 22], wordsAr: [18, 22] };
-    if (videoLength <= 15) return { speakingSec: 14, wordsEn: [28, 34], wordsAr: [26, 32] };
-    if (videoLength <= 20) return { speakingSec: 19, wordsEn: [38, 44], wordsAr: [35, 42] };
-    if (videoLength <= 30) return { speakingSec: 28, wordsEn: [55, 65], wordsAr: [50, 60] };
-    if (videoLength <= 45) return { speakingSec: 42, wordsEn: [85, 98], wordsAr: [78, 90] };
-    return { speakingSec: 57, wordsEn: [115, 130], wordsAr: [105, 120] };
+    // HeyGen uses natural speech pacing (~2.3 words/sec), NO speedup — +20% for richer scripts
+    if (videoLength <= 10) return { speakingSec: 9, wordsEn: [22, 26], wordsAr: [22, 26] };
+    if (videoLength <= 15) return { speakingSec: 14, wordsEn: [34, 41], wordsAr: [31, 38] };
+    if (videoLength <= 20) return { speakingSec: 19, wordsEn: [46, 53], wordsAr: [42, 50] };
+    if (videoLength <= 30) return { speakingSec: 28, wordsEn: [66, 78], wordsAr: [60, 72] };
+    if (videoLength <= 45) return { speakingSec: 42, wordsEn: [102, 118], wordsAr: [94, 108] };
+    return { speakingSec: 57, wordsEn: [138, 156], wordsAr: [126, 144] };
   }
   // Standard flow: voice is sped up 10%, so we can fit ~10% more words
   if (videoLength <= 10) return { speakingSec: 9, wordsEn: [25, 30], wordsAr: [25, 30] };
