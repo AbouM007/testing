@@ -405,65 +405,62 @@ Requirements:
     let parsed: any = null;
     let lastError = "AI did not return scripts in expected format";
 
-    const PER_CALL_TIMEOUT_MS = 40_000; // 40s max per KIE API call
+    const PER_CALL_TIMEOUT_MS = 70_000; // Give the primary model enough time before considering it failed
 
     outer:
     for (const model of KIE_MODELS) {
-      for (let attempt = 1; attempt <= 2; attempt++) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), PER_CALL_TIMEOUT_MS);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), PER_CALL_TIMEOUT_MS);
 
-        try {
-          const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-            body: JSON.stringify(createRequestBody(model)),
-            signal: controller.signal,
+      try {
+        const resp = await fetch(`${KIE_TEXT_BASE}/${model}/v1/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify(createRequestBody(model)),
+          signal: controller.signal,
+        });
+
+        clearTimeout(timer);
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          console.error(`[${model}] AI gateway error:`, resp.status, errText);
+          lastError = `AI gateway returned ${resp.status} on ${model}`;
+          if (resp.status === 429 || resp.status === 402) {
+            return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
+              status: resp.status,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+        } else {
+          const data = await resp.json();
+          parsed = parseAIResponse(data);
+          if (parsed?.scripts?.length > 0) {
+            console.log(`[${model}] Successfully parsed ${parsed.scripts.length} scripts`);
+            break outer;
+          }
+
+          const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
+          lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
+
+          // Content filter = move to next model, but never launch a retry while this one may still be processing
+          if (finishReason === "content_filter") {
+            console.warn(`[${model}] Content filtered — trying next model`);
+            continue;
+          }
+        }
+      } catch (fetchErr: any) {
+        clearTimeout(timer);
+        if (fetchErr.name === "AbortError") {
+          console.warn(`[${model}] Timed out after ${PER_CALL_TIMEOUT_MS}ms — stopping instead of launching overlapping retries`);
+          return new Response(JSON.stringify({ error: "Script generation is taking longer than expected. Please wait a bit and try again — no automatic retry was started." }), {
+            status: 504,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
           });
-
-          clearTimeout(timer);
-
-          if (!resp.ok) {
-            const errText = await resp.text();
-            console.error(`[${model}][Attempt ${attempt}] AI gateway error:`, resp.status, errText);
-            lastError = `AI gateway returned ${resp.status} on ${model}`;
-            if (resp.status === 429 || resp.status === 402) {
-              return new Response(JSON.stringify({ error: resp.status === 429 ? "Rate limited, please try again shortly." : "AI credits exhausted." }), {
-                status: resp.status,
-                headers: { ...corsHeaders, "Content-Type": "application/json" },
-              });
-            }
-          } else {
-            const data = await resp.json();
-            parsed = parseAIResponse(data);
-            if (parsed?.scripts?.length > 0) {
-              console.log(`[${model}][Attempt ${attempt}] Successfully parsed ${parsed.scripts.length} scripts`);
-              break outer;
-            }
-            const finishReason = data?.choices?.[0]?.finish_reason ?? data?.choices?.[0]?.finishReason ?? "unknown";
-            lastError = `Model ${model} returned empty or malformed output (${finishReason})`;
-
-            // Content filter = skip this model entirely, retrying won't help
-            if (finishReason === "content_filter") {
-              console.warn(`[${model}][Attempt ${attempt}] Content filtered — skipping to next model`);
-              break; // break inner loop, go to next model
-            }
-          }
-        } catch (fetchErr: any) {
-          clearTimeout(timer);
-          if (fetchErr.name === "AbortError") {
-            console.warn(`[${model}][Attempt ${attempt}] Timed out after ${PER_CALL_TIMEOUT_MS}ms`);
-            lastError = `${model} timed out`;
-          } else {
-            console.error(`[${model}][Attempt ${attempt}] Fetch error:`, fetchErr);
-            lastError = `${model} fetch error: ${fetchErr.message}`;
-          }
         }
 
-        if (attempt < 2) {
-          console.warn(`[${model}][Attempt ${attempt}] Empty or malformed response, retrying...`);
-          await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
-        }
+        console.error(`[${model}] Fetch error:`, fetchErr);
+        lastError = `${model} fetch error: ${fetchErr.message}`;
       }
 
       console.warn(`[${model}] exhausted, trying next fallback model...`);
