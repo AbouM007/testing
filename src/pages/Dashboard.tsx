@@ -562,6 +562,7 @@ export default function Dashboard() {
         supabase
           .from('projects')
           .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
+          .eq('user_id', user.id)
           .order('created_at', { ascending: false })
           .range(0, 2999),
         supabase
