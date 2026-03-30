@@ -953,6 +953,12 @@ Deno.serve(async (req) => {
     // STEP 2 — FIRST FRAME IMAGE GENERATION (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "first_frame") {
+      const claimed = await claimStep("first_frame");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate first_frame invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "first_frame", reason: "already-running-or-updated" });
+      }
+
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const productName = hgPipeline.productName || project.name;
       const description = hgPipeline.description || project.description;
@@ -985,12 +991,12 @@ Deno.serve(async (req) => {
         console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generated ✅`);
       }
 
-      // Save first frame URL for the next step
       const updatedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
           ...hgPipeline,
           firstFrameUrl: firstFrameUrl || productImageUrl,
+          step_state: completeStepState("first_frame"),
         },
       };
 
@@ -999,7 +1005,6 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      // Chain to next step
       fireNextStep("heygen");
       return json({ success: true, step: "first_frame", projectId });
     }
