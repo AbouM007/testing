@@ -107,7 +107,7 @@ export default function Terms() {
             {ar
               ? 'لأي استفسارات حول هذه الشروط، يرجى التواصل معنا عبر '
               : 'For questions regarding these terms, please contact us at '}
-            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
+            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا.' : ' or through our WhatsApp support channel.'}
           </p>
         </div>

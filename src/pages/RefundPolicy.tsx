@@ -96,7 +96,7 @@ export default function RefundPolicy() {
             {ar
               ? 'لاستفسارات الاسترداد، يرجى التواصل مع SOLUTIONS AGENCY LLC عبر '
               : 'For refund inquiries, please reach out to SOLUTIONS AGENCY LLC at '}
-            <a href="mailto:Support@CreaX.live" className="text-primary underline">Support@CreaX.live</a>
+            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
             {ar ? ' أو عبر قناة WhatsApp الخاصة بنا. نسعى لحل جميع طلبات الاسترداد بسرعة وعدالة.' : ' or through our WhatsApp support channel. We aim to resolve all refund requests promptly and fairly.'}
           </p>
         </div>
