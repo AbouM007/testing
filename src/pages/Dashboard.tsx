@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -664,6 +664,23 @@ export default function Dashboard() {
     }
   };
 
+  const handleRetryFailed = async (projectId: string) => {
+    if (!user || activatingProjectId) return;
+    try {
+      // Reset status to pending_payment so activate-free-lp can pick it up
+      const { error: resetError } = await supabase
+        .from('projects')
+        .update({ status: 'pending_payment' })
+        .eq('id', projectId);
+      if (resetError) throw resetError;
+      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, status: 'pending_payment' } : p));
+      // Now trigger generation
+      await handleGenerateDraft(projectId);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
+    }
+  };
+
   // Filter and categorize
   const filtered = projects.filter(
     p => p.name.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase())
@@ -814,6 +831,7 @@ export default function Dashboard() {
               const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
               const creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+              const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
@@ -825,6 +843,16 @@ export default function Dashboard() {
                   {isPending && isPaid && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
+                  {isFailed && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? `إعادة المحاولة (${creditCost} رصيد)` : `Retry (${creditCost} credits)`}
+                    </button>
+                  )}
                 </div>
               );
             })}
@@ -835,6 +863,7 @@ export default function Dashboard() {
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const isPaid = profile?.plan && profile.plan !== 'free';
+              const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
@@ -845,6 +874,16 @@ export default function Dashboard() {
                   )}
                   {isPending && isPaid && (
                     <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  )}
+                  {isFailed && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? 'إعادة المحاولة (3 رصيد)' : 'Retry (3 credits)'}
+                    </button>
                   )}
                 </div>
               );
@@ -943,6 +982,16 @@ export default function Dashboard() {
                       userId={user?.id}
                       isFirstProject={isFirstProject}
                     />
+                  )}
+                  {(project.status as string) === 'failed' && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-destructive text-destructive-foreground text-sm font-black hover:bg-destructive/90 transition-colors shadow-lg active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? `إعادة المحاولة (${creditCost} رصيد)` : `Retry (${creditCost} credits)`}
+                    </button>
                   )}
                 </div>
               );
