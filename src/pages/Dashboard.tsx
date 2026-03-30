@@ -642,7 +642,184 @@ export default function Dashboard() {
       navigate('/choose-plan');
       return;
     }
-...
+
+    setActivatingProjectId(projectId);
+    try {
+      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
+      await refreshProfile();
+      toast.success(t('dashboard.freeLpStarted'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('dashboard.freeLpStartFailed'));
+    } finally {
+      setActivatingProjectId(null);
+    }
+  };
+
+  const handleRetryFailed = async (projectId: string) => {
+    if (!user || activatingProjectId) return;
+
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+
+    const flow = project.generation_flow;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+
+    let creditCost = 0;
+    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
+      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    }
+
+    const userCredits = profile?.credits ?? 0;
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
+    }
+
+    setActivatingProjectId(projectId);
+    try {
+      const { error: resetError } = await supabase
+        .from('projects')
+        .update({ status: 'pending_payment' })
+        .eq('id', projectId);
+      if (resetError) throw resetError;
+
+      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
+      await refreshProfile();
+      toast.success(t('dashboard.freeLpStarted'));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
+    } finally {
+      setActivatingProjectId(null);
+    }
+  };
+
+  const handleDeleteProject = async (projectId: string) => {
+    const { error } = await supabase.from('projects').delete().eq('id', projectId);
+    if (error) {
+      toast.error(t('dashboard.deleteError'));
+    } else {
+      setProjects(prev => prev.filter(p => p.id !== projectId));
+      toast.success(t('dashboard.deleteSuccess'));
+    }
+  };
+
+  // Filter and categorize
+  const filtered = projects.filter(
+    p => p.name.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase())
+  );
+
+  const categorized = useMemo(() => ({
+    landing_pages: filtered.filter(p => getCategory(p.generation_flow) === 'landing_pages'),
+    video_ads: filtered.filter(p => getCategory(p.generation_flow) === 'video_ads'),
+    ad_images: filtered.filter(p => getCategory(p.generation_flow) === 'ad_images'),
+  }), [filtered]);
+
+  const activeProjects = categorized[activeTab] || [];
+
+  // Sort: generating first, then by date
+  const sortedProjects = useMemo(() => {
+    return [...activeProjects].sort((a, b) => {
+      if (a.status === 'generating' && b.status !== 'generating') return -1;
+      if (b.status === 'generating' && a.status !== 'generating') return 1;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    });
+  }, [activeProjects]);
+
+  const totalPages = Math.ceil(activeProjects.length / perPage);
+  const paginatedProjects = sortedProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
+
+  return (
+    <div className="min-h-screen p-4 sm:p-6 lg:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
+              {t('dashboard.title')}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              {totalProjectCount} {lang === 'ar' ? 'مشروع' : 'projects'} · {profile?.credits ?? 0} {lang === 'ar' ? 'رصيد' : 'credits'}
+            </p>
+          </div>
+          <Link
+            to="/new"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 active:scale-[0.98]"
+          >
+            <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
+          </Link>
+        </div>
+
+        {/* Category tabs */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {CATEGORIES.map(cat => {
+            const count = categorized[cat.key]?.length ?? 0;
+            const isActive = activeTab === cat.key;
+            return (
+              <button
+                key={cat.key}
+                onClick={() => { setActiveTab(cat.key); setCurrentPage(1); }}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
+                    : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+                }`}
+              >
+                {cat.icon}
+                {cat.label}
+                {count > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                    isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
+                  }`}>
+                    {count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search */}
+        <div className="relative max-w-md mb-8">
+          <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={t('dashboard.searchProjects')}
+            className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
+          />
+        </div>
+
+        {/* Project grid */}
+        {loading ? (
+          <div className="flex items-center justify-center py-32">
+            <Loader2 className="w-8 h-8 text-primary animate-spin" />
+          </div>
+        ) : activeProjects.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-32 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+              {CATEGORIES.find(c => c.key === activeTab)?.icon}
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">{CATEGORIES.find(c => c.key === activeTab)?.emptyText}</h3>
+            <p className="text-muted-foreground mb-6 text-sm max-w-sm">{CATEGORIES.find(c => c.key === activeTab)?.emptyDesc}</p>
+            <Link
+              to="/new"
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
+            >
+              <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
+            </Link>
+          </div>
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
