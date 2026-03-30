@@ -36,10 +36,10 @@ const EMAIL_TEMPLATES: Record<string, React.ComponentType<any>> = {
 }
 
 // Configuration
-const SITE_NAME = "CreaX"
-const SENDER_DOMAIN = "noreply.pagez.live"
-const ROOT_DOMAIN = "pagez.live"
-const FROM_DOMAIN = "noreply.pagez.live"
+const SITE_NAME = "Creax"
+const SENDER_DOMAIN = "notify.creax.io"
+const ROOT_DOMAIN = "creax.io"
+const FROM_DOMAIN = "notify.creax.io"
 
 // Sample data for preview mode ONLY (not used in actual email sending).
 // URLs are baked in at scaffold time from the project's real data.
