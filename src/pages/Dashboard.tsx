@@ -666,6 +666,33 @@ export default function Dashboard() {
 
   const handleRetryFailed = async (projectId: string) => {
     if (!user || activatingProjectId) return;
+
+    const project = projects.find(p => p.id === projectId);
+    if (!project) return;
+
+    const flow = project.generation_flow;
+    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
+
+    // Determine credit cost
+    let creditCost = 0;
+    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
+      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
+      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+    } else if (flow === 'ad_image') {
+      creditCost = 3;
+    } else {
+      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
+    }
+
+    // Check credits
+    const userCredits = profile?.credits ?? 0;
+    if (userCredits < creditCost) {
+      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+      navigate('/choose-plan');
+      return;
+    }
+
+    setActivatingProjectId(projectId);
     try {
       // Reset status to pending_payment so activate-free-lp can pick it up
       const { error: resetError } = await supabase
@@ -674,10 +701,18 @@ export default function Dashboard() {
         .eq('id', projectId);
       if (resetError) throw resetError;
       setProjects(prev => prev.map(p => p.id === projectId ? { ...p, status: 'pending_payment' } : p));
-      // Now trigger generation
-      await handleGenerateDraft(projectId);
+
+      // Trigger generation directly (skip plan check)
+      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
+      await refreshProfile();
+      toast.success(t('dashboard.freeLpStarted'));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
+    } finally {
+      setActivatingProjectId(null);
     }
   };
 
