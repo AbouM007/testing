@@ -1013,6 +1013,12 @@ Deno.serve(async (req) => {
     // STEP 3 — HEYGEN VIDEO DISPATCH (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "heygen") {
+      const claimed = await claimStep("heygen");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate heygen invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "heygen", reason: "already-running-or-updated" });
+      }
+
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const firstFrameUrl = hgPipeline.firstFrameUrl || productImageUrl;
       const timeline = hgPipeline.timeline;
@@ -1036,7 +1042,6 @@ Deno.serve(async (req) => {
 
       console.log(`[HG-Pipeline] Step 4/4 (HeyGen): Dispatching video for project ${projectId}`);
 
-      // Build HeyGen prompt
       const accent = resolveAccent(targetCountry);
       console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
 
@@ -1058,7 +1063,6 @@ Deno.serve(async (req) => {
         videoSize,
       });
 
-      // Upload assets to HeyGen (3 retries)
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
       let files: Array<{ asset_id: string }> = [];
@@ -1085,7 +1089,6 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Call HeyGen Video Agent API (3 retries)
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
 
       const heygenPayload = {
@@ -1139,7 +1142,6 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Save final pipeline state
       const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
       await sb.from("generation_costs").insert({
         project_id: projectId,
@@ -1148,7 +1150,6 @@ Deno.serve(async (req) => {
         cost_usd: heygenCostUsd,
       });
 
-      // Preserve intake_inputs, replace pipeline and hg_pipeline
       await sb.from("projects").update({
         text_content: {
           intake_inputs: { ...intakeInputs },
@@ -1158,6 +1159,18 @@ Deno.serve(async (req) => {
             heygenVideoId: videoId,
             heygenAssetCount: files.length,
             timeline: timeline || [],
+          },
+          hg_pipeline: {
+            ...hgPipeline,
+            firstFrameUrl,
+            timeline,
+            narration,
+            resolvedLanguage,
+            resolvedDialect,
+            targetCountry,
+            productName,
+            description,
+            step_state: completeStepState("heygen"),
           },
         },
         generated_images: [
