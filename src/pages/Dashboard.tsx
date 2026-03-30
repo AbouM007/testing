@@ -664,6 +664,23 @@ export default function Dashboard() {
     }
   };
 
+  const handleRetryFailed = async (projectId: string) => {
+    if (!user || activatingProjectId) return;
+    try {
+      // Reset status to pending_payment so activate-free-lp can pick it up
+      const { error: resetError } = await supabase
+        .from('projects')
+        .update({ status: 'pending_payment' })
+        .eq('id', projectId);
+      if (resetError) throw resetError;
+      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, status: 'pending_payment' } : p));
+      // Now trigger generation
+      await handleGenerateDraft(projectId);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
+    }
+  };
+
   // Filter and categorize
   const filtered = projects.filter(
     p => p.name.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase())
