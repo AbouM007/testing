@@ -983,6 +983,16 @@ export default function Dashboard() {
                       isFirstProject={isFirstProject}
                     />
                   )}
+                  {(project.status as string) === 'failed' && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-destructive text-destructive-foreground text-sm font-black hover:bg-destructive/90 transition-colors shadow-lg active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? `إعادة المحاولة (${creditCost} رصيد)` : `Retry (${creditCost} credits)`}
+                    </button>
+                  )}
                 </div>
               );
             })}
