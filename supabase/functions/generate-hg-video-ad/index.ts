@@ -803,7 +803,7 @@ Deno.serve(async (req) => {
     // Read project data (needed by all steps)
     const { data: project, error: projErr } = await sb
       .from("projects")
-      .select("id, user_id, name, description, target_country, language, image_url, text_content, brand_color")
+      .select("id, user_id, name, description, target_country, language, image_url, text_content, brand_color, updated_at")
       .eq("id", projectId)
       .single();
 
@@ -812,6 +812,47 @@ Deno.serve(async (req) => {
     const existingTextContent = (project.text_content || {}) as any;
     const intakeInputs = existingTextContent?.intake_inputs || {};
     const hgPipeline = existingTextContent?.hg_pipeline || {};
+    const invocationId = crypto.randomUUID();
+
+    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
+      const claimedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          step_state: {
+            ...(hgPipeline.step_state || {}),
+            [stepName]: {
+              status: "running",
+              invocationId,
+              startedAt: new Date().toISOString(),
+            },
+          },
+        },
+      };
+
+      const { data, error } = await sb
+        .from("projects")
+        .update({
+          text_content: claimedTextContent,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", projectId)
+        .eq("updated_at", project.updated_at)
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      return !!data;
+    };
+
+    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
+      ...(hgPipeline.step_state || {}),
+      [stepName]: {
+        status: "completed",
+        invocationId,
+        completedAt: new Date().toISOString(),
+      },
+    });
 
     // ════════════════════════════════════════════════════════════════
     // STEP 1 — TIMELINE GENERATION (3 retries)
