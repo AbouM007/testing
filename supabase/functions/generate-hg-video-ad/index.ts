@@ -12,6 +12,13 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
+class NonRetryablePipelineError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "NonRetryablePipelineError";
+  }
+}
+
 /* ── Country → Dialect mapping ──────────────────────────── */
 
 const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
@@ -560,13 +567,18 @@ CRITICAL — NO STATIC IMAGES:
 
       // Debug: log full response structure
       const msg = data.choices?.[0]?.message;
-      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${data.choices?.[0]?.finish_reason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
+      const finishReason = data.choices?.[0]?.finish_reason;
+      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${finishReason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
       if (msg?.tool_calls?.length) {
         console.log(`[HG-Timeline] Tool call name: ${msg.tool_calls[0]?.function?.name}, args preview: ${(msg.tool_calls[0]?.function?.arguments || "").substring(0, 300)}`);
       }
       if (msg?.content) {
         const preview = typeof msg.content === "string" ? msg.content.substring(0, 300) : JSON.stringify(msg.content).substring(0, 300);
         console.log(`[HG-Timeline] Content preview: ${preview}`);
+      }
+
+      if (finishReason === "content_filter") {
+        throw new NonRetryablePipelineError("Timeline generation was blocked by provider content filtering");
       }
 
       // Primary: extract from tool call
@@ -585,7 +597,6 @@ CRITICAL — NO STATIC IMAGES:
         const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
         if (textContent.trim()) {
           console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content on attempt ${attempt}`);
-          // Try multiple extraction patterns
           const patterns = [
             /```(?:json)?\s*([\s\S]*?)```/,
             /(\{[\s\S]*"timeline"[\s\S]*\})/,
@@ -596,13 +607,9 @@ CRITICAL — NO STATIC IMAGES:
             if (jsonMatch?.[1]) {
               try {
                 const extracted = JSON.parse(jsonMatch[1].trim());
-                if (Array.isArray(extracted)) {
-                  parsed = { timeline: extracted };
-                } else if (extracted.timeline) {
-                  parsed = extracted;
-                } else {
-                  parsed = { timeline: [extracted] };
-                }
+                if (Array.isArray(extracted)) parsed = { timeline: extracted };
+                else if (extracted.timeline) parsed = extracted;
+                else parsed = { timeline: [extracted] };
                 if (parsed?.timeline?.length) {
                   console.log(`[HG-Timeline] Fallback parse succeeded with pattern ${pattern.source.substring(0, 30)}`);
                   break;
@@ -636,6 +643,10 @@ CRITICAL — NO STATIC IMAGES:
 
       return parsed.timeline;
     } catch (err) {
+      if (err instanceof NonRetryablePipelineError) {
+        console.error(`[HG-Timeline] Non-retryable error on attempt ${attempt}: ${err.message}`);
+        throw err;
+      }
       console.error(`[HG-Timeline] Error on attempt ${attempt}:`, err);
       if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
     }
@@ -792,7 +803,7 @@ Deno.serve(async (req) => {
     // Read project data (needed by all steps)
     const { data: project, error: projErr } = await sb
       .from("projects")
-      .select("id, user_id, name, description, target_country, language, image_url, text_content, brand_color")
+      .select("id, user_id, name, description, target_country, language, image_url, text_content, brand_color, updated_at")
       .eq("id", projectId)
       .single();
 
@@ -801,11 +812,58 @@ Deno.serve(async (req) => {
     const existingTextContent = (project.text_content || {}) as any;
     const intakeInputs = existingTextContent?.intake_inputs || {};
     const hgPipeline = existingTextContent?.hg_pipeline || {};
+    const invocationId = crypto.randomUUID();
+
+    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
+      const claimedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          step_state: {
+            ...(hgPipeline.step_state || {}),
+            [stepName]: {
+              status: "running",
+              invocationId,
+              startedAt: new Date().toISOString(),
+            },
+          },
+        },
+      };
+
+      const { data, error } = await sb
+        .from("projects")
+        .update({
+          text_content: claimedTextContent,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", projectId)
+        .eq("updated_at", project.updated_at)
+        .select("id")
+        .maybeSingle();
+
+      if (error) throw error;
+      return !!data;
+    };
+
+    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
+      ...(hgPipeline.step_state || {}),
+      [stepName]: {
+        status: "completed",
+        invocationId,
+        completedAt: new Date().toISOString(),
+      },
+    });
 
     // ════════════════════════════════════════════════════════════════
     // STEP 1 — TIMELINE GENERATION (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "timeline") {
+      const claimed = await claimStep("timeline");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate timeline invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "timeline", reason: "already-running-or-updated" });
+      }
+
       // Extract params from body (initial call) or fall back to project data
       const productName = body.productName || project.name;
       const description = body.productDescription || body.description || project.description;
@@ -824,7 +882,6 @@ Deno.serve(async (req) => {
       const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
       const narration = normalizeNarration(script?.narration || "");
 
-      // Log script generation cost
       await sb.from("generation_costs").insert({
         project_id: projectId,
         model: "kie-gemini-2.5-flash",
@@ -855,7 +912,6 @@ Deno.serve(async (req) => {
       }
       console.log(`[HG-Pipeline] Step 2/4 (Timeline): ${timeline.length} scenes ✅`);
 
-      // Save pipeline state for subsequent steps
       const updatedTextContent = {
         ...existingTextContent,
         intake_inputs: {
@@ -871,6 +927,7 @@ Deno.serve(async (req) => {
           showDesignElements,
         },
         hg_pipeline: {
+          ...hgPipeline,
           timeline,
           resolvedLanguage: resolved.language,
           resolvedDialect: resolved.dialect,
@@ -879,6 +936,7 @@ Deno.serve(async (req) => {
           targetCountry,
           productName,
           description,
+          step_state: completeStepState("timeline"),
         },
       };
 
@@ -887,7 +945,6 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      // Chain to next step
       fireNextStep("first_frame");
       return json({ success: true, step: "timeline", projectId });
     }
@@ -896,6 +953,12 @@ Deno.serve(async (req) => {
     // STEP 2 — FIRST FRAME IMAGE GENERATION (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "first_frame") {
+      const claimed = await claimStep("first_frame");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate first_frame invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "first_frame", reason: "already-running-or-updated" });
+      }
+
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const productName = hgPipeline.productName || project.name;
       const description = hgPipeline.description || project.description;
@@ -928,12 +991,12 @@ Deno.serve(async (req) => {
         console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generated ✅`);
       }
 
-      // Save first frame URL for the next step
       const updatedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
           ...hgPipeline,
           firstFrameUrl: firstFrameUrl || productImageUrl,
+          step_state: completeStepState("first_frame"),
         },
       };
 
@@ -942,7 +1005,6 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      // Chain to next step
       fireNextStep("heygen");
       return json({ success: true, step: "first_frame", projectId });
     }
@@ -951,6 +1013,12 @@ Deno.serve(async (req) => {
     // STEP 3 — HEYGEN VIDEO DISPATCH (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "heygen") {
+      const claimed = await claimStep("heygen");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate heygen invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "heygen", reason: "already-running-or-updated" });
+      }
+
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const firstFrameUrl = hgPipeline.firstFrameUrl || productImageUrl;
       const timeline = hgPipeline.timeline;
@@ -974,7 +1042,6 @@ Deno.serve(async (req) => {
 
       console.log(`[HG-Pipeline] Step 4/4 (HeyGen): Dispatching video for project ${projectId}`);
 
-      // Build HeyGen prompt
       const accent = resolveAccent(targetCountry);
       console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
 
@@ -996,7 +1063,6 @@ Deno.serve(async (req) => {
         videoSize,
       });
 
-      // Upload assets to HeyGen (3 retries)
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
       let files: Array<{ asset_id: string }> = [];
@@ -1023,7 +1089,6 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Call HeyGen Video Agent API (3 retries)
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
 
       const heygenPayload = {
@@ -1077,7 +1142,6 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Save final pipeline state
       const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
       await sb.from("generation_costs").insert({
         project_id: projectId,
@@ -1086,7 +1150,6 @@ Deno.serve(async (req) => {
         cost_usd: heygenCostUsd,
       });
 
-      // Preserve intake_inputs, replace pipeline and hg_pipeline
       await sb.from("projects").update({
         text_content: {
           intake_inputs: { ...intakeInputs },
@@ -1096,6 +1159,18 @@ Deno.serve(async (req) => {
             heygenVideoId: videoId,
             heygenAssetCount: files.length,
             timeline: timeline || [],
+          },
+          hg_pipeline: {
+            ...hgPipeline,
+            firstFrameUrl,
+            timeline,
+            narration,
+            resolvedLanguage,
+            resolvedDialect,
+            targetCountry,
+            productName,
+            description,
+            step_state: completeStepState("heygen"),
           },
         },
         generated_images: [
