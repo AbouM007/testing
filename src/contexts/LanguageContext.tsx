@@ -486,10 +486,10 @@ const translations: Record<Lang, Record<string, string>> = {
     // Dashboard pending
     'dashboard.pendingPayment': 'Waiting for payment',
     'dashboard.choosePlan': 'Choose Plan',
-    'dashboard.generateFreeLpNow': 'Generate the free LP now',
-    'dashboard.generatingFreeLp': 'Starting free LP...',
-    'dashboard.freeLpStarted': 'Free LP generation started',
-    'dashboard.freeLpStartFailed': 'Could not start the free LP',
+    'dashboard.generateFreeLpNow': 'Generate now',
+    'dashboard.generatingFreeLp': 'Starting generation...',
+    'dashboard.freeLpStarted': 'Generation started',
+    'dashboard.freeLpStartFailed': 'Could not start generation',
 
     // Buy Credits
     'buyCredits.badge': 'No Commitment',
