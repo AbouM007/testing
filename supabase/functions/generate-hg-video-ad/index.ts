@@ -171,15 +171,41 @@ async function normalizeHeyGenUpload(url: string, response: Response) {
     return { bytes: rawBytes, contentType: detectedMime, normalized: false };
   }
 
-  const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
-  const decoded = await imagescript.Image.decode(rawBytes);
-  const encodedPng = await decoded.encode();
-  return {
-    bytes: new Uint8Array(encodedPng),
-    contentType: "image/png",
-    normalized: true,
-    originalType: detectedMime,
-  };
+  // Try imagescript first for WebP/GIF conversion
+  try {
+    const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const decoded = await imagescript.Image.decode(rawBytes);
+    const encodedPng = await decoded.encode();
+    return {
+      bytes: new Uint8Array(encodedPng),
+      contentType: "image/png",
+      normalized: true,
+      originalType: detectedMime,
+    };
+  } catch (decodeErr) {
+    console.warn(`[HeyGen] imagescript decode failed (${detectedMime}), trying re-fetch as JPEG...`, decodeErr);
+  }
+
+  // Fallback: re-fetch asking server for JPEG/PNG explicitly
+  try {
+    const retryResp = await fetch(url, {
+      headers: { Accept: "image/jpeg,image/png" },
+    });
+    if (retryResp.ok) {
+      const retryBytes = new Uint8Array(await retryResp.arrayBuffer());
+      const retryMime = sniffImageMimeType(retryBytes, "image/jpeg");
+      if (retryMime === "image/png" || retryMime === "image/jpeg") {
+        console.log(`[HeyGen] Re-fetch succeeded as ${retryMime}`);
+        return { bytes: retryBytes, contentType: retryMime, normalized: true, originalType: detectedMime };
+      }
+    }
+  } catch (e) {
+    console.warn("[HeyGen] Re-fetch fallback failed:", e);
+  }
+
+  // Last resort: send raw bytes as-is labeled as image/png
+  console.warn("[HeyGen] All normalization failed, sending raw bytes as image/png");
+  return { bytes: rawBytes, contentType: "image/png", normalized: false };
 }
 
 /* ── Upload image to HeyGen as asset ──────────────────── */
