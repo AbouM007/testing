@@ -482,57 +482,13 @@ Requirements:
         : splitNarrationIntoSegments(String(script?.narration || ""), videoLength);
     }
 
-    // Validate: if Arabic was requested but narration came back in Latin/English, retry once
+    // IMPORTANT: never launch a second upstream call after a successful result.
+    // If Arabic was requested but the model returned Latin text, keep the successful
+    // result and let the user see it instead of hiding it behind an automatic retry.
     if (arabic && parsed.scripts?.length > 0) {
       const firstNarration = parsed.scripts[0].narration || "";
       if (!isArabicText(firstNarration)) {
-        console.warn(`[RETRY] Scripts came back in wrong language (Latin text detected). Retrying with stronger enforcement...`);
-
-        const retryPrompt = `CRITICAL ERROR: You wrote the scripts in English/Latin. This is WRONG. 
-The scripts MUST be written ENTIRELY in ${effectiveDialect || effectiveLanguage} using Arabic script (الحروف العربية).
-ZERO English words. ZERO Latin characters. Every single word must be in Arabic script.
-
-${prompt}
-
-REMINDER: Write EVERYTHING in ${effectiveDialect || effectiveLanguage}. If you write in English again, the task FAILS.`;
-
-        const retryModels = [KIE_MODELS[0]]; // Only try primary model for Arabic retry to save time
-        for (const retryModel of retryModels) {
-          const retryController = new AbortController();
-          const retryTimer = setTimeout(() => retryController.abort(), PER_CALL_TIMEOUT_MS);
-          try {
-            const retryResp = await fetch(`${KIE_TEXT_BASE}/${retryModel}/v1/chat/completions`, {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${KIE_API_KEY}`,
-                "Content-Type": "application/json",
-              },
-              body: JSON.stringify({
-                ...createRequestBody(retryModel),
-                messages: [
-                  { role: "system", content: `You MUST write ALL output in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use English or Latin characters. Always respond using the requested tool.` },
-                  { role: "user", content: retryPrompt },
-                ],
-              }),
-              signal: retryController.signal,
-            });
-            clearTimeout(retryTimer);
-
-            if (!retryResp.ok) continue;
-
-            const retryData = await retryResp.json();
-            const retryParsed = parseAIResponse(retryData);
-            const retryNarration = retryParsed?.scripts?.[0]?.narration || "";
-            if (retryParsed?.scripts?.length > 0 && isArabicText(retryNarration)) {
-              parsed = retryParsed;
-              console.log(`[RETRY] Successfully got Arabic scripts on retry using ${retryModel}`);
-              break;
-            }
-          } catch (retryErr: any) {
-            clearTimeout(retryTimer);
-            console.warn(`[RETRY][${retryModel}] ${retryErr.name === "AbortError" ? "Timed out" : retryErr.message}`);
-          }
-        }
+        console.warn("[LANGUAGE WARNING] Arabic was requested but the returned scripts were not primarily Arabic script. Returning the successful result without auto-retrying.");
       }
     }
 
