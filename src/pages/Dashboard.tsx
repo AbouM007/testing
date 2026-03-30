@@ -633,9 +633,9 @@ export default function Dashboard() {
 
     if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad') {
       const videoLength = Number(project.text_content?.intake_inputs?.videoLength || 15);
-      if (videoLength >= 30) return 20;
-      if (videoLength >= 20) return 15;
-      return 10;
+      if (videoLength >= 45) return 40;
+      if (videoLength >= 30) return 30;
+      return 15;
     }
 
     if (flow === 'ad_image') return 3;
