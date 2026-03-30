@@ -615,6 +615,12 @@ export default function Dashboard() {
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
+    const isPaid = profile?.plan && profile.plan !== 'free';
+    if (!isPaid) {
+      navigate('/choose-plan');
+      return;
+    }
+
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
@@ -667,6 +673,7 @@ export default function Dashboard() {
     const flow = project.generation_flow;
     const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
 
+    // Determine credit cost
     let creditCost = 0;
     if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
       const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
@@ -677,6 +684,7 @@ export default function Dashboard() {
       creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
     }
 
+    // Check credits
     const userCredits = profile?.credits ?? 0;
     if (userCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
@@ -686,12 +694,14 @@ export default function Dashboard() {
 
     setActivatingProjectId(projectId);
     try {
+      // Reset status to pending_payment so activate-free-lp can pick it up
       const { error: resetError } = await supabase
         .from('projects')
         .update({ status: 'pending_payment' })
         .eq('id', projectId);
       if (resetError) throw resetError;
 
+      // Trigger generation directly (skip plan check)
       const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
@@ -702,16 +712,6 @@ export default function Dashboard() {
       toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
     } finally {
       setActivatingProjectId(null);
-    }
-  };
-
-  const handleDeleteProject = async (projectId: string) => {
-    const { error } = await supabase.from('projects').delete().eq('id', projectId);
-    if (error) {
-      toast.error(t('dashboard.deleteError'));
-    } else {
-      setProjects(prev => prev.filter(p => p.id !== projectId));
-      toast.success(t('dashboard.deleteSuccess'));
     }
   };
 
@@ -726,54 +726,91 @@ export default function Dashboard() {
     ad_images: filtered.filter(p => getCategory(p.generation_flow) === 'ad_images'),
   }), [filtered]);
 
-  const activeProjects = categorized[activeTab] || [];
+  // Category counts
+  const counts = useMemo(() => ({
+    landing_pages: projects.filter(p => getCategory(p.generation_flow) === 'landing_pages').length,
+    video_ads: projects.filter(p => getCategory(p.generation_flow) === 'video_ads').length,
+    ad_images: projects.filter(p => getCategory(p.generation_flow) === 'ad_images').length,
+  }), [projects]);
 
-  // Sort: generating first, then by date
-  const sortedProjects = useMemo(() => {
-    return [...activeProjects].sort((a, b) => {
-      if (a.status === 'generating' && b.status !== 'generating') return -1;
-      if (b.status === 'generating' && a.status !== 'generating') return 1;
-      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-    });
-  }, [activeProjects]);
+  // Auto-select tab: prefer URL param, then fallback to first tab with content
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['landing_pages', 'video_ads', 'ad_images'].includes(tabParam)) {
+      setActiveTab(tabParam as any);
+      return;
+    }
+    if (!loading && projects.length > 0) {
+      if (counts.landing_pages === 0 && counts.video_ads > 0) setActiveTab('video_ads');
+      else if (counts.landing_pages === 0 && counts.ad_images > 0) setActiveTab('ad_images');
+    }
+  }, [loading, projects.length, searchParams]);
 
-  const totalPages = Math.ceil(activeProjects.length / perPage);
-  const paginatedProjects = sortedProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
+  const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
+  const activeProjects = categorized[activeTab];
+
+  // Reset page when tab or query changes
+  useEffect(() => { setCurrentPage(1); }, [activeTab, query]);
+
+  // Pagination
+  const totalPages = Math.max(1, Math.ceil(activeProjects.length / perPage));
+  const paginatedProjects = activeProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
+
+  const handleDeleteProject = (id: string) => {
+    setProjects(prev => prev.filter(p => p.id !== id));
+  };
 
   return (
-    <div className="min-h-screen p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto space-y-6">
+    <div>
+      <div className="max-w-7xl mx-auto">
+        {/* Credits banner */}
+        {profile && (
+          <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Coins className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">{t('dashboard.creditsBalance')}</p>
+                <p className="text-2xl font-black text-foreground leading-tight">{profile.credits}</p>
+              </div>
+            </div>
+            <Link
+              to="/pricing"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shrink-0"
+            >
+              {t('dashboard.topUp')} <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        )}
+
         {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground tracking-tight">
-              {t('dashboard.title')}
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {totalProjectCount} {lang === 'ar' ? 'مشروع' : 'projects'} · {profile?.credits ?? 0} {lang === 'ar' ? 'رصيد' : 'credits'}
-            </p>
+            <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
+            <p className="text-muted-foreground mt-1">{totalProjectCount.toLocaleString()} {t('dashboard.landingPagesGenerated')}</p>
           </div>
           <Link
             to="/new"
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 active:scale-[0.98]"
+            className="flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-base font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 self-stretch sm:self-auto"
           >
-            <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
+            <Plus className="w-5 h-5" /> {t('dashboard.newProject')}
           </Link>
         </div>
 
         {/* Category tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-secondary/50 border border-border mb-6 overflow-x-auto">
           {CATEGORIES.map(cat => {
-            const count = categorized[cat.key]?.length ?? 0;
             const isActive = activeTab === cat.key;
+            const count = counts[cat.key];
             return (
               <button
                 key={cat.key}
-                onClick={() => { setActiveTab(cat.key); setCurrentPage(1); }}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all whitespace-nowrap ${
+                onClick={() => setActiveTab(cat.key)}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
                   isActive
-                    ? 'bg-primary text-primary-foreground shadow-md shadow-primary/20'
-                    : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+                    ? 'bg-background text-foreground shadow-sm border border-border'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
                 }`}
               >
                 {cat.icon}
@@ -809,10 +846,10 @@ export default function Dashboard() {
         ) : activeProjects.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
             <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-              {CATEGORIES.find(c => c.key === activeTab)?.icon}
+              {activeCategory.icon}
             </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">{CATEGORIES.find(c => c.key === activeTab)?.emptyText}</h3>
-            <p className="text-muted-foreground mb-6 text-sm max-w-sm">{CATEGORIES.find(c => c.key === activeTab)?.emptyDesc}</p>
+            <h3 className="text-lg font-semibold text-foreground mb-2">{activeCategory.emptyText}</h3>
+            <p className="text-muted-foreground mb-6 text-sm max-w-sm">{activeCategory.emptyDesc}</p>
             <Link
               to="/new"
               className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
@@ -825,19 +862,19 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
+              const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
               const creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
-              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !hasEnoughCredits && (
+                  {isPending && !isPaid && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
-                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {isPending && hasEnoughCredits && (
+                  {isPending && isPaid && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
@@ -859,19 +896,18 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
-              const creditCost = 3;
-              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
+              const isPaid = profile?.plan && profile.plan !== 'free';
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !hasEnoughCredits && (
+                  {isPending && !isPaid && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && hasEnoughCredits && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  {isPending && isPaid && (
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
                     <button
@@ -898,7 +934,7 @@ export default function Dashboard() {
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
               const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
               const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
+              const isPaid = profile?.plan && profile.plan !== 'free';
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -962,15 +998,15 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {showDraftButton && !hasEnoughCredits && (
+                  {showDraftButton && !isPaid && (
                     <Link
                       to="/choose-plan"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
+                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {showDraftButton && hasEnoughCredits && (
+                  {showDraftButton && isPaid && (
                     <DraftGenerateButton
                       projectId={project.id}
                       flow={project.generation_flow}
