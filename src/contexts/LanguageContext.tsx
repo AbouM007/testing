@@ -486,10 +486,10 @@ const translations: Record<Lang, Record<string, string>> = {
     // Dashboard pending
     'dashboard.pendingPayment': 'Waiting for payment',
     'dashboard.choosePlan': 'Choose Plan',
-    'dashboard.generateFreeLpNow': 'Generate the free LP now',
-    'dashboard.generatingFreeLp': 'Starting free LP...',
-    'dashboard.freeLpStarted': 'Free LP generation started',
-    'dashboard.freeLpStartFailed': 'Could not start the free LP',
+    'dashboard.generateFreeLpNow': 'Generate now',
+    'dashboard.generatingFreeLp': 'Starting generation...',
+    'dashboard.freeLpStarted': 'Generation started',
+    'dashboard.freeLpStartFailed': 'Could not start generation',
 
     // Buy Credits
     'buyCredits.badge': 'No Commitment',
@@ -992,10 +992,10 @@ const translations: Record<Lang, Record<string, string>> = {
     // Dashboard pending
     'dashboard.pendingPayment': 'بانتظار الدفع',
     'dashboard.choosePlan': 'اختر خطة',
-    'dashboard.generateFreeLpNow': 'إنشاء صفحة الهبوط المجانية الآن',
-    'dashboard.generatingFreeLp': 'جاري بدء الإنشاء المجاني...',
-    'dashboard.freeLpStarted': 'تم بدء إنشاء الصفحة المجانية',
-    'dashboard.freeLpStartFailed': 'تعذر بدء إنشاء الصفحة المجانية',
+    'dashboard.generateFreeLpNow': 'إنشاء الآن',
+    'dashboard.generatingFreeLp': 'جاري بدء الإنشاء...',
+    'dashboard.freeLpStarted': 'تم بدء الإنشاء',
+    'dashboard.freeLpStartFailed': 'تعذر بدء الإنشاء',
 
     // Buy Credits
     'buyCredits.badge': 'بدون التزام',
