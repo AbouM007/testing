@@ -956,7 +956,7 @@ export default function Dashboard() {
             {/* Per-page selector */}
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">{lang === 'ar' ? 'عرض' : 'Show'}</span>
-              {[6, 12, 24].map(n => (
+              {[8, 16, 24].map(n => (
                 <button
                   key={n}
                   onClick={() => { setPerPage(n); setCurrentPage(1); }}
