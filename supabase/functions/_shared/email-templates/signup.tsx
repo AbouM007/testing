@@ -35,7 +35,7 @@ export const SignupEmail = ({
       <Container style={container}>
         <div style={logoRow}>
           <Img
-            src={`${siteUrl}/favicon.png`}
+            src="https://yhcyzmdyevqcjmgvnvxz.supabase.co/storage/v1/object/public/email-assets/logo.png"
             width="36"
             height="36"
             alt={siteName}

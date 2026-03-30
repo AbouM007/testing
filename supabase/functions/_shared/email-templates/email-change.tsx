@@ -36,7 +36,7 @@ export const EmailChangeEmail = ({
     <Body style={main}>
       <Container style={container}>
         <div style={logoRow}>
-          <Img src={`${siteUrl}/favicon.png`} width="36" height="36" alt={siteName} style={{ borderRadius: '8px' }} />
+          <Img src="https://yhcyzmdyevqcjmgvnvxz.supabase.co/storage/v1/object/public/email-assets/logo.png" width="36" height="36" alt={siteName} style={{ borderRadius: '8px' }} />
           <span style={logoText}>{siteName}</span>
         </div>
         <Heading style={h1}>Confirm your email change</Heading>
