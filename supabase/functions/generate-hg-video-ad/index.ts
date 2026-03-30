@@ -858,6 +858,12 @@ Deno.serve(async (req) => {
     // STEP 1 — TIMELINE GENERATION (3 retries)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "timeline") {
+      const claimed = await claimStep("timeline");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate timeline invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "timeline", reason: "already-running-or-updated" });
+      }
+
       // Extract params from body (initial call) or fall back to project data
       const productName = body.productName || project.name;
       const description = body.productDescription || body.description || project.description;
@@ -876,7 +882,6 @@ Deno.serve(async (req) => {
       const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
       const narration = normalizeNarration(script?.narration || "");
 
-      // Log script generation cost
       await sb.from("generation_costs").insert({
         project_id: projectId,
         model: "kie-gemini-2.5-flash",
@@ -907,7 +912,6 @@ Deno.serve(async (req) => {
       }
       console.log(`[HG-Pipeline] Step 2/4 (Timeline): ${timeline.length} scenes ✅`);
 
-      // Save pipeline state for subsequent steps
       const updatedTextContent = {
         ...existingTextContent,
         intake_inputs: {
@@ -923,6 +927,7 @@ Deno.serve(async (req) => {
           showDesignElements,
         },
         hg_pipeline: {
+          ...hgPipeline,
           timeline,
           resolvedLanguage: resolved.language,
           resolvedDialect: resolved.dialect,
@@ -931,6 +936,7 @@ Deno.serve(async (req) => {
           targetCountry,
           productName,
           description,
+          step_state: completeStepState("timeline"),
         },
       };
 
@@ -939,7 +945,6 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      // Chain to next step
       fireNextStep("first_frame");
       return json({ success: true, step: "timeline", projectId });
     }
