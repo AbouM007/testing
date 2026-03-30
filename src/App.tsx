@@ -43,7 +43,7 @@ import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
-import { RebrandBanner } from "./components/RebrandBanner";
+
 
 const queryClient = new QueryClient();
 
