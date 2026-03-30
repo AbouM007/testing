@@ -208,11 +208,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const scriptRequestInFlightRef = useRef(false);
 
   // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
-  const getMaxWords = (len: number) => {
+   const getMaxWords = (len: number) => {
     if (isHgFlow) {
-      if (len >= 45) return 98;
-      if (len >= 30) return 65;
-      return 34;
+      if (len >= 45) return 118;
+      if (len >= 30) return 78;
+      return 41;
     }
     if (len >= 45) return 130;
     if (len >= 30) return 85;
