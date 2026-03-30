@@ -121,7 +121,7 @@ Deno.serve(async (req) => {
       return json({ error: 'Forbidden' }, 403);
     }
 
-    if (project.status !== 'pending_payment') {
+    if (project.status !== 'pending_payment' && project.status !== 'failed') {
       return json({ error: 'Project is not waiting for activation' }, 409);
     }
 
@@ -161,8 +161,7 @@ Deno.serve(async (req) => {
     const { error: statusError } = await adminClient
       .from('projects')
       .update({ status: 'generating' })
-      .eq('id', project.id)
-      .eq('status', 'pending_payment');
+      .eq('id', project.id);
 
     if (statusError) throw statusError;
 
