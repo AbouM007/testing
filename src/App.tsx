@@ -78,10 +78,14 @@ const App = () => (
             <Route path="/refund-policy" element={<RefundPolicy />} />
             <Route path="/about" element={<AboutUs />} />
 
+            {/* Public pages with sidebar (no auth required) */}
+            <Route element={<AppLayout />}>
+              <Route path="/new" element={<NewProjectResettable />} />
+            </Route>
+
             {/* Authenticated pages with sidebar */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/new" element={<NewProjectResettable />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/choose-plan" element={<ChoosePlan />} />
               <Route path="/checkout/whop/credits" element={<WhopCheckout />} />
