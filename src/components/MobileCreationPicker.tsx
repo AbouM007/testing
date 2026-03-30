@@ -35,7 +35,7 @@ const items = [
     descKey: 'creation.videoAdDesc',
     credits: '15+',
     requiresAuth: false,
-    adminOnly: false,
+    adminOnly: true,
     iconBg: 'bg-blue-500/15',
     iconColor: 'text-blue-500',
     beta: true,
