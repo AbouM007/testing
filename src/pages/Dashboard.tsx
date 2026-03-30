@@ -831,6 +831,7 @@ export default function Dashboard() {
               const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
               const creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+              const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
@@ -841,6 +842,16 @@ export default function Dashboard() {
                   )}
                   {isPending && isPaid && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  )}
+                  {isFailed && (
+                    <button
+                      onClick={() => handleRetryFailed(project.id)}
+                      disabled={activatingProjectId === project.id}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-destructive text-destructive-foreground text-xs font-bold hover:bg-destructive/90 transition-colors shadow-md active:scale-[0.98] disabled:opacity-70"
+                    >
+                      {activatingProjectId === project.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                      {lang === 'ar' ? `إعادة المحاولة (${creditCost} رصيد)` : `Retry (${creditCost} credits)`}
+                    </button>
                   )}
                 </div>
               );
