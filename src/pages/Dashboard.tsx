@@ -851,9 +851,7 @@ export default function Dashboard() {
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const creditCost = getProjectCreditCost(project);
-              const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
-              const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
-              const canGenerateDraft = availableCredits >= creditCost;
+              const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
@@ -864,7 +862,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
                   {isFailed && (
                     <button
@@ -886,9 +884,7 @@ export default function Dashboard() {
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
               const creditCost = getProjectCreditCost(project);
-              const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
-              const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
-              const canGenerateDraft = availableCredits >= creditCost;
+              const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
@@ -899,7 +895,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
                   {isFailed && (
                     <button
@@ -925,9 +921,7 @@ export default function Dashboard() {
               const isReady = project.status === 'ready' || project.status === 'published';
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
                const creditCost = getProjectCreditCost(project);
-               const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
-               const availableCredits = (profile?.credits ?? 0) + (isPaidPlan && isFirstProject ? 5 : 0);
-               const canGenerateDraft = availableCredits >= creditCost;
+               const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -1007,7 +1001,7 @@ export default function Dashboard() {
                       activatingId={activatingProjectId}
                       onGenerate={handleGenerateDraft}
                       userId={user?.id}
-                      isFirstProject={isFirstProject}
+                      isFirstProject={false}
                     />
                   )}
                   {(project.status as string) === 'failed' && (
