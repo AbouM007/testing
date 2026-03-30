@@ -203,8 +203,8 @@ export async function exportLandingPageImage({
 
 export function prepareDownloadWindow() {
   if (typeof window === 'undefined') return null;
-  if (isEmbeddedPreview()) return null;
-  if (!isLikelyMobileDevice()) return null;
+  const shouldOpenHelperWindow = isEmbeddedPreview() || isLikelyMobileDevice();
+  if (!shouldOpenHelperWindow) return null;
 
   try {
     const popup = window.open('', '_blank');
@@ -226,6 +226,7 @@ export async function triggerBlobDownload(
   const downloadUrl = URL.createObjectURL(blob);
   const mimeType = blob.type || 'application/octet-stream';
   const pendingWindow = options?.pendingWindow ?? null;
+  const usingHelperWindow = !!pendingWindow && !pendingWindow.closed;
 
   const nav = navigator as Navigator & {
     canShare?: (data?: ShareData) => boolean;
@@ -238,7 +239,7 @@ export async function triggerBlobDownload(
     if (nav.share && nav.canShare?.({ files: [file] })) {
       try {
         await nav.share({ files: [file], title: filename });
-        if (pendingWindow && !pendingWindow.closed) pendingWindow.close();
+        if (usingHelperWindow && pendingWindow) pendingWindow.close();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
         return 'shared';
       } catch {
@@ -256,20 +257,16 @@ export async function triggerBlobDownload(
   document.body.appendChild(link);
   link.click();
 
-  if (pendingWindow && !pendingWindow.closed) {
-    window.setTimeout(() => {
-      if (!pendingWindow.closed) {
-        writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
-      }
-    }, 700);
+  if (usingHelperWindow && pendingWindow) {
+    writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
   }
 
   window.setTimeout(() => {
     if (link.parentNode) link.parentNode.removeChild(link);
-    if (!pendingWindow || pendingWindow.closed) {
+    if (!usingHelperWindow) {
       URL.revokeObjectURL(downloadUrl);
     }
   }, 3000);
 
-  return 'downloaded';
+  return usingHelperWindow ? 'opened' : 'downloaded';
 }
