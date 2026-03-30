@@ -166,6 +166,31 @@ Deno.serve(async (req) => {
             console.error("add_credits error:", JSON.stringify(creditError));
           }
         }
+
+        // ─── Welcome credits: 5 free credits on first-ever plan purchase ───
+        const { data: existingWelcome } = await supabase
+          .from("credit_transactions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("type", "admin_gift")
+          .eq("description", "Welcome credits (first plan purchase)")
+          .limit(1);
+
+        if ((existingWelcome?.length ?? 0) === 0) {
+          const { error: welcomeErr } = await supabase.rpc("add_credits", {
+            p_user_id: userId,
+            p_amount: 5,
+            p_type: "admin_gift",
+            p_description: "Welcome credits (first plan purchase)",
+            p_performed_by: userId,
+          });
+          if (welcomeErr) {
+            console.error("Paddle welcome credits error:", JSON.stringify(welcomeErr));
+          } else {
+            console.log("Paddle welcome credits (5) granted to user:", userId);
+          }
+        }
+
         break;
       }
 
