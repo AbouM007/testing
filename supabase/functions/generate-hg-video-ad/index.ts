@@ -730,262 +730,372 @@ Deno.serve(async (req) => {
 
   let projectId: string | null = null;
   let heygenDispatched = false;
+  let currentStep = "unknown";
 
   try {
     const body = await req.json();
     projectId = body.projectId;
+    currentStep = body.step || "timeline"; // First step by default
 
-    const {
-      productName,
-      productDescription,
-      description: descAlias,
-      language: rawLanguage,
-      targetCountry,
-      dialect: rawDialect,
-      videoSize,
-      videoLength,
-      presenterGender,
-      ageRange,
-      script,
-      productImageUrl,
-      showCaptions,
-      showDesignElements,
-    } = body;
+    if (!projectId) throw new Error("Missing projectId");
 
-    const description = productDescription || descAlias || "";
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
 
     if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY is not configured");
-    if (!projectId) throw new Error("Missing projectId");
 
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-    const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
-    const narration = normalizeNarration(script?.narration || "");
-    const effectiveVideoLength = videoLength || 15;
-    const veoAspectRatio = videoSize || "9:16";
 
-    // Log script generation cost (already done client-side)
-    await sb.from("generation_costs").insert({
-      project_id: projectId,
-      model: "kie-gemini-2.5-flash",
-      call_type: "kie_text_script",
-      cost_usd: 0.003,
-    });
+    // Helper: fire next step as a separate edge function call
+    const fireNextStep = (nextStep: string) => {
+      console.log(`[HG-Pipeline] 🔗 Chaining to step: ${nextStep}`);
+      fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ projectId, step: nextStep }),
+      }).catch((err) => console.error(`[HG-Pipeline] Fire-and-forget ${nextStep} error:`, err));
+    };
 
-    // ── STEP 1: Generate detailed timeline via KIE LLM (3 retries) ──
-    console.log(`[HG-Pipeline] Step 1: Generating timeline via KIE for project ${projectId}`);
+    // Read project data (needed by all steps)
+    const { data: project, error: projErr } = await sb
+      .from("projects")
+      .select("id, user_id, name, description, target_country, language, image_url, text_content, brand_color")
+      .eq("id", projectId)
+      .single();
 
-    const timeline = await generateTimeline({
-      narration,
-      productName,
-      description,
-      language: resolved.language,
-      dialect: resolved.dialect,
-      videoLength: effectiveVideoLength,
-      presenterGender: presenterGender || "female",
-      ageRange: ageRange || "25-35",
-      videoType: "ugc",
-      videoSize: veoAspectRatio,
-      productInteraction: script?.productInteraction,
-      projectId,
-      sb,
-    });
+    if (projErr || !project) throw new Error("Project not found");
 
-    if (!timeline || timeline.length === 0) {
-      throw new Error("Timeline generation failed after 3 attempts");
-    }
-    console.log(`[HG-Pipeline] Timeline: ${timeline.length} entries ✅`);
+    const existingTextContent = (project.text_content || {}) as any;
+    const intakeInputs = existingTextContent?.intake_inputs || {};
+    const hgPipeline = existingTextContent?.hg_pipeline || {};
 
-    // ── STEP 2: Generate first frame via KIE Nano Banana 2 (3 retries) ──
-    console.log(`[HG-Pipeline] Step 2: Generating first frame via KIE Nano Banana 2`);
+    // ════════════════════════════════════════════════════════════════
+    // STEP 1 — TIMELINE GENERATION (3 retries)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "timeline") {
+      // Extract params from body (initial call) or fall back to project data
+      const productName = body.productName || project.name;
+      const description = body.productDescription || body.description || project.description;
+      const rawLanguage = body.language || project.language;
+      const targetCountry = body.targetCountry || project.target_country;
+      const rawDialect = body.dialect || intakeInputs.dialect;
+      const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
+      const videoLength = body.videoLength || intakeInputs.videoLength || 15;
+      const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
+      const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
+      const script = body.script || intakeInputs.selectedScript;
+      const productImageUrl = body.productImageUrl || project.image_url;
+      const showCaptions = body.showCaptions ?? intakeInputs.showCaptions;
+      const showDesignElements = body.showDesignElements ?? intakeInputs.showDesignElements;
 
-    let firstFrameUrl: string | null = null;
-    if (productImageUrl) {
-      firstFrameUrl = await generateFirstFrame({
-        projectId,
-        productImageUrl,
+      const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
+      const narration = normalizeNarration(script?.narration || "");
+
+      // Log script generation cost
+      await sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "kie-gemini-2.5-flash",
+        call_type: "kie_text_script",
+        cost_usd: 0.003,
+      });
+
+      console.log(`[HG-Pipeline] Step 2/4 (Timeline): Generating timeline for project ${projectId}`);
+
+      const timeline = await generateTimeline({
+        narration,
         productName,
         description,
-        presenterGender: presenterGender || "female",
-        ageRange: ageRange || "25-35",
+        language: resolved.language,
         dialect: resolved.dialect,
-        targetCountry,
-        aspectRatio: veoAspectRatio,
+        videoLength,
+        presenterGender,
+        ageRange,
+        videoType: "ugc",
+        videoSize,
+        productInteraction: script?.productInteraction,
+        projectId,
         sb,
       });
 
-      if (!firstFrameUrl) {
-        throw new Error("First frame generation failed after 3 attempts");
+      if (!timeline || timeline.length === 0) {
+        throw new Error("Timeline generation failed after 3 attempts");
       }
-      console.log(`[HG-Pipeline] First frame: ${firstFrameUrl.substring(0, 80)} ✅`);
-    }
+      console.log(`[HG-Pipeline] Step 2/4 (Timeline): ${timeline.length} scenes ✅`);
 
-    const effectiveFirstFrame = firstFrameUrl || productImageUrl;
-
-    // ── STEP 3: Build comprehensive prompt with timeline ──
-    console.log(`[HG-Pipeline] Step 3: Building HeyGen prompt with timeline`);
-
-    const accent = resolveAccent(targetCountry);
-    console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
-
-    const prompt = buildHeyGenPromptWithTimeline({
-      productName,
-      description,
-      narration,
-      language: resolved.language,
-      dialect: resolved.dialect,
-      targetCountry,
-      presenterGender: presenterGender || "female",
-      ageRange: ageRange || "25-35",
-      videoLength: effectiveVideoLength,
-      timeline,
-      productInteraction: script?.productInteraction,
-      accent,
-      showCaptions: showCaptions === true,
-      showDesignElements: showDesignElements !== false,
-      videoSize: veoAspectRatio,
-    });
-
-    // ── STEP 4: Upload assets to HeyGen (3 retries) ──
-    console.log(`[HG-Pipeline] Step 4: Uploading assets to HeyGen`);
-
-    const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
-    const MAX_STEP_RETRIES = 3;
-    let files: Array<{ asset_id: string }> = [];
-
-    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
-      try {
-        files = [];
-        if (productImageUrl) {
-          const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-          files.push({ asset_id: productAssetId });
-        }
-        if (effectiveFirstFrame && effectiveFirstFrame !== productImageUrl) {
-          const firstFrameAssetId = await uploadHeyGenAssetFromUrl(effectiveFirstFrame, HEYGEN_API_KEY, "first_frame_image");
-          files.push({ asset_id: firstFrameAssetId });
-        }
-        console.log(`[HG-Pipeline] Asset upload succeeded (attempt ${attempt}): ${files.length} files ✅`);
-        break;
-      } catch (uploadErr) {
-        console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
-        if (attempt >= MAX_STEP_RETRIES) {
-          throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
-        }
-        await new Promise(r => setTimeout(r, attempt * 3000));
-      }
-    }
-
-    // ── STEP 5: Call HeyGen Video Agent API (3 retries) ──
-    console.log(`[HG-Pipeline] Step 5: Calling HeyGen Video Agent API`);
-    console.log(`[HG-Pipeline] Prompt length: ${prompt.length}, Files: ${files.length}`);
-    console.log(`[HG-Pipeline] Callback URL: ${callbackUrl}`);
-
-    const heygenPayload = {
-      prompt,
-      files: files.length > 0 ? files : undefined,
-      callback_id: projectId,
-      callback_url: callbackUrl,
-    };
-
-    let videoId: string | null = null;
-
-    for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
-      try {
-        const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
-          method: "POST",
-          headers: {
-            "X-API-KEY": HEYGEN_API_KEY,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(heygenPayload),
-        });
-
-        const heygenRespText = await heygenResp.text();
-        console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
-
-        let heygenData: any;
-        try {
-          heygenData = JSON.parse(heygenRespText);
-        } catch {
-          throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
-        }
-
-        if (!heygenResp.ok || heygenData.error) {
-          throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
-        }
-
-        videoId = heygenData.data?.video_id;
-        if (!videoId) {
-          throw new Error("HeyGen did not return a video_id");
-        }
-
-        heygenDispatched = true;
-        console.log(`[HG-Pipeline] HeyGen dispatched (attempt ${attempt}): video_id=${videoId} ✅`);
-        break;
-      } catch (hgErr) {
-        console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
-        if (attempt >= MAX_STEP_RETRIES) {
-          throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
-        }
-        await new Promise(r => setTimeout(r, attempt * 5000));
-      }
-    }
-
-    // ── STEP 6: Save pipeline state ──
-    // HeyGen Video Agent costs $0.0333/sec
-    const heygenCostUsd = Math.round(effectiveVideoLength * 0.0333 * 1000) / 1000;
-    await sb.from("generation_costs").insert({
-      project_id: projectId,
-      model: "heygen-video-agent",
-      call_type: "heygen_video_generation",
-      cost_usd: heygenCostUsd,
-    });
-
-    await sb.from("projects").update({
-      text_content: {
+      // Save pipeline state for subsequent steps
+      const updatedTextContent = {
+        ...existingTextContent,
         intake_inputs: {
+          ...intakeInputs,
           dialect: resolved.dialect,
           videoType: "ugc",
-          videoSize: videoSize || "9:16",
-          videoLength: effectiveVideoLength,
+          videoSize,
+          videoLength,
           presenterGender,
           ageRange,
           selectedScript: { ...script, narration },
+          showCaptions,
+          showDesignElements,
         },
-        pipeline: {
-          totalScenes: 1,
-          pipelineModel: "heygen",
-          heygenVideoId: videoId,
-          heygenAssetCount: files.length,
-          timeline: timeline || [],
-        },
-      },
-      generated_images: [
-        {
-          url: effectiveFirstFrame || "",
-          videoUrl: null,
-          type: "video_scene",
-          sceneType: "full",
-          sceneIndex: 0,
-          timestamp: "0:00",
-          visual: description || "",
-          textOverlay: "",
+        hg_pipeline: {
+          timeline,
+          resolvedLanguage: resolved.language,
+          resolvedDialect: resolved.dialect,
           narration,
-          transition: "none",
-          durationMs: effectiveVideoLength * 1000,
-          videoDurationSeconds: effectiveVideoLength,
+          productImageUrl,
+          targetCountry,
+          productName,
+          description,
         },
-      ],
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
+      };
 
-    console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + HeyGen`);
+      await sb.from("projects").update({
+        text_content: updatedTextContent,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
 
-    return json({ success: true, videoId, pipelineModel: "heygen" });
+      // Chain to next step
+      fireNextStep("first_frame");
+      return json({ success: true, step: "timeline", projectId });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // STEP 2 — FIRST FRAME IMAGE GENERATION (3 retries)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "first_frame") {
+      const productImageUrl = hgPipeline.productImageUrl || project.image_url;
+      const productName = hgPipeline.productName || project.name;
+      const description = hgPipeline.description || project.description;
+      const presenterGender = intakeInputs.presenterGender || "female";
+      const ageRange = intakeInputs.ageRange || "25-35";
+      const dialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const targetCountry = hgPipeline.targetCountry || project.target_country;
+      const videoSize = intakeInputs.videoSize || "9:16";
+
+      console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generating for project ${projectId}`);
+
+      let firstFrameUrl: string | null = null;
+      if (productImageUrl) {
+        firstFrameUrl = await generateFirstFrame({
+          projectId,
+          productImageUrl,
+          productName,
+          description,
+          presenterGender,
+          ageRange,
+          dialect,
+          targetCountry,
+          aspectRatio: videoSize,
+          sb,
+        });
+
+        if (!firstFrameUrl) {
+          throw new Error("First frame generation failed after 3 attempts");
+        }
+        console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generated ✅`);
+      }
+
+      // Save first frame URL for the next step
+      const updatedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          firstFrameUrl: firstFrameUrl || productImageUrl,
+        },
+      };
+
+      await sb.from("projects").update({
+        text_content: updatedTextContent,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      // Chain to next step
+      fireNextStep("heygen");
+      return json({ success: true, step: "first_frame", projectId });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // STEP 3 — HEYGEN VIDEO DISPATCH (3 retries)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "heygen") {
+      const productImageUrl = hgPipeline.productImageUrl || project.image_url;
+      const firstFrameUrl = hgPipeline.firstFrameUrl || productImageUrl;
+      const timeline = hgPipeline.timeline;
+      const narration = hgPipeline.narration || "";
+      const productName = hgPipeline.productName || project.name;
+      const description = hgPipeline.description || project.description;
+      const targetCountry = hgPipeline.targetCountry || project.target_country;
+      const resolvedLanguage = hgPipeline.resolvedLanguage || project.language;
+      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const presenterGender = intakeInputs.presenterGender || "female";
+      const ageRange = intakeInputs.ageRange || "25-35";
+      const videoLength = intakeInputs.videoLength || 15;
+      const videoSize = intakeInputs.videoSize || "9:16";
+      const showCaptions = intakeInputs.showCaptions === true;
+      const showDesignElements = intakeInputs.showDesignElements !== false;
+      const script = intakeInputs.selectedScript || {};
+
+      if (!timeline || timeline.length === 0) {
+        throw new Error("No timeline found — previous step may have failed");
+      }
+
+      console.log(`[HG-Pipeline] Step 4/4 (HeyGen): Dispatching video for project ${projectId}`);
+
+      // Build HeyGen prompt
+      const accent = resolveAccent(targetCountry);
+      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
+
+      const prompt = buildHeyGenPromptWithTimeline({
+        productName,
+        description,
+        narration,
+        language: resolvedLanguage,
+        dialect: resolvedDialect,
+        targetCountry,
+        presenterGender,
+        ageRange,
+        videoLength,
+        timeline,
+        productInteraction: script?.productInteraction,
+        accent,
+        showCaptions,
+        showDesignElements,
+        videoSize,
+      });
+
+      // Upload assets to HeyGen (3 retries)
+      const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
+      const MAX_STEP_RETRIES = 3;
+      let files: Array<{ asset_id: string }> = [];
+
+      for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+        try {
+          files = [];
+          if (productImageUrl) {
+            const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
+            files.push({ asset_id: productAssetId });
+          }
+          if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
+            const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
+            files.push({ asset_id: firstFrameAssetId });
+          }
+          console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
+          break;
+        } catch (uploadErr) {
+          console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+          if (attempt >= MAX_STEP_RETRIES) {
+            throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+          }
+          await new Promise((r) => setTimeout(r, attempt * 3000));
+        }
+      }
+
+      // Call HeyGen Video Agent API (3 retries)
+      console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
+
+      const heygenPayload = {
+        prompt,
+        files: files.length > 0 ? files : undefined,
+        callback_id: projectId,
+        callback_url: callbackUrl,
+      };
+
+      let videoId: string | null = null;
+
+      for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+        try {
+          const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+            method: "POST",
+            headers: {
+              "X-API-KEY": HEYGEN_API_KEY,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(heygenPayload),
+          });
+
+          const heygenRespText = await heygenResp.text();
+          console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+
+          let heygenData: any;
+          try {
+            heygenData = JSON.parse(heygenRespText);
+          } catch {
+            throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+          }
+
+          if (!heygenResp.ok || heygenData.error) {
+            throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+          }
+
+          videoId = heygenData.data?.video_id;
+          if (!videoId) {
+            throw new Error("HeyGen did not return a video_id");
+          }
+
+          heygenDispatched = true;
+          console.log(`[HG-Pipeline] HeyGen dispatched: video_id=${videoId} ✅`);
+          break;
+        } catch (hgErr) {
+          console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
+          if (attempt >= MAX_STEP_RETRIES) {
+            throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+          }
+          await new Promise((r) => setTimeout(r, attempt * 5000));
+        }
+      }
+
+      // Save final pipeline state
+      const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
+      await sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "heygen-video-agent",
+        call_type: "heygen_video_generation",
+        cost_usd: heygenCostUsd,
+      });
+
+      // Preserve intake_inputs, replace pipeline and hg_pipeline
+      await sb.from("projects").update({
+        text_content: {
+          intake_inputs: { ...intakeInputs },
+          pipeline: {
+            totalScenes: 1,
+            pipelineModel: "heygen",
+            heygenVideoId: videoId,
+            heygenAssetCount: files.length,
+            timeline: timeline || [],
+          },
+        },
+        generated_images: [
+          {
+            url: firstFrameUrl || "",
+            videoUrl: null,
+            type: "video_scene",
+            sceneType: "full",
+            sceneIndex: 0,
+            timestamp: "0:00",
+            visual: description || "",
+            textOverlay: "",
+            narration,
+            transition: "none",
+            durationMs: videoLength * 1000,
+            videoDurationSeconds: videoLength,
+          },
+        ],
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + HeyGen`);
+
+      return json({ success: true, videoId, step: "heygen", pipelineModel: "heygen" });
+    }
+
+    return json({ error: `Unknown step: ${currentStep}` }, 400);
   } catch (err) {
-    console.error("generate-hg-video-ad error:", err);
+    console.error(`[HG-Pipeline] Error in step "${currentStep}":`, err);
 
     try {
       if (projectId) {
@@ -995,7 +1105,6 @@ Deno.serve(async (req) => {
 
         if (heygenDispatched) {
           // HeyGen was already called — the webhook will handle success/failure.
-          // Do NOT mark as failed or refund credits here.
           console.warn(`[HG-Pipeline] Error after HeyGen dispatch (webhook will handle outcome): ${err}`);
         } else {
           // HeyGen was never called — safe to mark as failed and refund.
@@ -1008,17 +1117,17 @@ Deno.serve(async (req) => {
               p_user_id: proj.data.user_id,
               p_amount: refundAmount,
               p_type: "refund",
-              p_description: `HG Video ad generation failed — refund (${refundAmount} credits)`,
+              p_description: `HG Video ad failed at step "${currentStep}" — refund (${refundAmount} credits)`,
             });
 
             const textContent = proj.data.text_content || {};
-            (textContent as any).failureReason = `HeyGen pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
+            (textContent as any).failureReason = `HeyGen pipeline failed at step "${currentStep}": ${err instanceof Error ? err.message : String(err)}`;
 
             await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
             await sb.from("generation_failures").insert({
               project_id: projectId,
               user_id: proj.data.user_id,
-              error_summary: `HeyGen pipeline error: ${err instanceof Error ? err.message : String(err)}`,
+              error_summary: `HG pipeline step "${currentStep}": ${err instanceof Error ? err.message : String(err)}`,
             });
           }
         }
