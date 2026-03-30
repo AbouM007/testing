@@ -494,6 +494,7 @@ export default function Dashboard() {
   const [query, setQuery] = useState('');
   const [activatingProjectId, setActivatingProjectId] = useState<string | null>(null);
   const [retryingProjectIds, setRetryingProjectIds] = useState<Set<string>>(new Set());
+  const [failedHistoryProjectIds, setFailedHistoryProjectIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
   const [isFirstProject, setIsFirstProject] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -557,11 +558,21 @@ export default function Dashboard() {
         );
       }
 
-      const { data: projectsData, error: projectsError, count: projectsCount } = await supabase
-        .from('projects')
-        .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
-        .order('created_at', { ascending: false })
-        .range(0, 2999);
+      const [projectsResult, failuresResult] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id, name, description, target_country, price, currency, language, image_url, brand_color, status, slug, created_at, updated_at, generation_flow, generated_images, text_content', { count: 'exact' })
+          .order('created_at', { ascending: false })
+          .range(0, 2999),
+        supabase
+          .from('generation_failures')
+          .select('project_id')
+          .eq('user_id', user.id)
+          .not('project_id', 'is', null),
+      ]);
+
+      const { data: projectsData, error: projectsError, count: projectsCount } = projectsResult;
+      const { data: failuresData } = failuresResult;
 
       if (projectsError) {
         console.error('Failed to load projects', projectsError);
@@ -569,6 +580,9 @@ export default function Dashboard() {
       } else {
         setProjects((projectsData as ProjectRow[]) || []);
         setTotalProjectCount(projectsCount ?? projectsData?.length ?? 0);
+        setFailedHistoryProjectIds(
+          new Set((failuresData || []).map((f: { project_id: string | null }) => f.project_id).filter(Boolean) as string[])
+        );
       }
 
       setLoading(false);
@@ -851,18 +865,20 @@ export default function Dashboard() {
               const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
               const isRetrying = retryingProjectIds.has(project.id);
+              const hasFailureHistory = failedHistoryProjectIds.has(project.id);
+              const showRetryButton = isFailed || isRetrying || (isPending && hasFailureHistory);
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isRetrying && !canGenerateDraft && (
+                  {isPending && !showRetryButton && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {isPending && !isRetrying && canGenerateDraft && (
+                  {isPending && !showRetryButton && canGenerateDraft && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
-                  {(isFailed || isRetrying) && (
+                  {showRetryButton && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
                       disabled={isRetrying}
@@ -885,18 +901,20 @@ export default function Dashboard() {
               const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
               const isFailed = project.status === 'failed';
               const isRetrying = retryingProjectIds.has(project.id);
+              const hasFailureHistory = failedHistoryProjectIds.has(project.id);
+              const showRetryButton = isFailed || isRetrying || (isPending && hasFailureHistory);
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isRetrying && !canGenerateDraft && (
+                  {isPending && !showRetryButton && !canGenerateDraft && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && !isRetrying && canGenerateDraft && (
+                  {isPending && !showRetryButton && canGenerateDraft && (
                     <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
                   )}
-                  {(isFailed || isRetrying) && (
+                  {showRetryButton && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
                       disabled={isRetrying}
@@ -922,6 +940,8 @@ export default function Dashboard() {
                const creditCost = getProjectCreditCost(project);
                const canGenerateDraft = (profile?.credits ?? 0) >= creditCost;
                const isRetrying = retryingProjectIds.has(project.id);
+               const hasFailureHistory = failedHistoryProjectIds.has(project.id);
+               const showRetryButton = (project.status as string) === 'failed' || isRetrying || (showDraftButton && hasFailureHistory);
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -985,7 +1005,7 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {showDraftButton && !isRetrying && !canGenerateDraft && (
+                  {showDraftButton && !showRetryButton && !canGenerateDraft && (
                     <Link
                       to="/choose-plan"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
@@ -993,7 +1013,7 @@ export default function Dashboard() {
                       <CreditCard className="w-3.5 h-3.5" /> Choose Plan
                     </Link>
                   )}
-                  {showDraftButton && !isRetrying && canGenerateDraft && (
+                  {showDraftButton && !showRetryButton && canGenerateDraft && (
                     <DraftGenerateButton
                       projectId={project.id}
                       flow={project.generation_flow}
@@ -1004,7 +1024,7 @@ export default function Dashboard() {
                       isFirstProject={false}
                     />
                   )}
-                  {((project.status as string) === 'failed' || isRetrying) && (
+                  {showRetryButton && (
                     <button
                       onClick={() => handleRetryFailed(project.id)}
                       disabled={isRetrying}
