@@ -431,6 +431,12 @@ async function generateFirstFrame(args: {
 
 /* ── Generate detailed timeline via KIE LLM ──────────── */
 
+const TIMELINE_MODEL_CHAIN = [
+  "gemini-2.5-flash",
+  "gemini-2.5-pro",
+  "gemini-1.5-pro",
+];
+
 async function generateTimeline(args: {
   narration: string;
   productName: string;
@@ -452,7 +458,6 @@ async function generateTimeline(args: {
     return null;
   }
 
-  const KIE_MODEL = "gemini-2.5-flash";
   const dialectNote = args.dialect ? ` (${args.dialect} dialect)` : "";
 
   function isArabic(lang?: string, dial?: string): boolean {
@@ -506,153 +511,146 @@ CRITICAL — NO STATIC IMAGES:
 - NEVER describe showing a static product photo or still image at any point
 - Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
 
-  const MAX_RETRIES = 3;
+  const MAX_RETRIES_PER_MODEL = 2;
 
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    console.log(`[HG-Timeline] Attempt ${attempt}/${MAX_RETRIES}`);
-    try {
-      const response = await fetch(`https://api.kie.ai/${KIE_MODEL}/v1/chat/completions`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${KIE_API_KEY}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          model: KIE_MODEL,
-          messages: [
-            { role: "system", content: "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool." },
-            { role: "user", content: prompt },
-          ],
-          tools: [{
-            type: "function",
-            function: {
-              name: "return_timeline",
-              description: "Return the video timeline",
-              parameters: {
-                type: "object",
-                properties: {
-                  timeline: {
-                    type: "array",
-                    items: {
-                      type: "object",
-                      properties: {
-                        timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
-                        visual: { type: "string", description: "Visual/camera description for this scene" },
-                        textOverlay: { type: "string" },
-                        narration: { type: "string", description: "The narration text spoken during this scene" },
-                        transition: { type: "string" },
+  for (const kieModel of TIMELINE_MODEL_CHAIN) {
+    console.log(`[HG-Timeline] Trying model: ${kieModel}`);
+
+    for (let attempt = 1; attempt <= MAX_RETRIES_PER_MODEL; attempt++) {
+      console.log(`[HG-Timeline] Model ${kieModel}, attempt ${attempt}/${MAX_RETRIES_PER_MODEL}`);
+      try {
+        const response = await fetch(`https://api.kie.ai/${kieModel}/v1/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${KIE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: kieModel,
+            messages: [
+              { role: "system", content: "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool." },
+              { role: "user", content: prompt },
+            ],
+            tools: [{
+              type: "function",
+              function: {
+                name: "return_timeline",
+                description: "Return the video timeline",
+                parameters: {
+                  type: "object",
+                  properties: {
+                    timeline: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
+                          visual: { type: "string", description: "Visual/camera description for this scene" },
+                          textOverlay: { type: "string" },
+                          narration: { type: "string", description: "The narration text spoken during this scene" },
+                          transition: { type: "string" },
+                        },
+                        required: ["timestamp", "visual", "narration"],
+                        additionalProperties: false,
                       },
-                      required: ["timestamp", "visual", "narration"],
-                      additionalProperties: false,
                     },
                   },
+                  required: ["timeline"],
+                  additionalProperties: false,
                 },
-                required: ["timeline"],
-                additionalProperties: false,
               },
-            },
-          }],
-          tool_choice: { type: "function", function: { name: "return_timeline" } },
-        }),
-      });
+            }],
+            tool_choice: { type: "function", function: { name: "return_timeline" } },
+          }),
+        });
 
-      if (!response.ok) {
-        console.warn(`[HG-Timeline] KIE API failed [${response.status}] on attempt ${attempt}`);
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-        return null;
-      }
-
-      const data = await response.json();
-      let parsed: any = null;
-
-      // Debug: log full response structure
-      const msg = data.choices?.[0]?.message;
-      const finishReason = data.choices?.[0]?.finish_reason;
-      console.log(`[HG-Timeline] Response attempt ${attempt}: finish_reason=${finishReason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}, content_type=${typeof msg?.content}`);
-      if (msg?.tool_calls?.length) {
-        console.log(`[HG-Timeline] Tool call name: ${msg.tool_calls[0]?.function?.name}, args preview: ${(msg.tool_calls[0]?.function?.arguments || "").substring(0, 300)}`);
-      }
-      if (msg?.content) {
-        const preview = typeof msg.content === "string" ? msg.content.substring(0, 300) : JSON.stringify(msg.content).substring(0, 300);
-        console.log(`[HG-Timeline] Content preview: ${preview}`);
-      }
-
-      if (finishReason === "content_filter") {
-        throw new NonRetryablePipelineError("Timeline generation was blocked by provider content filtering");
-      }
-
-      // Primary: extract from tool call
-      const toolCall = msg?.tool_calls?.[0];
-      if (toolCall?.function?.arguments) {
-        try {
-          parsed = JSON.parse(toolCall.function.arguments);
-        } catch (e) {
-          console.warn(`[HG-Timeline] Failed to parse tool call arguments on attempt ${attempt}:`, e);
+        if (!response.ok) {
+          console.warn(`[HG-Timeline] KIE API failed [${response.status}] on model ${kieModel} attempt ${attempt}`);
+          if (attempt < MAX_RETRIES_PER_MODEL) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+          break; // try next model
         }
-      }
 
-      // Fallback: extract JSON from text content when model ignores tool_choice
-      if (!parsed) {
-        const msgContent = msg?.content;
-        const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
-        if (textContent.trim()) {
-          console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content on attempt ${attempt}`);
-          const patterns = [
-            /```(?:json)?\s*([\s\S]*?)```/,
-            /(\{[\s\S]*"timeline"[\s\S]*\})/,
-            /(\[[\s\S]*\])/,
-          ];
-          for (const pattern of patterns) {
-            const jsonMatch = textContent.match(pattern);
-            if (jsonMatch?.[1]) {
-              try {
-                const extracted = JSON.parse(jsonMatch[1].trim());
-                if (Array.isArray(extracted)) parsed = { timeline: extracted };
-                else if (extracted.timeline) parsed = extracted;
-                else parsed = { timeline: [extracted] };
-                if (parsed?.timeline?.length) {
-                  console.log(`[HG-Timeline] Fallback parse succeeded with pattern ${pattern.source.substring(0, 30)}`);
-                  break;
+        const data = await response.json();
+        let parsed: any = null;
+
+        const msg = data.choices?.[0]?.message;
+        const finishReason = data.choices?.[0]?.finish_reason;
+        console.log(`[HG-Timeline] Response model=${kieModel} attempt=${attempt}: finish_reason=${finishReason}, has_tool_calls=${!!msg?.tool_calls?.length}, has_content=${!!msg?.content}`);
+
+        if (finishReason === "content_filter") {
+          console.warn(`[HG-Timeline] Model ${kieModel} blocked by content_filter — falling back to next model`);
+          break; // exit retry loop, try next model in chain
+        }
+
+        // Primary: extract from tool call
+        const toolCall = msg?.tool_calls?.[0];
+        if (toolCall?.function?.arguments) {
+          try {
+            parsed = JSON.parse(toolCall.function.arguments);
+          } catch (e) {
+            console.warn(`[HG-Timeline] Failed to parse tool call arguments on model ${kieModel} attempt ${attempt}:`, e);
+          }
+        }
+
+        // Fallback: extract JSON from text content
+        if (!parsed) {
+          const msgContent = msg?.content;
+          const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
+          if (textContent.trim()) {
+            console.log(`[HG-Timeline] No tool call, attempting fallback parse from text content`);
+            const patterns = [
+              /```(?:json)?\s*([\s\S]*?)```/,
+              /(\{[\s\S]*"timeline"[\s\S]*\})/,
+              /(\[[\s\S]*\])/,
+            ];
+            for (const pattern of patterns) {
+              const jsonMatch = textContent.match(pattern);
+              if (jsonMatch?.[1]) {
+                try {
+                  const extracted = JSON.parse(jsonMatch[1].trim());
+                  if (Array.isArray(extracted)) parsed = { timeline: extracted };
+                  else if (extracted.timeline) parsed = extracted;
+                  else parsed = { timeline: [extracted] };
+                  if (parsed?.timeline?.length) {
+                    console.log(`[HG-Timeline] Fallback parse succeeded`);
+                    break;
+                  }
+                } catch {
+                  continue;
                 }
-              } catch {
-                continue;
               }
             }
           }
         }
+
+        if (!parsed?.timeline?.length) {
+          console.warn(`[HG-Timeline] Empty timeline on model ${kieModel} attempt ${attempt}`);
+          if (attempt < MAX_RETRIES_PER_MODEL) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
+          break; // try next model
+        }
+
+        console.log(`[HG-Timeline] ✅ Generated timeline with ${parsed.timeline.length} entries using model ${kieModel}`);
+
+        // Log cost
+        const usage = data.usage;
+        await args.sb.from("generation_costs").insert({
+          project_id: args.projectId,
+          model: `kie-${kieModel}`,
+          call_type: "kie_text_timeline",
+          input_tokens: usage?.prompt_tokens || 0,
+          output_tokens: usage?.completion_tokens || 0,
+          cost_usd: kieModel.includes("pro") ? 0.01 : 0.003,
+        });
+
+        return parsed.timeline;
+      } catch (err) {
+        console.error(`[HG-Timeline] Error on model ${kieModel} attempt ${attempt}:`, err);
+        if (attempt < MAX_RETRIES_PER_MODEL) await new Promise(r => setTimeout(r, attempt * 3000));
       }
-
-      if (!parsed?.timeline?.length) {
-        console.warn(`[HG-Timeline] Empty or invalid timeline on attempt ${attempt}. Raw message keys: ${Object.keys(msg || {}).join(",")}`);
-        if (attempt < MAX_RETRIES) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-        return null;
-      }
-
-      console.log(`[HG-Timeline] Generated timeline with ${parsed.timeline.length} entries`);
-
-      // Log cost
-      const usage = data.usage;
-      await args.sb.from("generation_costs").insert({
-        project_id: args.projectId,
-        model: "kie-gemini-2.5-flash",
-        call_type: "kie_text_timeline",
-        input_tokens: usage?.prompt_tokens || 0,
-        output_tokens: usage?.completion_tokens || 0,
-        cost_usd: 0.003,
-      });
-
-      return parsed.timeline;
-    } catch (err) {
-      if (err instanceof NonRetryablePipelineError) {
-        console.error(`[HG-Timeline] Non-retryable error on attempt ${attempt}: ${err.message}`);
-        throw err;
-      }
-      console.error(`[HG-Timeline] Error on attempt ${attempt}:`, err);
-      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3000));
     }
   }
 
-  console.warn("[HG-Timeline] All 3 attempts failed");
+  console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.join(" → ")})`);
   return null;
 }
 

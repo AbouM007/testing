@@ -24,8 +24,7 @@ serve(async (req) => {
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
-    const KIE_TEXT_BASE = "https://api.kie.ai";
-    const KIE_MODEL = "gemini-2.5-flash";
+    const MODEL_CHAIN = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-pro"];
 
     const dialectNote = dialect ? ` (${dialect} dialect)` : "";
     const arabic = isArabicLanguage(language, dialect);
@@ -91,70 +90,99 @@ CRITICAL TIMING RULES:
 - ALL text must be in ${dialect || language} — absolutely NO English or other language leaking
 - Make the timeline cinematic, engaging, and optimized for ${videoType} style${scriptEnforcement}`;
 
-    const response = await fetch(`${KIE_TEXT_BASE}/${KIE_MODEL}/v1/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${KIE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: KIE_MODEL,
-        messages: [
-          { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
-          { role: "user", content: prompt },
-        ],
-        tools: [{
-          type: "function",
-          function: {
-            name: "return_timeline",
-            description: "Return the video timeline",
-            parameters: {
-              type: "object",
-              properties: {
-                timeline: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      timestamp: { type: "string", description: "Timestamp like 0:00, 0:03, 0:15" },
-                      visual: { type: "string", description: "What the viewer sees" },
-                      textOverlay: { type: "string", description: "On-screen text if any" },
-                      narration: { type: "string", description: "Voiceover narration for this segment" },
-                      transition: { type: "string", description: "Transition to next scene (cut, fade, zoom, swipe)" },
+    let timeline: any[] | null = null;
+    let usedModel = "";
+
+    for (const kieModel of MODEL_CHAIN) {
+      console.log(`[Timeline] Trying model: ${kieModel}`);
+      try {
+        const response = await fetch(`https://api.kie.ai/${kieModel}/v1/chat/completions`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${KIE_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: kieModel,
+            messages: [
+              { role: "system", content: "You are a professional video ad director creating detailed production timelines. Always respond using the requested tool." },
+              { role: "user", content: prompt },
+            ],
+            tools: [{
+              type: "function",
+              function: {
+                name: "return_timeline",
+                description: "Return the video timeline",
+                parameters: {
+                  type: "object",
+                  properties: {
+                    timeline: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          timestamp: { type: "string", description: "Timestamp like 0:00, 0:03, 0:15" },
+                          visual: { type: "string", description: "What the viewer sees" },
+                          textOverlay: { type: "string", description: "On-screen text if any" },
+                          narration: { type: "string", description: "Voiceover narration for this segment" },
+                          transition: { type: "string", description: "Transition to next scene (cut, fade, zoom, swipe)" },
+                        },
+                        required: ["timestamp", "visual"],
+                        additionalProperties: false,
+                      },
                     },
-                    required: ["timestamp", "visual"],
-                    additionalProperties: false,
                   },
+                  required: ["timeline"],
+                  additionalProperties: false,
                 },
               },
-              required: ["timeline"],
-              additionalProperties: false,
-            },
-          },
-        }],
-        tool_choice: { type: "function", function: { name: "return_timeline" } },
-      }),
-    });
-
-    if (!response.ok) {
-      const errText = await response.text();
-      console.error("AI gateway error:", response.status, errText);
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limited, please try again shortly." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            }],
+            tool_choice: { type: "function", function: { name: "return_timeline" } },
+          }),
         });
+
+        if (!response.ok) {
+          const errText = await response.text();
+          console.error(`[Timeline] ${kieModel} failed [${response.status}]: ${errText.substring(0, 200)}`);
+          if (response.status === 429) {
+            return new Response(JSON.stringify({ error: "Rate limited, please try again shortly." }), {
+              status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          continue;
+        }
+
+        const data = await response.json();
+        const finishReason = data.choices?.[0]?.finish_reason;
+        if (finishReason === "content_filter") {
+          console.warn(`[Timeline] ${kieModel} blocked by content_filter — trying next model`);
+          continue;
+        }
+
+        const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+        if (!toolCall) {
+          console.warn(`[Timeline] ${kieModel} returned no tool call — trying next model`);
+          continue;
+        }
+
+        const parsed = JSON.parse(toolCall.function.arguments);
+        if (parsed.timeline?.length) {
+          timeline = parsed.timeline;
+          usedModel = kieModel;
+          console.log(`[Timeline] ✅ Generated ${timeline.length} entries using ${kieModel}`);
+          break;
+        }
+        console.warn(`[Timeline] ${kieModel} returned empty timeline — trying next model`);
+      } catch (modelErr) {
+        console.error(`[Timeline] ${kieModel} error:`, modelErr);
       }
-      throw new Error("AI generation failed");
     }
 
-    const data = await response.json();
-    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error("No tool call in response");
+    if (!timeline || timeline.length === 0) {
+      throw new Error("Timeline generation failed across all models");
+    }
 
-    const parsed = JSON.parse(toolCall.function.arguments);
-    console.log(`Generated timeline with ${parsed.timeline.length} entries`);
-
-    return new Response(JSON.stringify({ timeline: parsed.timeline }), {
+    return new Response(JSON.stringify({ timeline }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
