@@ -478,7 +478,7 @@ const translations: Record<Lang, Record<string, string>> = {
     // ChoosePlan
     'choosePlan.freeBanner': '🎁 Get 5 welcome credits FREE when you subscribe to your first plan!',
     'choosePlan.title': 'Choose Your Plan',
-    'choosePlan.desc': 'Pick a plan to get started. Your plan activates instantly and you receive 5 free welcome credits on your first generation!',
+    'choosePlan.desc': 'Pick a plan to get started. Your plan activates instantly and you receive 5 free welcome credits on your first subscription!',
     'choosePlan.contactWhatsApp': 'Subscribe via WhatsApp',
     'choosePlan.footer': 'Your plan is activated automatically after payment. Head to your dashboard to generate your first landing page!',
     'choosePlan.currentPlan': 'Current plan',
