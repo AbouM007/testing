@@ -615,12 +615,6 @@ export default function Dashboard() {
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
-    const isPaid = profile?.plan && profile.plan !== 'free';
-    if (!isPaid) {
-      navigate('/choose-plan');
-      return;
-    }
-
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
@@ -648,233 +642,25 @@ export default function Dashboard() {
       navigate('/choose-plan');
       return;
     }
-
-    setActivatingProjectId(projectId);
-    try {
-      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
-      await refreshProfile();
-      toast.success(t('dashboard.freeLpStarted'));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : t('dashboard.freeLpStartFailed'));
-    } finally {
-      setActivatingProjectId(null);
-    }
-  };
-
-  const handleRetryFailed = async (projectId: string) => {
-    if (!user || activatingProjectId) return;
-
-    const project = projects.find(p => p.id === projectId);
-    if (!project) return;
-
-    const flow = project.generation_flow;
-    const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
-
-    // Determine credit cost
-    let creditCost = 0;
-    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad') {
-      const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
-      creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
-    } else if (flow === 'ad_image') {
-      creditCost = 3;
-    } else {
-      creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-    }
-
-    // Check credits
-    const userCredits = profile?.credits ?? 0;
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-      navigate('/choose-plan');
-      return;
-    }
-
-    setActivatingProjectId(projectId);
-    try {
-      // Reset status to pending_payment so activate-free-lp can pick it up
-      const { error: resetError } = await supabase
-        .from('projects')
-        .update({ status: 'pending_payment' })
-        .eq('id', projectId);
-      if (resetError) throw resetError;
-
-      // Trigger generation directly (skip plan check)
-      const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      setProjects((prev) => prev.map((p) => (p.id === projectId ? { ...p, status: 'generating' } : p)));
-      await refreshProfile();
-      toast.success(t('dashboard.freeLpStarted'));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : (lang === 'ar' ? 'فشل إعادة المحاولة' : 'Retry failed'));
-    } finally {
-      setActivatingProjectId(null);
-    }
-  };
-
-  // Filter and categorize
-  const filtered = projects.filter(
-    p => p.name.toLowerCase().includes(query.toLowerCase()) || p.description.toLowerCase().includes(query.toLowerCase())
-  );
-
-  const categorized = useMemo(() => ({
-    landing_pages: filtered.filter(p => getCategory(p.generation_flow) === 'landing_pages'),
-    video_ads: filtered.filter(p => getCategory(p.generation_flow) === 'video_ads'),
-    ad_images: filtered.filter(p => getCategory(p.generation_flow) === 'ad_images'),
-  }), [filtered]);
-
-  // Category counts
-  const counts = useMemo(() => ({
-    landing_pages: projects.filter(p => getCategory(p.generation_flow) === 'landing_pages').length,
-    video_ads: projects.filter(p => getCategory(p.generation_flow) === 'video_ads').length,
-    ad_images: projects.filter(p => getCategory(p.generation_flow) === 'ad_images').length,
-  }), [projects]);
-
-  // Auto-select tab: prefer URL param, then fallback to first tab with content
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    if (tabParam && ['landing_pages', 'video_ads', 'ad_images'].includes(tabParam)) {
-      setActiveTab(tabParam as any);
-      return;
-    }
-    if (!loading && projects.length > 0) {
-      if (counts.landing_pages === 0 && counts.video_ads > 0) setActiveTab('video_ads');
-      else if (counts.landing_pages === 0 && counts.ad_images > 0) setActiveTab('ad_images');
-    }
-  }, [loading, projects.length, searchParams]);
-
-  const activeCategory = CATEGORIES.find(c => c.key === activeTab)!;
-  const activeProjects = categorized[activeTab];
-
-  // Reset page when tab or query changes
-  useEffect(() => { setCurrentPage(1); }, [activeTab, query]);
-
-  // Pagination
-  const totalPages = Math.max(1, Math.ceil(activeProjects.length / perPage));
-  const paginatedProjects = activeProjects.slice((currentPage - 1) * perPage, currentPage * perPage);
-
-  const handleDeleteProject = (id: string) => {
-    setProjects(prev => prev.filter(p => p.id !== id));
-  };
-
-  return (
-    <div>
-      <div className="max-w-7xl mx-auto">
-        {/* Credits banner */}
-        {profile && (
-          <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Coins className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">{t('dashboard.creditsBalance')}</p>
-                <p className="text-2xl font-black text-foreground leading-tight">{profile.credits}</p>
-              </div>
-            </div>
-            <Link
-              to="/pricing"
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all shrink-0"
-            >
-              {t('dashboard.topUp')} <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        )}
-
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-3xl font-black text-foreground tracking-tight">{t('dashboard.projects')}</h1>
-            <p className="text-muted-foreground mt-1">{totalProjectCount.toLocaleString()} {t('dashboard.landingPagesGenerated')}</p>
-          </div>
-          <Link
-            to="/new"
-            className="flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-base font-bold hover:bg-primary/90 transition-all shadow-lg shadow-primary/20 self-stretch sm:self-auto"
-          >
-            <Plus className="w-5 h-5" /> {t('dashboard.newProject')}
-          </Link>
-        </div>
-
-        {/* Category tabs */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-secondary/50 border border-border mb-6 overflow-x-auto">
-          {CATEGORIES.map(cat => {
-            const isActive = activeTab === cat.key;
-            const count = counts[cat.key];
-            return (
-              <button
-                key={cat.key}
-                onClick={() => setActiveTab(cat.key)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition-all ${
-                  isActive
-                    ? 'bg-background text-foreground shadow-sm border border-border'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-background/50'
-                }`}
-              >
-                {cat.icon}
-                {cat.label}
-                {count > 0 && (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
-                  }`}>
-                    {count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search */}
-        <div className="relative max-w-md mb-8">
-          <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder={t('dashboard.searchProjects')}
-            className="w-full ps-10 pe-4 py-2.5 rounded-xl bg-secondary border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 text-sm"
-          />
-        </div>
-
-        {/* Project grid */}
-        {loading ? (
-          <div className="flex items-center justify-center py-32">
-            <Loader2 className="w-8 h-8 text-primary animate-spin" />
-          </div>
-        ) : activeProjects.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-32 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
-              {activeCategory.icon}
-            </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2">{activeCategory.emptyText}</h3>
-            <p className="text-muted-foreground mb-6 text-sm max-w-sm">{activeCategory.emptyDesc}</p>
-            <Link
-              to="/new"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-all"
-            >
-              <Plus className="w-4 h-4" /> {t('dashboard.createProject')}
-            </Link>
-          </div>
+...
         ) : activeTab === 'video_ads' ? (
           /* Video grid — taller cards in a responsive grid */
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
-              const isPaid = profile?.plan && profile.plan !== 'free';
               const videoLength = project.text_content?.intake_inputs?.videoLength || 15;
               const creditCost = videoLength >= 45 ? 40 : videoLength >= 30 ? 30 : 15;
+              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <VideoAdCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isPaid && (
+                  {isPending && !hasEnoughCredits && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
-                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && isPaid && (
+                  {isPending && hasEnoughCredits && (
                     <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
@@ -896,18 +682,19 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {paginatedProjects.map(project => {
               const isPending = project.status === 'pending_payment' || project.status === 'draft';
-              const isPaid = profile?.plan && profile.plan !== 'free';
+              const creditCost = 3;
+              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
               const isFailed = project.status === 'failed';
               return (
                 <div key={project.id} className="space-y-2">
                   <AdImageCard project={project} onDelete={handleDeleteProject} />
-                  {isPending && !isPaid && (
+                  {isPending && !hasEnoughCredits && (
                     <Link to="/choose-plan" className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
                       <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {isPending && isPaid && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={3} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
+                  {isPending && hasEnoughCredits && (
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={isFirstProject} />
                   )}
                   {isFailed && (
                     <button
@@ -934,7 +721,7 @@ export default function Dashboard() {
               const mets = lpMetrics(project.id, project.text_content?.intake_inputs?.lpType);
               const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
               const creditCost = lpType === 'advanced' ? 10 : lpType === 'detailed' ? 8 : 5;
-              const isPaid = profile?.plan && profile.plan !== 'free';
+              const hasEnoughCredits = (profile?.credits ?? 0) + (isFirstProject ? 5 : 0) >= creditCost;
 
               return (
                 <div key={project.id} className="relative space-y-2">
@@ -998,15 +785,15 @@ export default function Dashboard() {
                     </p>
                   </div>
 
-                  {showDraftButton && !isPaid && (
+                  {showDraftButton && !hasEnoughCredits && (
                     <Link
                       to="/choose-plan"
                       className="flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-primary text-primary-foreground text-sm font-black hover:bg-primary/90 transition-colors shadow-lg shadow-primary/20"
                     >
-                      <CreditCard className="w-3.5 h-3.5" /> Choose Plan
+                      <CreditCard className="w-3.5 h-3.5" /> {lang === 'ar' ? 'اختر باقة' : 'Choose Plan'}
                     </Link>
                   )}
-                  {showDraftButton && isPaid && (
+                  {showDraftButton && hasEnoughCredits && (
                     <DraftGenerateButton
                       projectId={project.id}
                       flow={project.generation_flow}
