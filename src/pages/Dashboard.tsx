@@ -700,7 +700,6 @@ export default function Dashboard() {
         .update({ status: 'pending_payment' })
         .eq('id', projectId);
       if (resetError) throw resetError;
-      setProjects(prev => prev.map(p => p.id === projectId ? { ...p, status: 'pending_payment' } : p));
 
       // Trigger generation directly (skip plan check)
       const { data, error } = await supabase.functions.invoke('activate-free-lp', { body: { projectId } });
