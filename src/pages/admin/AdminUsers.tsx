@@ -20,6 +20,8 @@ interface Profile {
   created_at: string;
   is_admin: boolean;
   plan: string;
+  payout_method: string | null;
+  payout_account: string | null;
 }
 
 interface PricingPlan {

@@ -230,6 +230,16 @@ export default function AdminAffiliate() {
                         <div className="text-foreground font-medium">{p.referrer_name || '—'}</div>
                         <div className="text-xs text-muted-foreground">{p.referrer_email}</div>
                       </td>
+                      <td className="py-2 px-2">
+                        {p.payout_method ? (
+                          <div>
+                            <Badge variant="outline" className="capitalize">{p.payout_method}</Badge>
+                            <div className="text-xs text-muted-foreground mt-0.5">{p.payout_account}</div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-destructive">Not set</span>
+                        )}
+                      </td>
                       <td className="py-2 px-2 text-foreground">{p.period_month}</td>
                       <td className="py-2 px-2 text-right text-foreground">{p.commission_count}</td>
                       <td className="py-2 px-2 text-right text-primary font-semibold">${p.total_commission.toFixed(2)}</td>
