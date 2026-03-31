@@ -43,6 +43,8 @@ import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
+import Affiliate from "./pages/Affiliate";
+import AdminAffiliate from "./pages/admin/AdminAffiliate";
 
 
 const queryClient = new QueryClient({
