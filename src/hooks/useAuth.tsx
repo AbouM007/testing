@@ -85,6 +85,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (session?.user) {
           setTimeout(() => fetchProfile(session.user.id), 0);
           subscribeToProfile(session.user.id);
+
+          // Attribute referral on first sign-in (covers Google OAuth and any flow)
+          const refCode = localStorage.getItem('referral_code');
+          if (refCode) {
+            supabase.rpc('attribute_referral', {
+              p_referral_code: refCode,
+              p_referred_user_id: session.user.id,
+            }).then(() => localStorage.removeItem('referral_code'))
+              .catch(() => { /* ignore duplicates */ });
+          }
         } else {
           setProfile(null);
           if (profileChannel) {
