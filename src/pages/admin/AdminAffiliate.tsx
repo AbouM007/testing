@@ -70,14 +70,16 @@ export default function AdminAffiliate() {
 
     // Get unique referrer IDs to load profiles
     const referrerIds = [...new Set(comms.map(c => c.referrer_id))];
+    let profileMap: Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }> = {};
     if (referrerIds.length > 0) {
       const { data: profilesData } = await supabase
         .from('profiles')
-        .select('id, email, full_name')
+        .select('id, email, full_name, payout_method, payout_account')
         .in('id', referrerIds);
-      const map: Record<string, { email: string; full_name: string }> = {};
-      (profilesData || []).forEach((p: any) => { map[p.id] = { email: p.email || '', full_name: p.full_name || '' }; });
-      setProfiles(map);
+      (profilesData || []).forEach((p: any) => {
+        profileMap[p.id] = { email: p.email || '', full_name: p.full_name || '', payout_method: p.payout_method || '', payout_account: p.payout_account || '' };
+      });
+      setProfiles(profileMap);
     }
 
     // Calculate pending payouts (commissions where eligible_date <= today, status = pending)
