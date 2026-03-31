@@ -36,6 +36,30 @@ async function verifyPaddleSignature(
   return computed === h1;
 }
 
+async function createAffiliateCommission(
+  supabase: any, userId: string, transactionAmount: number, description: string
+): Promise<void> {
+  try {
+    const { data: referral } = await supabase.from("affiliate_referrals").select("referrer_id").eq("referred_user_id", userId).single();
+    if (!referral) return;
+    const { data: setting } = await supabase.from("app_settings").select("value").eq("key", "affiliate_commission_rate").single();
+    const rate = setting?.value ? Number(setting.value) : 30;
+    const commissionAmount = (transactionAmount * rate) / 100;
+    const now = new Date();
+    const eligibleMonth = now.getMonth() + 2;
+    const eligibleYear = eligibleMonth > 12 ? now.getFullYear() + 1 : now.getFullYear();
+    const normalizedMonth = eligibleMonth > 12 ? eligibleMonth - 12 : eligibleMonth;
+    const eligibleDate = `${eligibleYear}-${String(normalizedMonth).padStart(2, "0")}-30`;
+    await supabase.from("affiliate_commissions").insert({
+      referrer_id: referral.referrer_id, referred_user_id: userId,
+      transaction_description: description, transaction_amount: transactionAmount,
+      commission_rate: rate, commission_amount: commissionAmount,
+      status: "pending", eligible_date: eligibleDate,
+    });
+    console.log("[paddle-webhook] Affiliate commission created:", { referrerId: referral.referrer_id, userId, amount: commissionAmount });
+  } catch (err) { console.error("[paddle-webhook] Failed to create affiliate commission:", err); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
