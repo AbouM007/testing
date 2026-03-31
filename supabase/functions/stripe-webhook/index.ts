@@ -165,6 +165,12 @@ Deno.serve(async (req) => {
               console.log("Welcome credits (5) granted to user:", userId);
             }
           }
+
+          // Affiliate commission
+          const amountTotal = (session.amount_total || 0) / 100;
+          if (amountTotal > 0) {
+            await createAffiliateCommission(supabase, userId, amountTotal, `${planName} plan (Stripe)`);
+          }
         } else {
           console.error("No userId found in session metadata!");
         }
