@@ -472,16 +472,16 @@ export default function ProjectPreview() {
               <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
             </div>
             <a
-              href={`https://creax.io/p/${project.slug}`}
+              href={`https://pagez.lovable.app/p/${project.slug}`}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
             >
-              creax.io/p/{project.slug}
+              pagez.lovable.app/p/{project.slug}
             </a>
             <button
               onClick={async () => {
-                await navigator.clipboard.writeText(`https://creax.io/p/${project.slug}`);
+                await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
                 toast.success(t('preview.linkCopied'));
               }}
               className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
