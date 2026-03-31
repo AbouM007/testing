@@ -22,6 +22,7 @@ const items = [
   { title: 'Blocked Users', url: '/admin/blocked', icon: ShieldBan },
   { title: 'User Behaviour', url: '/admin/behaviour', icon: Activity },
   { title: 'Tickets', url: '/admin/tickets', icon: MessageCircle },
+  { title: 'Affiliate', url: '/admin/affiliate', icon: Link2 },
   { title: 'Settings', url: '/admin/payments', icon: CreditCard },
 ];
 
