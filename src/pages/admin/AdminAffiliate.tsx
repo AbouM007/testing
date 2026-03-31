@@ -51,7 +51,7 @@ export default function AdminAffiliate() {
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [pendingPayouts, setPendingPayouts] = useState<PendingPayout[]>([]);
   const [loading, setLoading] = useState(true);
-  const [profiles, setProfiles] = useState<Record<string, { email: string; full_name: string }>>({});
+  const [profiles, setProfiles] = useState<Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }>>({});
 
   useEffect(() => { loadData(); }, []);
 
