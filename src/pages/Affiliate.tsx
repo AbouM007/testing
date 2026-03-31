@@ -266,6 +266,40 @@ export default function Affiliate() {
           )}
         </CardContent>
       </Card>
+
+      {/* Payout Method */}
+      <Card className="border-border/50">
+        <CardContent className="p-5">
+          <h2 className="text-lg font-semibold text-foreground mb-4">Payout Details</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Payout Method</Label>
+              <Select value={payoutMethod} onValueChange={setPayoutMethod}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="wise">Wise</SelectItem>
+                  <SelectItem value="payoneer">Payoneer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                {payoutMethod === 'wise' ? 'Wise Email' : payoutMethod === 'payoneer' ? 'Payoneer Email' : 'Account Email'}
+              </Label>
+              <Input
+                value={payoutAccount}
+                onChange={(e) => setPayoutAccount(e.target.value)}
+                placeholder="your@email.com"
+              />
+            </div>
+            <Button onClick={savePayoutDetails} disabled={savingPayout} size="sm">
+              <Save className="h-4 w-4 mr-1" /> {savingPayout ? 'Saving...' : 'Save'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
