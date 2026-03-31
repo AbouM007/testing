@@ -71,7 +71,7 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
       const slug = project.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
-      const url = `https://pagez.lovable.app/p/${slug}`;
+      const url = `https://creax.io/p/${slug}`;
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');
