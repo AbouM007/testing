@@ -13,6 +13,8 @@ interface PendingPayout {
   referrer_id: string;
   referrer_email: string;
   referrer_name: string;
+  payout_method: string;
+  payout_account: string;
   period_month: string;
   total_commission: number;
   commission_count: number;
@@ -49,7 +51,7 @@ export default function AdminAffiliate() {
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [pendingPayouts, setPendingPayouts] = useState<PendingPayout[]>([]);
   const [loading, setLoading] = useState(true);
-  const [profiles, setProfiles] = useState<Record<string, { email: string; full_name: string }>>({});
+  const [profiles, setProfiles] = useState<Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }>>({});
 
   useEffect(() => { loadData(); }, []);
 
@@ -68,14 +70,16 @@ export default function AdminAffiliate() {
 
     // Get unique referrer IDs to load profiles
     const referrerIds = [...new Set(comms.map(c => c.referrer_id))];
+    let profileMap: Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }> = {};
     if (referrerIds.length > 0) {
       const { data: profilesData } = await supabase
         .from('profiles')
-        .select('id, email, full_name')
+        .select('id, email, full_name, payout_method, payout_account')
         .in('id', referrerIds);
-      const map: Record<string, { email: string; full_name: string }> = {};
-      (profilesData || []).forEach((p: any) => { map[p.id] = { email: p.email || '', full_name: p.full_name || '' }; });
-      setProfiles(map);
+      (profilesData || []).forEach((p: any) => {
+        profileMap[p.id] = { email: p.email || '', full_name: p.full_name || '', payout_method: p.payout_method || '', payout_account: p.payout_account || '' };
+      });
+      setProfiles(profileMap);
     }
 
     // Calculate pending payouts (commissions where eligible_date <= today, status = pending)
@@ -85,11 +89,13 @@ export default function AdminAffiliate() {
     for (const c of eligible) {
       const key = `${c.referrer_id}-${c.eligible_date.slice(0, 7)}`;
       if (!grouped[key]) {
-        const p = profiles[c.referrer_id] || { email: '', full_name: '' };
+        const p = profileMap[c.referrer_id] || { email: '', full_name: '', payout_method: '', payout_account: '' };
         grouped[key] = {
           referrer_id: c.referrer_id,
           referrer_email: p.email,
           referrer_name: p.full_name,
+          payout_method: p.payout_method,
+          payout_account: p.payout_account,
           period_month: c.eligible_date.slice(0, 7),
           total_commission: 0,
           commission_count: 0,
@@ -210,6 +216,7 @@ export default function AdminAffiliate() {
                 <thead>
                   <tr className="border-b text-muted-foreground">
                     <th className="text-left py-2 px-2">Affiliate</th>
+                    <th className="text-left py-2 px-2">Payout Method</th>
                     <th className="text-left py-2 px-2">Period</th>
                     <th className="text-right py-2 px-2">Commissions</th>
                     <th className="text-right py-2 px-2">Total</th>
@@ -222,6 +229,16 @@ export default function AdminAffiliate() {
                       <td className="py-2 px-2">
                         <div className="text-foreground font-medium">{p.referrer_name || '—'}</div>
                         <div className="text-xs text-muted-foreground">{p.referrer_email}</div>
+                      </td>
+                      <td className="py-2 px-2">
+                        {p.payout_method ? (
+                          <div>
+                            <Badge variant="outline" className="capitalize">{p.payout_method}</Badge>
+                            <div className="text-xs text-muted-foreground mt-0.5">{p.payout_account}</div>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-destructive">Not set</span>
+                        )}
                       </td>
                       <td className="py-2 px-2 text-foreground">{p.period_month}</td>
                       <td className="py-2 px-2 text-right text-foreground">{p.commission_count}</td>

@@ -20,6 +20,8 @@ interface Profile {
   created_at: string;
   is_admin: boolean;
   plan: string;
+  payout_method: string | null;
+  payout_account: string | null;
 }
 
 interface PricingPlan {
@@ -313,6 +315,7 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
                 <TableHead className="text-xs">Credits</TableHead>
+                <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
                 <TableHead className="text-xs">Actions</TableHead>
               </TableRow>
@@ -320,13 +323,13 @@ export default function AdminUsers() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12">
+                  <TableCell colSpan={7} className="text-center py-12">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-12 text-sm">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-12 text-sm">
                     No users found
                   </TableCell>
                 </TableRow>
@@ -346,6 +349,18 @@ export default function AdminUsers() {
                       </span>
                     </TableCell>
                     <TableCell className="font-semibold text-sm">{u.credits}</TableCell>
+                    <TableCell className="text-xs">
+                      {u.payout_method ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="outline" className="capitalize text-[10px]">{u.payout_method}</Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>{u.payout_account || 'No account set'}</TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       {new Date(u.created_at).toLocaleDateString()}
                     </TableCell>

@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Copy, MousePointerClick, UserPlus, Gift, Users, DollarSign, Wallet, Check } from 'lucide-react';
+import { Copy, MousePointerClick, UserPlus, Gift, Users, DollarSign, Wallet, Check, Save } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface Commission {
   id: string;
@@ -39,6 +42,9 @@ export default function Affiliate() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [commissionRate, setCommissionRate] = useState(30);
   const [copied, setCopied] = useState(false);
+  const [payoutMethod, setPayoutMethod] = useState('');
+  const [payoutAccount, setPayoutAccount] = useState('');
+  const [savingPayout, setSavingPayout] = useState(false);
 
   const referralCode = profile?.referral_code || '';
   const referralLink = `https://creax.io/?ref=${referralCode}`;
@@ -50,13 +56,14 @@ export default function Affiliate() {
 
   async function loadData() {
     setLoading(true);
-    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes, activeSubsRes] = await Promise.all([
+    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes, activeSubsRes, profileRes] = await Promise.all([
       supabase.from('affiliate_clicks').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_referrals').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_commissions').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('affiliate_payouts').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('app_settings').select('value').eq('key', 'affiliate_commission_rate').single(),
       supabase.rpc('get_referral_active_subscribers', { p_referrer_id: user!.id }),
+      supabase.from('profiles').select('payout_method, payout_account').eq('id', user!.id).single(),
     ]);
 
     setClicks(clicksRes.count || 0);
@@ -66,7 +73,24 @@ export default function Affiliate() {
     setPayouts((payoutsRes.data as any[]) || []);
     if (settingsRes.data?.value) setCommissionRate(Number(settingsRes.data.value));
     setActiveSubscribers(typeof activeSubsRes.data === 'number' ? activeSubsRes.data : 0);
+    if (profileRes.data) {
+      setPayoutMethod((profileRes.data as any).payout_method || '');
+      setPayoutAccount((profileRes.data as any).payout_account || '');
+    }
     setLoading(false);
+  }
+
+  async function savePayoutDetails() {
+    if (!payoutMethod) { toast.error('Please select a payout method'); return; }
+    if (!payoutAccount.trim()) { toast.error('Please enter your account details'); return; }
+    setSavingPayout(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ payout_method: payoutMethod, payout_account: payoutAccount.trim() } as any)
+      .eq('id', user!.id);
+    if (error) toast.error('Failed to save');
+    else toast.success('Payout details saved!');
+    setSavingPayout(false);
   }
 
   // Total earned = only paid commissions
@@ -240,6 +264,40 @@ export default function Affiliate() {
               </table>
             </div>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Payout Method */}
+      <Card className="border-border/50">
+        <CardContent className="p-5">
+          <h2 className="text-lg font-semibold text-foreground mb-4">Payout Details</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">Payout Method</Label>
+              <Select value={payoutMethod} onValueChange={setPayoutMethod}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="wise">Wise</SelectItem>
+                  <SelectItem value="payoneer">Payoneer</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-xs text-muted-foreground">
+                {payoutMethod === 'wise' ? 'Wise Email' : payoutMethod === 'payoneer' ? 'Payoneer Email' : 'Account Email'}
+              </Label>
+              <Input
+                value={payoutAccount}
+                onChange={(e) => setPayoutAccount(e.target.value)}
+                placeholder="your@email.com"
+              />
+            </div>
+            <Button onClick={savePayoutDetails} disabled={savingPayout} size="sm">
+              <Save className="h-4 w-4 mr-1" /> {savingPayout ? 'Saving...' : 'Save'}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     </div>

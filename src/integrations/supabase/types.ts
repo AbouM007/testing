@@ -486,6 +486,8 @@ export type Database = {
           last_credit_refresh: string | null
           paddle_customer_id: string | null
           paddle_subscription_id: string | null
+          payout_account: string | null
+          payout_method: string | null
           phone: string | null
           plan: string
           referral_code: string | null
@@ -510,6 +512,8 @@ export type Database = {
           last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
+          payout_account?: string | null
+          payout_method?: string | null
           phone?: string | null
           plan?: string
           referral_code?: string | null
@@ -534,6 +538,8 @@ export type Database = {
           last_credit_refresh?: string | null
           paddle_customer_id?: string | null
           paddle_subscription_id?: string | null
+          payout_account?: string | null
+          payout_method?: string | null
           phone?: string | null
           plan?: string
           referral_code?: string | null
