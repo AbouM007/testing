@@ -42,6 +42,9 @@ export default function Affiliate() {
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [commissionRate, setCommissionRate] = useState(30);
   const [copied, setCopied] = useState(false);
+  const [payoutMethod, setPayoutMethod] = useState('');
+  const [payoutAccount, setPayoutAccount] = useState('');
+  const [savingPayout, setSavingPayout] = useState(false);
 
   const referralCode = profile?.referral_code || '';
   const referralLink = `https://creax.io/?ref=${referralCode}`;
