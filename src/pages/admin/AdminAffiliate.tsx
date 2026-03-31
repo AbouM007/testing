@@ -89,11 +89,13 @@ export default function AdminAffiliate() {
     for (const c of eligible) {
       const key = `${c.referrer_id}-${c.eligible_date.slice(0, 7)}`;
       if (!grouped[key]) {
-        const p = profiles[c.referrer_id] || { email: '', full_name: '' };
+        const p = profileMap[c.referrer_id] || { email: '', full_name: '', payout_method: '', payout_account: '' };
         grouped[key] = {
           referrer_id: c.referrer_id,
           referrer_email: p.email,
           referrer_name: p.full_name,
+          payout_method: p.payout_method,
+          payout_account: p.payout_account,
           period_month: c.eligible_date.slice(0, 7),
           total_commission: 0,
           commission_count: 0,
