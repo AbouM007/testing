@@ -102,6 +102,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/help" element={<HelpCenter />} />
+              <Route path="/affiliate" element={<Affiliate />} />
             </Route>
 
             {/* Admin */}
