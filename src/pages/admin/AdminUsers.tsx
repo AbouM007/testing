@@ -349,6 +349,18 @@ export default function AdminUsers() {
                       </span>
                     </TableCell>
                     <TableCell className="font-semibold text-sm">{u.credits}</TableCell>
+                    <TableCell className="text-xs">
+                      {u.payout_method ? (
+                        <Tooltip>
+                          <TooltipTrigger>
+                            <Badge variant="outline" className="capitalize text-[10px]">{u.payout_method}</Badge>
+                          </TooltipTrigger>
+                          <TooltipContent>{u.payout_account || 'No account set'}</TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
                     <TableCell className="text-muted-foreground text-xs">
                       {new Date(u.created_at).toLocaleDateString()}
                     </TableCell>
