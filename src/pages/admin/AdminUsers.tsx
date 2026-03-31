@@ -323,7 +323,7 @@ export default function AdminUsers() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-12">
+                  <TableCell colSpan={7} className="text-center py-12">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
