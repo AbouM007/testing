@@ -1,4 +1,4 @@
-import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield } from 'lucide-react';
+import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -30,6 +30,7 @@ export function AppSidebar() {
     { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
     { to: '/new', label: t('nav.new'), icon: Plus },
     { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
+    { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2 },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];

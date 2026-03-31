@@ -14,6 +14,123 @@ export type Database = {
   }
   public: {
     Tables: {
+      affiliate_clicks: {
+        Row: {
+          created_at: string
+          id: string
+          ip_hash: string | null
+          referrer_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          referrer_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          referrer_id?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
+      affiliate_commissions: {
+        Row: {
+          commission_amount: number
+          commission_rate: number
+          created_at: string
+          eligible_date: string
+          id: string
+          referred_user_id: string
+          referrer_id: string
+          status: string
+          transaction_amount: number
+          transaction_description: string | null
+        }
+        Insert: {
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          eligible_date: string
+          id?: string
+          referred_user_id: string
+          referrer_id: string
+          status?: string
+          transaction_amount?: number
+          transaction_description?: string | null
+        }
+        Update: {
+          commission_amount?: number
+          commission_rate?: number
+          created_at?: string
+          eligible_date?: string
+          id?: string
+          referred_user_id?: string
+          referrer_id?: string
+          status?: string
+          transaction_amount?: number
+          transaction_description?: string | null
+        }
+        Relationships: []
+      }
+      affiliate_payouts: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          notes: string | null
+          paid_at: string | null
+          period_month: string
+          referrer_id: string
+          status: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_month: string
+          referrer_id: string
+          status?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          notes?: string | null
+          paid_at?: string | null
+          period_month?: string
+          referrer_id?: string
+          status?: string
+        }
+        Relationships: []
+      }
+      affiliate_referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referred_user_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
       analytics_events: {
         Row: {
           created_at: string
@@ -371,6 +488,7 @@ export type Database = {
           paddle_subscription_id: string | null
           phone: string | null
           plan: string
+          referral_code: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           updated_at: string
@@ -394,6 +512,7 @@ export type Database = {
           paddle_subscription_id?: string | null
           phone?: string | null
           plan?: string
+          referral_code?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string
@@ -417,6 +536,7 @@ export type Database = {
           paddle_subscription_id?: string | null
           phone?: string | null
           plan?: string
+          referral_code?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           updated_at?: string

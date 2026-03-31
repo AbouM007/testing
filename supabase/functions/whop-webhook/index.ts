@@ -43,6 +43,64 @@ async function terminateOldMembership(oldMembershipId: string, newMembershipId: 
   }
 }
 
+/**
+ * Create an affiliate commission if the paying user was referred by someone.
+ */
+async function createAffiliateCommission(
+  supabase: any,
+  userId: string,
+  transactionAmount: number,
+  description: string
+): Promise<void> {
+  try {
+    // Check if this user was referred
+    const { data: referral } = await supabase
+      .from("affiliate_referrals")
+      .select("referrer_id")
+      .eq("referred_user_id", userId)
+      .single();
+
+    if (!referral) return;
+
+    // Get commission rate
+    const { data: setting } = await supabase
+      .from("app_settings")
+      .select("value")
+      .eq("key", "affiliate_commission_rate")
+      .single();
+
+    const rate = setting?.value ? Number(setting.value) : 30;
+    const commissionAmount = (transactionAmount * rate) / 100;
+
+    // Eligible date = 30th of next month
+    const now = new Date();
+    const eligibleMonth = now.getMonth() + 2; // next month (0-indexed + 1 for next)
+    const eligibleYear = eligibleMonth > 12 ? now.getFullYear() + 1 : now.getFullYear();
+    const normalizedMonth = eligibleMonth > 12 ? eligibleMonth - 12 : eligibleMonth;
+    const eligibleDate = `${eligibleYear}-${String(normalizedMonth).padStart(2, "0")}-30`;
+
+    await supabase.from("affiliate_commissions").insert({
+      referrer_id: referral.referrer_id,
+      referred_user_id: userId,
+      transaction_description: description,
+      transaction_amount: transactionAmount,
+      commission_rate: rate,
+      commission_amount: commissionAmount,
+      status: "pending",
+      eligible_date: eligibleDate,
+    });
+
+    console.log("[whop-webhook] Affiliate commission created:", {
+      referrerId: referral.referrer_id,
+      userId,
+      amount: commissionAmount,
+      eligibleDate,
+    });
+  } catch (err) {
+    console.error("[whop-webhook] Failed to create affiliate commission:", err);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -303,6 +361,9 @@ Deno.serve(async (req) => {
         billingPeriod: billingLabel,
       });
 
+      // Create affiliate commission for this plan purchase
+      await createAffiliateCommission(supabase, userId, plan.price_mad, `${plan.name} plan (${billingLabel})`);
+
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -462,6 +523,19 @@ Deno.serve(async (req) => {
           .update({ last_credit_refresh: new Date().toISOString() })
           .eq("id", profile.id);
         console.log("[whop-webhook] Renewal credits added:", plan.credits, "for user:", profile.id);
+
+        // Create affiliate commission for renewal
+        // Look up the plan's price from pricing_plans
+        const { data: planDetails } = await supabase
+          .from("pricing_plans")
+          .select("price_mad")
+          .ilike("name", profile.plan)
+          .eq("is_active", true)
+          .limit(1);
+        const renewalPrice = planDetails?.[0]?.price_mad || 0;
+        if (renewalPrice > 0) {
+          await createAffiliateCommission(supabase, profile.id, renewalPrice, `${plan.name} renewal`);
+        }
       }
 
       return new Response(JSON.stringify({ ok: true }), {

@@ -12,6 +12,7 @@ interface Profile {
   plan: string;
   generation_blocked: boolean;
   generation_cooldown_until: string | null;
+  referral_code: string | null;
 }
 
 interface AuthContextType {

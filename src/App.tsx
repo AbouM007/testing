@@ -43,6 +43,9 @@ import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
+import { ReferralTracker } from "./components/ReferralTracker";
+import Affiliate from "./pages/Affiliate";
+import AdminAffiliate from "./pages/admin/AdminAffiliate";
 
 
 const queryClient = new QueryClient({
@@ -100,6 +103,7 @@ const App = () => (
               <Route path="/profile" element={<Profile />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/help" element={<HelpCenter />} />
+              <Route path="/affiliate" element={<Affiliate />} />
             </Route>
 
             {/* Admin */}
@@ -113,12 +117,14 @@ const App = () => (
               <Route path="transactions" element={<AdminTransactions />} />
               <Route path="behaviour" element={<AdminBehaviour />} />
               <Route path="tickets" element={<AdminTickets />} />
+              <Route path="affiliate" element={<AdminAffiliate />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
           </Routes>
           <SiteVisitTracker />
           <PresenceTracker />
+          <ReferralTracker />
           </MaintenanceGuard>
         </BrowserRouter>
         <WhatsAppButton />

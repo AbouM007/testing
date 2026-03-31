@@ -64,17 +64,36 @@ export default function Auth() {
     }
   };
 
+  const attributeReferral = async (userId: string) => {
+    const refCode = localStorage.getItem('referral_code');
+    if (!refCode) return;
+    try {
+      const { data: referrer } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('referral_code', refCode)
+        .single();
+      if (referrer && referrer.id !== userId) {
+        await supabase.from('affiliate_referrals').insert({
+          referrer_id: referrer.id,
+          referred_user_id: userId,
+        } as any).then(() => localStorage.removeItem('referral_code'));
+      }
+    } catch { /* ignore duplicates */ }
+  };
+
   const handleVerifyOtp = async () => {
     const normalizedOtp = otp.trim();
     if (normalizedOtp.length < 4) return;
     setVerifying(true);
     try {
-      const { error } = await supabase.auth.verifyOtp({
+      const { data: verifyData, error } = await supabase.auth.verifyOtp({
         email: form.email,
         token: normalizedOtp,
         type: 'signup',
       });
       if (error) throw error;
+      if (verifyData?.user) await attributeReferral(verifyData.user.id);
       toast.success('Email verified successfully!');
       navigate(getRedirectPath());
     } catch (err: any) {
