@@ -13,6 +13,8 @@ interface PendingPayout {
   referrer_id: string;
   referrer_email: string;
   referrer_name: string;
+  payout_method: string;
+  payout_account: string;
   period_month: string;
   total_commission: number;
   commission_count: number;
