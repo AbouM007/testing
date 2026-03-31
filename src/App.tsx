@@ -42,7 +42,7 @@ import HelpCenter from "./pages/HelpCenter";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
 import { TikTokPixel } from "./components/TikTokPixel";
-import { FacebookPixel } from "./components/FacebookPixel";
+import { ReferralTracker } from "./components/ReferralTracker";
 import Affiliate from "./pages/Affiliate";
 import AdminAffiliate from "./pages/admin/AdminAffiliate";
 
