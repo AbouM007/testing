@@ -216,6 +216,7 @@ export default function AdminAffiliate() {
                 <thead>
                   <tr className="border-b text-muted-foreground">
                     <th className="text-left py-2 px-2">Affiliate</th>
+                    <th className="text-left py-2 px-2">Payout Method</th>
                     <th className="text-left py-2 px-2">Period</th>
                     <th className="text-right py-2 px-2">Commissions</th>
                     <th className="text-right py-2 px-2">Total</th>
