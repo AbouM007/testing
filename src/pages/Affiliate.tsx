@@ -34,6 +34,7 @@ export default function Affiliate() {
   const [loading, setLoading] = useState(true);
   const [clicks, setClicks] = useState(0);
   const [signups, setSignups] = useState(0);
+  const [activeSubscribers, setActiveSubscribers] = useState(0);
   const [commissions, setCommissions] = useState<Commission[]>([]);
   const [payouts, setPayouts] = useState<Payout[]>([]);
   const [commissionRate, setCommissionRate] = useState(30);
@@ -49,25 +50,40 @@ export default function Affiliate() {
 
   async function loadData() {
     setLoading(true);
-    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes] = await Promise.all([
+    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes, activeSubsRes] = await Promise.all([
       supabase.from('affiliate_clicks').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_referrals').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_commissions').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('affiliate_payouts').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('app_settings').select('value').eq('key', 'affiliate_commission_rate').single(),
+      supabase.rpc('get_referral_active_subscribers', { p_referrer_id: user!.id }),
     ]);
 
     setClicks(clicksRes.count || 0);
     setSignups(referralsRes.count || 0);
-    setCommissions((commissionsRes.data as any[]) || []);
+    const comms = (commissionsRes.data as any[]) || [];
+    setCommissions(comms);
     setPayouts((payoutsRes.data as any[]) || []);
     if (settingsRes.data?.value) setCommissionRate(Number(settingsRes.data.value));
+    setActiveSubscribers(typeof activeSubsRes.data === 'number' ? activeSubsRes.data : 0);
     setLoading(false);
   }
 
-  const totalEarned = commissions.reduce((s, c) => s + c.commission_amount, 0);
-  const pendingAmount = commissions.filter(c => c.status === 'pending').reduce((s, c) => s + c.commission_amount, 0);
-  const activeSubscribers = signups; // simplified
+  // Total earned = only paid commissions
+  const totalEarned = commissions
+    .filter(c => c.status === 'paid')
+    .reduce((s, c) => s + c.commission_amount, 0);
+
+  // Pending payout = pending commissions that are eligible (eligible_date <= today)
+  const today = new Date().toISOString().slice(0, 10);
+  const pendingAmount = commissions
+    .filter(c => c.status === 'pending' && c.eligible_date <= today)
+    .reduce((s, c) => s + c.commission_amount, 0);
+
+  // Upcoming = pending commissions not yet eligible
+  const upcomingAmount = commissions
+    .filter(c => c.status === 'pending' && c.eligible_date > today)
+    .reduce((s, c) => s + c.commission_amount, 0);
 
   function copyLink() {
     navigator.clipboard.writeText(referralLink);
@@ -126,13 +142,13 @@ export default function Affiliate() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard icon={MousePointerClick} label="Clicks" value={clicks} color="text-primary" />
         <StatCard icon={UserPlus} label="Signups" value={signups} color="text-primary" />
-        <StatCard icon={Gift} label="Free Credits Granted" value={signups * 5} color="text-primary" />
+        <StatCard icon={Users} label="Active Subscribers" value={activeSubscribers} color="text-primary" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard icon={Users} label="Active Subscribers" value={activeSubscribers} color="text-primary" />
         <StatCard icon={DollarSign} label="Total Earned" value={`$${totalEarned.toFixed(2)}`} color="text-primary" />
         <StatCard icon={Wallet} label="Pending Payout" value={`$${pendingAmount.toFixed(2)}`} color="text-primary" />
+        <StatCard icon={Gift} label="Upcoming" value={`$${upcomingAmount.toFixed(2)}`} color="text-primary" />
       </div>
 
       {/* Commission History */}
@@ -150,17 +166,20 @@ export default function Affiliate() {
                   <tr className="border-b border-border/50 text-muted-foreground">
                     <th className="text-left py-2 px-2">Date</th>
                     <th className="text-left py-2 px-2">Description</th>
-                    <th className="text-right py-2 px-2">Amount</th>
+                    <th className="text-right py-2 px-2">Sale</th>
+                    <th className="text-right py-2 px-2">Rate</th>
                     <th className="text-right py-2 px-2">Commission</th>
                     <th className="text-center py-2 px-2">Status</th>
+                    <th className="text-left py-2 px-2">Eligible</th>
                   </tr>
                 </thead>
                 <tbody>
                   {commissions.map((c) => (
                     <tr key={c.id} className="border-b border-border/30">
-                      <td className="py-2 px-2 text-foreground">{new Date(c.created_at).toLocaleDateString()}</td>
+                      <td className="py-2 px-2 text-foreground whitespace-nowrap">{new Date(c.created_at).toLocaleDateString()}</td>
                       <td className="py-2 px-2 text-foreground">{c.transaction_description}</td>
                       <td className="py-2 px-2 text-right text-foreground">${c.transaction_amount.toFixed(2)}</td>
+                      <td className="py-2 px-2 text-right text-muted-foreground">{c.commission_rate}%</td>
                       <td className="py-2 px-2 text-right text-primary font-medium">${c.commission_amount.toFixed(2)}</td>
                       <td className="py-2 px-2 text-center">
                         <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${
@@ -171,6 +190,7 @@ export default function Affiliate() {
                           {c.status}
                         </span>
                       </td>
+                      <td className="py-2 px-2 text-foreground whitespace-nowrap">{c.eligible_date}</td>
                     </tr>
                   ))}
                 </tbody>

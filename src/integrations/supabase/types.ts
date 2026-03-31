@@ -813,6 +813,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      attribute_referral: {
+        Args: { p_referral_code: string; p_referred_user_id: string }
+        Returns: undefined
+      }
       deduct_ad_credit: {
         Args: { p_project_id?: string; p_user_id: string }
         Returns: boolean
@@ -843,6 +847,10 @@ export type Database = {
           total_cost: number
         }[]
       }
+      get_referral_active_subscribers: {
+        Args: { p_referrer_id: string }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -867,6 +875,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      resolve_referral_code: { Args: { p_code: string }; Returns: string }
       save_kie_task: {
         Args: { p_block_index: number; p_project_id: string; p_task_id: string }
         Returns: undefined
