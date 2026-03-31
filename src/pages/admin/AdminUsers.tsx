@@ -329,7 +329,7 @@ export default function AdminUsers() {
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center text-muted-foreground py-12 text-sm">
+                  <TableCell colSpan={7} className="text-center text-muted-foreground py-12 text-sm">
                     No users found
                   </TableCell>
                 </TableRow>
