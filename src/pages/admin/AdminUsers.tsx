@@ -179,11 +179,23 @@ export default function AdminUsers() {
     }
   };
 
+  const planNameToSlug = (name: string): string => {
+    const map: Record<string, string> = {
+      'starter': 'starter',
+      'seller': 'seller',
+      'growth': 'growth',
+      'agency elite': 'agency',
+      'agency': 'agency',
+      'free': 'free',
+    };
+    return map[name.toLowerCase()] || name.toLowerCase().replace(/\s+/g, '_');
+  };
+
   const handleGrantPlan = async (plan: PricingPlan | { id: 'free'; name: 'Free'; credits: 0; price_mad: 0 }) => {
     if (!grantPlanDialog.user) return;
     setSavingPlanId(plan.id);
     try {
-      const selectedPlan = plan.name.toLowerCase();
+      const selectedPlan = planNameToSlug(plan.name);
       const isSamePlan = selectedPlan === (grantPlanDialog.user.plan || 'free');
       if (isSamePlan) {
         toast.info('User is already on this plan');
