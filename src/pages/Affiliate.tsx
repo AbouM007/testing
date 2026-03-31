@@ -40,7 +40,7 @@ export default function Affiliate() {
   const [copied, setCopied] = useState(false);
 
   const referralCode = profile?.referral_code || '';
-  const referralLink = `https://pagez.lovable.app/?ref=${referralCode}`;
+  const referralLink = `https://creax.io/?ref=${referralCode}`;
 
   useEffect(() => {
     if (!user) return;
