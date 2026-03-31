@@ -523,6 +523,19 @@ Deno.serve(async (req) => {
           .update({ last_credit_refresh: new Date().toISOString() })
           .eq("id", profile.id);
         console.log("[whop-webhook] Renewal credits added:", plan.credits, "for user:", profile.id);
+
+        // Create affiliate commission for renewal
+        // Look up the plan's price from pricing_plans
+        const { data: planDetails } = await supabase
+          .from("pricing_plans")
+          .select("price_mad")
+          .ilike("name", profile.plan)
+          .eq("is_active", true)
+          .limit(1);
+        const renewalPrice = planDetails?.[0]?.price_mad || 0;
+        if (renewalPrice > 0) {
+          await createAffiliateCommission(supabase, profile.id, renewalPrice, `${plan.name} renewal`);
+        }
       }
 
       return new Response(JSON.stringify({ ok: true }), {
