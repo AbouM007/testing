@@ -56,13 +56,14 @@ export default function Affiliate() {
 
   async function loadData() {
     setLoading(true);
-    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes, activeSubsRes] = await Promise.all([
+    const [clicksRes, referralsRes, commissionsRes, payoutsRes, settingsRes, activeSubsRes, profileRes] = await Promise.all([
       supabase.from('affiliate_clicks').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_referrals').select('id', { count: 'exact', head: true }).eq('referrer_id', user!.id),
       supabase.from('affiliate_commissions').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('affiliate_payouts').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('app_settings').select('value').eq('key', 'affiliate_commission_rate').single(),
       supabase.rpc('get_referral_active_subscribers', { p_referrer_id: user!.id }),
+      supabase.from('profiles').select('payout_method, payout_account').eq('id', user!.id).single(),
     ]);
 
     setClicks(clicksRes.count || 0);
@@ -72,7 +73,24 @@ export default function Affiliate() {
     setPayouts((payoutsRes.data as any[]) || []);
     if (settingsRes.data?.value) setCommissionRate(Number(settingsRes.data.value));
     setActiveSubscribers(typeof activeSubsRes.data === 'number' ? activeSubsRes.data : 0);
+    if (profileRes.data) {
+      setPayoutMethod((profileRes.data as any).payout_method || '');
+      setPayoutAccount((profileRes.data as any).payout_account || '');
+    }
     setLoading(false);
+  }
+
+  async function savePayoutDetails() {
+    if (!payoutMethod) { toast.error('Please select a payout method'); return; }
+    if (!payoutAccount.trim()) { toast.error('Please enter your account details'); return; }
+    setSavingPayout(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ payout_method: payoutMethod, payout_account: payoutAccount.trim() } as any)
+      .eq('id', user!.id);
+    if (error) toast.error('Failed to save');
+    else toast.success('Payout details saved!');
+    setSavingPayout(false);
   }
 
   // Total earned = only paid commissions
