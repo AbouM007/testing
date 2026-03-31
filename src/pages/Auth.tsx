@@ -68,17 +68,11 @@ export default function Auth() {
     const refCode = localStorage.getItem('referral_code');
     if (!refCode) return;
     try {
-      const { data: referrer } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('referral_code', refCode)
-        .single();
-      if (referrer && referrer.id !== userId) {
-        await supabase.from('affiliate_referrals').insert({
-          referrer_id: referrer.id,
-          referred_user_id: userId,
-        } as any).then(() => localStorage.removeItem('referral_code'));
-      }
+      await supabase.rpc('attribute_referral', {
+        p_referral_code: refCode,
+        p_referred_user_id: userId,
+      });
+      localStorage.removeItem('referral_code');
     } catch { /* ignore duplicates */ }
   };
 
