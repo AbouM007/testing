@@ -466,16 +466,16 @@ export default function ProjectPreview() {
         )}
 
         {!isAdImage && !isVideoAd && published && project.slug && (
-          <div className="bg-emerald-500/15 border-b-2 border-emerald-500/30 px-6 py-3 flex items-center justify-center gap-3">
+          <div className="bg-background border-b-2 border-primary/30 px-6 py-3 flex items-center justify-center gap-3">
             <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-sm font-semibold text-emerald-400">{t('preview.liveAt')}</span>
+              <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
             </div>
             <a
               href={`https://creax.io/p/${project.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-mono text-sm bg-emerald-500/20 px-3 py-1 rounded-md text-emerald-300 hover:bg-emerald-500/30 transition-colors truncate max-w-[300px]"
+              className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
             >
               creax.io/p/{project.slug}
             </a>
@@ -484,7 +484,7 @@ export default function ProjectPreview() {
                 await navigator.clipboard.writeText(`https://creax.io/p/${project.slug}`);
                 toast.success(t('preview.linkCopied'));
               }}
-              className="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-sm font-medium px-3 py-1 rounded-md transition-colors"
+              className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
             >
               {t('preview.copy')}
             </button>
