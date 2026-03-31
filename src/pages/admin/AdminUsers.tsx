@@ -315,6 +315,7 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
                 <TableHead className="text-xs">Credits</TableHead>
+                <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
                 <TableHead className="text-xs">Actions</TableHead>
               </TableRow>
