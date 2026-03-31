@@ -361,6 +361,9 @@ Deno.serve(async (req) => {
         billingPeriod: billingLabel,
       });
 
+      // Create affiliate commission for this plan purchase
+      await createAffiliateCommission(supabase, userId, plan.price_mad, `${plan.name} plan (${billingLabel})`);
+
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
