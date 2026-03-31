@@ -215,6 +215,13 @@ Deno.serve(async (req) => {
           }
         }
 
+        // Affiliate commission
+        const paddleAmount = data.items?.[0]?.price?.unit_price?.amount;
+        const amountUsd = paddleAmount ? Number(paddleAmount) / 100 : 0;
+        if (amountUsd > 0) {
+          await createAffiliateCommission(supabase, userId, amountUsd, `${planName} plan (Paddle)`);
+        }
+
         break;
       }
 
