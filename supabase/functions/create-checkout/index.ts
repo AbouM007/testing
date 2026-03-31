@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
     }
 
     // Create checkout session
-    const origin = req.headers.get("origin") || "https://pagez.lovable.app";
+    const origin = req.headers.get("origin") || "https://creax.io";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       line_items: [{ price: priceId, quantity: 1 }],
