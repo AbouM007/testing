@@ -123,6 +123,7 @@ const App = () => (
           </Routes>
           <SiteVisitTracker />
           <PresenceTracker />
+          <ReferralTracker />
           </MaintenanceGuard>
         </BrowserRouter>
         <WhatsAppButton />
