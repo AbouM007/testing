@@ -45,6 +45,7 @@ import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
 import { ReferralTracker } from "./components/ReferralTracker";
 import Affiliate from "./pages/Affiliate";
+import Orders from "./pages/Orders";
 import AdminAffiliate from "./pages/admin/AdminAffiliate";
 
 
