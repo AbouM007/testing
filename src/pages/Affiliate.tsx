@@ -138,12 +138,31 @@ export default function Affiliate() {
         <Card className="border-border/50">
           <CardContent className="p-5">
             <p className="text-xs text-muted-foreground mb-2">Your Referral Link</p>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 mb-3">
               <code className="text-sm font-mono text-foreground bg-muted/50 px-3 py-2 rounded-md flex-1 truncate">
                 {referralLink}
               </code>
               <Button size="icon" variant="outline" onClick={copyLink} className="shrink-0">
                 {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Link language:</span>
+              <Button
+                size="sm"
+                variant={linkLang === 'en' ? 'default' : 'outline'}
+                onClick={() => setLinkLang('en')}
+                className="h-7 px-3 text-xs"
+              >
+                English
+              </Button>
+              <Button
+                size="sm"
+                variant={linkLang === 'ar' ? 'default' : 'outline'}
+                onClick={() => setLinkLang('ar')}
+                className="h-7 px-3 text-xs"
+              >
+                العربية
               </Button>
             </div>
           </CardContent>
