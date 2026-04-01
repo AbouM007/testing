@@ -63,7 +63,9 @@ export function AppSidebar() {
     { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2, badge: 0 },
   ];
 
-  const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
+  const accountLinks = [
+    { to: '/settings', label: lang === 'ar' ? 'الإعدادات' : 'Settings', icon: SettingsIcon },
+  ];
 
   return (
     <Sidebar collapsible="icon">
