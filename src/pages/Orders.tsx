@@ -355,7 +355,7 @@ export default function Orders() {
                           <div>{d.toLocaleDateString()}</div>
                           <div className="text-[11px] text-muted-foreground">{d.toLocaleTimeString()}</div>
                         </td>
-                        <td className="py-3 px-4 text-foreground font-medium max-w-[180px] truncate">{o.product_name}</td>
+                        
                         <td className="py-3 px-4 text-foreground">{o.full_name}</td>
                         <td className="py-3 px-4 text-foreground whitespace-nowrap">{o.phone}</td>
                         <td className="py-3 px-4 text-foreground max-w-[200px] truncate">{o.address}</td>
