@@ -1035,7 +1035,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => {
     // URL ?lang= param takes priority (used by referral links)
     const urlLang = new URLSearchParams(window.location.search).get('lang');
-    if (urlLang === 'ar' || urlLang === 'en') return urlLang;
+    if (urlLang === 'ar' || urlLang === 'en') {
+      localStorage.setItem('app-lang', urlLang);
+      return urlLang;
+    }
     const saved = localStorage.getItem('app-lang');
     return (saved === 'ar' ? 'ar' : 'en') as Lang;
   });
