@@ -443,9 +443,9 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 
 /* ── Draft Generate Button with welcome credits check ─── */
 
-function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId, isFirstProject }: {
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
-  onGenerate: (id: string) => void; userId?: string; isFirstProject?: boolean;
+  onGenerate: (id: string) => void; userId?: string;
 }) {
   const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
@@ -453,11 +453,6 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
 
   return (
     <div className="space-y-1.5">
-      {isFirstProject && (
-        <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
-          🎁 {lang === 'ar' ? 'أنشئ هذا المشروع للحصول على 5 أرصدة ترحيبية!' : 'Generate this project to receive 5 welcome credits!'}
-        </div>
-      )}
       <button
         onClick={() => onGenerate(projectId)}
         disabled={isActivating}
@@ -496,7 +491,7 @@ export default function Dashboard() {
   const [retryingProjectIds, setRetryingProjectIds] = useState<Set<string>>(new Set());
   const [failedHistoryProjectIds, setFailedHistoryProjectIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
-  const [isFirstProject, setIsFirstProject] = useState(false);
+  
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(8);
 
@@ -611,23 +606,6 @@ export default function Dashboard() {
     return () => { supabase.removeChannel(channel); };
   }, [user?.id]);
 
-  // Check welcome credits eligibility on load
-  useEffect(() => {
-    if (!user?.id) return;
-    checkWelcomeCreditsEligible(user.id).then(setIsFirstProject);
-  }, [user?.id]);
-
-  /** Check if user qualifies for the 5 welcome credits (never received before) */
-  const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
-    const { data } = await supabase
-      .from('credit_transactions')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('type', 'admin_gift')
-      .eq('description', 'Welcome credits (first generation)')
-      .limit(1);
-    return (data?.length ?? 0) === 0;
-  };
 
   const getProjectCreditCost = (project: ProjectRow): number => {
     const flow = project.generation_flow;
@@ -654,13 +632,9 @@ export default function Dashboard() {
 
     const creditCost = getProjectCreditCost(project);
 
-    // Check credits (welcome credits will be granted server-side before deduction)
     const userCredits = profile?.credits ?? 0;
-    const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
-    const isWelcomeEligible = isPaidPlan ? await checkWelcomeCreditsEligible(user.id) : false;
-    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (effectiveCredits < creditCost) {
+    if (userCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
       navigate('/choose-plan');
       return;
@@ -878,7 +852,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && !showRetryButton && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
+                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
                   )}
                   {showRetryButton && (
                     <button
@@ -914,7 +888,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && !showRetryButton && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
                   )}
                   {showRetryButton && (
                     <button
@@ -1026,7 +1000,7 @@ export default function Dashboard() {
                       activatingId={activatingProjectId}
                       onGenerate={handleGenerateDraft}
                       userId={user?.id}
-                      isFirstProject={false}
+                     
                     />
                   )}
                   {showRetryButton && (
