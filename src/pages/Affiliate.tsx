@@ -81,6 +81,7 @@ export default function Affiliate() {
     } else {
       setCommissionRate(defaultRate);
     }
+    setActiveSubscribers(typeof activeSubsRes.data === 'number' ? activeSubsRes.data : 0);
     setLoading(false);
   }
 
