@@ -317,7 +317,27 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
           {/* Title row */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+              {isRenaming ? (
+                <div className="flex items-center gap-1">
+                  <input
+                    autoFocus
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') setIsRenaming(false); }}
+                    onBlur={handleRename}
+                    disabled={renameSaving}
+                    className="font-bold text-sm text-foreground bg-transparent border-b border-primary outline-none w-full"
+                  />
+                </div>
+              ) : (
+                <h3
+                  className="font-bold text-sm text-foreground truncate cursor-pointer hover:text-primary transition-colors"
+                  onDoubleClick={() => { setRenameValue(project.name); setIsRenaming(true); }}
+                  title={t('card.doubleClickRename') || 'Double-click to rename'}
+                >
+                  {project.name}
+                </h3>
+              )}
               <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">{project.description}</p>
             </div>
             <DropdownMenu>
