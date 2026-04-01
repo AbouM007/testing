@@ -852,7 +852,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && !showRetryButton && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
+                    <DraftGenerateButton projectId={project.id} flow={project.generation_flow || "video_ad"} creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
                   )}
                   {showRetryButton && (
                     <button
@@ -888,7 +888,7 @@ export default function Dashboard() {
                     </Link>
                   )}
                   {isPending && !showRetryButton && canGenerateDraft && (
-                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} isFirstProject={false} />
+                    <DraftGenerateButton projectId={project.id} flow="ad_image" creditCost={creditCost} activatingId={activatingProjectId} onGenerate={handleGenerateDraft} userId={user?.id} />
                   )}
                   {showRetryButton && (
                     <button
@@ -1000,7 +1000,7 @@ export default function Dashboard() {
                       activatingId={activatingProjectId}
                       onGenerate={handleGenerateDraft}
                       userId={user?.id}
-                      isFirstProject={false}
+                     
                     />
                   )}
                   {showRetryButton && (
