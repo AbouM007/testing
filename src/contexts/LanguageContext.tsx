@@ -67,7 +67,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'landing.feat1Desc': 'Copy, scripts, and visuals auto-generated for your product and market',
     'landing.feat2Title': 'Smart Targeting',
     'landing.feat2Desc': 'Auto-localized to your target country with native dialects and currencies',
-    'landing.feat3Title': '150+ Countries',
+    'landing.feat3Title': '160+ Countries',
     'landing.feat3Desc': 'Generate for any market with localized currencies, languages, and cultural context',
     'landing.feat4Title': 'Brand Consistency',
     'landing.feat4Desc': 'Every asset gets a unique visual DNA with your brand colors and style',
