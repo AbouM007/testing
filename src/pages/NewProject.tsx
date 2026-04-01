@@ -197,17 +197,6 @@ export default function NewProject() {
 
   const handleAuthSuccess = useCallback(() => { setShowAuthModal(false); setPostAuthProcessing(true); }, []);
 
-  /** Check if the user qualifies for the 5 welcome credits (never received before) */
-  const checkWelcomeCreditsEligible = async (userId: string): Promise<boolean> => {
-    const { data } = await supabase
-      .from('credit_transactions')
-      .select('id')
-      .eq('user_id', userId)
-      .eq('type', 'admin_gift')
-      .eq('description', 'Welcome credits (first generation)')
-      .limit(1);
-    return (data?.length ?? 0) === 0;
-  };
 
   const handleSubmit = async (data: IntakeFormData) => {
     setGenerationFailed(false);
