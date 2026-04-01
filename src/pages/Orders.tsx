@@ -73,6 +73,12 @@ export default function Orders() {
     setLoading(false);
   }
 
+  // Assign sequential IDs based on chronological order (oldest = #0001)
+  const ordersWithIds = useMemo(() => {
+    const sorted = [...orders].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    return sorted.map((o, i) => ({ ...o, seqId: i + 1 }));
+  }, [orders]);
+
   const projectMap = useMemo(() => {
     const map: Record<string, string> = {};
     projects.forEach(p => { map[p.id] = p.name; });
@@ -80,7 +86,7 @@ export default function Orders() {
   }, [projects]);
 
   const filtered = useMemo(() => {
-    return orders.filter(o => {
+    return ordersWithIds.filter(o => {
       if (selectedProject !== 'all' && o.project_id !== selectedProject) return false;
       if (dateFrom) {
         const orderDate = new Date(o.created_at);
@@ -106,8 +112,8 @@ export default function Orders() {
         );
       }
       return true;
-    });
-  }, [orders, selectedProject, dateFrom, dateTo, searchQuery]);
+    }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  }, [ordersWithIds, selectedProject, dateFrom, dateTo, searchQuery]);
 
   function exportCSV() {
     const headers = ['Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project'];
