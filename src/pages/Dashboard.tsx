@@ -496,7 +496,7 @@ export default function Dashboard() {
   const [retryingProjectIds, setRetryingProjectIds] = useState<Set<string>>(new Set());
   const [failedHistoryProjectIds, setFailedHistoryProjectIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<ProjectCategory>('landing_pages');
-  const [isFirstProject, setIsFirstProject] = useState(false);
+  
   const [currentPage, setCurrentPage] = useState(1);
   const [perPage, setPerPage] = useState(8);
 
