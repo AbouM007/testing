@@ -637,13 +637,9 @@ export default function Dashboard() {
 
     const creditCost = getProjectCreditCost(project);
 
-    // Check credits (welcome credits will be granted server-side before deduction)
     const userCredits = profile?.credits ?? 0;
-    const isPaidPlan = Boolean(profile?.plan && profile.plan !== 'free');
-    const isWelcomeEligible = isPaidPlan ? await checkWelcomeCreditsEligible(user.id) : false;
-    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (effectiveCredits < creditCost) {
+    if (userCredits < creditCost) {
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
       navigate('/choose-plan');
       return;
