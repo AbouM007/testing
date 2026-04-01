@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Package, Search, Download, X, RefreshCw } from 'lucide-react';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { CalendarIcon, Package, Search, Download, X, RefreshCw, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -23,12 +24,31 @@ interface Order {
   address: string;
   created_at: string;
   project_id: string;
+  status: string;
 }
 
 interface ProjectInfo {
   id: string;
   name: string;
 }
+
+const ORDER_STATUSES = ['new', 'confirmed', 'delivered', 'canceled', 'returned'] as const;
+
+const statusColors: Record<string, string> = {
+  new: 'bg-blue-500/10 text-blue-600 border-blue-500/30',
+  confirmed: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/30',
+  delivered: 'bg-green-500/10 text-green-700 border-green-500/30',
+  canceled: 'bg-destructive/10 text-destructive border-destructive/30',
+  returned: 'bg-orange-500/10 text-orange-600 border-orange-500/30',
+};
+
+const statusLabelsAr: Record<string, string> = {
+  new: 'جديد',
+  confirmed: 'مؤكد',
+  delivered: 'تم التوصيل',
+  canceled: 'ملغي',
+  returned: 'مرتجع',
+};
 
 export default function Orders() {
   const { user } = useAuth();
@@ -39,6 +59,7 @@ export default function Orders() {
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProject, setSelectedProject] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [dateFrom, setDateFrom] = useState<Date | undefined>();
   const [dateTo, setDateTo] = useState<Date | undefined>();
 
@@ -49,7 +70,6 @@ export default function Orders() {
 
   async function loadData() {
     setLoading(true);
-    // Get user's projects first
     const { data: userProjects } = await supabase
       .from('projects')
       .select('id, name')
@@ -75,7 +95,26 @@ export default function Orders() {
     setLoading(false);
   }
 
-  // Assign sequential IDs based on chronological order (oldest = #0001)
+  async function updateStatus(orderId: string, newStatus: string) {
+    const { error } = await supabase.from('orders').update({ status: newStatus }).eq('id', orderId);
+    if (error) {
+      toast.error(lang === 'ar' ? 'فشل تحديث الحالة' : 'Failed to update status');
+      return;
+    }
+    setOrders(prev => prev.map(o => o.id === orderId ? { ...o, status: newStatus } : o));
+    toast.success(lang === 'ar' ? 'تم تحديث الحالة' : 'Status updated');
+  }
+
+  async function deleteOrder(orderId: string) {
+    const { error } = await supabase.from('orders').delete().eq('id', orderId);
+    if (error) {
+      toast.error(lang === 'ar' ? 'فشل حذف الطلب' : 'Failed to delete order');
+      return;
+    }
+    setOrders(prev => prev.filter(o => o.id !== orderId));
+    toast.success(lang === 'ar' ? 'تم حذف الطلب' : 'Order deleted');
+  }
+
   const ordersWithIds = useMemo(() => {
     const sorted = [...orders].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
     return sorted.map((o, i) => ({ ...o, seqId: i + 1 }));
@@ -90,6 +129,7 @@ export default function Orders() {
   const filtered = useMemo(() => {
     return ordersWithIds.filter(o => {
       if (selectedProject !== 'all' && o.project_id !== selectedProject) return false;
+      if (selectedStatus !== 'all' && o.status !== selectedStatus) return false;
       if (dateFrom) {
         const orderDate = new Date(o.created_at);
         orderDate.setHours(0, 0, 0, 0);
@@ -115,13 +155,14 @@ export default function Orders() {
       }
       return true;
     }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  }, [ordersWithIds, selectedProject, dateFrom, dateTo, searchQuery]);
+  }, [ordersWithIds, selectedProject, selectedStatus, dateFrom, dateTo, searchQuery]);
 
   function exportCSV() {
-    const headers = ['Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project'];
+    const headers = ['#', 'Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project', 'Status'];
     const rows = filtered.map(o => {
       const d = new Date(o.created_at);
       return [
+        `#${String(o.seqId).padStart(4, '0')}`,
         o.product_name,
         d.toLocaleDateString(),
         d.toLocaleTimeString(),
@@ -129,6 +170,7 @@ export default function Orders() {
         o.phone,
         o.address,
         projectMap[o.project_id] || o.project_id,
+        o.status,
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
     });
     const csv = [headers.join(','), ...rows].join('\n');
@@ -143,12 +185,13 @@ export default function Orders() {
 
   function clearFilters() {
     setSelectedProject('all');
+    setSelectedStatus('all');
     setDateFrom(undefined);
     setDateTo(undefined);
     setSearchQuery('');
   }
 
-  const hasFilters = selectedProject !== 'all' || dateFrom || dateTo || searchQuery.trim();
+  const hasFilters = selectedProject !== 'all' || selectedStatus !== 'all' || dateFrom || dateTo || searchQuery.trim();
 
   if (loading) {
     return (
@@ -161,7 +204,7 @@ export default function Orders() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-5">
+    <div className="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">
           {lang === 'ar' ? 'الطلبات' : 'Orders'}
@@ -191,7 +234,6 @@ export default function Orders() {
       <Card className="border-border/50">
         <CardContent className="p-4">
           <div className="flex flex-wrap gap-3 items-end">
-            {/* Search */}
             <div className="flex-1 min-w-[200px]">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -204,8 +246,7 @@ export default function Orders() {
               </div>
             </div>
 
-            {/* Project filter */}
-            <div className="min-w-[180px]">
+            <div className="min-w-[160px]">
               <Select value={selectedProject} onValueChange={setSelectedProject}>
                 <SelectTrigger>
                   <SelectValue placeholder={lang === 'ar' ? 'كل المشاريع' : 'All Projects'} />
@@ -219,7 +260,20 @@ export default function Orders() {
               </Select>
             </div>
 
-            {/* Date From */}
+            <div className="min-w-[140px]">
+              <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                <SelectTrigger>
+                  <SelectValue placeholder={lang === 'ar' ? 'كل الحالات' : 'All Statuses'} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{lang === 'ar' ? 'كل الحالات' : 'All Statuses'}</SelectItem>
+                  {ORDER_STATUSES.map(s => (
+                    <SelectItem key={s} value={s}>{lang === 'ar' ? statusLabelsAr[s] : s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className={cn("w-[140px] justify-start text-left font-normal", !dateFrom && "text-muted-foreground")}>
@@ -232,7 +286,6 @@ export default function Orders() {
               </PopoverContent>
             </Popover>
 
-            {/* Date To */}
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className={cn("w-[140px] justify-start text-left font-normal", !dateTo && "text-muted-foreground")}>
@@ -245,7 +298,6 @@ export default function Orders() {
               </PopoverContent>
             </Popover>
 
-            {/* Actions */}
             {hasFilters && (
               <Button variant="ghost" size="sm" onClick={clearFilters}>
                 <X className="h-4 w-4 mr-1" /> {lang === 'ar' ? 'مسح' : 'Clear'}
@@ -289,6 +341,8 @@ export default function Orders() {
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الهاتف' : 'Phone'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'العنوان' : 'Address'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'المشروع' : 'Project'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'الحالة' : 'Status'}</th>
+                    <th className="text-left py-3 px-4"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -310,6 +364,43 @@ export default function Orders() {
                           <Badge variant="outline" className="text-[10px] truncate max-w-[120px]">
                             {projectMap[o.project_id] || o.project_id.slice(0, 8)}
                           </Badge>
+                        </td>
+                        <td className="py-3 px-4">
+                          <Select value={o.status} onValueChange={(val) => updateStatus(o.id, val)}>
+                            <SelectTrigger className={cn("h-7 text-xs w-[120px] border", statusColors[o.status] || '')}>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {ORDER_STATUSES.map(s => (
+                                <SelectItem key={s} value={s}>
+                                  {lang === 'ar' ? statusLabelsAr[s] : s.charAt(0).toUpperCase() + s.slice(1)}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </td>
+                        <td className="py-3 px-4">
+                          <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive">
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                              <AlertDialogHeader>
+                                <AlertDialogTitle>{lang === 'ar' ? 'حذف الطلب' : 'Delete Order'}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                  {lang === 'ar' ? 'هل أنت متأكد من حذف هذا الطلب؟ لا يمكن التراجع.' : 'Are you sure? This action cannot be undone.'}
+                                </AlertDialogDescription>
+                              </AlertDialogHeader>
+                              <AlertDialogFooter>
+                                <AlertDialogCancel>{lang === 'ar' ? 'إلغاء' : 'Cancel'}</AlertDialogCancel>
+                                <AlertDialogAction onClick={() => deleteOrder(o.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                  {lang === 'ar' ? 'حذف' : 'Delete'}
+                                </AlertDialogAction>
+                              </AlertDialogFooter>
+                            </AlertDialogContent>
+                          </AlertDialog>
                         </td>
                       </tr>
                     );
