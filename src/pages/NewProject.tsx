@@ -435,12 +435,9 @@ export default function NewProject() {
       return;
     }
 
-    const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
     const userCredits = profile?.credits ?? 0;
-    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (effectiveCredits < AD_IMAGE_CREDIT_COST) {
+    if (userCredits < AD_IMAGE_CREDIT_COST) {
       toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
       navigate('/choose-plan');
       return;
