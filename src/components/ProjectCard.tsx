@@ -19,6 +19,7 @@ interface ProjectCardProps {
   project: Project;
   onStatusChange?: (id: string, status: string) => void;
   onDelete?: (id: string) => void;
+  onRename?: (id: string, newName: string) => void;
 }
 
 const STATUS_STYLES: Record<Project['status'], string> = {
@@ -36,9 +37,9 @@ interface PixelData {
   pixel_google: string;
 }
 
-export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
+export function ProjectCard({ project, onStatusChange, onDelete, onRename }: ProjectCardProps) {
   const { profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const canEdit = userCredits >= 1;
@@ -62,6 +63,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
   const [showOrdersDialog, setShowOrdersDialog] = useState(false);
   const [ordersData, setOrdersData] = useState<{ product_name: string; full_name: string; phone: string; address: string; created_at: string }[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState(project.name);
+  const [renameSaving, setRenameSaving] = useState(false);
 
   const statusLabel = t(`status.${project.status}`) || project.status;
 
@@ -184,6 +188,17 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
     }
   };
 
+  const handleRename = async () => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed === project.name) { setIsRenaming(false); return; }
+    setRenameSaving(true);
+    const { error } = await supabase.from('projects').update({ name: trimmed }).eq('id', project.id);
+    if (error) { toast.error('Failed to rename'); }
+    else { toast.success('Project renamed'); onRename?.(project.id, trimmed); }
+    setRenameSaving(false);
+    setIsRenaming(false);
+  };
+
   const handleCheckOrders = async () => {
     setShowOrdersDialog(true);
     setOrdersLoading(true);
@@ -302,7 +317,27 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
           {/* Title row */}
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <h3 className="font-bold text-sm text-foreground truncate">{project.name}</h3>
+              {isRenaming ? (
+                <div className="flex items-center gap-1">
+                  <input
+                    autoFocus
+                    value={renameValue}
+                    onChange={(e) => setRenameValue(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') handleRename(); if (e.key === 'Escape') setIsRenaming(false); }}
+                    onBlur={handleRename}
+                    disabled={renameSaving}
+                    className="font-bold text-sm text-foreground bg-transparent border-b border-primary outline-none w-full"
+                  />
+                </div>
+              ) : (
+                <h3
+                  className="font-bold text-sm text-foreground truncate cursor-pointer hover:text-primary transition-colors"
+                  onDoubleClick={() => { setRenameValue(project.name); setIsRenaming(true); }}
+                  title={t('card.doubleClickRename') || 'Double-click to rename'}
+                >
+                  {project.name}
+                </h3>
+              )}
               <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">{project.description}</p>
             </div>
             <DropdownMenu>
@@ -312,6 +347,9 @@ export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardPr
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={() => { setRenameValue(project.name); setIsRenaming(true); }} className="gap-2">
+                  <Pencil className="w-4 h-4" /> {lang === 'ar' ? 'إعادة تسمية' : 'Rename'}
+                </DropdownMenuItem>
                 {canCRM ? (
                   <>
                     <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
