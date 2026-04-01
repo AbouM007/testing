@@ -476,6 +476,7 @@ export type Database = {
           billing_period: string
           created_at: string
           credits: number
+          custom_commission_rate: number | null
           email: string | null
           full_name: string | null
           generation_block_reason: string | null
@@ -502,6 +503,7 @@ export type Database = {
           billing_period?: string
           created_at?: string
           credits?: number
+          custom_commission_rate?: number | null
           email?: string | null
           full_name?: string | null
           generation_block_reason?: string | null
@@ -528,6 +530,7 @@ export type Database = {
           billing_period?: string
           created_at?: string
           credits?: number
+          custom_commission_rate?: number | null
           email?: string | null
           full_name?: string | null
           generation_block_reason?: string | null

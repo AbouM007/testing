@@ -7,7 +7,27 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { Save, CheckCircle, DollarSign, Users, Clock } from 'lucide-react';
+import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent } from 'lucide-react';
+
+interface AffiliateProfile {
+  id: string;
+  email: string;
+  full_name: string;
+  referral_code: string;
+  payout_method: string;
+  payout_account: string;
+  custom_commission_rate: number | null;
+}
+
+interface AffiliateStats {
+  referrer_id: string;
+  clicks: number;
+  signups: number;
+  activeSubscribers: number;
+  totalEarned: number;
+  pendingAmount: number;
+  totalSalesGenerated: number;
+}
 
 interface PendingPayout {
   referrer_id: string;
@@ -24,7 +44,7 @@ interface CommissionRow {
   id: string;
   referrer_id: string;
   referred_user_id: string;
-  transaction_description: string;
+  transaction_description: string | null;
   transaction_amount: number;
   commission_rate: number;
   commission_amount: number;
@@ -51,16 +71,29 @@ export default function AdminAffiliate() {
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [pendingPayouts, setPendingPayouts] = useState<PendingPayout[]>([]);
   const [loading, setLoading] = useState(true);
-  const [profiles, setProfiles] = useState<Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }>>({});
+  const [profiles, setProfiles] = useState<Record<string, AffiliateProfile>>({});
+  const [affiliateStats, setAffiliateStats] = useState<AffiliateStats[]>([]);
+  const [editingRates, setEditingRates] = useState<Record<string, string>>({});
+  const [savingRate, setSavingRate] = useState<string | null>(null);
+
+  // Global stats
+  const [totalClicks, setTotalClicks] = useState(0);
+  const [totalSignups, setTotalSignups] = useState(0);
+  const [totalCommissionsPaid, setTotalCommissionsPaid] = useState(0);
+  const [totalPending, setTotalPending] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
 
   useEffect(() => { loadData(); }, []);
 
   async function loadData() {
     setLoading(true);
-    const [settingsRes, commissionsRes, payoutsRes] = await Promise.all([
+
+    const [settingsRes, commissionsRes, payoutsRes, clicksRes, referralsRes] = await Promise.all([
       supabase.from('app_settings').select('value').eq('key', 'affiliate_commission_rate').single(),
-      supabase.from('affiliate_commissions').select('*').order('created_at', { ascending: false }).limit(200),
-      supabase.from('affiliate_payouts').select('*').order('created_at', { ascending: false }).limit(100),
+      supabase.from('affiliate_commissions').select('*').order('created_at', { ascending: false }).limit(500),
+      supabase.from('affiliate_payouts').select('*').order('created_at', { ascending: false }).limit(200),
+      supabase.from('affiliate_clicks').select('referrer_id, id'),
+      supabase.from('affiliate_referrals').select('referrer_id, referred_user_id'),
     ]);
 
     if (settingsRes.data?.value) setCommissionRate(settingsRes.data.value);
@@ -68,28 +101,92 @@ export default function AdminAffiliate() {
     setCommissions(comms);
     setPayouts((payoutsRes.data as any[]) || []);
 
-    // Get unique referrer IDs to load profiles
-    const referrerIds = [...new Set(comms.map(c => c.referrer_id))];
-    let profileMap: Record<string, { email: string; full_name: string; payout_method: string; payout_account: string }> = {};
-    if (referrerIds.length > 0) {
+    const clicks = (clicksRes.data as any[]) || [];
+    const referrals = (referralsRes.data as any[]) || [];
+
+    setTotalClicks(clicks.length);
+    setTotalSignups(referrals.length);
+
+    // Get all unique referrer IDs across all tables
+    const allReferrerIds = [...new Set([
+      ...comms.map(c => c.referrer_id),
+      ...clicks.map(c => c.referrer_id),
+      ...referrals.map(r => r.referrer_id),
+    ])];
+
+    let profileMap: Record<string, AffiliateProfile> = {};
+    if (allReferrerIds.length > 0) {
       const { data: profilesData } = await supabase
         .from('profiles')
-        .select('id, email, full_name, payout_method, payout_account')
-        .in('id', referrerIds);
+        .select('id, email, full_name, referral_code, payout_method, payout_account, custom_commission_rate')
+        .in('id', allReferrerIds);
       (profilesData || []).forEach((p: any) => {
-        profileMap[p.id] = { email: p.email || '', full_name: p.full_name || '', payout_method: p.payout_method || '', payout_account: p.payout_account || '' };
+        profileMap[p.id] = {
+          id: p.id,
+          email: p.email || '',
+          full_name: p.full_name || '',
+          referral_code: p.referral_code || '',
+          payout_method: p.payout_method || '',
+          payout_account: p.payout_account || '',
+          custom_commission_rate: p.custom_commission_rate,
+        };
       });
       setProfiles(profileMap);
     }
 
-    // Calculate pending payouts (commissions where eligible_date <= today, status = pending)
+    // Build per-affiliate stats
     const today = new Date().toISOString().slice(0, 10);
+    const clicksByReferrer: Record<string, number> = {};
+    clicks.forEach(c => { clicksByReferrer[c.referrer_id] = (clicksByReferrer[c.referrer_id] || 0) + 1; });
+
+    const signupsByReferrer: Record<string, number> = {};
+    referrals.forEach(r => { signupsByReferrer[r.referrer_id] = (signupsByReferrer[r.referrer_id] || 0) + 1; });
+
+    // Get active subscribers count per referrer
+    const referredUserIds = referrals.map(r => r.referred_user_id);
+    let activeSubsByReferrer: Record<string, number> = {};
+    if (referredUserIds.length > 0) {
+      const { data: referredProfiles } = await supabase
+        .from('profiles')
+        .select('id, plan')
+        .in('id', referredUserIds);
+      const activeSet = new Set((referredProfiles || []).filter((p: any) => p.plan && p.plan !== 'free').map((p: any) => p.id));
+      referrals.forEach(r => {
+        if (activeSet.has(r.referred_user_id)) {
+          activeSubsByReferrer[r.referrer_id] = (activeSubsByReferrer[r.referrer_id] || 0) + 1;
+        }
+      });
+    }
+
+    const statsMap: Record<string, AffiliateStats> = {};
+    allReferrerIds.forEach(id => {
+      const userComms = comms.filter(c => c.referrer_id === id);
+      statsMap[id] = {
+        referrer_id: id,
+        clicks: clicksByReferrer[id] || 0,
+        signups: signupsByReferrer[id] || 0,
+        activeSubscribers: activeSubsByReferrer[id] || 0,
+        totalEarned: userComms.filter(c => c.status === 'paid').reduce((s, c) => s + c.commission_amount, 0),
+        pendingAmount: userComms.filter(c => c.status === 'pending').reduce((s, c) => s + c.commission_amount, 0),
+        totalSalesGenerated: userComms.reduce((s, c) => s + c.transaction_amount, 0),
+      };
+    });
+
+    const statsList = Object.values(statsMap).sort((a, b) => b.totalSalesGenerated - a.totalSalesGenerated);
+    setAffiliateStats(statsList);
+
+    // Global totals
+    setTotalCommissionsPaid(comms.filter(c => c.status === 'paid').reduce((s, c) => s + c.commission_amount, 0));
+    setTotalPending(comms.filter(c => c.status === 'pending').reduce((s, c) => s + c.commission_amount, 0));
+    setTotalRevenue(comms.reduce((s, c) => s + c.transaction_amount, 0));
+
+    // Pending payouts
     const eligible = comms.filter(c => c.status === 'pending' && c.eligible_date <= today);
     const grouped: Record<string, PendingPayout> = {};
     for (const c of eligible) {
       const key = `${c.referrer_id}-${c.eligible_date.slice(0, 7)}`;
       if (!grouped[key]) {
-        const p = profileMap[c.referrer_id] || { email: '', full_name: '', payout_method: '', payout_account: '' };
+        const p = profileMap[c.referrer_id] || { email: '', full_name: '', payout_method: '', payout_account: '' } as any;
         grouped[key] = {
           referrer_id: c.referrer_id,
           referrer_email: p.email,
@@ -105,7 +202,6 @@ export default function AdminAffiliate() {
       grouped[key].commission_count += 1;
     }
     setPendingPayouts(Object.values(grouped));
-
     setLoading(false);
   }
 
@@ -115,16 +211,32 @@ export default function AdminAffiliate() {
       .from('app_settings')
       .update({ value: commissionRate, updated_at: new Date().toISOString() })
       .eq('key', 'affiliate_commission_rate');
-    if (error) {
-      toast.error('Failed to save rate');
-    } else {
-      toast.success('Commission rate saved');
-    }
+    if (error) toast.error('Failed to save rate');
+    else toast.success('Default commission rate saved');
     setSaving(false);
   }
 
+  async function saveCustomRate(userId: string) {
+    const val = editingRates[userId];
+    const numVal = val === '' ? null : Number(val);
+    if (numVal !== null && (isNaN(numVal) || numVal < 0 || numVal > 100)) {
+      toast.error('Rate must be 0-100 or empty for default');
+      return;
+    }
+    setSavingRate(userId);
+    const { error } = await supabase
+      .from('profiles')
+      .update({ custom_commission_rate: numVal } as any)
+      .eq('id', userId);
+    if (error) toast.error('Failed to save');
+    else {
+      toast.success('Custom rate saved');
+      setProfiles(prev => ({ ...prev, [userId]: { ...prev[userId], custom_commission_rate: numVal } }));
+    }
+    setSavingRate(null);
+  }
+
   async function markPaid(payout: PendingPayout) {
-    // Create payout record
     const { error: payoutErr } = await supabase.from('affiliate_payouts').insert({
       referrer_id: payout.referrer_id,
       amount: payout.total_commission,
@@ -132,68 +244,174 @@ export default function AdminAffiliate() {
       status: 'paid',
       paid_at: new Date().toISOString(),
     } as any);
+    if (payoutErr) { toast.error('Failed to create payout record'); return; }
 
-    if (payoutErr) {
-      toast.error('Failed to create payout record');
-      return;
-    }
-
-    // Update commissions status to 'paid'
     const { error: commErr } = await supabase
       .from('affiliate_commissions')
       .update({ status: 'paid' } as any)
       .eq('referrer_id', payout.referrer_id)
       .eq('status', 'pending')
       .lte('eligible_date', new Date().toISOString().slice(0, 10));
-
-    if (commErr) {
-      toast.error('Failed to update commissions');
-    } else {
-      toast.success(`Payout of $${payout.total_commission.toFixed(2)} marked as paid`);
-      loadData();
-    }
+    if (commErr) toast.error('Failed to update commissions');
+    else { toast.success(`Payout of $${payout.total_commission.toFixed(2)} marked as paid`); loadData(); }
   }
 
-  async function markPayoutPaid(id: string) {
-    const { error } = await supabase
-      .from('affiliate_payouts')
-      .update({ status: 'paid', paid_at: new Date().toISOString() } as any)
-      .eq('id', id);
-    if (error) toast.error('Failed');
-    else { toast.success('Marked as paid'); loadData(); }
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <AdminPageHeader title="Affiliate Program" description="Loading..." />
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[1,2,3,4].map(i => <Card key={i}><CardContent className="p-5 h-20 animate-pulse bg-muted/30" /></Card>)}
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader title="Affiliate Program" description="Manage commission rates and view affiliate payouts" />
+      <AdminPageHeader title="Affiliate Program" description="Analytics, top affiliates, commissions & payouts" />
 
-      {/* Commission Rate Setting */}
+      {/* Overview Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        <StatCard icon={MousePointerClick} label="Total Clicks" value={totalClicks} />
+        <StatCard icon={UserPlus} label="Total Signups" value={totalSignups} />
+        <StatCard icon={Users} label="Affiliates" value={affiliateStats.length} />
+        <StatCard icon={TrendingUp} label="Revenue Generated" value={`$${totalRevenue.toFixed(2)}`} />
+        <StatCard icon={DollarSign} label="Commissions Paid" value={`$${totalCommissionsPaid.toFixed(2)}`} />
+        <StatCard icon={Clock} label="Pending" value={`$${totalPending.toFixed(2)}`} />
+      </div>
+
+      {/* Default Commission Rate */}
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <DollarSign className="h-4 w-4" /> Commission Rate
+            <DollarSign className="h-4 w-4" /> Default Commission Rate
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-end gap-3">
             <div className="space-y-1">
-              <Label>Default Rate (%)</Label>
-              <Input
-                type="number"
-                min="0"
-                max="100"
-                value={commissionRate}
-                onChange={(e) => setCommissionRate(e.target.value)}
-                className="w-32"
-              />
+              <Label>Rate (%)</Label>
+              <Input type="number" min="0" max="100" value={commissionRate} onChange={(e) => setCommissionRate(e.target.value)} className="w-32" />
             </div>
             <Button onClick={saveRate} disabled={saving} size="sm">
               <Save className="h-4 w-4 mr-1" /> Save
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            This rate applies to all new affiliate commissions. Existing commissions keep their original rate.
-          </p>
+          <p className="text-xs text-muted-foreground mt-2">Applies to all affiliates unless overridden with a custom rate below.</p>
+        </CardContent>
+      </Card>
+
+      {/* Top Affiliates / All Affiliates */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base flex items-center gap-2">
+            <Crown className="h-4 w-4" /> All Affiliates
+            <Badge variant="secondary" className="ml-1">{affiliateStats.length}</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {affiliateStats.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-4">No affiliates yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b text-muted-foreground">
+                    <th className="text-left py-2 px-2">#</th>
+                    <th className="text-left py-2 px-2">Affiliate</th>
+                    <th className="text-left py-2 px-2">Code</th>
+                    <th className="text-right py-2 px-2">Clicks</th>
+                    <th className="text-right py-2 px-2">Signups</th>
+                    <th className="text-right py-2 px-2">Active Subs</th>
+                    <th className="text-right py-2 px-2">Sales Generated</th>
+                    <th className="text-right py-2 px-2">Earned</th>
+                    <th className="text-right py-2 px-2">Pending</th>
+                    <th className="text-left py-2 px-2">Payout</th>
+                    <th className="text-center py-2 px-2">
+                      <div className="flex items-center gap-1 justify-center">
+                        <Percent className="h-3 w-3" /> Rate
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {affiliateStats.map((s, i) => {
+                    const p = profiles[s.referrer_id];
+                    const currentCustomRate = p?.custom_commission_rate;
+                    const editVal = editingRates[s.referrer_id];
+                    const isEditing = editVal !== undefined;
+                    const displayRate = currentCustomRate !== null && currentCustomRate !== undefined
+                      ? `${currentCustomRate}%`
+                      : `${commissionRate}% (default)`;
+
+                    return (
+                      <tr key={s.referrer_id} className="border-b border-border/30">
+                        <td className="py-2 px-2 text-muted-foreground">{i + 1}</td>
+                        <td className="py-2 px-2">
+                          <div className="text-foreground font-medium text-xs">{p?.full_name || '—'}</div>
+                          <div className="text-[11px] text-muted-foreground">{p?.email || s.referrer_id.slice(0, 8)}</div>
+                        </td>
+                        <td className="py-2 px-2">
+                          <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">{p?.referral_code || '—'}</code>
+                        </td>
+                        <td className="py-2 px-2 text-right text-foreground">{s.clicks}</td>
+                        <td className="py-2 px-2 text-right text-foreground">{s.signups}</td>
+                        <td className="py-2 px-2 text-right text-foreground">{s.activeSubscribers}</td>
+                        <td className="py-2 px-2 text-right text-foreground font-medium">${s.totalSalesGenerated.toFixed(2)}</td>
+                        <td className="py-2 px-2 text-right text-primary font-medium">${s.totalEarned.toFixed(2)}</td>
+                        <td className="py-2 px-2 text-right text-amber-500 font-medium">${s.pendingAmount.toFixed(2)}</td>
+                        <td className="py-2 px-2">
+                          {p?.payout_method ? (
+                            <div>
+                              <Badge variant="outline" className="capitalize text-[10px]">{p.payout_method}</Badge>
+                              <div className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[120px]">{p.payout_account}</div>
+                            </div>
+                          ) : (
+                            <span className="text-[10px] text-destructive">Not set</span>
+                          )}
+                        </td>
+                        <td className="py-2 px-2">
+                          {isEditing ? (
+                            <div className="flex items-center gap-1">
+                              <Input
+                                type="number"
+                                min="0"
+                                max="100"
+                                value={editVal}
+                                onChange={(e) => setEditingRates(prev => ({ ...prev, [s.referrer_id]: e.target.value }))}
+                                className="w-16 h-7 text-xs"
+                                placeholder="def"
+                              />
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7"
+                                disabled={savingRate === s.referrer_id}
+                                onClick={() => saveCustomRate(s.referrer_id)}
+                              >
+                                <Save className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          ) : (
+                            <button
+                              className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
+                              onClick={() => setEditingRates(prev => ({
+                                ...prev,
+                                [s.referrer_id]: currentCustomRate !== null && currentCustomRate !== undefined ? String(currentCustomRate) : ''
+                              }))}
+                            >
+                              {displayRate}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -202,9 +420,7 @@ export default function AdminAffiliate() {
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
             <Clock className="h-4 w-4" /> Pending Payouts
-            {pendingPayouts.length > 0 && (
-              <Badge variant="destructive" className="ml-2">{pendingPayouts.length}</Badge>
-            )}
+            {pendingPayouts.length > 0 && <Badge variant="destructive" className="ml-2">{pendingPayouts.length}</Badge>}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -261,7 +477,7 @@ export default function AdminAffiliate() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2">
-            <Users className="h-4 w-4" /> Recent Commissions
+            <TrendingUp className="h-4 w-4" /> Recent Commissions
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -343,5 +559,19 @@ export default function AdminAffiliate() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function StatCard({ icon: Icon, label, value }: { icon: any; label: string; value: string | number }) {
+  return (
+    <Card>
+      <CardContent className="p-4">
+        <div className="flex items-center gap-2 mb-1">
+          <Icon className="h-4 w-4 text-primary" />
+          <span className="text-[11px] text-muted-foreground">{label}</span>
+        </div>
+        <p className="text-xl font-bold text-foreground">{value}</p>
+      </CardContent>
+    </Card>
   );
 }
