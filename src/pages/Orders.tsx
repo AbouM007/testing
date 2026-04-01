@@ -158,12 +158,11 @@ export default function Orders() {
   }, [ordersWithIds, selectedProject, selectedStatus, dateFrom, dateTo, searchQuery]);
 
   function exportCSV() {
-    const headers = ['#', 'Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project', 'Status'];
+    const headers = ['#', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project', 'Status'];
     const rows = filtered.map(o => {
       const d = new Date(o.created_at);
       return [
         `#${String(o.seqId).padStart(4, '0')}`,
-        o.product_name,
         d.toLocaleDateString(),
         d.toLocaleTimeString(),
         o.full_name,
@@ -336,7 +335,6 @@ export default function Orders() {
                   <tr className="border-b border-border/50 text-muted-foreground bg-muted/30">
                     <th className="text-left py-3 px-4">#</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'التاريخ' : 'Date'}</th>
-                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'المنتج' : 'Product'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الاسم الكامل' : 'Customer'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الهاتف' : 'Phone'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'العنوان' : 'Address'}</th>
@@ -356,7 +354,7 @@ export default function Orders() {
                           <div>{d.toLocaleDateString()}</div>
                           <div className="text-[11px] text-muted-foreground">{d.toLocaleTimeString()}</div>
                         </td>
-                        <td className="py-3 px-4 text-foreground font-medium max-w-[180px] truncate">{o.product_name}</td>
+                        
                         <td className="py-3 px-4 text-foreground">{o.full_name}</td>
                         <td className="py-3 px-4 text-foreground whitespace-nowrap">{o.phone}</td>
                         <td className="py-3 px-4 text-foreground max-w-[200px] truncate">{o.address}</td>
