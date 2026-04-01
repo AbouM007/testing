@@ -1,0 +1,298 @@
+import { useEffect, useState, useMemo } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarIcon, Package, Search, Download, X } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+
+interface Order {
+  id: string;
+  product_name: string;
+  full_name: string;
+  phone: string;
+  address: string;
+  created_at: string;
+  project_id: string;
+}
+
+interface ProjectInfo {
+  id: string;
+  name: string;
+}
+
+export default function Orders() {
+  const { user } = useAuth();
+  const { lang } = useLanguage();
+  const [loading, setLoading] = useState(true);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [projects, setProjects] = useState<ProjectInfo[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProject, setSelectedProject] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>();
+  const [dateTo, setDateTo] = useState<Date | undefined>();
+
+  useEffect(() => {
+    if (!user) return;
+    loadData();
+  }, [user]);
+
+  async function loadData() {
+    setLoading(true);
+    // Get user's projects first
+    const { data: userProjects } = await supabase
+      .from('projects')
+      .select('id, name')
+      .eq('user_id', user!.id);
+
+    const projs = (userProjects || []) as ProjectInfo[];
+    setProjects(projs);
+
+    if (projs.length === 0) {
+      setOrders([]);
+      setLoading(false);
+      return;
+    }
+
+    const projectIds = projs.map(p => p.id);
+    const { data: ordersData } = await supabase
+      .from('orders')
+      .select('*')
+      .in('project_id', projectIds)
+      .order('created_at', { ascending: false });
+
+    setOrders((ordersData || []) as Order[]);
+    setLoading(false);
+  }
+
+  const projectMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    projects.forEach(p => { map[p.id] = p.name; });
+    return map;
+  }, [projects]);
+
+  const filtered = useMemo(() => {
+    return orders.filter(o => {
+      if (selectedProject !== 'all' && o.project_id !== selectedProject) return false;
+      if (dateFrom) {
+        const orderDate = new Date(o.created_at);
+        orderDate.setHours(0, 0, 0, 0);
+        const from = new Date(dateFrom);
+        from.setHours(0, 0, 0, 0);
+        if (orderDate < from) return false;
+      }
+      if (dateTo) {
+        const orderDate = new Date(o.created_at);
+        orderDate.setHours(23, 59, 59, 999);
+        const to = new Date(dateTo);
+        to.setHours(23, 59, 59, 999);
+        if (orderDate > to) return false;
+      }
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        return (
+          o.full_name.toLowerCase().includes(q) ||
+          o.phone.toLowerCase().includes(q) ||
+          o.product_name.toLowerCase().includes(q) ||
+          o.address.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [orders, selectedProject, dateFrom, dateTo, searchQuery]);
+
+  function exportCSV() {
+    const headers = ['Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project'];
+    const rows = filtered.map(o => {
+      const d = new Date(o.created_at);
+      return [
+        o.product_name,
+        d.toLocaleDateString(),
+        d.toLocaleTimeString(),
+        o.full_name,
+        o.phone,
+        o.address,
+        projectMap[o.project_id] || o.project_id,
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',');
+    });
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function clearFilters() {
+    setSelectedProject('all');
+    setDateFrom(undefined);
+    setDateTo(undefined);
+    setSearchQuery('');
+  }
+
+  const hasFilters = selectedProject !== 'all' || dateFrom || dateTo || searchQuery.trim();
+
+  if (loading) {
+    return (
+      <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-5xl mx-auto p-4 md:p-6 space-y-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold text-foreground">
+          {lang === 'ar' ? 'الطلبات' : 'Orders'}
+        </h1>
+        <Badge variant="secondary" className="text-sm">
+          {filtered.length} {lang === 'ar' ? 'طلب' : 'order(s)'}
+        </Badge>
+      </div>
+
+      {/* Filters */}
+      <Card className="border-border/50">
+        <CardContent className="p-4">
+          <div className="flex flex-wrap gap-3 items-end">
+            {/* Search */}
+            <div className="flex-1 min-w-[200px]">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder={lang === 'ar' ? 'بحث بالاسم، الهاتف، المنتج...' : 'Search name, phone, product...'}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            {/* Project filter */}
+            <div className="min-w-[180px]">
+              <Select value={selectedProject} onValueChange={setSelectedProject}>
+                <SelectTrigger>
+                  <SelectValue placeholder={lang === 'ar' ? 'كل المشاريع' : 'All Projects'} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{lang === 'ar' ? 'كل المشاريع' : 'All Projects'}</SelectItem>
+                  {projects.map(p => (
+                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Date From */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("w-[140px] justify-start text-left font-normal", !dateFrom && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateFrom ? format(dateFrom, 'PP') : (lang === 'ar' ? 'من' : 'From')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className="p-3 pointer-events-auto" />
+              </PopoverContent>
+            </Popover>
+
+            {/* Date To */}
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("w-[140px] justify-start text-left font-normal", !dateTo && "text-muted-foreground")}>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {dateTo ? format(dateTo, 'PP') : (lang === 'ar' ? 'إلى' : 'To')}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className="p-3 pointer-events-auto" />
+              </PopoverContent>
+            </Popover>
+
+            {/* Actions */}
+            {hasFilters && (
+              <Button variant="ghost" size="sm" onClick={clearFilters}>
+                <X className="h-4 w-4 mr-1" /> {lang === 'ar' ? 'مسح' : 'Clear'}
+              </Button>
+            )}
+            {filtered.length > 0 && (
+              <Button variant="outline" size="sm" onClick={exportCSV}>
+                <Download className="h-4 w-4 mr-1" /> CSV
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Orders Table */}
+      <Card className="border-border/50">
+        <CardContent className="p-0">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Package className="h-12 w-12 text-muted-foreground/40 mb-3" />
+              <p className="text-muted-foreground font-medium">
+                {orders.length === 0
+                  ? (lang === 'ar' ? 'لا توجد طلبات بعد' : 'No orders yet')
+                  : (lang === 'ar' ? 'لا توجد نتائج' : 'No matching orders')}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {orders.length === 0
+                  ? (lang === 'ar' ? 'ستظهر الطلبات هنا عندما يطلب العملاء من صفحاتك المنشورة' : 'Orders from your published landing pages will appear here')
+                  : (lang === 'ar' ? 'جرب تعديل الفلاتر' : 'Try adjusting your filters')}
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border/50 text-muted-foreground bg-muted/30">
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'التاريخ' : 'Date'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'المنتج' : 'Product'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'الاسم الكامل' : 'Customer'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'الهاتف' : 'Phone'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'العنوان' : 'Address'}</th>
+                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'المشروع' : 'Project'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((o) => {
+                    const d = new Date(o.created_at);
+                    return (
+                      <tr key={o.id} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
+                        <td className="py-3 px-4 text-foreground whitespace-nowrap">
+                          <div>{d.toLocaleDateString()}</div>
+                          <div className="text-[11px] text-muted-foreground">{d.toLocaleTimeString()}</div>
+                        </td>
+                        <td className="py-3 px-4 text-foreground font-medium max-w-[180px] truncate">{o.product_name}</td>
+                        <td className="py-3 px-4 text-foreground">{o.full_name}</td>
+                        <td className="py-3 px-4 text-foreground whitespace-nowrap">{o.phone}</td>
+                        <td className="py-3 px-4 text-foreground max-w-[200px] truncate">{o.address}</td>
+                        <td className="py-3 px-4">
+                          <Badge variant="outline" className="text-[10px] truncate max-w-[120px]">
+                            {projectMap[o.project_id] || o.project_id.slice(0, 8)}
+                          </Badge>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

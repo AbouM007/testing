@@ -31,6 +31,7 @@ export function AppSidebar() {
     { to: '/new', label: t('nav.new'), icon: Plus },
     { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
     { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2 },
+    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
