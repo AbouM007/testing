@@ -336,7 +336,6 @@ export default function Orders() {
                   <tr className="border-b border-border/50 text-muted-foreground bg-muted/30">
                     <th className="text-left py-3 px-4">#</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'التاريخ' : 'Date'}</th>
-                    <th className="text-left py-3 px-4">{lang === 'ar' ? 'المنتج' : 'Product'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الاسم الكامل' : 'Customer'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الهاتف' : 'Phone'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'العنوان' : 'Address'}</th>
