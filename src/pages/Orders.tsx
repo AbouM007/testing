@@ -166,9 +166,25 @@ export default function Orders() {
         <h1 className="text-2xl font-bold text-foreground">
           {lang === 'ar' ? 'الطلبات' : 'Orders'}
         </h1>
-        <Badge variant="secondary" className="text-sm">
-          {filtered.length} {lang === 'ar' ? 'طلب' : 'order(s)'}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              await loadData();
+              setRefreshing(false);
+              toast.success(lang === 'ar' ? 'تم التحديث' : 'Orders refreshed');
+            }}
+          >
+            <RefreshCw className={cn("h-4 w-4 mr-1", refreshing && "animate-spin")} />
+            {lang === 'ar' ? 'تحديث' : 'Refresh'}
+          </Button>
+          <Badge variant="secondary" className="text-sm">
+            {filtered.length} {lang === 'ar' ? 'طلب' : 'order(s)'}
+          </Badge>
+        </div>
       </div>
 
       {/* Filters */}
