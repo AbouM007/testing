@@ -264,6 +264,7 @@ export default function Orders() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/50 text-muted-foreground bg-muted/30">
+                    <th className="text-left py-3 px-4">#</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'التاريخ' : 'Date'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'المنتج' : 'Product'}</th>
                     <th className="text-left py-3 px-4">{lang === 'ar' ? 'الاسم الكامل' : 'Customer'}</th>
@@ -275,8 +276,10 @@ export default function Orders() {
                 <tbody>
                   {filtered.map((o) => {
                     const d = new Date(o.created_at);
+                    const idStr = String(o.seqId).padStart(4, '0');
                     return (
                       <tr key={o.id} className="border-b border-border/30 hover:bg-muted/20 transition-colors">
+                        <td className="py-3 px-4 text-primary font-mono font-semibold text-xs">#{idStr}</td>
                         <td className="py-3 px-4 text-foreground whitespace-nowrap">
                           <div>{d.toLocaleDateString()}</div>
                           <div className="text-[11px] text-muted-foreground">{d.toLocaleTimeString()}</div>
