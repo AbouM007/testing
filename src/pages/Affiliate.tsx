@@ -64,7 +64,7 @@ export default function Affiliate() {
       supabase.from('affiliate_payouts').select('*').eq('referrer_id', user!.id).order('created_at', { ascending: false }),
       supabase.from('app_settings').select('value').eq('key', 'affiliate_commission_rate').single(),
       supabase.rpc('get_referral_active_subscribers', { p_referrer_id: user!.id }),
-      supabase.from('profiles').select('payout_method, payout_account').eq('id', user!.id).single(),
+      supabase.from('profiles').select('payout_method, payout_account, custom_commission_rate').eq('id', user!.id).single(),
     ]);
 
     setClicks(clicksRes.count || 0);
@@ -72,11 +72,14 @@ export default function Affiliate() {
     const comms = (commissionsRes.data as any[]) || [];
     setCommissions(comms);
     setPayouts((payoutsRes.data as any[]) || []);
-    if (settingsRes.data?.value) setCommissionRate(Number(settingsRes.data.value));
-    setActiveSubscribers(typeof activeSubsRes.data === 'number' ? activeSubsRes.data : 0);
+    const defaultRate = settingsRes.data?.value ? Number(settingsRes.data.value) : 30;
     if (profileRes.data) {
+      const customRate = (profileRes.data as any).custom_commission_rate;
+      setCommissionRate(customRate !== null && customRate !== undefined ? Number(customRate) : defaultRate);
       setPayoutMethod((profileRes.data as any).payout_method || '');
       setPayoutAccount((profileRes.data as any).payout_account || '');
+    } else {
+      setCommissionRate(defaultRate);
     }
     setLoading(false);
   }
