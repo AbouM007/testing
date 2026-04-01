@@ -512,18 +512,6 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Grant welcome credits if eligible, then deduct
-    const isPaidUser2 = profile?.plan && profile.plan !== 'free';
-    if (isPaidUser2) {
-      const welcomeEligible = await checkWelcomeCreditsEligible(currentUser.id);
-      if (welcomeEligible) {
-        await supabase.rpc('add_credits', {
-          p_user_id: currentUser.id, p_amount: 5, p_type: 'admin_gift',
-          p_description: 'Welcome credits (first generation)', p_performed_by: currentUser.id,
-        });
-        toast.success('🎁 5 welcome credits added to your balance!');
-      }
-    }
 
     const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
       p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
