@@ -385,6 +385,7 @@ export type Database = {
           phone: string
           product_name: string
           project_id: string
+          status: string
         }
         Insert: {
           address: string
@@ -394,6 +395,7 @@ export type Database = {
           phone: string
           product_name: string
           project_id: string
+          status?: string
         }
         Update: {
           address?: string
@@ -403,6 +405,7 @@ export type Database = {
           phone?: string
           product_name?: string
           project_id?: string
+          status?: string
         }
         Relationships: []
       }
