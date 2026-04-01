@@ -39,7 +39,7 @@ interface PixelData {
 
 export function ProjectCard({ project, onStatusChange, onDelete, onRename }: ProjectCardProps) {
   const { profile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   const canEdit = userCredits >= 1;
