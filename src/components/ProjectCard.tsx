@@ -347,6 +347,9 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuItem onClick={() => { setRenameValue(project.name); setIsRenaming(true); }} className="gap-2">
+                  <Pencil className="w-4 h-4" /> {lang === 'ar' ? 'إعادة تسمية' : 'Rename'}
+                </DropdownMenuItem>
                 {canCRM ? (
                   <>
                     <DropdownMenuItem onClick={handleOpenPixels} className="gap-2">
