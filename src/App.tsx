@@ -45,6 +45,7 @@ import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
 import { ReferralTracker } from "./components/ReferralTracker";
 import Affiliate from "./pages/Affiliate";
+import Orders from "./pages/Orders";
 import AdminAffiliate from "./pages/admin/AdminAffiliate";
 
 
@@ -104,6 +105,7 @@ const App = () => (
               <Route path="/settings" element={<Settings />} />
               <Route path="/help" element={<HelpCenter />} />
               <Route path="/affiliate" element={<Affiliate />} />
+              <Route path="/orders" element={<Orders />} />
             </Route>
 
             {/* Admin */}
