@@ -158,12 +158,11 @@ export default function Orders() {
   }, [ordersWithIds, selectedProject, selectedStatus, dateFrom, dateTo, searchQuery]);
 
   function exportCSV() {
-    const headers = ['#', 'Product', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project', 'Status'];
+    const headers = ['#', 'Date', 'Time', 'Full Name', 'Phone', 'Address', 'Project', 'Status'];
     const rows = filtered.map(o => {
       const d = new Date(o.created_at);
       return [
         `#${String(o.seqId).padStart(4, '0')}`,
-        o.product_name,
         d.toLocaleDateString(),
         d.toLocaleTimeString(),
         o.full_name,
