@@ -63,6 +63,9 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
   const [showOrdersDialog, setShowOrdersDialog] = useState(false);
   const [ordersData, setOrdersData] = useState<{ product_name: string; full_name: string; phone: string; address: string; created_at: string }[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState(project.name);
+  const [renameSaving, setRenameSaving] = useState(false);
 
   const statusLabel = t(`status.${project.status}`) || project.status;
 
