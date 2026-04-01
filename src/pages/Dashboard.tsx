@@ -443,9 +443,9 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 
 /* ── Draft Generate Button with welcome credits check ─── */
 
-function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId, isFirstProject }: {
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
-  onGenerate: (id: string) => void; userId?: string; isFirstProject?: boolean;
+  onGenerate: (id: string) => void; userId?: string;
 }) {
   const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
@@ -453,11 +453,6 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
 
   return (
     <div className="space-y-1.5">
-      {isFirstProject && (
-        <div className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
-          🎁 {lang === 'ar' ? 'أنشئ هذا المشروع للحصول على 5 أرصدة ترحيبية!' : 'Generate this project to receive 5 welcome credits!'}
-        </div>
-      )}
       <button
         onClick={() => onGenerate(projectId)}
         disabled={isActivating}
