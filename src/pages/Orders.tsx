@@ -354,15 +354,14 @@ export default function Orders() {
                           <div>{d.toLocaleDateString()}</div>
                           <div className="text-[11px] text-muted-foreground">{d.toLocaleTimeString()}</div>
                         </td>
-                        
-                        <td className="py-3 px-4 text-foreground">{o.full_name}</td>
-                        <td className="py-3 px-4 text-foreground whitespace-nowrap">{o.phone}</td>
-                        <td className="py-3 px-4 text-foreground max-w-[200px] truncate">{o.address}</td>
                         <td className="py-3 px-4">
                           <Badge variant="outline" className="text-[10px] truncate max-w-[120px]">
                             {projectMap[o.project_id] || o.project_id.slice(0, 8)}
                           </Badge>
                         </td>
+                        <td className="py-3 px-4 text-foreground">{o.full_name}</td>
+                        <td className="py-3 px-4 text-foreground whitespace-nowrap">{o.phone}</td>
+                        <td className="py-3 px-4 text-foreground max-w-[200px] truncate">{o.address}</td>
                         <td className="py-3 px-4">
                           <Select value={o.status} onValueChange={(val) => updateStatus(o.id, val)}>
                             <SelectTrigger className={cn("h-7 text-xs w-[120px] border", statusColors[o.status] || '')}>
