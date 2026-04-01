@@ -230,11 +230,8 @@ export default function NewProject() {
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
     const userCredits = profile?.credits ?? 0;
-    const isPaid = profile?.plan && profile.plan !== 'free';
-    const isWelcomeEligible = isPaid && await checkWelcomeCreditsEligible(user.id);
-    const effectiveCredits = isWelcomeEligible ? userCredits + 5 : userCredits;
 
-    if (effectiveCredits < creditCost) {
+    if (userCredits < creditCost) {
       console.log('[GEN-DEBUG] BLOCKED: insufficient credits, need:', creditCost, 'have:', effectiveCredits);
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
