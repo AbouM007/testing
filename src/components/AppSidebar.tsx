@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import logo from '@/assets/logo.png';
 import {
   Sidebar,
@@ -22,16 +24,37 @@ export function AppSidebar() {
   const { state, isMobile } = useSidebar();
   const collapsed = state === 'collapsed' && !isMobile;
   const { pathname } = useLocation();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { isAdmin } = useAdminCheck();
   const { t, lang } = useLanguage();
+  const [newOrderCount, setNewOrderCount] = useState(0);
+
+  // Check for new orders in last 24h
+  useEffect(() => {
+    if (!user) return;
+    async function checkNewOrders() {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: userProjects } = await supabase
+        .from('projects')
+        .select('id')
+        .eq('user_id', user!.id);
+      if (!userProjects?.length) return;
+      const { count } = await supabase
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .in('project_id', userProjects.map(p => p.id))
+        .gte('created_at', since);
+      setNewOrderCount(count || 0);
+    }
+    checkNewOrders();
+  }, [user, pathname]);
 
   const mainLinks = [
-    { to: '/new', label: t('nav.new'), icon: Plus },
-    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
-    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag },
-    { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
-    { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2 },
+    { to: '/new', label: t('nav.new'), icon: Plus, badge: 0 },
+    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid, badge: 0 },
+    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag, badge: newOrderCount },
+    { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins, badge: 0 },
+    { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2, badge: 0 },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
@@ -69,7 +92,17 @@ export function AppSidebar() {
                       activeClassName="bg-primary/10 text-primary font-medium"
                     >
                       <item.icon className="mr-2 h-4 w-4" />
-                      {!collapsed && <span>{item.label}</span>}
+                      {!collapsed && <span className="flex-1">{item.label}</span>}
+                      {!collapsed && item.badge > 0 && (
+                        <span className="ml-auto bg-destructive text-destructive-foreground text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center px-1">
+                          {item.badge}
+                        </span>
+                      )}
+                      {collapsed && item.badge > 0 && (
+                        <span className="absolute -top-1 -right-1 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                          {item.badge > 9 ? '9+' : item.badge}
+                        </span>
+                      )}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
