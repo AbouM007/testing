@@ -37,7 +37,7 @@ interface PixelData {
   pixel_google: string;
 }
 
-export function ProjectCard({ project, onStatusChange, onDelete }: ProjectCardProps) {
+export function ProjectCard({ project, onStatusChange, onDelete, onRename }: ProjectCardProps) {
   const { profile } = useAuth();
   const { t } = useLanguage();
   const userPlan = profile?.plan || 'free';
