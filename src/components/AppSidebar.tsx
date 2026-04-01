@@ -29,11 +29,17 @@ export function AppSidebar() {
   const { t, lang } = useLanguage();
   const [newOrderCount, setNewOrderCount] = useState(0);
 
-  // Check for new orders in last 24h
+  // Check for new orders since last viewed
   useEffect(() => {
     if (!user) return;
+    // When on /orders, mark as seen
+    if (pathname === '/orders') {
+      localStorage.setItem('orders_last_seen', new Date().toISOString());
+      setNewOrderCount(0);
+      return;
+    }
     async function checkNewOrders() {
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const lastSeen = localStorage.getItem('orders_last_seen') || new Date(0).toISOString();
       const { data: userProjects } = await supabase
         .from('projects')
         .select('id')
@@ -43,7 +49,7 @@ export function AppSidebar() {
         .from('orders')
         .select('id', { count: 'exact', head: true })
         .in('project_id', userProjects.map(p => p.id))
-        .gte('created_at', since);
+        .gte('created_at', lastSeen);
       setNewOrderCount(count || 0);
     }
     checkNewOrders();

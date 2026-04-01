@@ -3,6 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Card, CardContent } from '@/components/ui/card';
+import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -10,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon, Package, Search, Download, X } from 'lucide-react';
+import { CalendarIcon, Package, Search, Download, X, RefreshCw } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
@@ -33,6 +34,7 @@ export default function Orders() {
   const { user } = useAuth();
   const { lang } = useLanguage();
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -164,9 +166,25 @@ export default function Orders() {
         <h1 className="text-2xl font-bold text-foreground">
           {lang === 'ar' ? 'الطلبات' : 'Orders'}
         </h1>
-        <Badge variant="secondary" className="text-sm">
-          {filtered.length} {lang === 'ar' ? 'طلب' : 'order(s)'}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={refreshing}
+            onClick={async () => {
+              setRefreshing(true);
+              await loadData();
+              setRefreshing(false);
+              toast.success(lang === 'ar' ? 'تم التحديث' : 'Orders refreshed');
+            }}
+          >
+            <RefreshCw className={cn("h-4 w-4 mr-1", refreshing && "animate-spin")} />
+            {lang === 'ar' ? 'تحديث' : 'Refresh'}
+          </Button>
+          <Badge variant="secondary" className="text-sm">
+            {filtered.length} {lang === 'ar' ? 'طلب' : 'order(s)'}
+          </Badge>
+        </div>
       </div>
 
       {/* Filters */}
