@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react';
 import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { supabase } from '@/integrations/supabase/client';
 import logo from '@/assets/logo.png';
 import {
   Sidebar,
@@ -22,16 +24,37 @@ export function AppSidebar() {
   const { state, isMobile } = useSidebar();
   const collapsed = state === 'collapsed' && !isMobile;
   const { pathname } = useLocation();
-  const { profile } = useAuth();
+  const { user, profile } = useAuth();
   const { isAdmin } = useAdminCheck();
   const { t, lang } = useLanguage();
+  const [newOrderCount, setNewOrderCount] = useState(0);
+
+  // Check for new orders in last 24h
+  useEffect(() => {
+    if (!user) return;
+    async function checkNewOrders() {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: userProjects } = await supabase
+        .from('projects')
+        .select('id')
+        .eq('user_id', user!.id);
+      if (!userProjects?.length) return;
+      const { count } = await supabase
+        .from('orders')
+        .select('id', { count: 'exact', head: true })
+        .in('project_id', userProjects.map(p => p.id))
+        .gte('created_at', since);
+      setNewOrderCount(count || 0);
+    }
+    checkNewOrders();
+  }, [user, pathname]);
 
   const mainLinks = [
-    { to: '/new', label: t('nav.new'), icon: Plus },
-    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
-    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag },
-    { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
-    { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2 },
+    { to: '/new', label: t('nav.new'), icon: Plus, badge: 0 },
+    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid, badge: 0 },
+    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag, badge: newOrderCount },
+    { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins, badge: 0 },
+    { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2, badge: 0 },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
