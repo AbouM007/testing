@@ -1,4 +1,4 @@
-import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2 } from 'lucide-react';
+import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
