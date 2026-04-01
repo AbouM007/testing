@@ -980,6 +980,9 @@ export default function Dashboard() {
                       setProjects(prev => prev.map(p => p.id === id ? { ...p, status } : p));
                     }}
                     onDelete={handleDeleteProject}
+                    onRename={(id, newName) => {
+                      setProjects(prev => prev.map(p => p.id === id ? { ...p, name: newName } : p));
+                    }}
                   />
 
                   <div className="rounded-xl border border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 p-3 space-y-2.5">
