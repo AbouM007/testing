@@ -188,6 +188,17 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
     }
   };
 
+  const handleRename = async () => {
+    const trimmed = renameValue.trim();
+    if (!trimmed || trimmed === project.name) { setIsRenaming(false); return; }
+    setRenameSaving(true);
+    const { error } = await supabase.from('projects').update({ name: trimmed }).eq('id', project.id);
+    if (error) { toast.error('Failed to rename'); }
+    else { toast.success('Project renamed'); onRename?.(project.id, trimmed); }
+    setRenameSaving(false);
+    setIsRenaming(false);
+  };
+
   const handleCheckOrders = async () => {
     setShowOrdersDialog(true);
     setOrdersLoading(true);
