@@ -232,7 +232,7 @@ export default function NewProject() {
     const userCredits = profile?.credits ?? 0;
 
     if (userCredits < creditCost) {
-      console.log('[GEN-DEBUG] BLOCKED: insufficient credits, need:', creditCost, 'have:', effectiveCredits);
+      console.log('[GEN-DEBUG] BLOCKED: insufficient credits, need:', creditCost, 'have:', userCredits);
       toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
       navigate('/choose-plan');
       return;
