@@ -19,6 +19,7 @@ interface ProjectCardProps {
   project: Project;
   onStatusChange?: (id: string, status: string) => void;
   onDelete?: (id: string) => void;
+  onRename?: (id: string, newName: string) => void;
 }
 
 const STATUS_STYLES: Record<Project['status'], string> = {
