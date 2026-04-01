@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LayoutGrid, Plus, Coins, User, Settings, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
+import { LayoutGrid, Plus, Coins, User, Settings as SettingsIcon, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -63,7 +63,9 @@ export function AppSidebar() {
     { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2, badge: 0 },
   ];
 
-  const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
+  const accountLinks = [
+    { to: '/settings', label: lang === 'ar' ? 'الإعدادات' : 'Settings', icon: SettingsIcon },
+  ];
 
   return (
     <Sidebar collapsible="icon">
