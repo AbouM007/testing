@@ -27,11 +27,11 @@ export function AppSidebar() {
   const { t, lang } = useLanguage();
 
   const mainLinks = [
-    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
     { to: '/new', label: t('nav.new'), icon: Plus },
+    { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
+    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag },
     { to: '/pricing', label: lang === 'ar' ? 'الباقات' : 'Plans', icon: Coins },
     { to: '/affiliate', label: lang === 'ar' ? 'برنامج الإحالة' : 'Affiliate', icon: Link2 },
-    { to: '/orders', label: lang === 'ar' ? 'الطلبات' : 'Orders', icon: ShoppingBag },
   ];
 
   const accountLinks: { to: string; label: string; icon: typeof User }[] = [];
