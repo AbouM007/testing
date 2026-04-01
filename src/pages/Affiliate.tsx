@@ -46,8 +46,9 @@ export default function Affiliate() {
   const [payoutAccount, setPayoutAccount] = useState('');
   const [savingPayout, setSavingPayout] = useState(false);
 
+  const [linkLang, setLinkLang] = useState<'en' | 'ar'>('en');
   const referralCode = profile?.referral_code || '';
-  const referralLink = `https://creax.io/?ref=${referralCode}`;
+  const referralLink = `https://creax.io/?ref=${referralCode}&lang=${linkLang}`;
 
   useEffect(() => {
     if (!user) return;
