@@ -49,8 +49,8 @@ export const AD_IMAGE_CREDIT_COST = 3;
 
 // Video Ad types
 export type VideoAdSize = '9:16' | '3:4' | '16:9';
-export type VideoAdLength = 15 | 30 | 45;
-export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing';
+export type VideoAdLength = 10 | 15 | 20 | 30 | 40 | 45 | 50 | 60;
+export type VideoAdType = 'ugc' | 'review' | 'promotional' | 'unboxing' | 'dialog' | 'asmr' | 'how_to' | 'reaction';
 export type PresenterGender = 'male' | 'female';
 export type AgeRange = '18-25' | '25-35' | '35-45' | '45+';
 
@@ -59,8 +59,12 @@ export const VIDEO_AD_CREDIT_COST_30 = 30;
 export const VIDEO_AD_CREDIT_COST_45 = 40;
 export const VIDEO_AD_CREDIT_COST = 15; // minimum (for access checks)
 export function getVideoAdCreditCost(videoLength: number): number {
+  if (videoLength >= 60) return 60;
+  if (videoLength >= 50) return 50;
   if (videoLength >= 45) return VIDEO_AD_CREDIT_COST_45;
+  if (videoLength >= 40) return VIDEO_AD_CREDIT_COST_45;
   if (videoLength >= 30) return VIDEO_AD_CREDIT_COST_30;
+  if (videoLength >= 20) return 20;
   return VIDEO_AD_CREDIT_COST_15;
 }
 

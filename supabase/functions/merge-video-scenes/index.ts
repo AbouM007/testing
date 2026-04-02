@@ -341,13 +341,52 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { projectId } = await req.json();
+    const body = await req.json();
+    const { projectId, videoUrls } = body;
     if (!projectId) return new Response(JSON.stringify({ error: "Missing projectId" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(supabaseUrl, supabaseServiceKey);
 
+    // ── Direct URL merge path (Grok split videos) ────────
+    if (Array.isArray(videoUrls) && videoUrls.length === 2) {
+      console.log(`[merge-video-scenes] Direct URL merge for project ${projectId}`);
+      const [buf1, buf2] = await Promise.all(videoUrls.map(downloadVideo));
+      console.log(`[merge-video-scenes] Downloaded parts: ${buf1.length} + ${buf2.length} bytes`);
+
+      const merged = concatMP4(buf1, buf2);
+      console.log(`[merge-video-scenes] Merged: ${merged.length} bytes`);
+
+      const storagePath = `video-ads/${projectId}/grok-merged.mp4`;
+      const { error: uploadError } = await sb.storage.from("landing-images").upload(storagePath, merged, {
+        contentType: "video/mp4",
+        upsert: true,
+      });
+      if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+
+      const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+      const mergedVideoUrl = urlData.publicUrl;
+
+      const { data: freshProject } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+      const images = ((freshProject?.generated_images as any[]) || []);
+      if (images[0]) {
+        images[0].videoUrl = mergedVideoUrl;
+      } else {
+        images.push({ url: "", videoUrl: mergedVideoUrl, type: "video_scene", sceneIndex: 0 });
+      }
+
+      await sb.from("projects").update({
+        status: "done",
+        generated_images: images,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      console.log(`[merge-video-scenes] Grok merge done for ${projectId}: ${mergedVideoUrl}`);
+      return new Response(JSON.stringify({ success: true, mergedVideoUrl }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    // ── Scene-based merge path (existing pipeline) ───────
     const { data: project } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
     if (!project?.generated_images) return new Response(JSON.stringify({ error: "No scenes found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 

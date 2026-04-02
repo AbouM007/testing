@@ -52,6 +52,18 @@ const items = [
     iconColor: 'text-emerald-500',
     beta: true,
   },
+  {
+    type: 'ugc_v2' as const,
+    labelKey: 'creation.ugcV2',
+    icon: Video,
+    descKey: 'creation.ugcV2Desc',
+    credits: '15+',
+    requiresAuth: false,
+    adminOnly: false,
+    iconBg: 'bg-violet-500/15',
+    iconColor: 'text-violet-500',
+    beta: true,
+  },
 ];
 
 interface MobileCreationPickerProps {

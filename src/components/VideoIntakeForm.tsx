@@ -179,6 +179,15 @@ const VIDEO_LENGTHS = [
   { value: 45 as const, label: '45s', description: 'Extended ad', icon: '🎥' },
 ];
 
+const VIDEO_LENGTHS_UGC_V2 = [
+  { value: 10 as const, label: '10s' },
+  { value: 20 as const, label: '20s' },
+  { value: 30 as const, label: '30s' },
+  { value: 40 as const, label: '40s' },
+  { value: 50 as const, label: '50s' },
+  { value: 60 as const, label: '60s' },
+];
+
 
 interface VideoIntakeFormProps {
   onSubmit: (data: VideoIntakeFormData) => void;
@@ -188,9 +197,10 @@ interface VideoIntakeFormProps {
   userCredits?: number;
   retryMode?: boolean;
   isHgFlow?: boolean;
+  isUgcV2?: boolean;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
@@ -209,6 +219,15 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
   // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
    const getMaxWords = (len: number) => {
+    if (isUgcV2) {
+      // ~2.3 w/s for UGC v2
+      if (len >= 60) return 138;
+      if (len >= 50) return 115;
+      if (len >= 40) return 92;
+      if (len >= 30) return 69;
+      if (len >= 20) return 46;
+      return 23;
+    }
     if (isHgFlow) {
       if (len >= 45) return 118;
       if (len >= 30) return 78;
@@ -226,7 +245,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: getLanguageFromDialect(defaultDialect), dialect: defaultDialect,
-    videoType: 'ugc', videoSize: '9:16', videoLength: 15,
+    videoType: 'ugc', videoSize: '9:16', videoLength: isUgcV2 ? 30 : 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
     showCaptions: true,
@@ -367,9 +386,9 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
         body: {
           productName: form.productName, productDescription: form.productDescription,
           targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
-          videoType: 'ugc', videoLength: form.videoLength,
+          videoType: form.videoType, videoLength: form.videoLength, videoSize: form.videoSize,
           presenterGender: form.presenterGender, ageRange: form.ageRange,
-          isHgFlow,
+          isHgFlow, isUgcV2,
         },
       });
 
@@ -560,11 +579,32 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </select>
               </div>
 
+              {/* UGC Video Type (ugc_v2 only) */}
+              {isUgcV2 && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> {lang === 'ar' ? 'نوع الفيديو' : 'Video Type'}</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      { value: 'ugc', label: 'UGC' },
+                      { value: 'unboxing', label: 'Unboxing' },
+                      { value: 'dialog', label: 'Dialog' },
+                      { value: 'asmr', label: 'ASMR' },
+                      { value: 'how_to', label: 'How to' },
+                      { value: 'reaction', label: 'Reaction' },
+                    ] as const).map(vt => (
+                      <button key={vt.value} onClick={() => update('videoType', vt.value)} className={`py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoType === vt.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
+                        {vt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Video Length */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('videoIntake.videoLength')}</label>
-                <div className="flex gap-2">
-                  {VIDEO_LENGTHS.map(vl => (
+                <div className="flex gap-2 flex-wrap">
+                  {(isUgcV2 ? VIDEO_LENGTHS_UGC_V2 : VIDEO_LENGTHS).map(vl => (
                     <button key={vl.value} onClick={() => update('videoLength', vl.value)} className={`flex-1 py-2.5 rounded-lg border text-center text-sm font-medium transition-all ${form.videoLength === vl.value ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/20' : 'border-border text-muted-foreground hover:bg-muted/50'}`}>
                       {vl.label}
                     </button>
@@ -621,6 +661,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               </div>
 
               {/* Design Elements toggle */}
+              {!isUgcV2 && (
               <div className="flex items-center justify-between py-2 px-3 rounded-lg bg-muted/40 border border-border" dir="ltr">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
                   <Settings2 className="w-4 h-4" /> {lang === 'ar' ? 'عناصر التصميم' : 'Design Elements'}
@@ -633,6 +674,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   <span className={`pointer-events-none block h-5 w-5 rounded-full bg-background shadow-lg ring-0 transition-transform ${(form.showDesignElements ?? true) ? 'translate-x-5' : 'translate-x-0'}`} />
                 </button>
               </div>
+              )}
 
               <div className="flex gap-2 pt-2">
                 <button onClick={() => setStep(0)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">

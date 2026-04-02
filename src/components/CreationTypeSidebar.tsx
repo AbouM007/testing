@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-export type CreationType = 'ad' | 'video' | 'test_lp' | 'hg_video';
+export type CreationType = 'ad' | 'video' | 'test_lp' | 'hg_video' | 'ugc_v2';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
@@ -17,6 +17,7 @@ const items = [
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false, beta: false },
   { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: true, beta: true, hiddenBadge: true },
   { type: 'hg_video' as const, labelKey: 'creation.hgVideoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
+  { type: 'ugc_v2' as const, labelKey: 'creation.ugcV2', icon: Video, descKey: 'creation.ugcV2Desc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
