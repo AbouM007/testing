@@ -137,7 +137,8 @@ serve(async (req) => {
 
         // Fire the video generation job again
         const retryFunctionUrl = `${supabaseUrl}/functions/v1/${retryFunctionName}`;
-        EdgeRuntime.waitUntil(
+        // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+        (globalThis as any).EdgeRuntime.waitUntil(
           fetch(retryFunctionUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
@@ -224,7 +225,8 @@ serve(async (req) => {
 
           const retryFunctionName = getRetryFunctionName(proj, pipeline);
           console.log(`kie-webhook: no video URL, retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES})`);
-          EdgeRuntime.waitUntil(
+          // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+          (globalThis as any).EdgeRuntime.waitUntil(
             fetch(`${supabaseUrl}/functions/v1/${retryFunctionName}`, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
@@ -317,7 +319,8 @@ serve(async (req) => {
           }).eq("id", projectId);
 
           const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
-          EdgeRuntime.waitUntil(
+          // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+          (globalThis as any).EdgeRuntime.waitUntil(
             fetch(mergeUrl, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
@@ -373,7 +376,7 @@ serve(async (req) => {
   } catch (err) {
     console.error("kie-webhook error:", err);
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: (err as Error).message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
