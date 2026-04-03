@@ -169,7 +169,7 @@ CRITICAL TIMING RULES:
         if (parsed.timeline?.length) {
           timeline = parsed.timeline;
           usedModel = kieModel;
-          console.log(`[Timeline] ✅ Generated ${timeline.length} entries using ${kieModel}`);
+          console.log(`[Timeline] ✅ Generated ${timeline!.length} entries using ${kieModel}`);
           break;
         }
         console.warn(`[Timeline] ${kieModel} returned empty timeline — trying next model`);
