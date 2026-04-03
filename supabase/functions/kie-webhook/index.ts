@@ -137,7 +137,8 @@ serve(async (req) => {
 
         // Fire the video generation job again
         const retryFunctionUrl = `${supabaseUrl}/functions/v1/${retryFunctionName}`;
-        EdgeRuntime.waitUntil(
+        // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+        (globalThis as any).EdgeRuntime.waitUntil(
           fetch(retryFunctionUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
