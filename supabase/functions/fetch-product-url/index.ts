@@ -1089,19 +1089,20 @@ serve(async (req) => {
       }
     }
 
+    type ImageInfo = { base64: string; size: number; mime: string; url: string };
     if (!bestImage && fallbackNearH1Image) {
       bestImage = fallbackNearH1Image;
-      console.log(`Using fallback near-h1 image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback near-h1 image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     } else if (!bestImage && fallbackProductImage) {
       bestImage = fallbackProductImage;
-      console.log(`Using fallback product-context image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback product-context image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     } else if (!bestImage && fallbackAnyImage) {
       bestImage = fallbackAnyImage;
-      console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback product image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     }
 
     if (bestImage) {
-      console.log(`Best product image: ${bestImage.size} bytes, mime=${bestImage.mime}`);
+      console.log(`Best product image: ${(bestImage as ImageInfo).size} bytes, mime=${(bestImage as ImageInfo).mime}`);
     } else {
       console.warn('No valid product image found from any candidate');
     }
