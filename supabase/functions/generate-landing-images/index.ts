@@ -2396,7 +2396,7 @@ ${productRef}`,
             { type: 'simple', credits: 5 },
             { type: 'detailed', credits: 8 },
             { type: 'advanced', credits: 10 },
-          ].find(c => c.type === lpType) || { credits: 5 };
+          ].find(c => c.type === lpType) || { type: 'simple', credits: 5 };
 
           try {
             await storageClient.rpc('add_credits', {
