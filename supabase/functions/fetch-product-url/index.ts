@@ -1130,7 +1130,7 @@ serve(async (req) => {
 
     if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
-      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '', allImageUrls: allCandidateImageUrls }), {
+      return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
