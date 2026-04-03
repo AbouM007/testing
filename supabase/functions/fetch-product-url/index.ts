@@ -1170,7 +1170,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       console.error('AI extraction failed:', aiRes.status, errText);
       const fallbackReason = aiRes.status === 402 ? 'ai_payment_required' : aiRes.status === 429 ? 'ai_rate_limited' : 'ai_unavailable';
       const product = buildFallbackProduct(fallbackReason);
-      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '', allImageUrls: allCandidateImageUrls }), {
+      return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
