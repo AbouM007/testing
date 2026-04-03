@@ -547,33 +547,42 @@ async function generateAvatarImage(args: {
    VIDEO GENERATION — Step 2: Grok Image-to-Video
 ═══════════════════════════════════════════════════════════ */
 
-/* ── Scene roles — one per 10 seconds, max 6 scenes (60s) ── */
+/* ── Scene roles ─────────────────────────────────────────── */
 const SCENE_ROLES: Array<{ role: string; label: string }> = [
-  { role: "hook",         label: "Hook" },
-  { role: "problem",      label: "Problem" },
-  { role: "solution",     label: "Solution / Product Intro" },
-  { role: "benefits",     label: "Benefits / Features" },
-  { role: "social_proof", label: "Social Proof / Demo" },
-  { role: "cta",          label: "Call to Action" },
+  { role: "main", label: "Hook → Problem → Solution" },
+  { role: "continuation", label: "Benefits → Demo → CTA" },
 ];
 
 /**
- * 1 scene per 10 seconds — each scene is exactly 10s.
- * videoLength must be a multiple of 10 (10, 20, 30, 40, 50, 60).
+ * Scene split rules:
+ *   ≤ 30s  → 1 scene  of that full duration
+ *   40s    → [30s, 10s]
+ *   50s    → [30s, 20s]
+ *   60s    → [30s, 30s]
+ *
+ * Each scene is max 30s (Grok's API limit).
  */
 function splitIntoScenes(videoLength: number): Array<{ duration: number; sceneIndex: number; role: typeof SCENE_ROLES[0] }> {
-  const sceneCount = Math.max(1, Math.round(videoLength / 10));
-  return Array.from({ length: sceneCount }, (_, i) => ({
-    duration: 10,
-    sceneIndex: i,
-    role: SCENE_ROLES[Math.min(i, SCENE_ROLES.length - 1)],
-  }));
+  const MAX_SCENE = 30;
+  const scenes: Array<{ duration: number; sceneIndex: number; role: typeof SCENE_ROLES[0] }> = [];
+
+  let remaining = videoLength;
+  let idx = 0;
+  while (remaining > 0) {
+    const duration = Math.min(remaining, MAX_SCENE);
+    scenes.push({ duration, sceneIndex: idx, role: SCENE_ROLES[Math.min(idx, SCENE_ROLES.length - 1)] });
+    remaining -= duration;
+    idx++;
+  }
+  return scenes;
 }
 
 /**
  * Build per-scene Grok prompts (English only).
- * Each scene is exactly 10s and continues seamlessly from the previous one —
- * together they form one complete UGC video when merged in sequence.
+ * Scene 1 is up to 30s (hook → problem → solution).
+ * Scene 2 (if any) covers the remainder (benefits → demo → CTA).
+ * Both clips use the same avatar image and must look visually identical
+ * so they merge seamlessly into one continuous UGC video.
  */
 function buildGrokPrompts(args: {
   scenes: ReturnType<typeof splitIntoScenes>;
@@ -583,38 +592,49 @@ function buildGrokPrompts(args: {
   productName: string;
   productDescription: string;
 }): string[] {
-  const { scenes, videoType, genderLabel, targetCountry, productName, productDescription } = args;
+  const { scenes, genderLabel, targetCountry, productName, productDescription } = args;
   const totalScenes = scenes.length;
-  const desc = productDescription.substring(0, 120);
+  const totalDuration = scenes.reduce((s, c) => s + c.duration, 0);
+  const desc = productDescription.substring(0, 150);
 
-  // Shared UGC realism rules injected into every prompt
-  const ugcBase = `Authentic UGC phone selfie video — handheld camera, slightly imperfect framing, natural warm room lighting. Looks like a real person filming themselves, NOT a studio ad. ${genderLabel} from ${targetCountry} reviewing "${productName}".`;
-  const lipSyncRules = `CRITICAL LIP SYNC: face must be well-lit, mouth fully visible and continuously moving from the very first frame — no closed-mouth pause at start. Zero freeze frames, zero still moments, zero morphing artifacts throughout the entire 10 seconds.`;
-  const continuityNote = totalScenes > 1
-    ? `CONTINUITY: This clip will be merged back-to-back with the other scenes to form one seamless ${totalScenes * 10}-second video. Same person, same outfit, same room, same camera angle — do NOT change any visual elements between clips.`
+  const ugcBase = `Authentic UGC phone selfie video — handheld camera, slightly imperfect framing, natural warm room lighting. Looks like a real person filming themselves on their phone, NOT a studio production. ${genderLabel} from ${targetCountry} talking about "${productName}".`;
+
+  const lipSync = `CRITICAL LIP SYNC: Face well-lit and clearly visible. Mouth continuously moving from the very first frame — zero closed-mouth pause at start. Natural realistic lip movement synced to speech throughout the entire clip.`;
+
+  const noArtifacts = `Zero freeze frames, zero still moments, zero face morphing artifacts. Person moves naturally and continuously for the full duration.`;
+
+  const continuity = totalScenes > 1
+    ? `VISUAL CONTINUITY (critical): This clip will be joined with ${totalScenes - 1} other clip(s) to form one seamless ${totalDuration}-second video. The person MUST have the exact same face, hair, skin tone, outfit, and room background as the other clips. Do NOT change any visual element — same lighting, same camera angle, same everything.`
     : "";
 
   return scenes.map(({ role, duration }, i) => {
-    const isFirst = i === 0;
+    const startSec = scenes.slice(0, i).reduce((s, c) => s + c.duration, 0);
+    const endSec = startSec + duration;
     const isLast = i === totalScenes - 1;
 
-    // Per-scene narrative instruction
-    let narrativeInstruction = "";
-    if (role.role === "hook") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — HOOK (0–10s): Person bursts into frame with high energy, eyes wide open looking straight into camera, leaning slightly forward. Immediately starts speaking with an urgent exciting expression — like they just discovered something they MUST tell their followers about. Eyebrows raised, mouth open from frame 1.`;
-    } else if (role.role === "problem") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — PROBLEM (${i * 10}–${(i + 1) * 10}s): Continuing from previous scene, person transitions into describing a relatable pain point. Shakes head slowly, gestures with hand to express frustration, furrowing brows empathetically. Body language shows "I totally get it" energy — like talking to a close friend about a shared struggle.`;
-    } else if (role.role === "solution") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — SOLUTION (${i * 10}–${(i + 1) * 10}s): Continuing naturally, person lights up and holds "${productName}" up near their face — product clearly visible. Expression shifts to excitement and relief. Points at or taps the product while speaking directly to camera. The product (${desc}) is the star of this clip alongside the presenter's face.`;
-    } else if (role.role === "benefits") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — BENEFITS (${i * 10}–${(i + 1) * 10}s): Continuing enthusiastically, person counts benefits on fingers or gestures to emphasize key product features. Nodding with conviction, eyes bright. Holds product at different angles to showcase it. Confident and energetic body language — like recommending something to their best friend.`;
-    } else if (role.role === "social_proof") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — DEMO (${i * 10}–${(i + 1) * 10}s): Continuing naturally, person actively uses or demonstrates "${productName}" — applies it, opens it, or interacts with it in the most natural way for this product type. Genuine satisfied reaction. Alternates between looking at product and looking at camera. Authentic delight visible on face.`;
-    } else if (role.role === "cta") {
-      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — CALL TO ACTION (${i * 10}–${(i + 1) * 10}s): Closing scene. Person looks directly and warmly into camera with a big genuine smile, points finger at viewer or gives thumbs up. Confident, persuasive energy — like a friend saying "trust me on this one." Ends with a natural affirming nod. This is the final scene of the video.`;
+    let narrative = "";
+    if (role.role === "main") {
+      narrative = [
+        `Scene ${i + 1}/${totalScenes} — MAIN (${startSec}s–${endSec}s), ${duration} seconds:`,
+        `Person starts with a HIGH-ENERGY hook — eyes wide, leaning slightly toward camera, expression urgent and excited like they discovered something important. Mouth open and speaking from frame 1.`,
+        `Naturally transitions into a relatable problem — head shake, empathetic expression, hand gesture describing a struggle.`,
+        `Then lights up as they introduce "${productName}" as the solution — holds product up near face, product clearly visible, expression shifts to genuine excitement and relief.`,
+        `Motion flows naturally between these beats. Energy builds from excited → empathetic → relieved+excited.`,
+        `Product: ${desc}.`,
+      ].join(" ");
+    } else {
+      narrative = [
+        `Scene ${i + 1}/${totalScenes} — CONTINUATION (${startSec}s–${endSec}s), ${duration} seconds:`,
+        `Continuing naturally from the previous clip (same person, same room, seamless continuation).`,
+        `Person enthusiastically showcases "${productName}" benefits — counts features on fingers, points at product, nods with conviction. Then actively uses or demonstrates the product in the most natural way (applies, opens, holds close to camera). Genuine satisfied reaction.`,
+        isLast
+          ? `Closes with a direct warm look at camera, big smile, points at viewer — clear energetic call-to-action. Ends with affirming nod. This is the FINAL scene of the video.`
+          : `Keeps energy high throughout, alternating between looking at product and looking at camera.`,
+        `Product: ${desc}.`,
+      ].join(" ");
     }
 
-    return [narrativeInstruction, ugcBase, `Product description: ${desc}.`, continuityNote, lipSyncRules, `Exactly 10-second clip.`].filter(Boolean).join(" ");
+    return [narrative, ugcBase, continuity, lipSync, noArtifacts, `Exactly ${duration}-second clip.`].filter(Boolean).join(" ");
   });
 }
 
