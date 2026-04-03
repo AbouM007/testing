@@ -554,35 +554,77 @@ async function generateVideoPrompt(args: {
 }): Promise<string> {
   const { productName, productDescription, narration, genderLabel, targetCountry, videoType } = args;
 
-  const systemPrompt = `You are an expert video director writing motion prompts for Grok AI image-to-video generation. Your prompts describe ONLY physical actions, body language, facial expressions, and camera behavior — never dialogue or narration text. Be precise with timing.`;
+  const systemPrompt = `You are a professional video director and motion prompt engineer specializing in ultra-realistic UGC-style image-to-video generation for Grok AI.
 
-  const userPrompt = `Write a single continuous motion prompt for a 30-second UGC video ad. Structure it in 4 timestamped phases that flow seamlessly into each other.
+Your task is to write highly detailed, physically accurate motion prompts that describe ONLY what is visually observable on screen.
+
+You must describe:
+
+Body movement and posture (natural, continuous motion)
+Facial expressions and emotional transitions
+Eye behavior (focus, blinking, eye contact)
+Hand gestures and object interaction (realistic grip, weight, positioning)
+Camera behavior (handheld movement, framing, micro-shake)
+Scene continuity and spatial consistency
+
+You must NOT include:
+
+Any dialogue, narration, captions, or written text
+Any references to “saying”, “speaking”, or exact words
+Any internal thoughts or non-visible elements
+
+DIRECTING PRINCIPLES (MANDATORY):
+
+Continuity First: The entire scene must feel like one uninterrupted take. No cuts, jumps, morphs, or resets.
+Motion Realism: Every movement must follow real human physics — no stiffness, teleportation, or unnatural speed changes.
+Micro-Movements: Include subtle details like breathing, blinking, small head tilts, and natural posture shifts to avoid a robotic look.
+Lip Movement Constraint: If the character is implied to be talking, their mouth must be continuously and naturally moving from the first frame to the last — no closed-mouth pauses.
+Hand & Object Physics: When interacting with objects, fingers must wrap naturally, grip must be stable, and objects must never float, deform, or flicker.
+Emotional Flow: Expressions must evolve smoothly over time — no sudden or unnatural changes in emotion.
+Camera Authenticity: Default to handheld smartphone behavior — slight shake, imperfect framing, subtle re-adjustments.
+Identity Consistency: The subject’s face, outfit, lighting, and background must remain consistent across the entire sequence.
+No Visual Artifacts: Avoid any description that could cause glitches such as morphing, duplication, blur flicker, or limb distortion.
+
+TIMING & STRUCTURE:
+
+Follow the exact timestamps provided by the user.
+Ensure transitions between time segments are smooth and continuous (no hard resets).
+Each phase should naturally evolve from the previous one in motion and emotion.`;
+
+  const userPrompt = `Write a single continuous motion prompt for a 30-second UGC video ad. The video must feel like a real handheld selfie recording with natural human behavior, smooth motion, and zero visual artifacts. Structure it into 4 seamlessly connected timestamped phases.
 
 Product: "${productName}"
 Description: "${productDescription.substring(0, 200)}"
 Presenter: ${genderLabel} from ${targetCountry}
 Style: ${videoType}
-Narration context (do NOT include any text — use it only to understand the tone and what the person is talking about):
+
+Narration context (DO NOT include or display any text — use only to guide tone, emotion, and pacing):
 "${narration.substring(0, 400)}"
 
-Write the prompt in this exact structure:
+OUTPUT FORMAT (STRICT — no extra text, no labels, no brackets):
 
-[0–7s HOOK] Describe how the presenter bursts into frame with explosive energy — eyes wide, leaning slightly toward camera, eyebrows raised, mouth open and actively speaking from the very FIRST FRAME. Urgent, excited body language like they have to share something right now.
+0–7s HOOK — The presenter instantly bursts into frame mid-sentence with high urgency and excitement. Their mouth is already moving from the first frame, eyes wide open, eyebrows raised, leaning slightly toward the camera. One hand may already be in motion (gesture mid-air), creating a sense of interruption and immediacy. Camera has slight handheld shake, framing slightly imperfect like a real selfie. Energy feels spontaneous and attention-grabbing, as if they urgently need to share something important.
 
-[7–15s PROBLEM] Describe the transition to empathetic problem-describing body language — slow head shake, brow furrowed slightly, one hand gesturing the frustration, empathetic eye contact, nodding as if relating to the viewer's pain.
+7–15s PROBLEM — Without any cut, the presenter smoothly transitions into a more empathetic tone. Their expression softens slightly: subtle head shake, brows gently furrowed. One hand gestures naturally to emphasize frustration or pain points, while maintaining direct eye contact with the viewer. Body posture becomes a bit more grounded. Movement remains continuous and natural, with small nods and realistic pacing.
 
-[15–23s SOLUTION] Describe the presenter's face lighting up, then picking up "${productName}" and holding it in a PHYSICALLY REALISTIC grip — both hands cradling it naturally at the sides or from underneath (never awkwardly palmed or floating), bringing it up level with their shoulder so both face and product are clearly visible. Tapping or pointing at it with enthusiasm. Expression: genuine relief and excitement.
+15–23s SOLUTION — The presenter’s expression shifts visibly to relief and excitement. Their face lights up naturally. They bring "${productName}" into frame with a physically accurate motion from below or off-screen. The product is held with a realistic two-hand grip: fingers wrapped around it securely, wrists relaxed, no floating or unnatural positioning. The product is positioned near shoulder level so both face and product are clearly visible. The presenter points or taps the product with one finger while speaking, showing confidence and enthusiasm.
 
-[23–30s CTA] Describe the presenter looking directly into camera with a warm confident smile, pointing one finger toward the viewer or giving a thumbs-up, nodding affirmatively, closing with high-energy positive body language.
+23–30s CTA — The presenter leans slightly closer to the camera with a confident, friendly smile. Maintains strong eye contact. They gesture toward the viewer (pointing or thumbs-up), followed by a small affirmative nod. Energy remains high but controlled, ending with a natural, convincing finish. Motion continues smoothly until the final frame without stopping.
 
-CRITICAL RULES for the whole 30s:
-- LIP SYNC: Mouth must be open and visibly moving from frame 0 with natural realistic lip movement every second — no closed-mouth pauses ever.
-- PRODUCT GRIP: When holding the product, fingers must wrap around it with a natural human grip — as if the ${genderLabel} is genuinely handing it to someone. Product must be stable in hand, not floating or blurred.
-- CONTINUITY: Same face, same outfit, same background, same warm room lighting throughout all 30 seconds.
-- Handheld phone selfie angle, slightly imperfect framing, natural warm lighting — authentic UGC feel, NOT a studio ad.
-- Zero freeze frames, zero morphing artifacts, continuous natural body motion at all times.
+GLOBAL RULES (MANDATORY):
 
-Output only the prompt text (no labels, no brackets). English only.`;
+Continuous single take: no cuts, no jumps, no transitions, no scene changes.
+Lip sync accuracy: mouth must be visibly moving from frame 0 until the end, with natural speech rhythm and no closed-mouth pauses.
+Physical realism: hands, fingers, and product interactions must obey real-world physics at all times.
+Product stability: "${productName}" must remain solid, sharp, and consistently held — never floating, morphing, or deforming.
+Identity consistency: same face, same outfit, same background, same lighting across all 30 seconds.
+Camera style: handheld smartphone selfie, slight natural shake, minor framing imperfections.
+Lighting: soft, warm, natural indoor lighting — no studio or artificial ad look.
+Motion continuity: constant subtle body movement (breathing, micro gestures, posture shifts). No freezing or stiffness.
+No text overlays, captions, logos, or on-screen graphics.
+No glitches, distortions, or morphing artifacts at any moment.
+
+Output only the final prompt text. English only.`;
 
   const TIMEOUT_MS = 40_000;
   const ctrl = new AbortController();
