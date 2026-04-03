@@ -2615,8 +2615,8 @@ ${productRef}`,
       })();
 
       // @ts-ignore — EdgeRuntime is available in Supabase Edge Functions
-      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) {
-        EdgeRuntime.waitUntil(backgroundWork);
+      if (typeof (globalThis as any).EdgeRuntime !== 'undefined' && (globalThis as any).EdgeRuntime.waitUntil) {
+        (globalThis as any).EdgeRuntime.waitUntil(backgroundWork);
         console.log(`🚀 Kie.ai generation dispatched to background — returning response immediately`);
       } else {
         // Fallback: await if EdgeRuntime not available
