@@ -1226,8 +1226,8 @@ Return ONLY valid JSON, no markdown, no explanation.`;
     }
 
     // Final image URL
-    if (bestImage?.url) {
-      product.imageUrl = bestImage.url;
+    if ((bestImage as ImageInfo | null)?.url) {
+      product.imageUrl = (bestImage as ImageInfo).url;
     }
 
     // Collect all unique candidate image URLs for the frontend image picker
