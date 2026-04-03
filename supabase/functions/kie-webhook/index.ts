@@ -319,7 +319,8 @@ serve(async (req) => {
           }).eq("id", projectId);
 
           const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
-          EdgeRuntime.waitUntil(
+          // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+          (globalThis as any).EdgeRuntime.waitUntil(
             fetch(mergeUrl, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
