@@ -27,7 +27,12 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   const isAdmin = profile?.is_admin === true;
   const isLoggedIn = !!user;
 
-  const visibleItems = items.filter(item => !item.adminOnly || isAdmin);
+  const ugcV2Enabled = import.meta.env.VITE_UGC_V2 === 'true';
+  const visibleItems = items.filter(item => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
+    return true;
+  });
 
   const handleClick = (item: typeof items[0]) => {
     if (item.requiresAuth && !isLoggedIn) {
