@@ -1,3 +1,4 @@
+// @ts-nocheck — Deno & EdgeRuntime globals are resolved at runtime by the Deno compiler
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -12,7 +13,10 @@ const json = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-/* ── Country → Dialect mapping ──────────────────────────── */
+/* ═══════════════════════════════════════════════════════════
+   SHARED HELPERS — Language / Dialect
+═══════════════════════════════════════════════════════════ */
+
 const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }> = {
   morocco: { language: "Arabic (Darija)", dialect: "Moroccan Darija" },
   algeria: { language: "Arabic", dialect: "Algerian Arabic" },
@@ -36,29 +40,16 @@ const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }>
   "united kingdom": { language: "English", dialect: "British English" },
   canada: { language: "English", dialect: "Canadian English" },
   australia: { language: "English", dialect: "Australian English" },
-  "new zealand": { language: "English", dialect: "New Zealand English" },
-  ireland: { language: "English", dialect: "Irish English" },
-  "south africa": { language: "English", dialect: "South African English" },
-  nigeria: { language: "English", dialect: "Nigerian English" },
-  ghana: { language: "English", dialect: "Ghanaian English" },
-  kenya: { language: "English", dialect: "Kenyan English" },
   india: { language: "English", dialect: "Indian English" },
-  pakistan: { language: "English", dialect: "Pakistani English" },
-  philippines: { language: "English", dialect: "Filipino English" },
-  singapore: { language: "English", dialect: "Singaporean English" },
-  jamaica: { language: "English", dialect: "Jamaican English" },
+  nigeria: { language: "English", dialect: "Nigerian English" },
   france: { language: "French", dialect: "Metropolitan French" },
   belgium: { language: "French", dialect: "Belgian French" },
-  switzerland: { language: "French", dialect: "Swiss French" },
-  senegal: { language: "French", dialect: "Senegalese French" },
   spain: { language: "Spanish", dialect: "Castilian Spanish" },
   mexico: { language: "Spanish", dialect: "Mexican Spanish" },
   colombia: { language: "Spanish", dialect: "Colombian Spanish" },
   argentina: { language: "Spanish", dialect: "Argentine Spanish" },
-  chile: { language: "Spanish", dialect: "Chilean Spanish" },
-  peru: { language: "Spanish", dialect: "Peruvian Spanish" },
-  portugal: { language: "Portuguese", dialect: "European Portuguese" },
   brazil: { language: "Portuguese", dialect: "Brazilian Portuguese" },
+  portugal: { language: "Portuguese", dialect: "European Portuguese" },
   germany: { language: "German", dialect: "Standard German" },
   austria: { language: "German", dialect: "Austrian German" },
   turkey: { language: "Turkish", dialect: "Turkish" },
@@ -67,11 +58,8 @@ const COUNTRY_DIALECT_MAP: Record<string, { language: string; dialect: string }>
   russia: { language: "Russian", dialect: "Russian" },
   japan: { language: "Japanese", dialect: "Japanese" },
   "south korea": { language: "Korean", dialect: "Korean" },
-  thailand: { language: "Thai", dialect: "Thai" },
-  vietnam: { language: "Vietnamese", dialect: "Vietnamese" },
   indonesia: { language: "Indonesian", dialect: "Indonesian" },
   poland: { language: "Polish", dialect: "Polish" },
-  romania: { language: "Romanian", dialect: "Romanian" },
   greece: { language: "Greek", dialect: "Greek" },
 };
 
@@ -99,14 +87,16 @@ function isArabicText(text: string) {
   return arabicChars > latinChars * 2;
 }
 
-/* ── Word count targets for UGC v2 (~2.3 w/s natural speech, no speedup) ── */
+/* ═══════════════════════════════════════════════════════════
+   SCRIPT GENERATION — Word count targets (~2.3 w/s)
+═══════════════════════════════════════════════════════════ */
+
 function getWordTarget(videoLength: number): { lo: number; hi: number } {
-  // 2.3 words/sec × video length, ±10% range
   const base = Math.round(2.3 * videoLength);
   return { lo: Math.round(base * 0.9), hi: Math.round(base * 1.05) };
 }
 
-/* ── Video type context ──────────────────────────────────── */
+/* ── Video type script context ───────────────────────────── */
 const VIDEO_TYPE_CONTEXT: Record<string, { description: string; presenterBehavior: string; scriptStyle: string }> = {
   ugc: {
     description: "User-Generated Content style — authentic, casual, like a real person sharing their experience",
@@ -140,8 +130,7 @@ const VIDEO_TYPE_CONTEXT: Record<string, { description: string; presenterBehavio
   },
 };
 
-/* ── Dialect-specific examples ───────────────────────────── */
-const DIALECT_EXAMPLES: Record<string, string> = {
+const DIALECT_SCRIPT_EXAMPLES: Record<string, string> = {
   "Moroccan Darija": `Use REAL Moroccan Darija. Examples: "جرب دابا وماغاديش تندم", "هاد المنتوج بزاف مزيان".
 TTS RULES: No diacritics/تشكيل. Write exactly as people type in casual chat. Short sentences max 6 words. Brand names in Arabic phonetic script.`,
   "Egyptian Arabic": `Use REAL Egyptian Arabic. Examples: "جربها دلوقتي ومش هتندم", "المنتج ده فعلا رهيب". Short clear sentences, max 8 words each.`,
@@ -152,7 +141,6 @@ TTS RULES: No diacritics/تشكيل. Write exactly as people type in casual chat
   "Tunisian Arabic": `Use REAL Tunisian Arabic. Examples: "جرب توا وما تندمش". Short clear sentences separated by periods.`,
 };
 
-/* ── Main script generation ──────────────────────────────── */
 async function generateUgcV2Scripts(body: Record<string, unknown>, kieApiKey: string) {
   const {
     productName, productDescription, targetCountry, language, dialect,
@@ -170,16 +158,15 @@ async function generateUgcV2Scripts(body: Record<string, unknown>, kieApiKey: st
   const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
   const { lo, hi } = getWordTarget(videoLength);
 
-  const vtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
-  const dialectExample = effectiveDialect && DIALECT_EXAMPLES[effectiveDialect] ? DIALECT_EXAMPLES[effectiveDialect] : "";
+  const vtCtx = VIDEO_TYPE_CONTEXT[videoType as string] || VIDEO_TYPE_CONTEXT.ugc;
+  const dialectExample = effectiveDialect && DIALECT_SCRIPT_EXAMPLES[effectiveDialect] ? DIALECT_SCRIPT_EXAMPLES[effectiveDialect] : "";
 
   const languageRules = arabic
     ? `CRITICAL LANGUAGE RULES:
 - ALL narration MUST be written 100% in Arabic script. ZERO Latin characters — even "${productName}" must be transliterated.
 - Write in the EXACT spoken dialect: ${effectiveDialect || effectiveLanguage}. NOT Modern Standard Arabic.
 - ${dialectExample}
-- No diacritics/تشكيل. No emojis. No bullet points. No stage directions. No Latin letters.
-- The script must sound like a real person casually talking.`
+- No diacritics/تشكيل. No emojis. No bullet points. No stage directions. No Latin letters.`
     : `CRITICAL LANGUAGE RULES:
 - Write the ENTIRE script in ${effectiveLanguage} ONLY. Do not mix languages.
 - Sound like a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.${effectiveDialect ? `\n- Use ${effectiveDialect} vocabulary, expressions, and slang.` : ""}
@@ -194,7 +181,7 @@ PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
 TARGET MARKET: ${targetCountry}
 LANGUAGE: ${effectiveLanguage}${dialectNote}
-VIDEO TYPE: ${videoType.toUpperCase()} — ${vtCtx.description}
+VIDEO TYPE: ${(videoType as string).toUpperCase()} — ${vtCtx.description}
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO LENGTH: ${videoLength} seconds
 
@@ -204,10 +191,9 @@ ${vtCtx.scriptStyle}
 PRESENTER BEHAVIOR:
 ${vtCtx.presenterBehavior}
 
-WORD COUNT:
-The presenter speaks at natural speech pacing (~2.3 words/second). Write EXACTLY ${lo}–${hi} words per script. Count carefully. No speedup applied.
+WORD COUNT: ~2.3 words/second, natural pacing. Write EXACTLY ${lo}–${hi} words per script.
 
-The 3 scripts should be different creative angles — not 3 marketing strategies, but 3 different ways to tell the story within the "${videoType}" format:
+The 3 scripts are different creative angles within the "${videoType}" format:
 - Variation A: Leads with a strong personal hook / emotion
 - Variation B: Leads with the product benefit or result right away
 - Variation C: Leads with a relatable problem or situation
@@ -227,34 +213,18 @@ ${languageRules}`;
             items: {
               type: "object",
               properties: {
-                title: {
-                  type: "string",
-                  description: arabic ? "Script variation title in Arabic script" : "Script variation title (Variation A/B/C with short descriptor)",
-                },
-                tone: { type: "string", description: "Tone and energy description (e.g., warm, punchy, suspenseful)" },
+                title: { type: "string" },
+                tone: { type: "string" },
                 narration: {
                   type: "string",
                   description: arabic
                     ? `Full continuous narration in ${effectiveDialect || effectiveLanguage} Arabic script. ZERO Latin chars. ${lo}–${hi} words.`
-                    : `Full continuous narration ready for voiceover. ${lo}–${hi} words. No stage directions.`,
+                    : `Full continuous narration. ${lo}–${hi} words. No stage directions.`,
                 },
-                hook: {
-                  type: "string",
-                  description: "The opening 1-2 sentences — must immediately grab attention",
-                },
-                directorNotes: {
-                  type: "string",
-                  description: `Specific acting instructions for the ${videoType} format: how to hold/use the product, facial expressions, camera distance, pacing`,
-                },
-                sellingPoints: {
-                  type: "array",
-                  items: { type: "string" },
-                  description: "3-4 key selling points woven into this script",
-                },
-                cta: {
-                  type: "string",
-                  description: "The closing call-to-action line",
-                },
+                hook: { type: "string", description: "Opening 1-2 sentences — must grab attention immediately" },
+                directorNotes: { type: "string", description: `Acting/motion notes for ${videoType} format` },
+                sellingPoints: { type: "array", items: { type: "string" } },
+                cta: { type: "string", description: "Closing call-to-action line" },
               },
               required: ["title", "tone", "narration", "hook", "directorNotes", "sellingPoints", "cta"],
               additionalProperties: false,
@@ -275,8 +245,8 @@ ${languageRules}`;
       {
         role: "system",
         content: arabic
-          ? `You are a professional UGC V2 video scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker. You MUST write ALL narration in ${effectiveDialect || effectiveLanguage} using Arabic script. NEVER use Latin characters. Always respond using the requested tool.`
-          : `You are a professional UGC V2 video scriptwriter specialized in ${videoType} format content. Always respond using the requested tool.`,
+          ? `You are a professional UGC V2 scriptwriter — NATIVE ${effectiveDialect || effectiveLanguage} speaker. Write ALL narration in Arabic script. NEVER use Latin characters. Always respond using the requested tool.`
+          : `You are a professional UGC V2 scriptwriter specialized in ${videoType} format content. Always respond using the requested tool.`,
       },
       { role: "user", content: prompt },
     ],
@@ -288,17 +258,13 @@ ${languageRules}`;
   const KIE_BASE = "https://api.kie.ai";
   const TIMEOUT_MS = 70_000;
 
-  function parseResponse(data: any): any | null {
+  function parseScriptResponse(data: any): any | null {
     const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
     if (toolCall?.function?.arguments) {
       try { return JSON.parse(toolCall.function.arguments); } catch (_) { /* fall through */ }
     }
-    const text = (() => {
-      const content = data?.choices?.[0]?.message?.content;
-      if (typeof content === "string") return content;
-      if (Array.isArray(content)) return content.map((p: any) => p?.text ?? "").join("\n");
-      return "";
-    })();
+    const content = data?.choices?.[0]?.message?.content;
+    const text = typeof content === "string" ? content : Array.isArray(content) ? content.map((p: any) => p?.text ?? "").join("\n") : "";
     if (!text.trim()) return null;
     const m = text.match(/```(?:json)?\s*([\s\S]*?)```/) || text.match(/(\{[\s\S]*\})/);
     if (m?.[1]) {
@@ -324,7 +290,6 @@ ${languageRules}`;
         signal: ctrl.signal,
       });
       clearTimeout(timer);
-
       if (!resp.ok) {
         const errText = await resp.text();
         console.error(`[${model}] KIE error:`, resp.status, errText);
@@ -333,16 +298,10 @@ ${languageRules}`;
         if (resp.status === 402) throw new Error("AI credits exhausted.");
         continue;
       }
-
       const data = await resp.json();
-      parsed = parseResponse(data);
-      if (parsed?.scripts?.length > 0) {
-        console.log(`[${model}] Generated ${parsed.scripts.length} UGC v2 scripts`);
-        break;
-      }
-      const finishReason = data?.choices?.[0]?.finish_reason ?? "unknown";
-      lastError = `Model ${model} returned empty/malformed output (${finishReason})`;
-      if (finishReason === "content_filter") continue;
+      parsed = parseScriptResponse(data);
+      if (parsed?.scripts?.length > 0) break;
+      lastError = `Model ${model} returned empty/malformed output`;
     } catch (err: any) {
       clearTimeout(timer);
       if (err.name === "AbortError") throw new Error(`Script generation timed out on ${model}`);
@@ -359,8 +318,7 @@ ${languageRules}`;
       if (s.hook) s.hook = stripDiacritics(s.hook);
       if (s.cta) s.cta = stripDiacritics(s.cta);
     }
-    const first = parsed.scripts[0]?.narration || "";
-    if (!isArabicText(first)) {
+    if (!isArabicText(parsed.scripts[0]?.narration || "")) {
       console.warn("[LANG WARNING] Arabic requested but response was not primarily Arabic script.");
     }
   }
@@ -368,9 +326,376 @@ ${languageRules}`;
   return parsed.scripts;
 }
 
-/* ── Edge function entry point ───────────────────────────── */
+/* ═══════════════════════════════════════════════════════════
+   VIDEO GENERATION — Presenter / Ethnicity
+═══════════════════════════════════════════════════════════ */
+
+const COUNTRY_ETHNICITY_V2: Record<string, { ethnicity: string; clothing: string }> = {
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair, Moroccan facial features", clothing: "modern casual clothing typical of young Moroccans" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown/olive skin, dark eyes, dark hair, Egyptian facial features", clothing: "modern casual clothing typical of young Egyptians" },
+  "Saudi Arabic": { ethnicity: "Saudi Arabian, light brown skin, dark eyes, dark hair, Arabian facial features", clothing: "modern casual clothing typical of young Saudis" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab/Khaliji, light brown skin, dark eyes, dark hair, Gulf Arabian features", clothing: "modern casual clothing typical of young Gulf Arabs" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes, dark hair, Levantine features", clothing: "modern casual clothing typical of young Levantines" },
+  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair, North African features", clothing: "modern casual clothing typical of young Algerians" },
+  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/tan skin, dark eyes, dark hair, North African features", clothing: "modern casual clothing typical of young Tunisians" },
+  "Libyan Arabic": { ethnicity: "Libyan North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing" },
+  "Sudanese Arabic": { ethnicity: "Sudanese, brown skin, dark eyes, dark hair, East African features", clothing: "modern casual clothing" },
+  "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
+  "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
+  "Canadian English": { ethnicity: "Canadian, diverse appearance", clothing: "modern casual clothing" },
+  "Australian English": { ethnicity: "Australian, fair to medium skin", clothing: "modern casual clothing" },
+  "Indian English": { ethnicity: "Indian, brown skin, dark eyes, dark hair, South Asian features", clothing: "modern casual clothing" },
+  "Nigerian English": { ethnicity: "Nigerian, dark brown skin, dark eyes, dark hair, West African features", clothing: "modern casual clothing" },
+  "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual stylish clothing" },
+  "Belgian French": { ethnicity: "Belgian, fair skin, European features", clothing: "modern casual clothing" },
+  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
+  "Mexican Spanish": { ethnicity: "Mexican, brown/tan skin, dark hair, dark eyes, Latin American features", clothing: "modern casual clothing" },
+  "Colombian Spanish": { ethnicity: "Colombian, tan/olive skin, dark hair, Latin American features", clothing: "modern casual clothing" },
+  "Brazilian Portuguese": { ethnicity: "Brazilian, diverse tan appearance, warm skin tones", clothing: "modern casual clothing" },
+  "Standard German": { ethnicity: "German, fair skin, light features", clothing: "modern casual clothing" },
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes, Anatolian features", clothing: "modern casual clothing" },
+};
+
+/* ── Video type avatar pose (for Nano Banana image prompt) ─── */
+const VIDEO_TYPE_POSE: Record<string, string> = {
+  ugc: "holding the product near their chest with an excited expression, looking directly at the camera ready to share a genuine recommendation",
+  unboxing: "holding a product box or package in both hands with an anticipatory excited expression, leaning slightly forward",
+  dialog: "in a relaxed natural posture, looking conversationally at the camera as if starting a discussion",
+  asmr: "holding the product gently with both hands close to the frame, with a calm, focused, soft expression",
+  how_to: "holding the product at a demonstration angle where both the product features and presenter's face are clearly visible",
+  reaction: "with a surprised and delighted expression, reaching toward or picking up the product in a discovery moment",
+};
+
+/* ── Video type motion prompt (for Grok image-to-video) ──── */
+const VIDEO_TYPE_MOTION: Record<string, string> = {
+  ugc: "Person speaking enthusiastically and naturally to camera, making authentic conversational hand gestures, holding and showing product, nodding with genuine energy, warm and relatable UGC creator energy",
+  unboxing: "Person slowly and carefully opening product packaging with growing excitement, pulling out product, turning it to show all sides to camera, wide eyes and genuine surprise reactions",
+  dialog: "Person talking expressively with animated facial expressions and deliberate hand gestures to emphasize points, natural dramatic pauses, engaging storytelling energy",
+  asmr: "Person speaking very softly very close to camera, gently rotating and touching product surfaces with careful deliberate slow movements, peaceful focused demeanor",
+  how_to: "Person demonstrating how to use the product step by step, clearly pointing to key product features, alternating eye contact between camera and product, instructional confident gestures",
+  reaction: "Person reacting with visible surprise and delight discovering the product, picking it up and examining it with genuine excited reactions, authentic emotional expressions of joy",
+};
+
+function getProductSetting(productName: string, description: string): string {
+  const text = `${productName} ${description}`.toLowerCase();
+  if (/kitchen|cook|food|blender|mixer|coffee/.test(text)) return "a modern clean kitchen";
+  if (/outdoor|garden|camp|sport/.test(text)) return "a bright natural outdoor setting";
+  if (/skincare|cream|serum|beauty|makeup|perfume/.test(text)) return "a clean well-lit vanity or bathroom";
+  if (/phone|tablet|tech|gadget|device/.test(text)) return "a modern minimalist desk";
+  if (/gym|fitness|workout|supplement|protein/.test(text)) return "a modern home gym or fitness space";
+  if (/fashion|clothes|shirt|dress|shoes|bag/.test(text)) return "a well-lit modern room with minimal background";
+  return "a modern clean well-lit interior room";
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VIDEO GENERATION — Step 1: Avatar Image (Nano Banana 2)
+═══════════════════════════════════════════════════════════ */
+
+async function generateAvatarImage(args: {
+  projectId: string;
+  productImageUrl: string | null;
+  productName: string;
+  description: string;
+  presenterGender: string;
+  ageRange: string;
+  dialect?: string;
+  targetCountry: string;
+  videoType: string;
+  aspectRatio: string;
+  sb: any;
+  kieApiKey: string;
+}): Promise<string | null> {
+  const MAX_RETRIES = 3;
+  const POLLS = 24;
+  const POLL_INTERVAL_MS = 5_000;
+
+  const appearance = COUNTRY_ETHNICITY_V2[args.dialect || ""] || {
+    ethnicity: `native person from ${args.targetCountry}`,
+    clothing: "modern casual clothing",
+  };
+  const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+  const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : "portrait 9:16";
+  const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
+  const pose = VIDEO_TYPE_POSE[args.videoType] || VIDEO_TYPE_POSE.ugc;
+  const setting = getProductSetting(args.productName, args.description);
+  const productNote = args.productImageUrl
+    ? `The ${genderLabel} must be clearly seen with the product from the reference image — same packaging, same colors, same design.`
+    : "";
+
+  const prompt = `Photorealistic ${orient} photo of a ${genderLabel} from ${args.targetCountry}. MUST look authentically like a native person from ${args.targetCountry}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. The ${genderLabel} is ${pose}. Setting: ${setting}. ${productNote} Medium shot, waist-up framing, natural soft lighting. UGC selfie style, authentic and relatable. CRITICAL: The person MUST have ethnic features, skin tone, and appearance of someone native to ${args.targetCountry}. No text overlays, no watermarks.`;
+
+  let currentTaskId: string | null = null;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    console.log(`[UGC-V2-Avatar] Attempt ${attempt}/${MAX_RETRIES}`);
+    try {
+      if (!currentTaskId) {
+        const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: "nano-banana-2",
+            input: {
+              prompt,
+              ...(args.productImageUrl ? { image_input: [args.productImageUrl] } : {}),
+              aspect_ratio: kieAspectRatio,
+              resolution: "1K",
+              output_format: "png",
+            },
+          }),
+        });
+        if (!createResp.ok) {
+          const errText = await createResp.text();
+          throw new Error(`Nano Banana createTask failed [${createResp.status}]: ${errText.substring(0, 200)}`);
+        }
+        const createData = await createResp.json();
+        currentTaskId = createData?.data?.taskId;
+        if (!currentTaskId) throw new Error("No taskId returned from Nano Banana");
+        console.log(`[UGC-V2-Avatar] Task created: ${currentTaskId}, polling...`);
+      }
+
+      // Poll for result
+      for (let i = 0; i < POLLS; i++) {
+        await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+        try {
+          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${currentTaskId}`, {
+            headers: { Authorization: `Bearer ${args.kieApiKey}` },
+          });
+          if (!pollResp.ok) continue;
+          const pollData = await pollResp.json();
+          const state = pollData?.data?.state || pollData?.data?.status;
+
+          if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
+            if (i % 6 === 0) console.log(`[UGC-V2-Avatar] ${state}, poll ${i + 1}/${POLLS}`);
+            continue;
+          }
+
+          if (state === "fail" || state === "failed" || state === "error") {
+            console.warn(`[UGC-V2-Avatar] Task ${currentTaskId} failed: ${pollData?.data?.errorMsg || "unknown"}`);
+            currentTaskId = null;
+            break;
+          }
+
+          if (state === "success" || state === "completed") {
+            let imageUrl: string | null = null;
+            const resultJsonStr = pollData?.data?.resultJson;
+            if (resultJsonStr) {
+              try {
+                const rj = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
+                imageUrl = rj?.resultUrls?.[0] || rj?.url || null;
+              } catch (_) { /* ignore */ }
+            }
+            if (!imageUrl) imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
+
+            if (imageUrl) {
+              // Download and store in Supabase storage
+              const imgResp = await fetch(imageUrl);
+              if (imgResp.ok) {
+                const bytes = new Uint8Array(await imgResp.arrayBuffer());
+                const storagePath = `video-ads/${args.projectId}/ugc-v2-avatar.png`;
+                await args.sb.storage.from("landing-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+                const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
+                await args.sb.from("generation_costs").insert({
+                  project_id: args.projectId, model: "nano-banana-2",
+                  call_type: "kie_nano_banana_avatar", block_index: 0, cost_usd: 0.04,
+                });
+                console.log(`[UGC-V2-Avatar] Stored: ${urlData.publicUrl}`);
+                return urlData.publicUrl as string;
+              }
+              console.warn("[UGC-V2-Avatar] Could not download image from KIE URL");
+            }
+            currentTaskId = null;
+            break;
+          }
+        } catch (pollErr) {
+          console.warn(`[UGC-V2-Avatar] Poll error (poll ${i}):`, pollErr);
+        }
+      }
+
+      // Still pending after polling window — continue to next attempt
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+    } catch (err) {
+      console.warn(`[UGC-V2-Avatar] Error attempt ${attempt}:`, err);
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+    }
+  }
+
+  console.warn("[UGC-V2-Avatar] All attempts failed — falling back to product image");
+  return null;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VIDEO GENERATION — Step 2: Grok Image-to-Video
+═══════════════════════════════════════════════════════════ */
+
+/** Split totalDuration into clips of maxClip seconds each */
+function splitIntoClips(totalDuration: number, maxClip = 30): number[] {
+  if (totalDuration <= maxClip) return [totalDuration];
+  const clipCount = Math.ceil(totalDuration / maxClip);
+  const base = Math.floor(totalDuration / clipCount);
+  const remainder = totalDuration % clipCount;
+  return Array.from({ length: clipCount }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
+/** Build per-clip Grok motion prompts (must be in English) */
+function buildGrokPrompts(args: {
+  clips: number[];
+  videoType: string;
+  genderLabel: string;
+  targetCountry: string;
+  productName: string;
+}): string[] {
+  const baseMotion = VIDEO_TYPE_MOTION[args.videoType] || VIDEO_TYPE_MOTION.ugc;
+  const { clips, genderLabel, targetCountry, productName } = args;
+  const totalClips = clips.length;
+
+  return clips.map((duration, i) => {
+    let phase = "";
+    if (totalClips > 1) {
+      if (i === 0) phase = " Opening with a strong attention-grabbing hook and product introduction.";
+      else if (i === totalClips - 1) phase = " Closing with a confident call-to-action encouraging viewers to try the product.";
+      else phase = " Highlighting key product benefits and features with enthusiasm.";
+    }
+    return `${baseMotion}${phase} ${genderLabel} from ${targetCountry} promoting "${productName}". Natural UGC style, authentic feel, ${duration}-second clip.`;
+  });
+}
+
+/** Dispatch Grok image-to-video for a single clip */
+async function dispatchSingleGrokClip(args: {
+  kieApiKey: string;
+  avatarImageUrl: string;
+  prompt: string;
+  durationSeconds: number;
+  grokAspectRatio: string;
+  callbackUrl: string;
+}): Promise<string> {
+  const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "grok-imagine/image-to-video",
+      input: {
+        image_urls: [args.avatarImageUrl],
+        prompt: args.prompt,
+        mode: "normal",
+        duration: String(args.durationSeconds),
+        resolution: "720p",
+        aspect_ratio: args.grokAspectRatio,
+      },
+      callBackUrl: args.callbackUrl,
+    }),
+  });
+
+  if (!resp.ok) {
+    const errText = await resp.text();
+    throw new Error(`Grok createTask failed [${resp.status}]: ${errText.substring(0, 300)}`);
+  }
+  const data = await resp.json();
+  const taskId = data?.data?.taskId;
+  if (!taskId) throw new Error("Grok returned no taskId");
+  return taskId as string;
+}
+
+/** Dispatch all Grok clips and update the project DB */
+async function dispatchGrokVideo(args: {
+  projectId: string;
+  avatarImageUrl: string;
+  productName: string;
+  videoType: string;
+  videoLength: number;
+  videoSize: string;
+  presenterGender: string;
+  targetCountry: string;
+  narration: string;
+  showCaptions: boolean;
+  currentTextContent: any;
+  sb: any;
+  kieApiKey: string;
+  supabaseUrl: string;
+  supabaseServiceKey: string;
+}): Promise<void> {
+  const clips = splitIntoClips(args.videoLength);
+  const totalScenes = clips.length;
+  const grokAspectRatio = args.videoSize === "16:9" ? "16:9" : "9:16";
+  const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+
+  const clipPrompts = buildGrokPrompts({
+    clips, videoType: args.videoType,
+    genderLabel, targetCountry: args.targetCountry, productName: args.productName,
+  });
+
+  const callbackBase = `${args.supabaseUrl}/functions/v1/kie-webhook`;
+  const taskIds: string[] = [];
+
+  for (let i = 0; i < clips.length; i++) {
+    const callbackUrl = `${callbackBase}?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${totalScenes}`;
+    const taskId = await dispatchSingleGrokClip({
+      kieApiKey: args.kieApiKey,
+      avatarImageUrl: args.avatarImageUrl,
+      prompt: clipPrompts[i],
+      durationSeconds: clips[i],
+      grokAspectRatio,
+      callbackUrl,
+    });
+    taskIds.push(taskId);
+    console.log(`[UGC-V2-Grok] Clip ${i + 1}/${totalScenes} dispatched: taskId=${taskId}, duration=${clips[i]}s`);
+    if (i < clips.length - 1) await new Promise(r => setTimeout(r, 500));
+  }
+
+  // Build generated_images array (kie-webhook reads these to store video URLs)
+  const generatedImages = clips.map((duration, i) => ({
+    url: args.avatarImageUrl,
+    videoUrl: null,
+    type: "video_scene",
+    sceneType: i === 0 ? "hook" : i === clips.length - 1 ? "cta" : "middle",
+    sceneIndex: i,
+    timestamp: `${i * 30}s`,
+    visual: clipPrompts[i],
+    narration: args.narration,
+    durationMs: duration * 1000,
+    videoDurationSeconds: duration,
+    grokTaskId: taskIds[i],
+  }));
+
+  // Persist pipeline state — kie-webhook reads text_content.pipeline
+  await args.sb.from("projects").update({
+    generated_images: generatedImages,
+    text_content: {
+      ...args.currentTextContent,
+      pipeline: {
+        pipelineModel: "grok_ugc_v2",
+        totalScenes,
+        aspectRatio: grokAspectRatio,
+        avatarImageUrl: args.avatarImageUrl,
+        grokTaskIds: taskIds,
+        showCaptions: args.showCaptions,
+        sceneConfigs: clips.map((duration, i) => ({ durationSeconds: duration, prompt: clipPrompts[i] })),
+        retries: {},
+      },
+    },
+    status: "generating",
+    updated_at: new Date().toISOString(),
+  }).eq("id", args.projectId);
+
+  // Log cost
+  await args.sb.from("generation_costs").insert({
+    project_id: args.projectId,
+    model: "grok-imagine/image-to-video",
+    call_type: "grok_image_to_video",
+    block_index: 0,
+    cost_usd: 0.15 * totalScenes,
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EDGE FUNCTION ENTRY POINT
+═══════════════════════════════════════════════════════════ */
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  let projectId: string | null = null;
+  let grokDispatched = false;
 
   try {
     const body = await req.json().catch(() => ({}));
@@ -378,18 +703,19 @@ Deno.serve(async (req) => {
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const sb = createClient(supabaseUrl, supabaseServiceKey);
+    const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+    const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.replace("Bearer ", "") : "";
     const { data: authData } = token ? await sb.auth.getUser(token) : { data: { user: null } };
     const currentUser = authData?.user ?? null;
 
-    /* ── SCRIPT GENERATION FLOW ─────────────────────────── */
+    /* ─────────────────────────────────────────────────────
+       SCRIPT GENERATION (called from VideoIntakeForm)
+    ───────────────────────────────────────────────────── */
     if (body.action === "generate_scripts") {
-
       // Poll existing job
       if (body.jobId) {
         if (!currentUser) return json({ error: "Unauthorized" }, 401);
@@ -414,7 +740,7 @@ Deno.serve(async (req) => {
         return json({ status: "completed", scripts });
       }
 
-      // Authenticated users — async job pattern
+      // Authenticated users — async job
       const payloadForHash = {
         productName: body.productName, productDescription: body.productDescription,
         targetCountry: body.targetCountry, language: body.language, dialect: body.dialect,
@@ -462,7 +788,7 @@ Deno.serve(async (req) => {
           }).eq("id", jobId);
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          console.error("generate-ugc-v2-ad script background error:", msg);
+          console.error("UGC-V2 script background error:", msg);
           await sb.from("script_generation_jobs").update({
             status: "failed", error_message: msg, completed_at: new Date().toISOString(),
           }).eq("id", jobId);
@@ -472,12 +798,236 @@ Deno.serve(async (req) => {
       return json({ status: "processing", jobId });
     }
 
-    /* ── VIDEO GENERATION FLOW ──────────────────────────── */
-    // TODO: implement UGC v2 video generation logic
-    return json({ message: "video generation not yet implemented" });
+    /* ─────────────────────────────────────────────────────
+       GROK RETRY CLIP (called by kie-webhook retry mechanism)
+       Detected by presence of durationSeconds + prompt in body
+    ───────────────────────────────────────────────────── */
+    if (body.projectId && body.durationSeconds !== undefined && body.prompt !== undefined) {
+      projectId = body.projectId;
+      const { data: proj } = await sb.from("projects")
+        .select("text_content")
+        .eq("id", projectId)
+        .single();
+      const textContent = (proj?.text_content || {}) as any;
+      const pipeline = textContent.pipeline || {};
+      const avatarUrl = body.referenceImageUrl || pipeline.avatarImageUrl;
+      const grokAspectRatio = body.aspectRatio || pipeline.aspectRatio || "9:16";
+      const sceneIndex = body.sceneIndex ?? 0;
+      const totalScenes = body.totalScenes ?? 1;
+
+      if (!avatarUrl) return json({ error: "No avatar image URL for retry" }, 400);
+
+      const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
+      const taskId = await dispatchSingleGrokClip({
+        kieApiKey: KIE_API_KEY,
+        avatarImageUrl: avatarUrl,
+        prompt: body.prompt,
+        durationSeconds: body.durationSeconds,
+        grokAspectRatio,
+        callbackUrl,
+      });
+      console.log(`[UGC-V2-Grok] Retry clip ${sceneIndex}/${totalScenes} dispatched: ${taskId}`);
+      return json({ success: true, taskId });
+    }
+
+    /* ─────────────────────────────────────────────────────
+       VIDEO GENERATION PIPELINE (called from NewProject.tsx)
+    ───────────────────────────────────────────────────── */
+    projectId = body.projectId;
+    if (!projectId) return json({ error: "Missing projectId or unknown action" }, 400);
+
+    const { data: project, error: projErr } = await sb
+      .from("projects")
+      .select("id, user_id, name, description, target_country, language, image_url, text_content, updated_at")
+      .eq("id", projectId)
+      .single();
+
+    if (projErr || !project) throw new Error("Project not found");
+
+    const textContent = (project.text_content || {}) as any;
+    const intakeInputs = textContent.intake_inputs || {};
+    const ugcV2Pipeline = textContent.ugc_v2_pipeline || {};
+    const invocationId = crypto.randomUUID();
+
+    /** Fire next step as a separate edge function call */
+    const fireStep = (step: string) => {
+      console.log(`[UGC-V2-Pipeline] Chaining to step: ${step}`);
+      fetch(`${SUPABASE_URL}/functions/v1/generate-ugc-v2-ad`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId, step }),
+      }).catch(err => console.error(`[UGC-V2-Pipeline] Fire step ${step} error:`, err));
+    };
+
+    const currentStep = body.step || "first_frame";
+
+    /* ══ STEP 1: AVATAR IMAGE (Nano Banana 2) ════════════ */
+    if (currentStep === "first_frame") {
+      // Optimistic lock to prevent duplicate invocations
+      const { data: claimed } = await sb.from("projects")
+        .update({
+          text_content: {
+            ...textContent,
+            ugc_v2_pipeline: { ...ugcV2Pipeline, step_state: { first_frame: { status: "running", invocationId } } },
+          },
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", projectId)
+        .eq("updated_at", project.updated_at)
+        .select("id")
+        .maybeSingle();
+
+      if (!claimed) {
+        console.log(`[UGC-V2-Pipeline] Skipping duplicate first_frame for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "first_frame" });
+      }
+
+      // Extract all params from initial call body (or fall back to project data)
+      const productName = body.productName || project.name;
+      const description = body.productDescription || body.description || project.description;
+      const targetCountry = body.targetCountry || project.target_country;
+      const rawDialect = body.dialect || intakeInputs.dialect;
+      const rawLanguage = body.language || project.language;
+      const videoType = body.videoType || intakeInputs.videoType || "ugc";
+      const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
+      const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
+      const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
+      const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
+      const productImageUrl = body.productImageUrl || project.image_url || null;
+      const script = body.script || intakeInputs.selectedScript;
+      const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
+
+      const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
+      const narration = script?.narration || "";
+
+      // Persist intake params for subsequent chained steps
+      const updatedTextContent = {
+        ...textContent,
+        intake_inputs: {
+          ...intakeInputs,
+          dialect: resolved.dialect, language: resolved.language,
+          videoType, videoSize, videoLength, presenterGender, ageRange,
+          showCaptions, selectedScript: script,
+        },
+        ugc_v2_pipeline: {
+          productImageUrl, productName, description, targetCountry,
+          narration, resolvedLanguage: resolved.language, resolvedDialect: resolved.dialect,
+          step_state: { first_frame: { status: "running", invocationId } },
+        },
+      };
+      await sb.from("projects").update({ text_content: updatedTextContent, updated_at: new Date().toISOString() }).eq("id", projectId);
+
+      console.log(`[UGC-V2-Pipeline] Step 1/2 (Avatar): Generating for project ${projectId}, videoType=${videoType}, ${videoLength}s`);
+
+      const avatarUrl = await generateAvatarImage({
+        projectId, productImageUrl, productName, description,
+        presenterGender, ageRange, dialect: resolved.dialect,
+        targetCountry, videoType, aspectRatio: videoSize, sb, kieApiKey: KIE_API_KEY,
+      });
+
+      const finalAvatarUrl = avatarUrl || productImageUrl;
+      if (!finalAvatarUrl) throw new Error("No avatar image and no product image — cannot proceed");
+
+      await sb.from("projects").update({
+        text_content: {
+          ...updatedTextContent,
+          ugc_v2_pipeline: {
+            ...updatedTextContent.ugc_v2_pipeline,
+            avatarImageUrl: finalAvatarUrl,
+            step_state: { first_frame: { status: "completed", completedAt: new Date().toISOString() } },
+          },
+        },
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      console.log(`[UGC-V2-Pipeline] Step 1/2 (Avatar): Done ✅ — ${avatarUrl ? "generated" : "using product image fallback"}`);
+      fireStep("grok_video");
+      return json({ success: true, step: "first_frame", projectId });
+    }
+
+    /* ══ STEP 2: GROK VIDEO DISPATCH ═════════════════════ */
+    if (currentStep === "grok_video") {
+      // Re-read fresh project state (the first_frame step has updated it)
+      const { data: fresh } = await sb.from("projects")
+        .select("text_content, updated_at")
+        .eq("id", projectId)
+        .single();
+
+      const freshText = (fresh?.text_content || {}) as any;
+      const freshPipeline = freshText.ugc_v2_pipeline || {};
+      const freshIntake = freshText.intake_inputs || {};
+
+      const avatarImageUrl = freshPipeline.avatarImageUrl;
+      if (!avatarImageUrl) throw new Error("No avatar image URL — first_frame step may have failed");
+
+      const productName = freshPipeline.productName || project.name;
+      const narration = freshPipeline.narration || "";
+      const videoType = freshIntake.videoType || "ugc";
+      const videoLength = Number(freshIntake.videoLength || 30);
+      const videoSize = freshIntake.videoSize || "9:16";
+      const presenterGender = freshIntake.presenterGender || "female";
+      const showCaptions = freshIntake.showCaptions !== false;
+      const targetCountry = freshPipeline.targetCountry || project.target_country;
+
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Dispatching ${videoLength}s video, type=${videoType}, size=${videoSize}`);
+
+      await dispatchGrokVideo({
+        projectId, avatarImageUrl, productName, videoType, videoLength, videoSize,
+        presenterGender, targetCountry, narration, showCaptions,
+        currentTextContent: freshText, sb,
+        kieApiKey: KIE_API_KEY, supabaseUrl: SUPABASE_URL, supabaseServiceKey: SUPABASE_SERVICE_ROLE_KEY,
+      });
+
+      grokDispatched = true;
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Dispatched ✅ — waiting for kie-webhook callback`);
+      return json({ success: true, step: "grok_video", projectId });
+    }
+
+    return json({ error: `Unknown step: ${currentStep}` }, 400);
 
   } catch (err) {
-    console.error("generate-ugc-v2-ad error:", err);
-    return json({ error: err instanceof Error ? err.message : String(err) }, 500);
+    console.error(`[UGC-V2-Pipeline] Error:`, err);
+
+    try {
+      if (projectId) {
+        const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+
+        if (!grokDispatched) {
+          const { data: proj } = await sb.from("projects")
+            .select("user_id, text_content")
+            .eq("id", projectId)
+            .single();
+
+          if (proj) {
+            const vl = Number((proj.text_content as any)?.intake_inputs?.videoLength ?? 30);
+            const refundAmount = vl >= 50 ? 40 : vl >= 40 ? 35 : vl >= 30 ? 30 : vl >= 20 ? 20 : 15;
+
+            await sb.rpc("add_credits", {
+              p_user_id: proj.user_id,
+              p_amount: refundAmount,
+              p_type: "refund",
+              p_description: `UGC V2 video generation failed — refund (${refundAmount} credits)`,
+            });
+
+            const tc = (proj.text_content || {}) as any;
+            tc.failureReason = `UGC V2 pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
+            await sb.from("projects").update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() }).eq("id", projectId);
+            await sb.from("generation_failures").insert({
+              project_id: projectId,
+              user_id: proj.user_id,
+              error_summary: `UGC V2: ${err instanceof Error ? err.message : String(err)}`,
+            });
+          }
+        } else {
+          console.warn(`[UGC-V2-Pipeline] Error after Grok dispatch — kie-webhook will handle outcome`);
+        }
+      }
+    } catch (cleanupErr) {
+      console.error("[UGC-V2-Pipeline] Cleanup error:", cleanupErr);
+    }
+
+    return json({ error: "UGC V2 video generation failed. Please try again later." }, 500);
   }
 });
