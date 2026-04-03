@@ -32,7 +32,7 @@ interface ProjectRow {
 type ProjectCategory = 'landing_pages' | 'video_ads' | 'ad_images';
 
 function getCategory(flow: string | null): ProjectCategory {
-  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') return 'video_ads';
+  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad' || flow === 'ugc_v2_ad') return 'video_ads';
   if (flow === 'ad_image') return 'ad_images';
   return 'landing_pages';
 }
@@ -611,7 +611,7 @@ export default function Dashboard() {
     const flow = project.generation_flow;
     const lpType = project.text_content?.intake_inputs?.lpType || 'simple';
 
-    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad') {
+    if (flow === 'video_ad' || flow === 'veo_video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'ugc_v2_ad') {
       const videoLength = Number(project.text_content?.intake_inputs?.videoLength || 15);
       if (videoLength >= 45) return 40;
       if (videoLength >= 30) return 30;

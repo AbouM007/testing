@@ -528,35 +528,88 @@ async function generateAvatarImage(args: {
    VIDEO GENERATION — Step 2: Grok Image-to-Video
 ═══════════════════════════════════════════════════════════ */
 
-/** Split totalDuration into clips of maxClip seconds each */
-function splitIntoClips(totalDuration: number, maxClip = 30): number[] {
-  if (totalDuration <= maxClip) return [totalDuration];
-  const clipCount = Math.ceil(totalDuration / maxClip);
-  const base = Math.floor(totalDuration / clipCount);
-  const remainder = totalDuration % clipCount;
-  return Array.from({ length: clipCount }, (_, i) => base + (i < remainder ? 1 : 0));
+/* ── Scene roles — one scene per 10 seconds ─────────────── */
+const SCENE_ROLES = [
+  {
+    role: "hook",
+    label: "Hook",
+    motion: (vt: string) => `Person delivering a powerful attention-grabbing opening line directly into camera with wide eyes and expressive face, leaning slightly forward with urgency and energy. Mouth opens naturally as if starting to speak an important revelation. Eyebrows raised, body language open and forward-leaning.`,
+    lipSyncTip: "Mouth clearly visible and well-lit. Face centered in frame. Natural lip movement from the very first frame — no closed-mouth pause at start.",
+  },
+  {
+    role: "problem",
+    label: "Problem",
+    motion: (vt: string) => `Person expressing relatable frustration or pain — shaking head slowly, furrowing brows, gesturing with one hand to emphasize a struggle. Body language conveys empathy and understanding. Transitions naturally into a knowing nod as if about to reveal the solution.`,
+    lipSyncTip: "Face fully lit, natural lip sync throughout. Expressive but not exaggerated mouth movements.",
+  },
+  {
+    role: "solution",
+    label: "Solution / Product Intro",
+    motion: (vt: string) => VIDEO_TYPE_MOTION[vt] || VIDEO_TYPE_MOTION.ugc,
+    lipSyncTip: "Person holds product clearly visible beside face. Lips moving continuously as they speak. Product and face both sharp and in frame.",
+  },
+  {
+    role: "benefits",
+    label: "Benefits / Features",
+    motion: (vt: string) => `Person gesturing enthusiastically toward the product, pointing to specific features, counting benefits on fingers, nodding with conviction. Eyes bright and energetic. Body facing camera directly with open confident posture.`,
+    lipSyncTip: "Continuous natural speech motion. No pauses between sentences — seamless lip movement throughout the clip.",
+  },
+  {
+    role: "social_proof",
+    label: "Social Proof / Demo",
+    motion: (vt: string) => `Person actively using or demonstrating the product in a natural authentic way — applying, tasting, wearing, or holding it up close to camera. Genuine reaction of satisfaction and delight. Alternates eye contact between camera and product naturally.`,
+    lipSyncTip: "Face returns to camera frequently. Lip movement visible and synced — no cuts or jumps.",
+  },
+  {
+    role: "cta",
+    label: "Call to Action",
+    motion: (vt: string) => `Person speaking directly and confidently into camera with a warm persuasive smile, pointing finger at viewer or giving thumbs up, delivering a clear and energetic call-to-action. Leans slightly toward camera for intimacy. Ends with a natural affirming nod or smile.`,
+    lipSyncTip: "Mouth movements crisp and clear for the CTA words. Face well-lit, eyes on camera the entire time.",
+  },
+];
+
+/**
+ * 1 scene per 10 seconds — each scene is exactly 10s.
+ * videoLength must be a multiple of 10 (10, 20, 30, 40, 50, 60).
+ */
+function splitIntoScenes(videoLength: number): Array<{ duration: number; sceneIndex: number; role: typeof SCENE_ROLES[0] }> {
+  const sceneCount = Math.max(1, Math.round(videoLength / 10));
+  return Array.from({ length: sceneCount }, (_, i) => ({
+    duration: 10,
+    sceneIndex: i,
+    role: SCENE_ROLES[Math.min(i, SCENE_ROLES.length - 1)],
+  }));
 }
 
-/** Build per-clip Grok motion prompts (must be in English) */
+/** Build per-scene Grok motion prompts — English only, UGC-optimised for lip sync */
 function buildGrokPrompts(args: {
-  clips: number[];
+  scenes: ReturnType<typeof splitIntoScenes>;
   videoType: string;
   genderLabel: string;
   targetCountry: string;
   productName: string;
+  productDescription: string;
 }): string[] {
-  const baseMotion = VIDEO_TYPE_MOTION[args.videoType] || VIDEO_TYPE_MOTION.ugc;
-  const { clips, genderLabel, targetCountry, productName } = args;
-  const totalClips = clips.length;
+  const { scenes, videoType, genderLabel, targetCountry, productName, productDescription } = args;
 
-  return clips.map((duration, i) => {
-    let phase = "";
-    if (totalClips > 1) {
-      if (i === 0) phase = " Opening with a strong attention-grabbing hook and product introduction.";
-      else if (i === totalClips - 1) phase = " Closing with a confident call-to-action encouraging viewers to try the product.";
-      else phase = " Highlighting key product benefits and features with enthusiasm.";
-    }
-    return `${baseMotion}${phase} ${genderLabel} from ${targetCountry} promoting "${productName}". Natural UGC style, authentic feel, ${duration}-second clip.`;
+  return scenes.map(({ role, duration }) => {
+    const roleMotion = role.motion(videoType);
+    return [
+      // Core motion for this scene role
+      roleMotion,
+      // Lip sync enforcement
+      `CRITICAL LIP SYNC: ${role.lipSyncTip}`,
+      // UGC authenticity rules
+      `Authentic UGC selfie-style video — handheld camera feel, slightly imperfect framing, natural room lighting. NOT a polished ad — looks like a real person's phone camera.`,
+      // No freeze frames
+      `Continuous natural motion throughout all ${duration} seconds — zero freeze frames, zero still moments, zero morphing artifacts. Person moves naturally the entire clip.`,
+      // Identity
+      `${genderLabel} from ${targetCountry} promoting "${productName}".`,
+      // Context
+      `Product: ${productDescription.substring(0, 120)}.`,
+      // Duration
+      `${duration}-second clip, scene role: ${role.label}.`,
+    ].join(" ");
   });
 }
 
@@ -606,6 +659,7 @@ async function dispatchGrokVideo(args: {
   videoSize: string;
   presenterGender: string;
   targetCountry: string;
+  productDescription: string;
   narration: string;
   showCaptions: boolean;
   currentTextContent: any;
@@ -614,42 +668,44 @@ async function dispatchGrokVideo(args: {
   supabaseUrl: string;
   supabaseServiceKey: string;
 }): Promise<void> {
-  const clips = splitIntoClips(args.videoLength);
-  const totalScenes = clips.length;
+  const scenes = splitIntoScenes(args.videoLength);
+  const totalScenes = scenes.length;
   const grokAspectRatio = args.videoSize === "16:9" ? "16:9" : "9:16";
   const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
 
   const clipPrompts = buildGrokPrompts({
-    clips, videoType: args.videoType,
-    genderLabel, targetCountry: args.targetCountry, productName: args.productName,
+    scenes, videoType: args.videoType,
+    genderLabel, targetCountry: args.targetCountry,
+    productName: args.productName, productDescription: args.productDescription,
   });
 
   const callbackBase = `${args.supabaseUrl}/functions/v1/kie-webhook`;
   const taskIds: string[] = [];
 
-  for (let i = 0; i < clips.length; i++) {
+  for (let i = 0; i < scenes.length; i++) {
+    const { duration, role } = scenes[i];
     const callbackUrl = `${callbackBase}?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${totalScenes}`;
     const taskId = await dispatchSingleGrokClip({
       kieApiKey: args.kieApiKey,
       avatarImageUrl: args.avatarImageUrl,
       prompt: clipPrompts[i],
-      durationSeconds: clips[i],
+      durationSeconds: duration,
       grokAspectRatio,
       callbackUrl,
     });
     taskIds.push(taskId);
-    console.log(`[UGC-V2-Grok] Clip ${i + 1}/${totalScenes} dispatched: taskId=${taskId}, duration=${clips[i]}s`);
-    if (i < clips.length - 1) await new Promise(r => setTimeout(r, 500));
+    console.log(`[UGC-V2-Grok] Scene ${i + 1}/${totalScenes} (${role.label}, ${duration}s) dispatched: ${taskId}`);
+    if (i < scenes.length - 1) await new Promise(r => setTimeout(r, 500));
   }
 
   // Build generated_images array (kie-webhook reads these to store video URLs)
-  const generatedImages = clips.map((duration, i) => ({
+  const generatedImages = scenes.map(({ duration, role }, i) => ({
     url: args.avatarImageUrl,
     videoUrl: null,
     type: "video_scene",
-    sceneType: i === 0 ? "hook" : i === clips.length - 1 ? "cta" : "middle",
+    sceneType: role.role,
     sceneIndex: i,
-    timestamp: `${i * 30}s`,
+    timestamp: `${i * 10}s`,
     visual: clipPrompts[i],
     narration: args.narration,
     durationMs: duration * 1000,
@@ -669,7 +725,7 @@ async function dispatchGrokVideo(args: {
         avatarImageUrl: args.avatarImageUrl,
         grokTaskIds: taskIds,
         showCaptions: args.showCaptions,
-        sceneConfigs: clips.map((duration, i) => ({ durationSeconds: duration, prompt: clipPrompts[i] })),
+        sceneConfigs: scenes.map(({ duration, role }, i) => ({ durationSeconds: duration, role: role.role, label: role.label, prompt: clipPrompts[i] })),
         retries: {},
       },
     },
@@ -961,6 +1017,7 @@ Deno.serve(async (req) => {
       if (!avatarImageUrl) throw new Error("No avatar image URL — first_frame step may have failed");
 
       const productName = freshPipeline.productName || project.name;
+      const productDescription = freshPipeline.description || project.description || "";
       const narration = freshPipeline.narration || "";
       const videoType = freshIntake.videoType || "ugc";
       const videoLength = Number(freshIntake.videoLength || 30);
@@ -969,10 +1026,11 @@ Deno.serve(async (req) => {
       const showCaptions = freshIntake.showCaptions !== false;
       const targetCountry = freshPipeline.targetCountry || project.target_country;
 
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Dispatching ${videoLength}s video, type=${videoType}, size=${videoSize}`);
+      const sceneCount = Math.max(1, Math.round(videoLength / 10));
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Dispatching ${videoLength}s video → ${sceneCount} scenes × 10s, type=${videoType}, size=${videoSize}`);
 
       await dispatchGrokVideo({
-        projectId, avatarImageUrl, productName, videoType, videoLength, videoSize,
+        projectId, avatarImageUrl, productName, productDescription, videoType, videoLength, videoSize,
         presenterGender, targetCountry, narration, showCaptions,
         currentTextContent: freshText, sb,
         kieApiKey: KIE_API_KEY, supabaseUrl: SUPABASE_URL, supabaseServiceKey: SUPABASE_SERVICE_ROLE_KEY,
