@@ -17,27 +17,43 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
+    // KIE Grok callbacks encode projectId and part in the URL query params
+    const reqUrl = new URL(req.url);
+    const qProjectId = reqUrl.searchParams.get("projectId");
+    const qPart = reqUrl.searchParams.get("part"); // "0" = single Grok, "1"/"2" = split parts
+    const isKiePath = !!qProjectId;
+
     const body = await req.json();
     console.log("[HeyGen-Webhook] Received:", JSON.stringify(body).substring(0, 800));
-
-    // HeyGen Video Agent events use: event_type = "video_agent.success" | "video_agent.fail"
-    // event_data contains: video_id, url, callback_id, callback_url, msg (on fail)
-    const eventType = body.event_type;
-    const eventData = body.event_data || body.data || body;
-
-    // Extract projectId from callback_id
-    const projectId = eventData.callback_id;
-    if (!projectId) {
-      console.warn("[HeyGen-Webhook] No callback_id (projectId) in payload");
-      return json({ received: true });
-    }
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Check if already processed
-    const { data: project } = await sb.from("projects").select("status, text_content, generated_images, user_id").eq("id", projectId).single();
+    // ── Determine projectId and part ─────────────────────
+    let projectId: string;
+    let part: number | null = null;
+
+    if (isKiePath) {
+      projectId = qProjectId!;
+      part = qPart !== null ? parseInt(qPart, 10) : 0;
+    } else {
+      // Legacy HeyGen path — projectId from event_data.callback_id
+      const eventData = body.event_data || body.data || body;
+      projectId = eventData.callback_id;
+      if (!projectId) {
+        console.warn("[HeyGen-Webhook] No callback_id (projectId) in payload");
+        return json({ received: true });
+      }
+    }
+
+    // ── Load project ──────────────────────────────────────
+    const { data: project } = await sb
+      .from("projects")
+      .select("status, text_content, generated_images, user_id")
+      .eq("id", projectId)
+      .single();
+
     if (!project) {
       console.warn(`[HeyGen-Webhook] Project ${projectId} not found`);
       return json({ received: true });
@@ -47,63 +63,164 @@ Deno.serve(async (req) => {
       console.log(`[HeyGen-Webhook] Project ${projectId} already done, skipping`);
       return json({ received: true });
     }
-    // NOTE: We intentionally do NOT skip "failed" projects here.
-    // The generate-hg-video-ad function may time out and mark the project as "failed"
-    // before HeyGen finishes. If HeyGen later sends a success webhook, we should
-    // override the premature failure and mark it as done.
+    // NOTE: We intentionally do NOT skip "failed" projects — a late success should still override.
 
-    // Handle success: video_agent.success
-    const isSuccess = eventType === "video_agent.success" || eventData.status === "completed";
-    const isFail = eventType === "video_agent.fail" || eventData.status === "failed" || eventData.status === "error";
+    // ── Parse success/fail and video URL ─────────────────
+    let isSuccess: boolean;
+    let isFail: boolean;
+    let videoUrl: string | null = null;
 
-    // Get video URL from various possible fields
-    const videoUrl = eventData.url || eventData.video_url;
+    if (isKiePath) {
+      // KIE Grok callback shape: { data: { state, resultJson, taskId } }
+      const kieData = body.data || body;
+      const kieState = kieData?.state;
+      isSuccess = kieState === "success";
+      isFail = kieState === "fail" || kieState === "failed" || kieState === "error";
 
-    if (isSuccess && videoUrl) {
-      console.log(`[HeyGen-Webhook] Video completed for project ${projectId}, URL: ${videoUrl.substring(0, 100)}...`);
-
-      // Download and store the video in our storage
-      let finalUrl = videoUrl;
-      try {
-        const videoResp = await fetch(videoUrl);
-        if (videoResp.ok) {
-          const videoBlob = await videoResp.blob();
-          const storagePath = `video-ads/${projectId}/heygen-final.mp4`;
-          await sb.storage.from("landing-images").upload(storagePath, videoBlob, {
-            contentType: "video/mp4",
-            upsert: true,
-          });
-          const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
-          finalUrl = urlData.publicUrl;
-          console.log(`[HeyGen-Webhook] Video stored at: ${finalUrl}`);
-        } else {
-          const respText = await videoResp.text();
-          console.warn(`[HeyGen-Webhook] Failed to download video [${videoResp.status}]: ${respText.substring(0, 200)}`);
+      if (isSuccess && kieData.resultJson) {
+        try {
+          const parsed = typeof kieData.resultJson === "string"
+            ? JSON.parse(kieData.resultJson)
+            : kieData.resultJson;
+          videoUrl = parsed?.resultUrls?.[0] ?? kieData.resultUrl ?? null;
+        } catch {
+          console.warn("[HeyGen-Webhook] KIE resultJson parse error");
         }
-      } catch (dlErr) {
-        console.warn("[HeyGen-Webhook] Failed to store video, using direct URL:", dlErr);
+      }
+    } else {
+      // Legacy HeyGen format
+      const eventType = body.event_type;
+      const eventData = body.event_data || body.data || body;
+      isSuccess = eventType === "video_agent.success" || eventData.status === "completed";
+      isFail = eventType === "video_agent.fail" || eventData.status === "failed" || eventData.status === "error";
+      videoUrl = eventData.url || eventData.video_url;
+    }
+
+    // ════════════════════════════════════════════════════
+    // SUCCESS PATH
+    // ════════════════════════════════════════════════════
+    if (isSuccess && videoUrl) {
+
+      // ── Path A: HeyGen legacy OR single Grok (part=0) ──
+      if (!isKiePath || part === 0) {
+        console.log(`[HeyGen-Webhook] Video completed for project ${projectId}, URL: ${videoUrl.substring(0, 100)}...`);
+
+        let finalUrl = videoUrl;
+        try {
+          const videoResp = await fetch(videoUrl);
+          if (videoResp.ok) {
+            const videoBlob = await videoResp.blob();
+            const storagePath = `video-ads/${projectId}/heygen-final.mp4`;
+            await sb.storage.from("landing-images").upload(storagePath, videoBlob, {
+              contentType: "video/mp4",
+              upsert: true,
+            });
+            const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+            finalUrl = urlData.publicUrl;
+            console.log(`[HeyGen-Webhook] Video stored at: ${finalUrl}`);
+          } else {
+            console.warn(`[HeyGen-Webhook] Failed to download video [${videoResp.status}]`);
+          }
+        } catch (dlErr) {
+          console.warn("[HeyGen-Webhook] Failed to store video, using direct URL:", dlErr);
+        }
+
+        const images = (project.generated_images as any[]) || [];
+        if (images[0]) {
+          images[0].videoUrl = finalUrl;
+        } else {
+          images.push({ url: "", videoUrl: finalUrl, type: "video_scene", sceneIndex: 0 });
+        }
+
+        const { error: updateError } = await sb.from("projects").update({
+          status: "done",
+          generated_images: images,
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        if (updateError) {
+          console.error(`[HeyGen-Webhook] DB update FAILED for project ${projectId}:`, updateError);
+        } else {
+          console.log(`[HeyGen-Webhook] Project ${projectId} finalized as DONE`);
+        }
+
+      // ── Path B: Grok split part (part=1 or part=2) ─────
+      } else if (isKiePath && (part === 1 || part === 2)) {
+        console.log(`[HeyGen-Webhook] Grok part ${part} ready for project ${projectId}`);
+
+        // Download and store the arriving part
+        const partStoragePath = `video-ads/${projectId}/grok-part${part}.mp4`;
+        let storedPartUrl = videoUrl;
+        try {
+          const videoResp = await fetch(videoUrl);
+          if (videoResp.ok) {
+            const videoBlob = await videoResp.blob();
+            await sb.storage.from("landing-images").upload(partStoragePath, videoBlob, {
+              contentType: "video/mp4",
+              upsert: true,
+            });
+            const { data: urlData } = sb.storage.from("landing-images").getPublicUrl(partStoragePath);
+            storedPartUrl = urlData.publicUrl;
+            console.log(`[HeyGen-Webhook] Part ${part} stored at: ${storedPartUrl}`);
+          } else {
+            console.warn(`[HeyGen-Webhook] Part ${part} download failed [${videoResp.status}], using direct URL`);
+          }
+        } catch (dlErr) {
+          console.warn(`[HeyGen-Webhook] Part ${part} storage failed, using direct URL:`, dlErr);
+        }
+
+        // Re-read project from DB (fresh, to avoid race condition if both parts arrive together)
+        const { data: freshProject } = await sb
+          .from("projects")
+          .select("text_content")
+          .eq("id", projectId)
+          .single();
+
+        const textContent = ((freshProject?.text_content || project.text_content) || {}) as any;
+        const hgPipeline = textContent.hg_pipeline || {};
+
+        const partKey = part === 1 ? "grok_part1_url" : "grok_part2_url";
+        hgPipeline[partKey] = storedPartUrl;
+        textContent.hg_pipeline = hgPipeline;
+
+        await sb.from("projects").update({
+          text_content: textContent,
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        // Check if both parts are now ready → trigger merge
+        const part1Url = hgPipeline.grok_part1_url;
+        const part2Url = hgPipeline.grok_part2_url;
+
+        if (part1Url && part2Url) {
+          console.log(`[HeyGen-Webhook] Both Grok parts ready for ${projectId}, triggering merge`);
+          fetch(`${SUPABASE_URL}/functions/v1/merge-video-scenes`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              projectId,
+              videoUrls: [part1Url, part2Url],
+            }),
+          }).catch(err => console.error("[HeyGen-Webhook] Merge trigger failed:", err));
+        } else {
+          console.log(`[HeyGen-Webhook] Part ${part} stored, waiting for other part`);
+        }
       }
 
-      const images = (project.generated_images as any[]) || [];
-      if (images[0]) {
-        images[0].videoUrl = finalUrl;
-      } else {
-        images.push({ url: "", videoUrl: finalUrl, type: "video_scene", sceneIndex: 0 });
-      }
-
-      const { error: updateError } = await sb.from("projects").update({
-        status: "done",
-        generated_images: images,
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-
-      if (updateError) {
-        console.error(`[HeyGen-Webhook] DB update FAILED for project ${projectId}:`, updateError);
-      } else {
-        console.log(`[HeyGen-Webhook] Project ${projectId} finalized as DONE`);
-      }
+    // ════════════════════════════════════════════════════
+    // FAILURE PATH
+    // ════════════════════════════════════════════════════
     } else if (isFail) {
-      const failMsg = eventData.msg || eventData.message || "HeyGen video generation failed";
+      const isKieFail = isKiePath;
+      const kieData = body.data || body;
+      const eventData = body.event_data || body.data || body;
+      const failMsg = isKieFail
+        ? (kieData?.errorMsg || kieData?.message || `Grok video generation failed (part ${part ?? 0})`)
+        : (eventData.msg || eventData.message || "HeyGen video generation failed");
+
       console.error(`[HeyGen-Webhook] Video failed for project ${projectId}: ${failMsg}`);
 
       const vl = (project.text_content as any)?.intake_inputs?.videoLength ?? 15;
@@ -113,21 +230,21 @@ Deno.serve(async (req) => {
         p_user_id: project.user_id,
         p_amount: refundAmount,
         p_type: "refund",
-        p_description: `HG Video ad failed — refund (${refundAmount} credits)`,
+        p_description: `Video ad failed — refund (${refundAmount} credits)`,
       });
 
       const textContent = (project.text_content || {}) as any;
-      textContent.failureReason = `HeyGen: ${failMsg}. Credits have been refunded.`;
+      textContent.failureReason = `${isKieFail ? "Grok" : "HeyGen"}: ${failMsg}. Credits have been refunded.`;
       await sb.from("projects").update({ status: "failed", text_content: textContent }).eq("id", projectId);
       await sb.from("generation_failures").insert({
         project_id: projectId,
         user_id: project.user_id,
-        error_summary: `HeyGen webhook: ${failMsg}`,
+        error_summary: `${isKieFail ? "Grok" : "HeyGen"} webhook: ${failMsg}`,
       });
 
       console.log(`[HeyGen-Webhook] Project ${projectId} marked as FAILED, ${refundAmount} credits refunded`);
     } else {
-      console.log(`[HeyGen-Webhook] Unhandled event_type=${eventType}, status=${eventData.status} for project ${projectId}`);
+      console.log(`[HeyGen-Webhook] Unhandled event for project ${projectId}, part=${part ?? "n/a"}, isKie=${isKiePath}`);
     }
 
     return json({ received: true });
