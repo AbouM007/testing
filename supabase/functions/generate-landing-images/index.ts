@@ -349,7 +349,7 @@ Deno.serve(async (req) => {
       }
 
       // Fix black bars by filling with unified background color
-      bytes = await fixBlackBars(bytes, idx);
+      bytes = await fixBlackBars(bytes, idx) as Uint8Array<ArrayBuffer>;
 
       const path = `runs/${runId}/section-${idx + 1}.${ext}`;
       console.log(`Upload block ${idx + 1}: ${bytes.length} bytes, path=${path}, contentType=${contentType}`);
@@ -2396,7 +2396,7 @@ ${productRef}`,
             { type: 'simple', credits: 5 },
             { type: 'detailed', credits: 8 },
             { type: 'advanced', credits: 10 },
-          ].find(c => c.type === lpType) || { credits: 5 };
+          ].find(c => c.type === lpType) || { type: 'simple', credits: 5 };
 
           try {
             await storageClient.rpc('add_credits', {
@@ -2615,8 +2615,8 @@ ${productRef}`,
       })();
 
       // @ts-ignore — EdgeRuntime is available in Supabase Edge Functions
-      if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) {
-        EdgeRuntime.waitUntil(backgroundWork);
+      if (typeof (globalThis as any).EdgeRuntime !== 'undefined' && (globalThis as any).EdgeRuntime.waitUntil) {
+        (globalThis as any).EdgeRuntime.waitUntil(backgroundWork);
         console.log(`🚀 Kie.ai generation dispatched to background — returning response immediately`);
       } else {
         // Fallback: await if EdgeRuntime not available
@@ -2704,7 +2704,7 @@ ${productRef}`,
       }
     }
 
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

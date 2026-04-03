@@ -169,7 +169,7 @@ CRITICAL TIMING RULES:
         if (parsed.timeline?.length) {
           timeline = parsed.timeline;
           usedModel = kieModel;
-          console.log(`[Timeline] ✅ Generated ${timeline.length} entries using ${kieModel}`);
+          console.log(`[Timeline] ✅ Generated ${timeline!.length} entries using ${kieModel}`);
           break;
         }
         console.warn(`[Timeline] ${kieModel} returned empty timeline — trying next model`);
@@ -187,7 +187,7 @@ CRITICAL TIMING RULES:
     });
   } catch (err) {
     console.error("generate-video-timeline error:", err);
-    return new Response(JSON.stringify({ error: err.message }), {
+    return new Response(JSON.stringify({ error: (err as Error).message }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
