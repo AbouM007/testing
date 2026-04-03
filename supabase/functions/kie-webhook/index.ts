@@ -225,7 +225,8 @@ serve(async (req) => {
 
           const retryFunctionName = getRetryFunctionName(proj, pipeline);
           console.log(`kie-webhook: no video URL, retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES})`);
-          EdgeRuntime.waitUntil(
+          // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+          (globalThis as any).EdgeRuntime.waitUntil(
             fetch(`${supabaseUrl}/functions/v1/${retryFunctionName}`, {
               method: "POST",
               headers: { "Content-Type": "application/json", "Authorization": `Bearer ${supabaseServiceKey}` },
