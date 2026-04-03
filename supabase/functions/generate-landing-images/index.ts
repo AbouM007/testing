@@ -349,7 +349,7 @@ Deno.serve(async (req) => {
       }
 
       // Fix black bars by filling with unified background color
-      bytes = await fixBlackBars(bytes, idx);
+      bytes = await fixBlackBars(bytes, idx) as Uint8Array<ArrayBuffer>;
 
       const path = `runs/${runId}/section-${idx + 1}.${ext}`;
       console.log(`Upload block ${idx + 1}: ${bytes.length} bytes, path=${path}, contentType=${contentType}`);
