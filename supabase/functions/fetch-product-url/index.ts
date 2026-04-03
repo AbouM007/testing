@@ -1141,7 +1141,7 @@ serve(async (req) => {
       .replace(/\s+/g, ' ');
     const pageContent = isJsHeavySite ? plainHtml.substring(0, 6000) : plainHtml.substring(0, 12000);
 
-    const hint = bestImage ? `\nKnown main image URL: ${bestImage.url}` : '';
+    const hint = bestImage ? `\nKnown main image URL: ${(bestImage as ImageInfo).url}` : '';
     const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
 - productName: string (the product name, max 60 chars)
 - productDescription: string (a compelling 2-3 sentence product description)
