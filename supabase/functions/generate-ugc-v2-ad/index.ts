@@ -554,27 +554,37 @@ async function generateVideoPrompt(args: {
 }): Promise<string> {
   const { productName, productDescription, narration, genderLabel, targetCountry, videoType } = args;
 
-  const systemPrompt = `You are an expert video director who writes motion prompts for AI image-to-video generation. Write concise, vivid English prompts describing physical actions, expressions, and movements — no dialogue, no narration text.`;
+  const systemPrompt = `You are an expert video director writing motion prompts for Grok AI image-to-video generation. Your prompts describe ONLY physical actions, body language, facial expressions, and camera behavior — never dialogue or narration text. Be precise with timing.`;
 
-  const userPrompt = `Write a single motion prompt (max 120 words) for a 30-second authentic UGC video ad.
+  const userPrompt = `Write a single continuous motion prompt for a 30-second UGC video ad. Structure it in 4 timestamped phases that flow seamlessly into each other.
 
 Product: "${productName}"
 Description: "${productDescription.substring(0, 200)}"
 Presenter: ${genderLabel} from ${targetCountry}
-Video style: ${videoType}
-Script narration (for context only — do not include text in prompt):
-"${narration.substring(0, 300)}"
+Style: ${videoType}
+Narration context (do NOT include any text — use it only to understand the tone and what the person is talking about):
+"${narration.substring(0, 400)}"
 
-The prompt must describe:
-- The presenter speaking energetically and naturally to camera (phone selfie angle, handheld feel)
-- Holding and showing the product at different moments
-- Natural gestures, nods, facial expressions of genuine enthusiasm
-- Continuous mouth movement (lip sync) from the very first frame
-- Zero freeze frames, zero still moments
+Write the prompt in this exact structure:
 
-Start directly with the action description. English only. No stage directions brackets.`;
+[0–7s HOOK] Describe how the presenter bursts into frame with explosive energy — eyes wide, leaning slightly toward camera, eyebrows raised, mouth open and actively speaking from the very FIRST FRAME. Urgent, excited body language like they have to share something right now.
 
-  const TIMEOUT_MS = 30_000;
+[7–15s PROBLEM] Describe the transition to empathetic problem-describing body language — slow head shake, brow furrowed slightly, one hand gesturing the frustration, empathetic eye contact, nodding as if relating to the viewer's pain.
+
+[15–23s SOLUTION] Describe the presenter's face lighting up, then picking up "${productName}" and holding it in a PHYSICALLY REALISTIC grip — both hands cradling it naturally at the sides or from underneath (never awkwardly palmed or floating), bringing it up level with their shoulder so both face and product are clearly visible. Tapping or pointing at it with enthusiasm. Expression: genuine relief and excitement.
+
+[23–30s CTA] Describe the presenter looking directly into camera with a warm confident smile, pointing one finger toward the viewer or giving a thumbs-up, nodding affirmatively, closing with high-energy positive body language.
+
+CRITICAL RULES for the whole 30s:
+- LIP SYNC: Mouth must be open and visibly moving from frame 0 with natural realistic lip movement every second — no closed-mouth pauses ever.
+- PRODUCT GRIP: When holding the product, fingers must wrap around it with a natural human grip — as if the ${genderLabel} is genuinely handing it to someone. Product must be stable in hand, not floating or blurred.
+- CONTINUITY: Same face, same outfit, same background, same warm room lighting throughout all 30 seconds.
+- Handheld phone selfie angle, slightly imperfect framing, natural warm lighting — authentic UGC feel, NOT a studio ad.
+- Zero freeze frames, zero morphing artifacts, continuous natural body motion at all times.
+
+Output only the prompt text (no labels, no brackets). English only.`;
+
+  const TIMEOUT_MS = 40_000;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
@@ -584,8 +594,8 @@ Start directly with the action description. English only. No stage directions br
       headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "gemini-2.5-flash",
-        max_tokens: 300,
-        temperature: 0.7,
+        max_tokens: 600,
+        temperature: 0.65,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
@@ -597,7 +607,7 @@ Start directly with the action description. English only. No stage directions br
     if (resp.ok) {
       const data = await resp.json();
       const text = (data?.choices?.[0]?.message?.content || "").trim();
-      if (text.length > 20) {
+      if (text.length > 40) {
         console.log(`[UGC-V2-Prompt] Gemini Flash generated prompt (${text.length} chars)`);
         return text;
       }
@@ -609,8 +619,8 @@ Start directly with the action description. English only. No stage directions br
     console.warn(`[UGC-V2-Prompt] Gemini Flash error:`, err);
   }
 
-  // Fallback: build a decent default prompt
-  return `${genderLabel} from ${targetCountry} filming an authentic UGC selfie video reviewing "${productName}". Speaking directly to camera with genuine excitement and natural energy, holding and showing the product clearly. Making eye contact with camera, nodding, using expressive hand gestures. Continuous natural lip movement from the very first frame. Handheld phone selfie angle, natural warm room lighting. Zero freeze frames, continuous natural body motion throughout.`;
+  // Fallback: structured default prompt covering all 4 phases
+  return `${genderLabel} from ${targetCountry} filming an authentic UGC selfie video about "${productName}". From the very first frame mouth is open and actively speaking with visible natural lip movement — never closed. 0–7s: bursts into frame with explosive energy, eyes wide, leaning urgently toward camera, eyebrows raised, arms opening with excitement. 7–15s: transitions to empathetic body language — slow head shake, brow furrowed, one hand gesturing a relatable frustration, warm eye contact. 15–23s: face lights up, picks up "${productName}" and holds it with a natural firm two-handed grip at shoulder height — fingers wrapped realistically around the sides — tapping it enthusiastically while looking between product and camera. 23–30s: points one finger directly at viewer with a warm confident smile, nods affirmatively, gives a thumbs-up. Handheld phone selfie angle, natural warm room lighting, continuous natural body motion, zero freeze frames, zero artifacts throughout all 30 seconds.`;
 }
 
 /** Dispatch Grok image-to-video for a single clip */
@@ -631,7 +641,7 @@ async function dispatchSingleGrokClip(args: {
         image_urls: [args.avatarImageUrl],
         prompt: args.prompt,
         mode: "normal",
-        duration: "10", // Grok caps at 10s per clip — scenes are always 10s
+        duration: String(args.durationSeconds),
         resolution: "720p",
         aspect_ratio: args.grokAspectRatio,
       },
@@ -649,10 +659,7 @@ async function dispatchSingleGrokClip(args: {
   return taskId as string;
 }
 
-/**
- * Dispatch 3 Grok clips (3 × 10s = 30s) using a single Gemini-generated prompt.
- * All clips share the same prompt and avatar image for visual consistency.
- */
+/** Dispatch a single 30-second Grok video clip and update the project DB. */
 async function dispatchGrokVideo(args: {
   projectId: string;
   avatarImageUrl: string;
@@ -666,40 +673,34 @@ async function dispatchGrokVideo(args: {
   supabaseUrl: string;
   supabaseServiceKey: string;
 }): Promise<void> {
-  const TOTAL_CLIPS = 3; // 3 × 10s = 30s
   const grokAspectRatio = args.videoSize === "16:9" ? "16:9" : "9:16";
-  const callbackBase = `${args.supabaseUrl}/functions/v1/kie-webhook`;
-  const taskIds: string[] = [];
+  const callbackUrl = `${args.supabaseUrl}/functions/v1/kie-webhook?projectId=${args.projectId}&sceneIndex=0&totalScenes=1`;
 
-  for (let i = 0; i < TOTAL_CLIPS; i++) {
-    const callbackUrl = `${callbackBase}?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${TOTAL_CLIPS}`;
-    const taskId = await dispatchSingleGrokClip({
-      kieApiKey: args.kieApiKey,
-      avatarImageUrl: args.avatarImageUrl,
-      prompt: args.videoPrompt,
-      durationSeconds: 10,
-      grokAspectRatio,
-      callbackUrl,
-    });
-    taskIds.push(taskId);
-    console.log(`[UGC-V2-Grok] Clip ${i + 1}/${TOTAL_CLIPS} dispatched: ${taskId}`);
-    if (i < TOTAL_CLIPS - 1) await new Promise(r => setTimeout(r, 500));
-  }
+  const taskId = await dispatchSingleGrokClip({
+    kieApiKey: args.kieApiKey,
+    avatarImageUrl: args.avatarImageUrl,
+    prompt: args.videoPrompt,
+    durationSeconds: 30,
+    grokAspectRatio,
+    callbackUrl,
+  });
 
-  // Build generated_images array (kie-webhook reads these to store video URLs)
-  const generatedImages = Array.from({ length: TOTAL_CLIPS }, (_, i) => ({
+  console.log(`[UGC-V2-Grok] Single 30s clip dispatched: ${taskId}`);
+
+  // Build generated_images array (kie-webhook reads this to store the video URL)
+  const generatedImages = [{
     url: args.avatarImageUrl,
     videoUrl: null,
     type: "video_scene",
     sceneType: "ugc",
-    sceneIndex: i,
-    timestamp: `${i * 10}s`,
+    sceneIndex: 0,
+    timestamp: "0s",
     visual: args.videoPrompt,
     narration: args.narration,
-    durationMs: 10_000,
-    videoDurationSeconds: 10,
-    grokTaskId: taskIds[i],
-  }));
+    durationMs: 30_000,
+    videoDurationSeconds: 30,
+    grokTaskId: taskId,
+  }];
 
   // Persist pipeline state — kie-webhook reads text_content.pipeline
   await args.sb.from("projects").update({
@@ -708,10 +709,10 @@ async function dispatchGrokVideo(args: {
       ...args.currentTextContent,
       pipeline: {
         pipelineModel: "grok_ugc_v2",
-        totalScenes: TOTAL_CLIPS,
+        totalScenes: 1,
         aspectRatio: grokAspectRatio,
         avatarImageUrl: args.avatarImageUrl,
-        grokTaskIds: taskIds,
+        grokTaskIds: [taskId],
         showCaptions: args.showCaptions,
         videoPrompt: args.videoPrompt,
         retries: {},
@@ -727,7 +728,7 @@ async function dispatchGrokVideo(args: {
     model: "grok-imagine/image-to-video",
     call_type: "grok_image_to_video",
     block_index: 0,
-    cost_usd: 0.15 * TOTAL_CLIPS,
+    cost_usd: 0.45, // 30s single clip
   });
 }
 
@@ -866,7 +867,7 @@ Deno.serve(async (req) => {
         kieApiKey: KIE_API_KEY,
         avatarImageUrl: avatarUrl,
         prompt: body.prompt,
-        durationSeconds: body.durationSeconds,
+        durationSeconds: body.durationSeconds ?? 30,
         grokAspectRatio,
         callbackUrl,
       });
