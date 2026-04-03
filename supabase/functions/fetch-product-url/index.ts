@@ -1240,7 +1240,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
 
     return new Response(JSON.stringify({
       ...product,
-      productImageBase64: bestImage?.base64 || '',
+      productImageBase64: (bestImage as ImageInfo | null)?.base64 || '',
       allImageUrls,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
