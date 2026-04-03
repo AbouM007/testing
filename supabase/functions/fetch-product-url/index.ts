@@ -1211,9 +1211,9 @@ Return ONLY valid JSON, no markdown, no explanation.`;
         if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
-          if (!bestImage || bestImage.size < MIN_ACCEPT_SIZE) {
+          if (!(bestImage as ImageInfo | null) || (bestImage as ImageInfo).size < MIN_ACCEPT_SIZE) {
             const aiImg = await downloadImage(aiImgUrl, url);
-            if (aiImg && (!bestImage || aiImg.size > bestImage.size)) {
+            if (aiImg && (!(bestImage as ImageInfo | null) || aiImg.size > (bestImage as ImageInfo).size)) {
               bestImage = { ...aiImg, url: aiImgUrl };
               console.log(`AI-suggested image is better: ${aiImg.size} bytes`);
             }
