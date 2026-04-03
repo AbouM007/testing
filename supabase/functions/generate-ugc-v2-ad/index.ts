@@ -422,7 +422,26 @@ async function generateAvatarImage(args: {
     ? `The ${genderLabel} must be clearly seen with the product from the reference image — same packaging, same colors, same design.`
     : "";
 
-  const prompt = `Photorealistic ${orient} photo of a ${genderLabel} from ${args.targetCountry}. MUST look authentically like a native person from ${args.targetCountry}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. The ${genderLabel} is ${pose}. Setting: ${setting}. ${productNote} Medium shot, waist-up framing, natural soft lighting. UGC selfie style, authentic and relatable. CRITICAL: The person MUST have ethnic features, skin tone, and appearance of someone native to ${args.targetCountry}. No text overlays, no watermarks.`;
+  // This image is the reference frame used for ALL Grok clips — visual consistency is critical
+  const prompt = [
+    `Photorealistic ${orient} photo of a ${genderLabel} from ${args.targetCountry}.`,
+    // Ethnicity & appearance — must match target country
+    `MUST look authentically like a native person from ${args.targetCountry}: ${appearance.ethnicity}.`,
+    `Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}.`,
+    // Pose for opening hook scene
+    `The ${genderLabel} is ${pose}.`,
+    // Setting — will be the consistent background across all Grok clips
+    `Setting: ${setting}. Clean uncluttered background so it remains consistent across multiple video clips.`,
+    // Product reference
+    productNote,
+    // Shot composition for UGC selfie — waist-up so face & product both fit
+    `Waist-up medium shot, face clearly visible and well-lit. Camera angle slightly below eye level (phone selfie angle). Natural warm room lighting, no harsh shadows on face.`,
+    // UGC realism
+    `Style: authentic UGC creator selfie photo — NOT a professional headshot or studio photo. Slightly casual and real-feeling.`,
+    // Ethnic accuracy
+    `CRITICAL: person MUST have ethnic features, skin tone, and appearance of a native from ${args.targetCountry}. Do NOT generate a European/Western-looking face for a non-Western country.`,
+    `No text overlays, no watermarks, no borders.`,
+  ].filter(Boolean).join(" ");
 
   let currentTaskId: string | null = null;
 
@@ -528,44 +547,14 @@ async function generateAvatarImage(args: {
    VIDEO GENERATION — Step 2: Grok Image-to-Video
 ═══════════════════════════════════════════════════════════ */
 
-/* ── Scene roles — one scene per 10 seconds ─────────────── */
-const SCENE_ROLES = [
-  {
-    role: "hook",
-    label: "Hook",
-    motion: (vt: string) => `Person delivering a powerful attention-grabbing opening line directly into camera with wide eyes and expressive face, leaning slightly forward with urgency and energy. Mouth opens naturally as if starting to speak an important revelation. Eyebrows raised, body language open and forward-leaning.`,
-    lipSyncTip: "Mouth clearly visible and well-lit. Face centered in frame. Natural lip movement from the very first frame — no closed-mouth pause at start.",
-  },
-  {
-    role: "problem",
-    label: "Problem",
-    motion: (vt: string) => `Person expressing relatable frustration or pain — shaking head slowly, furrowing brows, gesturing with one hand to emphasize a struggle. Body language conveys empathy and understanding. Transitions naturally into a knowing nod as if about to reveal the solution.`,
-    lipSyncTip: "Face fully lit, natural lip sync throughout. Expressive but not exaggerated mouth movements.",
-  },
-  {
-    role: "solution",
-    label: "Solution / Product Intro",
-    motion: (vt: string) => VIDEO_TYPE_MOTION[vt] || VIDEO_TYPE_MOTION.ugc,
-    lipSyncTip: "Person holds product clearly visible beside face. Lips moving continuously as they speak. Product and face both sharp and in frame.",
-  },
-  {
-    role: "benefits",
-    label: "Benefits / Features",
-    motion: (vt: string) => `Person gesturing enthusiastically toward the product, pointing to specific features, counting benefits on fingers, nodding with conviction. Eyes bright and energetic. Body facing camera directly with open confident posture.`,
-    lipSyncTip: "Continuous natural speech motion. No pauses between sentences — seamless lip movement throughout the clip.",
-  },
-  {
-    role: "social_proof",
-    label: "Social Proof / Demo",
-    motion: (vt: string) => `Person actively using or demonstrating the product in a natural authentic way — applying, tasting, wearing, or holding it up close to camera. Genuine reaction of satisfaction and delight. Alternates eye contact between camera and product naturally.`,
-    lipSyncTip: "Face returns to camera frequently. Lip movement visible and synced — no cuts or jumps.",
-  },
-  {
-    role: "cta",
-    label: "Call to Action",
-    motion: (vt: string) => `Person speaking directly and confidently into camera with a warm persuasive smile, pointing finger at viewer or giving thumbs up, delivering a clear and energetic call-to-action. Leans slightly toward camera for intimacy. Ends with a natural affirming nod or smile.`,
-    lipSyncTip: "Mouth movements crisp and clear for the CTA words. Face well-lit, eyes on camera the entire time.",
-  },
+/* ── Scene roles — one per 10 seconds, max 6 scenes (60s) ── */
+const SCENE_ROLES: Array<{ role: string; label: string }> = [
+  { role: "hook",         label: "Hook" },
+  { role: "problem",      label: "Problem" },
+  { role: "solution",     label: "Solution / Product Intro" },
+  { role: "benefits",     label: "Benefits / Features" },
+  { role: "social_proof", label: "Social Proof / Demo" },
+  { role: "cta",          label: "Call to Action" },
 ];
 
 /**
@@ -581,7 +570,11 @@ function splitIntoScenes(videoLength: number): Array<{ duration: number; sceneIn
   }));
 }
 
-/** Build per-scene Grok motion prompts — English only, UGC-optimised for lip sync */
+/**
+ * Build per-scene Grok prompts (English only).
+ * Each scene is exactly 10s and continues seamlessly from the previous one —
+ * together they form one complete UGC video when merged in sequence.
+ */
 function buildGrokPrompts(args: {
   scenes: ReturnType<typeof splitIntoScenes>;
   videoType: string;
@@ -591,25 +584,37 @@ function buildGrokPrompts(args: {
   productDescription: string;
 }): string[] {
   const { scenes, videoType, genderLabel, targetCountry, productName, productDescription } = args;
+  const totalScenes = scenes.length;
+  const desc = productDescription.substring(0, 120);
 
-  return scenes.map(({ role, duration }) => {
-    const roleMotion = role.motion(videoType);
-    return [
-      // Core motion for this scene role
-      roleMotion,
-      // Lip sync enforcement
-      `CRITICAL LIP SYNC: ${role.lipSyncTip}`,
-      // UGC authenticity rules
-      `Authentic UGC selfie-style video — handheld camera feel, slightly imperfect framing, natural room lighting. NOT a polished ad — looks like a real person's phone camera.`,
-      // No freeze frames
-      `Continuous natural motion throughout all ${duration} seconds — zero freeze frames, zero still moments, zero morphing artifacts. Person moves naturally the entire clip.`,
-      // Identity
-      `${genderLabel} from ${targetCountry} promoting "${productName}".`,
-      // Context
-      `Product: ${productDescription.substring(0, 120)}.`,
-      // Duration
-      `${duration}-second clip, scene role: ${role.label}.`,
-    ].join(" ");
+  // Shared UGC realism rules injected into every prompt
+  const ugcBase = `Authentic UGC phone selfie video — handheld camera, slightly imperfect framing, natural warm room lighting. Looks like a real person filming themselves, NOT a studio ad. ${genderLabel} from ${targetCountry} reviewing "${productName}".`;
+  const lipSyncRules = `CRITICAL LIP SYNC: face must be well-lit, mouth fully visible and continuously moving from the very first frame — no closed-mouth pause at start. Zero freeze frames, zero still moments, zero morphing artifacts throughout the entire 10 seconds.`;
+  const continuityNote = totalScenes > 1
+    ? `CONTINUITY: This clip will be merged back-to-back with the other scenes to form one seamless ${totalScenes * 10}-second video. Same person, same outfit, same room, same camera angle — do NOT change any visual elements between clips.`
+    : "";
+
+  return scenes.map(({ role, duration }, i) => {
+    const isFirst = i === 0;
+    const isLast = i === totalScenes - 1;
+
+    // Per-scene narrative instruction
+    let narrativeInstruction = "";
+    if (role.role === "hook") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — HOOK (0–10s): Person bursts into frame with high energy, eyes wide open looking straight into camera, leaning slightly forward. Immediately starts speaking with an urgent exciting expression — like they just discovered something they MUST tell their followers about. Eyebrows raised, mouth open from frame 1.`;
+    } else if (role.role === "problem") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — PROBLEM (${i * 10}–${(i + 1) * 10}s): Continuing from previous scene, person transitions into describing a relatable pain point. Shakes head slowly, gestures with hand to express frustration, furrowing brows empathetically. Body language shows "I totally get it" energy — like talking to a close friend about a shared struggle.`;
+    } else if (role.role === "solution") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — SOLUTION (${i * 10}–${(i + 1) * 10}s): Continuing naturally, person lights up and holds "${productName}" up near their face — product clearly visible. Expression shifts to excitement and relief. Points at or taps the product while speaking directly to camera. The product (${desc}) is the star of this clip alongside the presenter's face.`;
+    } else if (role.role === "benefits") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — BENEFITS (${i * 10}–${(i + 1) * 10}s): Continuing enthusiastically, person counts benefits on fingers or gestures to emphasize key product features. Nodding with conviction, eyes bright. Holds product at different angles to showcase it. Confident and energetic body language — like recommending something to their best friend.`;
+    } else if (role.role === "social_proof") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — DEMO (${i * 10}–${(i + 1) * 10}s): Continuing naturally, person actively uses or demonstrates "${productName}" — applies it, opens it, or interacts with it in the most natural way for this product type. Genuine satisfied reaction. Alternates between looking at product and looking at camera. Authentic delight visible on face.`;
+    } else if (role.role === "cta") {
+      narrativeInstruction = `Scene ${i + 1}/${totalScenes} — CALL TO ACTION (${i * 10}–${(i + 1) * 10}s): Closing scene. Person looks directly and warmly into camera with a big genuine smile, points finger at viewer or gives thumbs up. Confident, persuasive energy — like a friend saying "trust me on this one." Ends with a natural affirming nod. This is the final scene of the video.`;
+    }
+
+    return [narrativeInstruction, ugcBase, `Product description: ${desc}.`, continuityNote, lipSyncRules, `Exactly 10-second clip.`].filter(Boolean).join(" ");
   });
 }
 
