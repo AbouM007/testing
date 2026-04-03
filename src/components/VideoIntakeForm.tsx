@@ -382,15 +382,24 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     setLoadingScripts(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('generate-video-scripts', {
-        body: {
-          productName: form.productName, productDescription: form.productDescription,
-          targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
-          videoType: form.videoType, videoLength: form.videoLength, videoSize: form.videoSize,
-          presenterGender: form.presenterGender, ageRange: form.ageRange,
-          isHgFlow, isUgcV2,
-        },
-      });
+      const functionName = isUgcV2 ? 'generate-ugc-v2-ad' : 'generate-video-scripts';
+      const scriptBody = isUgcV2
+        ? {
+            action: 'generate_scripts',
+            productName: form.productName, productDescription: form.productDescription,
+            targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
+            videoType: form.videoType, videoLength: form.videoLength,
+            presenterGender: form.presenterGender, ageRange: form.ageRange,
+          }
+        : {
+            productName: form.productName, productDescription: form.productDescription,
+            targetCountry: form.targetCountry, language: form.language, dialect: form.dialect,
+            videoType: form.videoType, videoLength: form.videoLength, videoSize: form.videoSize,
+            presenterGender: form.presenterGender, ageRange: form.ageRange,
+            isHgFlow, isUgcV2,
+          };
+
+      const { data, error } = await supabase.functions.invoke(functionName, { body: scriptBody });
 
       if (requestId !== scriptRequestIdRef.current) return;
       if (error) throw error;
@@ -411,8 +420,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
           await new Promise((resolve) => setTimeout(resolve, 3000));
           if (requestId !== scriptRequestIdRef.current) return;
 
-          const { data: pollData, error: pollError } = await supabase.functions.invoke('generate-video-scripts', {
-            body: { jobId: data.jobId },
+          const { data: pollData, error: pollError } = await supabase.functions.invoke(functionName, {
+            body: isUgcV2 ? { action: 'generate_scripts', jobId: data.jobId } : { jobId: data.jobId },
           });
 
           if (requestId !== scriptRequestIdRef.current) return;
