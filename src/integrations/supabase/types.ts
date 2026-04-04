@@ -892,6 +892,14 @@ export type Database = {
         Args: { p_block_index: number; p_project_id: string; p_task_id: string }
         Returns: undefined
       }
+      update_scene_video_url: {
+        Args: {
+          p_project_id: string
+          p_scene_index: number
+          p_video_url: string
+        }
+        Returns: number
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
