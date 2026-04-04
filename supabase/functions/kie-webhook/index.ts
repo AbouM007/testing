@@ -265,54 +265,43 @@ serve(async (req) => {
       const publicVideoUrl = await downloadAndStoreVideo(videoUrl, storagePath, sb);
       console.log(`Video stored: ${publicVideoUrl}`);
 
-      // Update the correct scene in generated_images
-      const { data: project } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
-      const images = (project?.generated_images as any[]) || [];
-      const textContent = (project?.text_content || {}) as Record<string, any>;
-
-      // Update the matching scene's videoUrl
       if (totalScenes > 1) {
-        if (images[sceneIndex]) {
-          images[sceneIndex].videoUrl = publicVideoUrl;
-          images[sceneIndex].lipSyncStatus = "not_needed";
+        // ── Atomic update: set this scene's videoUrl in the DB and get back
+        // the total number of completed scenes.  This avoids the race condition
+        // where concurrent callbacks overwrite each other's writes.
+        const { data: completedCount, error: rpcErr } = await sb.rpc("update_scene_video_url", {
+          p_project_id: projectId,
+          p_scene_index: sceneIndex,
+          p_video_url: publicVideoUrl,
+        });
+
+        if (rpcErr) {
+          // Fallback to legacy read-modify-write if the RPC is not yet deployed
+          console.warn(`kie-webhook: update_scene_video_url RPC failed (${rpcErr.message}), falling back to read-modify-write`);
+          const { data: proj2 } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
+          const imgs2 = (proj2?.generated_images as any[]) || [];
+          if (imgs2[sceneIndex]) { imgs2[sceneIndex].videoUrl = publicVideoUrl; imgs2[sceneIndex].lipSyncStatus = "not_needed"; }
+          await sb.from("projects").update({ generated_images: imgs2, updated_at: new Date().toISOString() }).eq("id", projectId);
         }
 
-        const completedScenes = images.filter((img: any) => img?.videoUrl).length;
-        if (textContent.pipeline) {
-          textContent.pipeline.completedScenes = completedScenes;
-        }
-
+        const completedScenes = typeof completedCount === "number" ? completedCount : 0;
         console.log(`Scene ${sceneIndex + 1}/${totalScenes} complete. Total completed: ${completedScenes}/${totalScenes}`);
 
-        await sb.from("projects").update({
-          generated_images: images,
-          text_content: textContent,
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        // Log cost for THIS successful scene — differentiate by pipeline model
-        const pipelineModel = textContent?.pipeline?.pipelineModel || "sora2";
+        // Log cost for this clip
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: "sora-2",
-          call_type: "kie_sora2_video",
+          model: "grok-imagine/image-to-video",
+          call_type: "kie_grok_video",
           block_index: sceneIndex,
-          cost_usd: 0.175,
+          cost_usd: 0.15,
         });
 
         // If all scenes are done, trigger server-side merge
         if (completedScenes >= totalScenes) {
           console.log(`All ${totalScenes} scenes complete for project ${projectId}. Triggering merge...`);
 
-          const sceneVideoUrls = images
-            .filter((img: any) => img?.videoUrl)
-            .map((img: any) => img.videoUrl);
-          textContent.sceneVideoUrls = sceneVideoUrls;
-
           await sb.from("projects").update({
             status: "merging",
-            generated_images: images,
-            text_content: textContent,
             updated_at: new Date().toISOString(),
           }).eq("id", projectId);
 
@@ -334,22 +323,16 @@ serve(async (req) => {
           console.log(`Project ${projectId}: merge triggered (${totalScenes} scenes)`);
         }
       } else {
-        // Single scene
+        // Single scene — no merge needed
+        const { data: proj } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
+        const images = (proj?.generated_images as any[]) || [];
+        const textContent = (proj?.text_content || {}) as Record<string, any>;
+
         if (images.length > 0) {
           images[0].videoUrl = publicVideoUrl;
           images[0].lipSyncStatus = "not_needed";
         }
 
-        // Log cost
-        await sb.from("generation_costs").insert({
-          project_id: projectId,
-          model: "sora-2",
-          call_type: "kie_sora2_video",
-          block_index: 0,
-          cost_usd: 0.175,
-        });
-
-        // No more extends needed — finalize
         await sb.from("projects").update({
           status: "ready",
           generated_images: images,
