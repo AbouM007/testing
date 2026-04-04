@@ -357,13 +357,14 @@ const COUNTRY_ETHNICITY_V2: Record<string, { ethnicity: string; clothing: string
 };
 
 /* ── Video type avatar pose (for Nano Banana image prompt) ─── */
+// Avatar is generated WITHOUT the product — hands must be empty and natural
 const VIDEO_TYPE_POSE: Record<string, string> = {
-  ugc: "holding the product near their chest with an excited expression, looking directly at the camera ready to share a genuine recommendation",
-  unboxing: "holding a product box or package in both hands with an anticipatory excited expression, leaning slightly forward",
-  dialog: "in a relaxed natural posture, looking conversationally at the camera as if starting a discussion",
-  asmr: "holding the product gently with both hands close to the frame, with a calm, focused, soft expression",
-  how_to: "holding the product at a demonstration angle where both the product features and presenter's face are clearly visible",
-  reaction: "with a surprised and delighted expression, reaching toward or picking up the product in a discovery moment",
+  ugc: "with both hands slightly raised at chest level, empty hands open naturally, looking directly at the camera with an excited energetic expression ready to speak",
+  unboxing: "leaning slightly forward, hands open at chest level with an anticipatory excited expression, as if about to receive something",
+  dialog: "in a relaxed natural posture, hands loosely in front, looking conversationally at the camera as if starting a discussion",
+  asmr: "with both hands gently held together near chest level, calm focused soft expression, very close to camera",
+  how_to: "one hand raised slightly at shoulder level pointing finger upward in an explanatory gesture, confident instructional expression",
+  reaction: "with a surprised and delighted expression, hands open wide at chest level as if just discovering something exciting",
 };
 
 
@@ -409,30 +410,19 @@ async function generateAvatarImage(args: {
   const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
   const pose = VIDEO_TYPE_POSE[args.videoType] || VIDEO_TYPE_POSE.ugc;
   const setting = getProductSetting(args.productName, args.description);
-  const productNote = args.productImageUrl
-    ? `The ${genderLabel} must be clearly seen with the product from the reference image — same packaging, same colors, same design.`
-    : "";
 
-  // This image is the reference frame used for ALL Grok clips — visual consistency is critical
+  // Avatar is generated WITHOUT the product — Grok will receive both avatar + product image separately
   const prompt = [
     `Photorealistic ${orient} photo of a ${genderLabel} from ${args.targetCountry}.`,
-    // Ethnicity & appearance — must match target country
     `MUST look authentically like a native person from ${args.targetCountry}: ${appearance.ethnicity}.`,
     `Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}.`,
-    // Pose for opening hook scene
     `The ${genderLabel} is ${pose}.`,
-    // Setting — will be the consistent background across all Grok clips
-    `Setting: ${setting}. Clean uncluttered background so it remains consistent across multiple video clips.`,
-    // Product reference
-    productNote,
-    // Shot composition for UGC selfie — waist-up so face & product both fit
+    `Setting: ${setting}. Clean uncluttered background, no objects in hands, no product visible.`,
     `Waist-up medium shot, face clearly visible and well-lit. Camera angle slightly below eye level (phone selfie angle). Natural warm room lighting, no harsh shadows on face.`,
-    // UGC realism
     `Style: authentic UGC creator selfie photo — NOT a professional headshot or studio photo. Slightly casual and real-feeling.`,
-    // Ethnic accuracy
     `CRITICAL: person MUST have ethnic features, skin tone, and appearance of a native from ${args.targetCountry}. Do NOT generate a European/Western-looking face for a non-Western country.`,
-    `No text overlays, no watermarks, no borders.`,
-  ].filter(Boolean).join(" ");
+    `No products, no objects in hands. No text overlays, no watermarks, no borders.`,
+  ].join(" ");
 
   let currentTaskId: string | null = null;
 
@@ -447,7 +437,6 @@ async function generateAvatarImage(args: {
             model: "nano-banana-2",
             input: {
               prompt,
-              ...(args.productImageUrl ? { image_input: [args.productImageUrl] } : {}),
               aspect_ratio: kieAspectRatio,
               resolution: "1K",
               output_format: "png",
@@ -669,18 +658,22 @@ Output only the final prompt text. English only.`;
 async function dispatchSingleGrokClip(args: {
   kieApiKey: string;
   avatarImageUrl: string;
+  productImageUrl: string | null;
   prompt: string;
   durationSeconds: number;
   grokAspectRatio: string;
   callbackUrl: string;
 }): Promise<string> {
+  // Send avatar first, then product image so Grok understands the subject and the object separately
+  const imageUrls = [args.avatarImageUrl, ...(args.productImageUrl ? [args.productImageUrl] : [])];
+
   const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
     method: "POST",
     headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "grok-imagine/image-to-video",
       input: {
-        image_urls: [args.avatarImageUrl],
+        image_urls: imageUrls,
         prompt: args.prompt,
         mode: "normal",
         duration: String(args.durationSeconds),
@@ -705,6 +698,7 @@ async function dispatchSingleGrokClip(args: {
 async function dispatchGrokVideo(args: {
   projectId: string;
   avatarImageUrl: string;
+  productImageUrl: string | null;
   videoSize: string;
   narration: string;
   showCaptions: boolean;
@@ -721,6 +715,7 @@ async function dispatchGrokVideo(args: {
   const taskId = await dispatchSingleGrokClip({
     kieApiKey: args.kieApiKey,
     avatarImageUrl: args.avatarImageUrl,
+    productImageUrl: args.productImageUrl,
     prompt: args.videoPrompt,
     durationSeconds: 30,
     grokAspectRatio,
@@ -898,6 +893,7 @@ Deno.serve(async (req) => {
       const textContent = (proj?.text_content || {}) as any;
       const pipeline = textContent.pipeline || {};
       const avatarUrl = body.referenceImageUrl || pipeline.avatarImageUrl;
+      const productImgUrl = body.productImageUrl || textContent.ugc_v2_pipeline?.productImageUrl || null;
       const grokAspectRatio = body.aspectRatio || pipeline.aspectRatio || "9:16";
       const sceneIndex = body.sceneIndex ?? 0;
       const totalScenes = body.totalScenes ?? 1;
@@ -908,6 +904,7 @@ Deno.serve(async (req) => {
       const taskId = await dispatchSingleGrokClip({
         kieApiKey: KIE_API_KEY,
         avatarImageUrl: avatarUrl,
+        productImageUrl: productImgUrl,
         prompt: body.prompt,
         durationSeconds: body.durationSeconds ?? 30,
         grokAspectRatio,
@@ -1056,8 +1053,9 @@ Deno.serve(async (req) => {
       const showCaptions = freshIntake.showCaptions !== false;
       const targetCountry = freshPipeline.targetCountry || project.target_country;
       const genderLabel = presenterGender.toLowerCase() === "female" ? "woman" : "man";
+      const productImageUrl = freshPipeline.productImageUrl || null;
 
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Generating prompt with Gemini Flash, then dispatching 3×10s clips (30s), size=${videoSize}`);
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Generating Gemini Flash prompt → single 30s clip, size=${videoSize}, avatar=${avatarImageUrl.substring(0, 40)}…, productImage=${!!productImageUrl}`);
 
       const videoPrompt = await generateVideoPrompt({
         productName, productDescription, narration,
@@ -1066,7 +1064,7 @@ Deno.serve(async (req) => {
       });
 
       await dispatchGrokVideo({
-        projectId, avatarImageUrl, videoSize, narration, showCaptions, videoPrompt,
+        projectId, avatarImageUrl, productImageUrl, videoSize, narration, showCaptions, videoPrompt,
         currentTextContent: freshText, sb,
         kieApiKey: KIE_API_KEY, supabaseUrl: SUPABASE_URL, supabaseServiceKey: SUPABASE_SERVICE_ROLE_KEY,
       });
