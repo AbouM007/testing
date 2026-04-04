@@ -91,7 +91,9 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
   const [showPlayer, setShowPlayer] = useState(false);
 
   const images = project.generated_images as any[] | null;
-  const videoUrl = images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
+  const textContent = project.text_content as any;
+  // Prefer the server-merged full video; fall back to the first clip only when no merge exists
+  const videoUrl = textContent?.mergedVideoUrl || images?.[0]?.videoUrl || images?.[0]?.mergedVideoUrl || null;
   const thumbnailUrl = images?.[0]?.url || project.image_url;
 
   const isGenerating = project.status === 'generating' || project.status === 'merging';
