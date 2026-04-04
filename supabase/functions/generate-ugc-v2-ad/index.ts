@@ -96,6 +96,25 @@ function getWordTarget(videoLength: number): { lo: number; hi: number } {
   return { lo: Math.round(base * 0.9), hi: Math.round(base * 1.05) };
 }
 
+/** Snap videoLength to nearest valid value (10–60 in 10s steps), return number of 10s segments */
+function getNumSegments(videoLength: number): number {
+  const valid = [10, 20, 30, 40, 50, 60];
+  const snapped = valid.reduce((prev, curr) =>
+    Math.abs(curr - videoLength) < Math.abs(prev - videoLength) ? curr : prev
+  );
+  return snapped / 10;
+}
+
+/** UGC structural role for each 10s segment, keyed by [numSegments][segmentIndex] */
+const SEGMENT_ROLES: Record<number, string[]> = {
+  1: ["Hook + Product reveal + CTA (10s)"],
+  2: ["Hook (10s)", "Product reveal + CTA (10s)"],
+  3: ["Hook (10s)", "Problem → Product reveal (10s)", "Benefits + CTA (10s)"],
+  4: ["Hook (10s)", "Relatable problem (10s)", "Product reveal (10s)", "Benefits + CTA (10s)"],
+  5: ["Hook (10s)", "Relatable problem (10s)", "Empathy + build-up (10s)", "Product reveal (10s)", "Benefits + CTA (10s)"],
+  6: ["Hook (10s)", "Relatable problem (10s)", "Empathy (10s)", "Product reveal (10s)", "Key benefits (10s)", "Final CTA (10s)"],
+};
+
 /* ── Video type script context ───────────────────────────── */
 const VIDEO_TYPE_CONTEXT: Record<string, { description: string; presenterBehavior: string; scriptStyle: string }> = {
   ugc: {
@@ -157,6 +176,8 @@ async function generateUgcV2Scripts(body: Record<string, unknown>, kieApiKey: st
   const dialectNote = effectiveDialect ? ` (speak in ${effectiveDialect} dialect)` : "";
   const arabic = isArabicLanguage(effectiveLanguage, effectiveDialect);
   const { lo, hi } = getWordTarget(videoLength);
+  const numSections = getNumSegments(videoLength);
+  const sectionRoles = SEGMENT_ROLES[numSections] || SEGMENT_ROLES[3];
 
   const vtCtx = VIDEO_TYPE_CONTEXT[videoType as string] || VIDEO_TYPE_CONTEXT.ugc;
   const dialectExample = effectiveDialect && DIALECT_SCRIPT_EXAMPLES[effectiveDialect] ? DIALECT_SCRIPT_EXAMPLES[effectiveDialect] : "";
@@ -173,6 +194,8 @@ async function generateUgcV2Scripts(body: Record<string, unknown>, kieApiKey: st
 - Casual, conversational — like talking to a friend on camera.
 - No emojis, no bullet points, no hashtags, no stage directions.`;
 
+  const sectionRolesText = sectionRoles.map((role, i) => `  Segment ${i + 1}: ${role}`).join("\n");
+
   const prompt = `You are a professional ${vtCtx.description} scriptwriter who is a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.
 
 Generate exactly 3 different script variations for a ${videoLength}-second UGC V2 video ad.
@@ -183,7 +206,7 @@ TARGET MARKET: ${targetCountry}
 LANGUAGE: ${effectiveLanguage}${dialectNote}
 VIDEO TYPE: ${(videoType as string).toUpperCase()} — ${vtCtx.description}
 PRESENTER: ${presenterGender}, age ${ageRange}
-VIDEO LENGTH: ${videoLength} seconds
+VIDEO LENGTH: ${videoLength} seconds (${numSections} segments × 10 seconds each)
 
 VIDEO TYPE STYLE GUIDE:
 ${vtCtx.scriptStyle}
@@ -191,7 +214,14 @@ ${vtCtx.scriptStyle}
 PRESENTER BEHAVIOR:
 ${vtCtx.presenterBehavior}
 
-WORD COUNT: ~2.3 words/second, natural pacing. Write EXACTLY ${lo}–${hi} words per script.
+WORD COUNT: ~2.3 words/second, natural pacing. Write EXACTLY ${lo}–${hi} words per script total.
+Each 10-second segment should have ~20–25 words (natural speech pace).
+
+SEGMENT STRUCTURE (follow this exact sequence):
+${sectionRolesText}
+
+For each script, split the narration into EXACTLY ${numSections} segments following the structure above.
+Each segment narration must be a natural spoken continuation — no stage directions, no labels, no timecodes.
 
 The 3 scripts are different creative angles within the "${videoType}" format:
 - Variation A: Leads with a strong personal hook / emotion
@@ -225,8 +255,24 @@ ${languageRules}`;
                 directorNotes: { type: "string", description: `Acting/motion notes for ${videoType} format` },
                 sellingPoints: { type: "array", items: { type: "string" } },
                 cta: { type: "string", description: "Closing call-to-action line" },
+                sections: {
+                  type: "array",
+                  description: `Script split into exactly ${numSections} × 10-second segments. Each segment ~20-25 words.`,
+                  items: {
+                    type: "object",
+                    properties: {
+                      segmentIndex: { type: "number", description: "0-based index" },
+                      timecode: { type: "string", description: `e.g. "0–10s"` },
+                      narration: { type: "string", description: "Natural spoken narration for this 10s segment. ~20-25 words. No stage directions." },
+                      mood: { type: "string", description: "Emotional tone / energy for this segment (e.g. excited, empathetic, confident)" },
+                      visualCue: { type: "string", description: "What the presenter is physically doing in this segment (e.g. leaning in, holding product, pointing at camera)" },
+                    },
+                    required: ["segmentIndex", "timecode", "narration", "mood", "visualCue"],
+                    additionalProperties: false,
+                  },
+                },
               },
-              required: ["title", "tone", "narration", "hook", "directorNotes", "sellingPoints", "cta"],
+              required: ["title", "tone", "narration", "hook", "directorNotes", "sellingPoints", "cta", "sections"],
               additionalProperties: false,
             },
           },
@@ -535,101 +581,81 @@ async function generateAvatarImage(args: {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VIDEO GENERATION — Step 2: Gemini Flash Prompt + Grok
+   VIDEO GENERATION — Step 2: Per-Section Gemini Prompts
 ═══════════════════════════════════════════════════════════ */
 
+/** Motion prompt templates per segment role (fallbacks if Gemini fails) */
+const SEGMENT_MOTION_TEMPLATES: Record<string, (gender: string, country: string, product: string) => string> = {
+  hook: (g, c, p) => `${g} from ${c} bursts into frame with explosive energy, eyes wide, leaning urgently toward camera, eyebrows raised. Mouth is open and actively speaking from the very first frame with natural lip movement. One hand gestures emphatically toward the camera. Handheld selfie angle with slight shake, warm natural indoor lighting.`,
+  problem: (g, c, _p) => `${g}'s expression shifts to empathetic concern, slow head shake, brow slightly furrowed. One hand gestures a relatable frustration. Body posture adjusts naturally while maintaining warm eye contact. Mouth continuously moving. Same background, same outfit, continuous motion.`,
+  empathy: (g, _c, _p) => `${g} nods slowly with a knowing smile, eyebrows raised in understanding. Leans forward slightly. Hand rests near chest or gestures outward to the viewer. Mouth naturally moving. Micro-movements: breathing, small head tilts, subtle posture shifts.`,
+  product: (g, _c, p) => `${g}'s face lights up with visible excitement. Brings "${p}" naturally into frame from slightly below with realistic arm motion. Holds it firmly with natural two-handed grip at shoulder height, fingers wrapped around sides. Eyes alternate between product and camera. Mouth continuously moving.`,
+  benefits: (g, _c, p) => `${g} gestures enthusiastically toward "${p}" with one hand while maintaining eye contact. Expression is confident and warm. Taps product gently, points to specific features. Slight forward lean. Mouth continuously moving naturally.`,
+  cta: (g, _c, _p) => `${g} leans slightly closer with a confident, friendly expression. Points one finger directly at viewer with a warm smile, gives a small affirming nod, finishes with a relaxed thumbs-up. Energy is controlled and convincing. Mouth continuously moving until the last frame.`,
+};
+
+const SEGMENT_ROLE_KEYS: Record<number, string[]> = {
+  1: ['hook'],
+  2: ['hook', 'cta'],
+  3: ['hook', 'product', 'cta'],
+  4: ['hook', 'problem', 'product', 'cta'],
+  5: ['hook', 'problem', 'empathy', 'product', 'cta'],
+  6: ['hook', 'problem', 'empathy', 'product', 'benefits', 'cta'],
+};
+
 /**
- * Use Gemini Flash (via KIE) to generate a single Grok motion prompt
- * for the 30-second UGC video. The same prompt is used for all 3 clips
- * (3 × 10s = 30s, since Grok caps at 10s per clip).
+ * Generate N motion prompts (one per 10s Grok clip) via a single Gemini Flash call.
+ * Falls back to template-based prompts if the AI call fails.
  */
-async function generateVideoPrompt(args: {
+async function generateVideoSectionPrompts(args: {
   productName: string;
   productDescription: string;
-  narration: string;
+  sections: Array<{ narration: string; mood: string; visualCue: string }>;
   genderLabel: string;
   targetCountry: string;
   videoType: string;
   kieApiKey: string;
-}): Promise<string> {
-  const { productName, productDescription, narration, genderLabel, targetCountry, videoType } = args;
+}): Promise<string[]> {
+  const { productName, productDescription, sections, genderLabel, targetCountry, videoType } = args;
+  const numSections = sections.length;
+  const roleKeys = SEGMENT_ROLE_KEYS[numSections] || SEGMENT_ROLE_KEYS[4];
 
-  const systemPrompt = `You are a professional video director and motion prompt engineer specializing in ultra-realistic UGC-style image-to-video generation for Grok AI.
+  const systemPrompt = `You are a professional video director specializing in UGC-style image-to-video motion prompts for Grok AI.
+Each prompt describes ONLY what is visually observable: body movement, facial expressions, eye contact, hand gestures, camera behavior.
+Never include dialogue, narration text, or stage direction labels.
+Each prompt is for an independent 10-second clip. The same avatar image is used as the starting frame for every clip.
+Ensure: continuous mouth movement (speaking), natural micro-movements, handheld camera feel, no artifacts.`;
 
-Your task is to write highly detailed, physically accurate motion prompts that describe ONLY what is visually observable on screen.
+  const sectionsText = sections.map((s, i) =>
+    `Segment ${i + 1}/${numSections} (${roleKeys[i] || "content"}):\n  Mood: ${s.mood}\n  Visual action: ${s.visualCue}\n  Narration context: "${s.narration.substring(0, 150)}"`
+  ).join("\n\n");
 
-You must describe:
-
-Body movement and posture (natural, continuous motion)
-Facial expressions and emotional transitions
-Eye behavior (focus, blinking, eye contact)
-Hand gestures and object interaction (realistic grip, weight, positioning)
-Camera behavior (handheld movement, framing, micro-shake)
-Scene continuity and spatial consistency
-
-You must NOT include:
-
-Any dialogue, narration, captions, or written text
-Any references to “saying”, “speaking”, or exact words
-Any internal thoughts or non-visible elements
-
-DIRECTING PRINCIPLES (MANDATORY):
-
-Continuity First: The entire scene must feel like one uninterrupted take. No cuts, jumps, morphs, or resets.
-Motion Realism: Every movement must follow real human physics — no stiffness, teleportation, or unnatural speed changes.
-Micro-Movements: Include subtle details like breathing, blinking, small head tilts, and natural posture shifts to avoid a robotic look.
-Lip Movement Constraint: If the character is implied to be talking, their mouth must be continuously and naturally moving from the first frame to the last — no closed-mouth pauses.
-Hand & Object Physics: When interacting with objects, fingers must wrap naturally, grip must be stable, and objects must never float, deform, or flicker.
-Emotional Flow: Expressions must evolve smoothly over time — no sudden or unnatural changes in emotion.
-Camera Authenticity: Default to handheld smartphone behavior — slight shake, imperfect framing, subtle re-adjustments.
-Identity Consistency: The subject’s face, outfit, lighting, and background must remain consistent across the entire sequence.
-No Visual Artifacts: Avoid any description that could cause glitches such as morphing, duplication, blur flicker, or limb distortion.
-
-TIMING & STRUCTURE:
-
-Follow the exact timestamps provided by the user.
-Ensure transitions between time segments are smooth and continuous (no hard resets).
-Each phase should naturally evolve from the previous one in motion and emotion.`;
-
-  const userPrompt = `Write a single continuous motion prompt for a 30-second UGC video ad. The video must feel like a real handheld selfie recording with natural human behavior, smooth motion, and zero visual artifacts. The entire sequence must play as one uninterrupted take with no resets, jumps, or re-introductions at any point.
+  const userPrompt = `Write exactly ${numSections} distinct 10-second motion prompts for a UGC ad video about "${productName}".
 
 Product: "${productName}"
 Description: "${productDescription.substring(0, 200)}"
 Presenter: ${genderLabel} from ${targetCountry}
 Style: ${videoType}
 
-Narration context (DO NOT include or display any text — use only to guide tone, emotion, and pacing):
-"${narration.substring(0, 400)}"
+Each prompt covers one 10-second clip. The same base image is used for all clips, so maintain the same face, outfit, background.
 
-STRUCTURE (MUST BE CONTINUOUS — DO NOT USE TIMESTAMPS OR HARD BREAKS):
+Segment details:
+${sectionsText}
 
-The motion should begin immediately mid-action, with the presenter already engaged and speaking, creating a strong hook feeling. Their mouth is already moving from the first frame, eyes wide, eyebrows slightly raised, leaning naturally toward the camera with one hand already in motion. The energy feels urgent and spontaneous, like they are interrupting to share something important.
+GLOBAL RULES for every prompt:
+- Mouth continuously moving from first to last frame (never closed mid-clip)
+- Handheld smartphone selfie angle, slight natural shake
+- Warm natural indoor lighting, consistent across all clips
+- Same face, outfit, and background in every clip
+- No text, no captions, no logos, no artifacts
+- Physical realism: natural grip, realistic finger placement, no floating objects
+- Micro-movements: breathing, blinking, small head tilts
 
-Without any pause or reset, the presenter naturally transitions into a more empathetic tone. Their expression softens slightly, with subtle head movement and natural gestures that suggest explaining a problem or frustration. Body posture adjusts smoothly while maintaining eye contact. Movements remain fluid with small imperfections and realistic pacing.
+Return ONLY a JSON object with this shape:
+{"prompts": ["<prompt for segment 1>", "<prompt for segment 2>", ...]}
+No markdown, no explanation. Exactly ${numSections} prompts.`;
 
-As the motion continues seamlessly, the presenter’s expression shifts into visible relief and excitement. They naturally bring "${productName}" into the frame from below or slightly off-camera using realistic arm movement. The product is held firmly with natural grip and stable positioning. They subtly rotate or gesture toward the product while maintaining engagement with the camera, showing confidence and clarity.
-
-Continuing without interruption, the presenter leans slightly closer toward the camera with a confident, friendly expression. They perform a natural closing gesture such as a small nod, a pointing motion toward the viewer, or a relaxed thumbs-up. The energy remains controlled and convincing, ending smoothly without any pause or freeze.
-
-GLOBAL RULES (MANDATORY):
-
-- Continuous single take: no cuts, no jumps, no transitions, no phase resets.
-- NO timestamp markers, NO phase labels, NO visible structure in the output.
-- The motion must feel like one evolving action, not separate segments.
-- Lip sync accuracy: mouth must be moving naturally from start to end.
-- Physical realism: hands, fingers, and product interactions must obey real-world physics.
-- Product stability: "${productName}" must remain solid and consistent at all times.
-- Identity consistency: same face, outfit, background, and lighting throughout.
-- Camera style: handheld smartphone selfie with subtle natural shake.
-- Lighting: soft, warm, natural indoor lighting.
-- Motion continuity: constant micro-movements (breathing, posture shifts, hand adjustments).
-- Include small natural imperfections (tiny pauses, slight hand corrections) to avoid robotic motion.
-- No text overlays, captions, logos, or graphics.
-- No glitches, distortions, or morphing artifacts.
-
-Output only the final motion prompt text. English only.`;
-
-  const TIMEOUT_MS = 40_000;
+  const TIMEOUT_MS = 45_000;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
 
@@ -639,7 +665,7 @@ Output only the final motion prompt text. English only.`;
       headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: "gemini-2.5-flash",
-        max_tokens: 600,
+        max_tokens: 1200,
         temperature: 0.65,
         messages: [
           { role: "system", content: systemPrompt },
@@ -652,20 +678,29 @@ Output only the final motion prompt text. English only.`;
     if (resp.ok) {
       const data = await resp.json();
       const text = (data?.choices?.[0]?.message?.content || "").trim();
-      if (text.length > 40) {
-        console.log(`[UGC-V2-Prompt] Gemini Flash generated prompt (${text.length} chars)`);
-        return text;
-      }
+      const m = text.match(/\{[\s\S]*\}/) || text.match(/```(?:json)?\s*([\s\S]*?)```/);
+      const raw = m?.[1] ?? m?.[0] ?? text;
+      try {
+        const parsed = JSON.parse(raw.trim());
+        if (Array.isArray(parsed?.prompts) && parsed.prompts.length === numSections) {
+          console.log(`[UGC-V2-Prompts] Gemini Flash generated ${numSections} section prompts`);
+          return parsed.prompts as string[];
+        }
+      } catch (_) { /* fall through */ }
     } else {
-      console.warn(`[UGC-V2-Prompt] Gemini Flash failed: ${resp.status}`);
+      console.warn(`[UGC-V2-Prompts] Gemini Flash failed: ${resp.status}`);
     }
   } catch (err) {
     clearTimeout(timer);
-    console.warn(`[UGC-V2-Prompt] Gemini Flash error:`, err);
+    console.warn(`[UGC-V2-Prompts] Gemini Flash error:`, err);
   }
 
-  // Fallback: structured default prompt covering all 4 phases
-  return `${genderLabel} from ${targetCountry} filming an authentic UGC selfie video about "${productName}". From the very first frame mouth is open and actively speaking with visible natural lip movement — never closed. 0–7s: bursts into frame with explosive energy, eyes wide, leaning urgently toward camera, eyebrows raised, arms opening with excitement. 7–15s: transitions to empathetic body language — slow head shake, brow furrowed, one hand gesturing a relatable frustration, warm eye contact. 15–23s: face lights up, picks up "${productName}" and holds it with a natural firm two-handed grip at shoulder height — fingers wrapped realistically around the sides — tapping it enthusiastically while looking between product and camera. 23–30s: points one finger directly at viewer with a warm confident smile, nods affirmatively, gives a thumbs-up. Handheld phone selfie angle, natural warm room lighting, continuous natural body motion, zero freeze frames, zero artifacts throughout all 30 seconds.`;
+  // Fallback: template-based prompts
+  console.warn("[UGC-V2-Prompts] Using template fallback prompts");
+  return roleKeys.map((roleKey) => {
+    const fn = SEGMENT_MOTION_TEMPLATES[roleKey] || SEGMENT_MOTION_TEMPLATES.hook;
+    return fn(genderLabel, targetCountry, productName);
+  });
 }
 
 /** Dispatch Grok image-to-video for a single clip */
@@ -704,14 +739,17 @@ async function dispatchSingleGrokClip(args: {
   return taskId as string;
 }
 
-/** Dispatch a single 30-second Grok video clip and update the project DB. */
-async function dispatchGrokVideo(args: {
+/**
+ * Dispatch N×10s Grok clips (one per script section) and update the project DB.
+ * kie-webhook handles each callback; when all N clips complete it triggers merge-video-scenes.
+ */
+async function dispatchGrokVideoClips(args: {
   projectId: string;
   avatarImageUrl: string;
   videoSize: string;
-  narration: string;
+  sections: Array<{ narration: string; mood: string; visualCue: string }>;
+  sectionPrompts: string[];
   showCaptions: boolean;
-  videoPrompt: string;
   currentTextContent: any;
   sb: any;
   kieApiKey: string;
@@ -719,33 +757,50 @@ async function dispatchGrokVideo(args: {
   supabaseServiceKey: string;
 }): Promise<void> {
   const grokAspectRatio = args.videoSize === "16:9" ? "16:9" : "9:16";
-  const callbackUrl = `${args.supabaseUrl}/functions/v1/kie-webhook?projectId=${args.projectId}&sceneIndex=0&totalScenes=1`;
+  const totalScenes = args.sections.length;
+  const grokTaskIds: string[] = [];
+  const generatedImages: any[] = [];
+  const sceneConfigs: any[] = [];
 
-  const taskId = await dispatchSingleGrokClip({
-    kieApiKey: args.kieApiKey,
-    avatarImageUrl: args.avatarImageUrl,
-    prompt: args.videoPrompt,
-    durationSeconds: 30,
-    grokAspectRatio,
-    callbackUrl,
-  });
+  for (let i = 0; i < totalScenes; i++) {
+    const prompt = args.sectionPrompts[i];
+    const section = args.sections[i];
+    const callbackUrl = `${args.supabaseUrl}/functions/v1/kie-webhook?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${totalScenes}`;
 
-  console.log(`[UGC-V2-Grok] Single 30s clip dispatched: ${taskId}`);
+    const taskId = await dispatchSingleGrokClip({
+      kieApiKey: args.kieApiKey,
+      avatarImageUrl: args.avatarImageUrl,
+      prompt,
+      durationSeconds: 10,
+      grokAspectRatio,
+      callbackUrl,
+    });
 
-  // Build generated_images array (kie-webhook reads this to store the video URL)
-  const generatedImages = [{
-    url: args.avatarImageUrl,
-    videoUrl: null,
-    type: "video_scene",
-    sceneType: "ugc",
-    sceneIndex: 0,
-    timestamp: "0s",
-    visual: args.videoPrompt,
-    narration: args.narration,
-    durationMs: 30_000,
-    videoDurationSeconds: 30,
-    grokTaskId: taskId,
-  }];
+    console.log(`[UGC-V2-Grok] Clip ${i + 1}/${totalScenes} dispatched: ${taskId}`);
+    grokTaskIds.push(taskId);
+
+    generatedImages.push({
+      url: args.avatarImageUrl,
+      videoUrl: null,
+      type: "video_scene",
+      sceneType: "ugc",
+      sceneIndex: i,
+      timestamp: `${i * 10}s`,
+      visual: prompt,
+      narration: section.narration,
+      durationMs: 10_000,
+      videoDurationSeconds: 10,
+      grokTaskId: taskId,
+    });
+
+    sceneConfigs.push({
+      sceneIndex: i,
+      prompt,
+      durationSeconds: 10,
+      narration: section.narration,
+      mood: section.mood,
+    });
+  }
 
   // Persist pipeline state — kie-webhook reads text_content.pipeline
   await args.sb.from("projects").update({
@@ -754,12 +809,13 @@ async function dispatchGrokVideo(args: {
       ...args.currentTextContent,
       pipeline: {
         pipelineModel: "grok_ugc_v2",
-        totalScenes: 1,
+        totalScenes,
         aspectRatio: grokAspectRatio,
         avatarImageUrl: args.avatarImageUrl,
-        grokTaskIds: [taskId],
+        grokTaskIds,
+        sceneConfigs,
         showCaptions: args.showCaptions,
-        videoPrompt: args.videoPrompt,
+        completedScenes: 0,
         retries: {},
       },
     },
@@ -767,14 +823,15 @@ async function dispatchGrokVideo(args: {
     updated_at: new Date().toISOString(),
   }).eq("id", args.projectId);
 
-  // Log cost
-  await args.sb.from("generation_costs").insert({
+  // Log cost per clip (10s each)
+  const costInserts = grokTaskIds.map((_, i) => ({
     project_id: args.projectId,
     model: "grok-imagine/image-to-video",
     call_type: "grok_image_to_video",
-    block_index: 0,
-    cost_usd: 0.45, // 30s single clip
-  });
+    block_index: i,
+    cost_usd: 0.15, // per 10s clip
+  }));
+  await args.sb.from("generation_costs").insert(costInserts);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -1055,28 +1112,55 @@ Deno.serve(async (req) => {
       const narration = freshPipeline.narration || "";
       const videoType = freshIntake.videoType || "ugc";
       const videoSize = freshIntake.videoSize || "9:16";
+      const videoLength = Number(freshIntake.videoLength || 40);
       const presenterGender = freshIntake.presenterGender || "female";
       const showCaptions = freshIntake.showCaptions !== false;
       const targetCountry = freshPipeline.targetCountry || project.target_country;
       const genderLabel = presenterGender.toLowerCase() === "female" ? "woman" : "man";
 
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Generating prompt with Gemini Flash, then dispatching 3×10s clips (30s), size=${videoSize}`);
+      // Retrieve sections from the selected script stored in intake_inputs
+      const selectedScript = freshIntake.selectedScript;
+      let sections: Array<{ narration: string; mood: string; visualCue: string }> = [];
 
-      const videoPrompt = await generateVideoPrompt({
-        productName, productDescription, narration,
+      if (Array.isArray(selectedScript?.sections) && selectedScript.sections.length > 0) {
+        sections = selectedScript.sections.map((s: any) => ({
+          narration: s.narration || "",
+          mood: s.mood || "confident",
+          visualCue: s.visualCue || "",
+        }));
+      } else {
+        // Fallback: split narration evenly into N segments
+        const numSeg = getNumSegments(videoLength);
+        const words = narration.split(" ").filter(Boolean);
+        const wordsPerSeg = Math.ceil(words.length / numSeg);
+        sections = Array.from({ length: numSeg }, (_, i) => {
+          const roleKeys = SEGMENT_ROLE_KEYS[numSeg] || SEGMENT_ROLE_KEYS[4];
+          return {
+            narration: words.slice(i * wordsPerSeg, (i + 1) * wordsPerSeg).join(" "),
+            mood: i === 0 ? "excited" : i === numSeg - 1 ? "confident" : "empathetic",
+            visualCue: roleKeys[i] || "speaking to camera",
+          };
+        });
+      }
+
+      const numSections = sections.length;
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Generating ${numSections} section prompts, dispatching ${numSections}x10s clips (${numSections * 10}s total), size=${videoSize}`);
+
+      const sectionPrompts = await generateVideoSectionPrompts({
+        productName, productDescription, sections,
         genderLabel, targetCountry, videoType,
         kieApiKey: KIE_API_KEY,
       });
 
-      await dispatchGrokVideo({
-        projectId, avatarImageUrl, videoSize, narration, showCaptions, videoPrompt,
+      await dispatchGrokVideoClips({
+        projectId, avatarImageUrl, videoSize, sections, sectionPrompts, showCaptions,
         currentTextContent: freshText, sb,
         kieApiKey: KIE_API_KEY, supabaseUrl: SUPABASE_URL, supabaseServiceKey: SUPABASE_SERVICE_ROLE_KEY,
       });
 
       grokDispatched = true;
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): Dispatched ✅ — waiting for kie-webhook callback`);
-      return json({ success: true, step: "grok_video", projectId });
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): ${numSections} clips dispatched — waiting for kie-webhook callbacks`);
+      return json({ success: true, step: "grok_video", projectId, numClips: numSections });
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);
@@ -1097,7 +1181,8 @@ Deno.serve(async (req) => {
             .single();
 
           if (proj) {
-            const refundAmount = 30; // UGC V2 is always 30s
+            const failedVideoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 40;
+            const refundAmount = failedVideoLength; // 1 credit per second
 
             await sb.rpc("add_credits", {
               p_user_id: proj.user_id,
