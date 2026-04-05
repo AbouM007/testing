@@ -21,10 +21,22 @@ const getLpCreditCost = (lpType: string) => {
   return 5;
 };
 
+const getLpProjectCost = (lpType: string) => {
+  if (lpType === 'advanced') return 3;
+  if (lpType === 'detailed') return 2;
+  return 1;
+};
+
 const getVideoCreditCost = (videoLength: number) => {
   if (videoLength >= 45) return 40;
   if (videoLength >= 30) return 30;
   return 15;
+};
+
+const getVideoProjectCost = (videoLength: number) => {
+  if (videoLength >= 45) return 8;
+  if (videoLength >= 30) return 5;
+  return 3;
 };
 
 Deno.serve(async (req) => {
@@ -76,7 +88,7 @@ Deno.serve(async (req) => {
 
     const { data: profile, error: profileError } = await adminClient
       .from('profiles')
-      .select('plan, credits')
+      .select('plan, credits, pricing_model, quota_projects')
       .eq('id', requester.id)
       .single();
 
@@ -107,35 +119,60 @@ Deno.serve(async (req) => {
     const intakeInputs = (project.text_content as any)?.intake_inputs || {};
     const flow = project.generation_flow || 'subscribe';
 
-    // ── Determine credit cost based on flow ──
+    const isProjectsModel = profile.pricing_model === 'projects';
+    const isVideo = flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad';
+
+    // ── Determine cost based on pricing model and flow ──
     let creditCost: number;
-    if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') {
+    let projectCost: number;
+
+    if (isVideo) {
       creditCost = getVideoCreditCost(intakeInputs.videoLength || 15);
+      projectCost = getVideoProjectCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
+      projectCost = 1;
     } else {
       creditCost = getLpCreditCost(intakeInputs.lpType || 'simple');
+      projectCost = getLpProjectCost(intakeInputs.lpType || 'simple');
     }
 
-    // Re-fetch credits after potential bonus
-    const { data: currentProfile } = await adminClient
-      .from('profiles')
-      .select('credits')
-      .eq('id', requester.id)
-      .single();
+    if (isProjectsModel) {
+      // ── Projects model: check quota and deduct ──
+      const currentQuota = profile.quota_projects ?? 0;
+      if (currentQuota < projectCost) {
+        return json({ error: `Insufficient projects. You need ${projectCost} but have ${currentQuota}.` }, 403);
+      }
 
-    if (!currentProfile || currentProfile.credits < creditCost) {
-      return json({ error: `Insufficient credits. You need ${creditCost} credits but have ${currentProfile?.credits ?? 0}.` }, 403);
+      const { data: deducted, error: deductError } = await adminClient.rpc('deduct_project_quota', {
+        p_user_id: requester.id,
+        p_project_id: project.id,
+        p_amount: projectCost,
+      });
+
+      if (deductError) throw deductError;
+      if (!deducted) throw new Error('Could not deduct project quota');
+    } else {
+      // ── Credits model: check balance and deduct ──
+      const { data: currentProfile } = await adminClient
+        .from('profiles')
+        .select('credits')
+        .eq('id', requester.id)
+        .single();
+
+      if (!currentProfile || currentProfile.credits < creditCost) {
+        return json({ error: `Insufficient credits. You need ${creditCost} credits but have ${currentProfile?.credits ?? 0}.` }, 403);
+      }
+
+      const { data: deducted, error: deductError } = await adminClient.rpc('deduct_credit', {
+        p_user_id: requester.id,
+        p_project_id: project.id,
+        p_amount: creditCost,
+      });
+
+      if (deductError) throw deductError;
+      if (!deducted) throw new Error('Could not deduct credits');
     }
-
-    const { data: deducted, error: deductError } = await adminClient.rpc('deduct_credit', {
-      p_user_id: requester.id,
-      p_project_id: project.id,
-      p_amount: creditCost,
-    });
-
-    if (deductError) throw deductError;
-    if (!deducted) throw new Error('Could not deduct credits');
 
     const { error: statusError } = await adminClient
       .from('projects')
