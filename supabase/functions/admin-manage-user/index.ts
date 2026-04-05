@@ -136,9 +136,16 @@ async function handleUpdate(
         : Number(body.creditsDelta);
 
   const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
+  const parsedQuotaDelta =
+    typeof body.quotaDelta === 'number'
+      ? body.quotaDelta
+      : body.quotaDelta === undefined
+        ? undefined
+        : Number(body.quotaDelta);
+  const hasQuotaUpdate = Number.isFinite(parsedQuotaDelta) && parsedQuotaDelta !== 0;
   const hasPlanUpdate = !!requestedPlan;
   const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true;
-  if (!hasCreditsUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
+  if (!hasCreditsUpdate && !hasQuotaUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
     return json({ error: 'Missing update payload' }, 400);
   }
 
