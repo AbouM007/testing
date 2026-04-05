@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw, FolderKanban } from 'lucide-react';
+import { getProjectCostForFlow } from '@/lib/project-costs';
 import { toast } from 'sonner';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -445,13 +446,18 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 
 /* ── Draft Generate Button with welcome credits check ─── */
 
-function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId, pricingModel, projectCost }: {
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
-  onGenerate: (id: string) => void; userId?: string;
+  onGenerate: (id: string) => void; userId?: string; pricingModel?: string; projectCost?: number;
 }) {
   const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
-  const label = lang === 'ar' ? `إنشاء الآن (${creditCost} رصيد)` : `Generate Now (${creditCost} credits)`;
+  const isProjects = pricingModel === 'projects';
+  const cost = isProjects ? (projectCost ?? 1) : creditCost;
+  const unit = isProjects
+    ? (lang === 'ar' ? 'مشروع' : (cost === 1 ? 'project' : 'projects'))
+    : (lang === 'ar' ? 'رصيد' : 'credits');
+  const label = lang === 'ar' ? `إنشاء الآن (${cost} ${unit})` : `Generate Now (${cost} ${unit})`;
 
   return (
     <div className="space-y-1.5">
