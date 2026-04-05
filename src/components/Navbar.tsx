@@ -156,13 +156,7 @@ export function Navbar() {
                 {profile.credits}
               </Link>
             ) : (
-              <Link
-                to="/dashboard"
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted/60 text-muted-foreground text-[10px] font-medium"
-              >
-                <FolderKanban className="w-3 h-3" />
-                {profile.quota_projects ?? 0}
-              </Link>
+              <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} size="sm" />
             )
           )}
           <button

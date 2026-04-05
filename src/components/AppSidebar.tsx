@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { LayoutGrid, Plus, Coins, User, Settings as SettingsIcon, HelpCircle, Shield, Link2, ShoppingBag, FolderKanban } from 'lucide-react';
+import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -85,10 +86,7 @@ export function AppSidebar() {
                 {profile.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
               </div>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/60 text-muted-foreground text-xs font-medium">
-                <FolderKanban className="w-4 h-4" />
-                {profile.quota_projects ?? 0} {lang === 'ar' ? 'مشروع متبقي' : 'projects left'}
-              </div>
+              <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
             )}
           </div>
         )}
