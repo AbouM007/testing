@@ -62,11 +62,9 @@ export default function AdminUsers() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
-  const [projectDialog, setProjectDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [projectAmount, setProjectAmount] = useState('');
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
-  const [savingProjects, setSavingProjects] = useState(false);
   const [savingProjects, setSavingProjects] = useState(false);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
