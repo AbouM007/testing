@@ -67,6 +67,7 @@ const isMarketplaceNoiseTitle = (value: string) => {
   if (/^aliexpress\.?(?:com)?$/i.test(v)) return true;
   if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
   if (/^temu$/i.test(v)) return true;
+  if (/^recaptcha$/i.test(v)) return true;
   if (v.length < 5) return true;
   return false;
 };
@@ -1001,6 +1002,25 @@ serve(async (req) => {
           }
         }
         if (aeImage) break;
+      }
+
+      // If SSR JSON patterns didn't find a title, try <title> tag and og:title as last resort
+      if (!aeTitle) {
+        const aeTitleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
+        const aeOgTitle = sanitizeText(
+          pickMetaContent(rawHtml, [
+            /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+            /<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          ]),
+          120,
+        );
+        for (const candidate of [aeOgTitle, aeTitleTag]) {
+          const cleaned = cleanMarketplaceTitle(candidate);
+          if (cleaned && !isMarketplaceNoiseTitle(cleaned) && !isMarketplaceNoiseText(cleaned) && !/recaptcha/i.test(cleaned)) {
+            aeTitle = cleaned;
+            break;
+          }
+        }
       }
 
       if (aeTitle || aeImage) {

@@ -186,7 +186,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
         || /check back lat/i.test(desc);
       const hasNoImage = !data.productImageBase64;
 
-      if (isBadName && (hasNoImage || isBadDesc)) {
+      if (isBadName && hasNoImage && isBadDesc) {
         setReviewFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
         setReviewDialogLoading(false);
         return;
