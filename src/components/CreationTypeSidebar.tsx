@@ -23,9 +23,10 @@ const items = [
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
   const isMobile = useIsMobile();
   const { profile, user } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const isAdmin = profile?.is_admin === true;
   const isLoggedIn = !!user;
+  const isProjectsModel = profile?.pricing_model !== 'credits';
 
   const ugcV2Enabled = import.meta.env.VITE_UGC_V2 === 'true';
   const visibleItems = items.filter(item => {
