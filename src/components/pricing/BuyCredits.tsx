@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-const PROJECTS_PER_DOLLAR = 2;
+const PROJECTS_PER_DOLLAR = 1;
 const MIN_AMOUNT = 1;
 const PRESETS = [5, 10, 25];
 
@@ -109,7 +109,7 @@ export function BuyCredits() {
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center mb-5">
-            {lang === 'ar' ? `${PROJECTS_PER_DOLLAR} مشاريع لكل دولار` : `${PROJECTS_PER_DOLLAR} projects per $1`}
+            {lang === 'ar' ? `مشروع واحد لكل دولار` : `1 project per $1`}
           </p>
 
           <Button

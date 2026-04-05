@@ -6,7 +6,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const CREDITS_PER_DOLLAR = 5;
+const CREDITS_PER_DOLLAR = 1;
 const MIN_AMOUNT = 1;
 
 Deno.serve(async (req) => {
