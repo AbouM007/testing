@@ -90,8 +90,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                         ? 'text-primary-foreground/70'
                         : 'text-muted-foreground'
                   }`}>
-                    <Zap className="w-2.5 h-2.5" />
-                    {item.credits} {t('creation.credits')}
+                    {isProjectsModel ? (
+                      <><FolderKanban className="w-2.5 h-2.5" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                    ) : (
+                      <><Zap className="w-2.5 h-2.5" />{item.credits} {t('creation.credits')}</>
+                    )}
                   </span>
                 </div>
                 {isLocked && (
