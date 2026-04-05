@@ -511,10 +511,9 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Look up plan credits
       const { data: plans } = await supabase
         .from("pricing_plans")
-        .select("credits, name")
+        .select("credits, quota_projects, name")
         .ilike("name", profile.plan)
         .eq("is_active", true)
         .limit(1);
@@ -528,17 +527,31 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add renewal credits
-      const { error: creditError } = await supabase.rpc("add_credits", {
-        p_user_id: profile.id,
-        p_amount: plan.credits,
-        p_type: "plan_purchase",
-        p_description: `${plan.name} monthly renewal (Whop) - ${plan.credits} credits`,
-      });
+      // Add renewal credits (legacy)
+      if (plan.credits > 0) {
+        const { error: creditError } = await supabase.rpc("add_credits", {
+          p_user_id: profile.id,
+          p_amount: plan.credits,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} monthly renewal (Whop) - ${plan.credits} credits`,
+        });
+        if (creditError) console.error("[whop-webhook] Failed to add renewal credits:", creditError);
+      }
 
-      if (creditError) {
-        console.error("[whop-webhook] Failed to add renewal credits:", creditError);
-      } else {
+      // Add renewal project quota
+      const quotaProjects = plan.quota_projects || 0;
+      if (quotaProjects > 0) {
+        const { error: quotaError } = await supabase.rpc("add_project_quota", {
+          p_user_id: profile.id,
+          p_amount: quotaProjects,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} monthly renewal (Whop) - ${quotaProjects} projects`,
+        });
+        if (quotaError) console.error("[whop-webhook] Failed to add renewal quota:", quotaError);
+        else console.log("[whop-webhook] Renewal projects added:", quotaProjects, "for user:", profile.id);
+      }
+
+      if (plan.credits > 0 || quotaProjects > 0) {
         // Update last_credit_refresh
         await supabase
           .from("profiles")
