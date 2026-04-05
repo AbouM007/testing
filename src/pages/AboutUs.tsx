@@ -29,8 +29,8 @@ export default function AboutUs() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'CreaX هي خدمة مقدمة من SOLUTIONS AGENCY LLC، شركة مسجلة في الولايات المتحدة الأمريكية. فريقنا شغوف بتبسيط التسويق الرقمي وجعل الأدوات الاحترافية في متناول الجميع.'
-              : 'CreaX is a service by SOLUTIONS AGENCY LLC, a company registered in the United States. Our team is passionate about simplifying digital marketing and making professional tools accessible to everyone.'}
+              ? 'CreaX هي خدمة مقدمة من BLDI LLC، شركة مسجلة في الولايات المتحدة الأمريكية. فريقنا شغوف بتبسيط التسويق الرقمي وجعل الأدوات الاحترافية في متناول الجميع.'
+              : 'CreaX is a service by BLDI LLC, a company registered in the United States. Our team is passionate about simplifying digital marketing and making professional tools accessible to everyone.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -39,7 +39,7 @@ export default function AboutUs() {
           <ul className="text-muted-foreground list-disc pl-5 space-y-2">
             <li>{ar ? 'إنشاء صفحات هبوط بالذكاء الاصطناعي في دقائق' : 'AI-generated landing pages in minutes'}</li>
             <li>{ar ? 'دعم متعدد اللغات بما في ذلك العربية' : 'Multi-language support including Arabic'}</li>
-            <li>{ar ? 'نظام ائتمان مرن يناسب جميع الميزانيات' : 'Flexible credit system for every budget'}</li>
+            <li>{ar ? 'نظام مشاريع مرن يناسب جميع الميزانيات' : 'Flexible project-based system for every budget'}</li>
             <li>{ar ? 'تكامل مع بكسلات التتبع وأدوات التسويق' : 'Tracking pixel integration and marketing tools'}</li>
             <li>{ar ? 'نشر فوري بروابط مخصصة' : 'Instant publishing with custom links'}</li>
           </ul>
@@ -54,7 +54,7 @@ export default function AboutUs() {
           </p>
 
           <div className="mt-8 p-4 rounded-lg border border-border bg-muted/30">
-            <p className="text-sm text-muted-foreground font-semibold">SOLUTIONS AGENCY LLC</p>
+            <p className="text-sm text-muted-foreground font-semibold">BLDI LLC</p>
             <p className="text-xs text-muted-foreground/70">4979 DURSTON RD, BOZEMAN, MT 59718</p>
           </div>
         </div>
