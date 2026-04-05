@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { FolderKanban, Zap } from 'lucide-react';
 import { PROJECT_COSTS } from '@/lib/project-costs';
 
 interface AdImageIntakeFormProps {
@@ -19,9 +20,10 @@ interface AdImageIntakeFormProps {
   userCredits?: number;
   retryMode?: boolean;
   pricingModel?: string;
+  userQuota?: number;
 }
 
-export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, retryMode = false, pricingModel = 'credits' }: AdImageIntakeFormProps) {
+export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, retryMode = false, pricingModel = 'credits', userQuota = 0 }: AdImageIntakeFormProps) {
   const { t, lang } = useLanguage();
   const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
@@ -460,33 +462,55 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
                 </AnimatePresence>
               </div>
 
-              <button
-                onClick={() => {
-                  const payload = {
-                    ...form,
-                    productName: form.productName.trim() || 'Product',
-                    productDescription: form.productDescription.trim() || '',
-                  };
-                  onSubmit(payload);
-                }}
-                disabled={isGenerating || !canGenerate}
-                className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
-              >
-                {(() => {
-                  const displayCost = isProjectsModel ? PROJECT_COSTS.ad_image : AD_IMAGE_CREDIT_COST;
-                  const unitLabel = isProjectsModel
-                    ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
-                    : t('intake.credits');
-
-                  return isGenerating ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</>
-                  ) : retryMode ? (
-                    <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({displayCost} {unitLabel})</>
-                  ) : (
-                    <><Sparkles className="w-4 h-4" /> {t('ad.generateAdImage')} ({displayCost} {unitLabel})</>
-                  );
-                })()}
-              </button>
+              {(() => {
+                const displayCost = isProjectsModel ? PROJECT_COSTS.ad_image : AD_IMAGE_CREDIT_COST;
+                const userBalance = isProjectsModel ? userQuota : userCredits;
+                const unitLabel = isProjectsModel
+                  ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                  : t('intake.credits');
+                const insufficient = userBalance < displayCost;
+                const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                return (
+                  <div className="mt-3 space-y-2">
+                    <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${
+                      insufficient
+                        ? 'bg-destructive/10 text-destructive'
+                        : 'bg-muted text-muted-foreground'
+                    }`}>
+                      <CostIcon className="w-3.5 h-3.5" />
+                      {insufficient ? (
+                        lang === 'ar'
+                          ? `تحتاج ${displayCost} ${unitLabel} — لديك ${userBalance} فقط`
+                          : `Requires ${displayCost} ${unitLabel} — you have ${userBalance}`
+                      ) : (
+                        lang === 'ar'
+                          ? `التكلفة: ${displayCost} ${unitLabel} (لديك ${userBalance})`
+                          : `Cost: ${displayCost} ${unitLabel} (you have ${userBalance})`
+                      )}
+                    </div>
+                    <button
+                      onClick={() => {
+                        const payload = {
+                          ...form,
+                          productName: form.productName.trim() || 'Product',
+                          productDescription: form.productDescription.trim() || '',
+                        };
+                        onSubmit(payload);
+                      }}
+                      disabled={isGenerating || !canGenerate}
+                      className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse"
+                    >
+                      {isGenerating ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</>
+                      ) : retryMode ? (
+                        <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')}</>
+                      ) : (
+                        <><Sparkles className="w-4 h-4" /> {t('ad.generateAdImage')}</>
+                      )}
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           )}
         </motion.div>
