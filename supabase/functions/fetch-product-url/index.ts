@@ -892,6 +892,8 @@ serve(async (req) => {
     let extractedTitle = "";
     let extractedDescription = "";
     let aliExpressMetadataHtml = "";
+    let firecrawlMetadataTitle = "";
+    let firecrawlMetadataDescription = "";
 
     const fetchDirectHtml = async () => {
       const pageRes = await fetch(url, {
@@ -953,6 +955,14 @@ serve(async (req) => {
         const fcData = await fcRes.json();
         const fcHtml = fcData?.data?.html || fcData?.html || "";
         const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || "";
+        firecrawlMetadataTitle = sanitizeText(
+          fcData?.data?.metadata?.title || fcData?.metadata?.title || "",
+          120,
+        );
+        firecrawlMetadataDescription = sanitizeText(
+          fcData?.data?.metadata?.description || fcData?.metadata?.description || "",
+          320,
+        );
         if (fcHtml.length <= 500) return false;
 
         rawHtml = fcHtml;
@@ -1112,6 +1122,14 @@ serve(async (req) => {
           const fcData = await fcRes.json();
           rawHtml = fcData?.data?.html || fcData?.html || "";
           rawMarkdown = fcData?.data?.markdown || fcData?.markdown || "";
+          firecrawlMetadataTitle = sanitizeText(
+            fcData?.data?.metadata?.title || fcData?.metadata?.title || "",
+            120,
+          );
+          firecrawlMetadataDescription = sanitizeText(
+            fcData?.data?.metadata?.description || fcData?.metadata?.description || "",
+            320,
+          );
           if (rawHtml.length > 500) {
             usedFirecrawl = true;
             console.log(`Firecrawl returned ${rawHtml.length} chars of HTML`);
@@ -1313,11 +1331,13 @@ serve(async (req) => {
           sourceJsonLd.name,
           sourceSummImageTitle,
           sourceH1,
+          firecrawlMetadataTitle,
         );
         aeDescCandidates.push(
           sourceJsonLd.description,
           extractNearH1Description(htmlSource),
           sourceMetaDescription,
+          firecrawlMetadataDescription,
         );
 
         for (const p of aeSSRImagePatterns) {
