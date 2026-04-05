@@ -8,7 +8,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-const PROJECTS_PER_DOLLAR = 2;
+const PROJECTS_PER_DOLLAR = 1;
 const MIN_AMOUNT = 1;
 const PRESETS = [5, 10, 25];
 
