@@ -1,0 +1,2 @@
+UPDATE profiles SET pricing_model = 'projects', quota_projects = 4, updated_at = now() WHERE id = 'b16514e6-f764-4b8f-b7d7-1427947d3d70';
+INSERT INTO credit_transactions (user_id, amount, type, description) VALUES ('b16514e6-f764-4b8f-b7d7-1427947d3d70', 4, 'admin_gift', 'Manual fix: Starter plan (3 projects) + 1 welcome project');
