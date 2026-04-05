@@ -48,7 +48,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Get plan details
     const adminSupabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -73,7 +72,6 @@ Deno.serve(async (req) => {
       apiVersion: "2023-10-16",
     });
 
-    // Get or create Stripe customer, and recover automatically from stale IDs
     const { data: profile } = await adminSupabase
       .from("profiles")
       .select("stripe_customer_id")
@@ -87,13 +85,8 @@ Deno.serve(async (req) => {
         await stripe.customers.retrieve(customerId);
       } catch (error: any) {
         const isMissingCustomer = error?.code === "resource_missing";
-        if (!isMissingCustomer) {
-          throw error;
-        }
-        console.warn("Stored Stripe customer not found in current environment, recreating", {
-          userId,
-          customerId,
-        });
+        if (!isMissingCustomer) throw error;
+        console.warn("Stored Stripe customer not found, recreating", { userId, customerId });
         customerId = null;
       }
     }
@@ -118,7 +111,6 @@ Deno.serve(async (req) => {
         .eq("id", userId);
     }
 
-    // Create checkout session
     const origin = req.headers.get("origin") || "https://creax.io";
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -131,6 +123,7 @@ Deno.serve(async (req) => {
         plan_id: planId,
         plan_name: plan.name,
         credits: String(plan.credits),
+        quota_projects: String(plan.quota_projects || 0),
         yearly: String(!!yearly),
       },
     });
