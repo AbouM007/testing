@@ -502,37 +502,6 @@ export default function AdminUsers() {
         </DialogContent>
       </Dialog>
 
-      {/* Credit Dialog */}
-      <Dialog open={creditDialog.open} onOpenChange={(open) => setCreditDialog({ open, user: open ? creditDialog.user : null })}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Manage Credits</DialogTitle>
-            <DialogDescription>{creditDialog.user?.email}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 pt-2">
-            <p className="text-sm text-muted-foreground">
-              Balance: <span className="font-bold text-foreground">{creditDialog.user?.credits}</span>
-            </p>
-            <Input
-              type="number"
-              step="1"
-              placeholder="Amount (negative to deduct)"
-              value={creditAmount}
-              onChange={(e) => setCreditAmount(e.target.value)}
-            />
-            <button
-              onClick={handleAddCredits}
-              disabled={savingCredits}
-              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              {savingCredits ? (
-                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
-              ) : 'Apply Credits'}
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
       {/* Project Quota Dialog */}
       <Dialog open={projectDialog.open} onOpenChange={(open) => setProjectDialog({ open, user: open ? projectDialog.user : null })}>
         <DialogContent>
