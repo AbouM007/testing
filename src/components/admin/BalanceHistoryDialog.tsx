@@ -29,9 +29,10 @@ interface BalanceHistoryDialogProps {
 
 const TYPE_LABELS: Record<string, string> = {
   usage: 'LP Generation',
+  project_usage: 'Project Usage',
   edit_usage: 'Image Edit',
   admin_adjustment: 'Admin Adjustment',
-  admin_gift: 'Credit Gift',
+  admin_gift: 'Gift',
   first_lp_bonus: 'Welcome Gift',
   plan_purchase: 'Plan Purchase',
   purchase: 'Purchase',
@@ -134,7 +135,7 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-foreground">
-                        {isPositive ? '+' : ''}{tx.amount} credits
+                        {isPositive ? '+' : ''}{tx.amount} {tx.type === 'project_usage' || tx.description?.includes('project') ? 'projects' : tx.description?.includes('credit') ? 'credits' : 'projects'}
                       </span>
                       <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDate(tx.created_at)}
