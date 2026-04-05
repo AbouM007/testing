@@ -153,6 +153,59 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Handle one-time project pack purchases (new model)
+      if (metadata?.type === "project_purchase") {
+        const userId = metadata.user_id;
+        const projects = parseInt(metadata.projects, 10);
+
+        if (!userId || !projects || projects <= 0) {
+          console.error("[whop-webhook] Invalid project purchase metadata:", JSON.stringify(metadata));
+          return new Response(JSON.stringify({ error: "Invalid metadata" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const topupKey = `Whop top-up ${planId}`;
+        const { data: existingTopup } = await supabase
+          .from("credit_transactions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("type", "plan_purchase")
+          .ilike("description", `${topupKey}%`)
+          .maybeSingle();
+
+        if (existingTopup) {
+          console.log("[whop-webhook] Project top-up already processed:", { userId, planId });
+          return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const { error: quotaError } = await supabase.rpc("add_project_quota", {
+          p_user_id: userId,
+          p_amount: projects,
+          p_type: "plan_purchase",
+          p_description: `${topupKey} - ${projects} projects ($${metadata.amount_usd || "?"})`,
+        });
+
+        if (quotaError) {
+          console.error("[whop-webhook] Failed to add purchased projects:", quotaError);
+          return new Response(JSON.stringify({ error: "Failed to add projects" }), {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        console.log("[whop-webhook] Project purchase completed:", { userId, projects, planId });
+        return new Response(JSON.stringify({ ok: true, projects }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Handle legacy one-time credit purchases
       if (metadata?.type === "credit_purchase") {
         const userId = metadata.user_id;
         const credits = parseInt(metadata.credits, 10);
