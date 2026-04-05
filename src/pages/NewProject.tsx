@@ -545,7 +545,9 @@ export default function NewProject() {
     const deductionPayload = isProjectsModel
       ? { p_user_id: currentUser.id, p_project_id: projectId, p_amount: PROJECT_COSTS.ad_image }
       : { p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST };
+    console.log('[GEN-DEBUG-AD] Calling RPC:', deductionRpc, 'with payload:', JSON.stringify(deductionPayload));
     const { data: balanceOk, error: rpcError } = await supabase.rpc(deductionRpc as 'deduct_project_quota', deductionPayload as any);
+    console.log('[GEN-DEBUG-AD] RPC result:', { balanceOk, rpcError: rpcError?.message });
     if (rpcError || !balanceOk) {
       await supabase.from('projects').delete().eq('id', projectId);
       toast.error(getBalanceFailureMessage());
