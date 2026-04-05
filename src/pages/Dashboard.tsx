@@ -643,14 +643,26 @@ export default function Dashboard() {
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const creditCost = getProjectCreditCost(project);
+    const isProjectsModel = (profile as any)?.pricing_model === 'projects';
 
-    const userCredits = profile?.credits ?? 0;
-
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-      navigate('/choose-plan');
-      return;
+    if (isProjectsModel) {
+      const projectCost = getProjectModelCost(project);
+      const userQuota = (profile as any)?.quota_projects ?? 0;
+      if (userQuota < projectCost) {
+        toast.error(lang === 'ar'
+          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} projects but have ${userQuota}.`);
+        navigate('/choose-plan');
+        return;
+      }
+    } else {
+      const creditCost = getProjectCreditCost(project);
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
@@ -674,14 +686,26 @@ export default function Dashboard() {
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const creditCost = getProjectCreditCost(project);
+    const isProjectsModel = (profile as any)?.pricing_model === 'projects';
 
-    // Check credits
-    const userCredits = profile?.credits ?? 0;
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-      navigate('/choose-plan');
-      return;
+    if (isProjectsModel) {
+      const projectCost = getProjectModelCost(project);
+      const userQuota = (profile as any)?.quota_projects ?? 0;
+      if (userQuota < projectCost) {
+        toast.error(lang === 'ar'
+          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} projects but have ${userQuota}.`);
+        navigate('/choose-plan');
+        return;
+      }
+    } else {
+      const creditCost = getProjectCreditCost(project);
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
