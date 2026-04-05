@@ -116,7 +116,11 @@ export default function Pricing() {
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
             <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
             <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {t('choosePlan.freeBanner')}
+              {profile?.pricing_model === 'credits'
+                ? t('choosePlan.freeBanner')
+                : (lang === 'ar'
+                  ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
+                  : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!')}
             </span>
             <span className="text-xs text-amber-500 font-bold">🎁</span>
           </div>
