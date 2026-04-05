@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe, User, Settings, HelpCircle, ChevronDown } from 'lucide-react';
+import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe, User, Settings, HelpCircle, ChevronDown, FolderKanban } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
@@ -152,16 +152,23 @@ export function Navbar() {
             </Link>
           )}
           {user && profile && (
-            <Link
-              to="/pricing"
-              className="flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold"
-            >
-              <Coins className="w-3.5 h-3.5" />
-              {profile.pricing_model === 'credits'
-                ? profile.credits
-                : profile.quota_projects ?? 0
-              }
-            </Link>
+            profile.pricing_model === 'credits' ? (
+              <Link
+                to="/pricing"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold"
+              >
+                <Coins className="w-3.5 h-3.5" />
+                {profile.credits}
+              </Link>
+            ) : (
+              <Link
+                to="/dashboard"
+                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-muted/60 text-muted-foreground text-[10px] font-medium"
+              >
+                <FolderKanban className="w-3 h-3" />
+                {profile.quota_projects ?? 0}
+              </Link>
+            )
           )}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
