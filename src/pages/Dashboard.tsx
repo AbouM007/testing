@@ -632,6 +632,11 @@ export default function Dashboard() {
     return 5;
   };
 
+  /** Get project-model cost (for new users) */
+  const getProjectModelCost = (project: ProjectRow): number => {
+    return getProjectCostForFlow(project.generation_flow, project.text_content?.intake_inputs);
+  };
+
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
