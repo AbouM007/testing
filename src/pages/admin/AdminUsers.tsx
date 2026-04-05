@@ -17,6 +17,8 @@ interface Profile {
   email: string | null;
   full_name: string | null;
   credits: number;
+  quota_projects: number;
+  pricing_model: string;
   created_at: string;
   is_admin: boolean;
   plan: string;
