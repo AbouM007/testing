@@ -1,4 +1,4 @@
-import { LayoutTemplate, ImageIcon, Video, Lock, Zap } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video, Lock, Zap, FolderKanban } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
@@ -13,19 +13,20 @@ interface CreationTypeSidebarProps {
 }
 
 const items = [
-  { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', requiresAuth: false, adminOnly: false, beta: false },
-  { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', requiresAuth: false, adminOnly: false, beta: false },
-  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: true, beta: true, hiddenBadge: true },
-  { type: 'hg_video' as const, labelKey: 'creation.hgVideoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
-  { type: 'ugc_v2' as const, labelKey: 'creation.ugcV2', icon: Video, descKey: 'creation.ugcV2Desc', credits: '15+', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
+  { type: 'test_lp' as const, labelKey: 'creation.landingPage', icon: LayoutTemplate, descKey: 'creation.landingPageDesc', credits: '5+', projects: '1-3', requiresAuth: false, adminOnly: false, beta: false },
+  { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', projects: '1', requiresAuth: false, adminOnly: false, beta: false },
+  { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: true, beta: true, hiddenBadge: true },
+  { type: 'hg_video' as const, labelKey: 'creation.hgVideoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
+  { type: 'ugc_v2' as const, labelKey: 'creation.ugcV2', icon: Video, descKey: 'creation.ugcV2Desc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
   const isMobile = useIsMobile();
   const { profile, user } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const isAdmin = profile?.is_admin === true;
   const isLoggedIn = !!user;
+  const isProjectsModel = profile?.pricing_model !== 'credits';
 
   const ugcV2Enabled = import.meta.env.VITE_UGC_V2 === 'true';
   const visibleItems = items.filter(item => {
@@ -89,8 +90,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                         ? 'text-primary-foreground/70'
                         : 'text-muted-foreground'
                   }`}>
-                    <Zap className="w-2.5 h-2.5" />
-                    {item.credits} {t('creation.credits')}
+                    {isProjectsModel ? (
+                      <><FolderKanban className="w-2.5 h-2.5" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                    ) : (
+                      <><Zap className="w-2.5 h-2.5" />{item.credits} {t('creation.credits')}</>
+                    )}
                   </span>
                 </div>
                 {isLocked && (
@@ -156,8 +160,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
               <span className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold rounded-full px-2 py-0.5 ${
                 isLocked ? 'bg-muted/50 text-muted-foreground/50' : active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
               }`}>
-                <Zap className="w-3 h-3" />
-                {item.credits} {t('creation.credits')}
+                {isProjectsModel ? (
+                  <><FolderKanban className="w-3 h-3" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                ) : (
+                  <><Zap className="w-3 h-3" />{item.credits} {t('creation.credits')}</>
+                )}
               </span>
             </div>
           </button>
