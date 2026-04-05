@@ -225,7 +225,27 @@ async function handleUpdate(
     }
   }
 
-  let pendingTriggered = 0;
+  // Handle project quota adjustment
+  if (hasQuotaUpdate && parsedQuotaDelta) {
+    const { error: quotaError } = await adminClient.rpc('add_project_quota', {
+      p_user_id: userId,
+      p_amount: parsedQuotaDelta,
+      p_type: typeof body.type === 'string' && body.type.trim() ? body.type.trim() : 'admin_adjustment',
+      p_description: typeof body.description === 'string' && body.description.trim()
+        ? body.description.trim()
+        : `Admin adjusted project quota by ${parsedQuotaDelta}`,
+      p_performed_by: requester.id,
+    });
+    if (quotaError) throw quotaError;
+
+    // Refresh user data
+    const { data: refreshed } = await adminClient
+      .from('profiles')
+      .select('id, email, full_name, credits, created_at, is_admin, plan')
+      .eq('id', userId)
+      .single();
+    if (refreshed) updatedUser = refreshed;
+  }
   let pendingFailed = 0;
 
   if (shouldTriggerPendingGeneration) {
