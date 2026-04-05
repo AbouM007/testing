@@ -30,6 +30,7 @@ interface PricingPlan {
   id: string;
   name: string;
   credits: number;
+  quota_projects: number;
   price_mad: number;
 }
 
