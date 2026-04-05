@@ -160,8 +160,11 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
               <span className={`inline-flex items-center gap-1 mt-1.5 text-[11px] font-bold rounded-full px-2 py-0.5 ${
                 isLocked ? 'bg-muted/50 text-muted-foreground/50' : active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
               }`}>
-                <Zap className="w-3 h-3" />
-                {item.credits} {t('creation.credits')}
+                {isProjectsModel ? (
+                  <><FolderKanban className="w-3 h-3" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                ) : (
+                  <><Zap className="w-3 h-3" />{item.credits} {t('creation.credits')}</>
+                )}
               </span>
             </div>
           </button>
