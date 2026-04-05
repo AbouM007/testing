@@ -1,0 +1,49 @@
+import { Link } from 'react-router-dom';
+import { FolderKanban } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { PLAN_QUOTAS } from '@/lib/project-costs';
+
+interface Props {
+  quota: number;
+  plan?: string;
+  size?: 'sm' | 'md';
+}
+
+function getMaxQuota(plan?: string): number {
+  if (!plan) return 3;
+  return PLAN_QUOTAS[plan.toLowerCase()] || 3;
+}
+
+function getColor(ratio: number): { border: string; text: string; bg: string; bar: string } {
+  if (ratio > 0.5) return { border: 'border-emerald-500/60', text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10', bar: 'bg-emerald-500' };
+  if (ratio > 0.25) return { border: 'border-amber-500/60', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10', bar: 'bg-amber-500' };
+  return { border: 'border-destructive/60', text: 'text-destructive', bg: 'bg-destructive/10', bar: 'bg-destructive' };
+}
+
+export function ProjectQuotaBadge({ quota, plan, size = 'md' }: Props) {
+  const { lang } = useLanguage();
+  const max = getMaxQuota(plan);
+  const ratio = max > 0 ? quota / max : 0;
+  const color = getColor(ratio);
+
+  const isSm = size === 'sm';
+
+  return (
+    <Link
+      to="/dashboard"
+      className={`flex items-center gap-1.5 rounded-lg border transition-colors hover:opacity-80
+        ${color.border} ${color.bg} ${color.text}
+        ${isSm ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-xs'} font-semibold`}
+    >
+      <FolderKanban className={isSm ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+      <span>{quota}</span>
+      {/* Mini progress bar */}
+      <div className={`${isSm ? 'w-8 h-1' : 'w-10 h-1.5'} rounded-full bg-foreground/10 overflow-hidden`}>
+        <div
+          className={`h-full rounded-full ${color.bar} transition-all`}
+          style={{ width: `${Math.min(ratio * 100, 100)}%` }}
+        />
+      </div>
+    </Link>
+  );
+}
