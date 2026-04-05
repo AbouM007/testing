@@ -1258,8 +1258,8 @@ serve(async (req) => {
     });
 
     // For JS-heavy marketplaces, metadata around H1/JSON-LD is reliable enough to skip AI.
-    // For Temu, only skip AI if we have a trusted SSR title.
-    const shouldReturnFromMetadata = isJsHeavySite || (isTemuSite && !!temuExtracted?.title);
+    // For Temu, only skip AI if we have a trusted SSR title. For AliExpress, only if SSR found data.
+    const shouldReturnFromMetadata = (isAliExpressSite && !!aliExpressExtracted?.title) || (isJsHeavySite && !isAliExpressSite) || (isTemuSite && !!temuExtracted?.title);
     // Collect all unique candidate image URLs for the frontend image picker
     const allCandidateImageUrls = [...new Set([
       ...nearH1,
@@ -1268,7 +1268,7 @@ serve(async (req) => {
       ...fallbackCandidates,
     ])].slice(0, 30);
 
-    if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
+    if (shouldReturnFromMetadata && extractedTitle && !isMarketplaceNoiseTitle(extractedTitle) && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
       return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
