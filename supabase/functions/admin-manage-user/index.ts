@@ -247,6 +247,7 @@ async function handleUpdate(
     if (refreshed) updatedUser = refreshed;
   }
   let pendingFailed = 0;
+  let pendingTriggered = 0;
 
   if (shouldTriggerPendingGeneration) {
     const { data: pendingProjects, error: pendingError } = await adminClient
