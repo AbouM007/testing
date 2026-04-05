@@ -39,8 +39,15 @@ const sanitizeText = (value: string, maxLen: number) =>
 const isTemuChallengeHtml = (html: string) =>
   /Security Verification|captcha|verify.*human|challenge.*required|id=["']imageSemantics["']|\bverifyDialog\b|Click on the corresponding images/i.test(html);
 
+const isAliExpressChallengeHtml = (html: string) =>
+  /Security Verification|captcha|verify.*human|challenge.*required|punish|_bx_verify|slider.*verify/i.test(html)
+  || (!/productTitle|product-title|product-info|ItemTitle|ogTitle/i.test(html) && html.length < 50000);
+
 const hasTemuProductSignals = (html: string) =>
   /"goodsName"|"goods_name"|"goodsTitle"|"goods_title"|"goods_gallery_url"|window\.__rawData__|window\.rawData|og:image|twitter:image|(?:https?:)?\\?\/\\?\/(?:img|aimg)\.kwcdn\.com/i.test(html);
+
+const hasAliExpressProductSignals = (html: string) =>
+  /productTitle|product-title|ItemTitle|"subject"|"title"|skuAttr|imageBigViewURL|og:title/i.test(html);
 
 const cleanMarketplaceTitle = (value: string) =>
   value
@@ -49,7 +56,20 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
     .replace(/\s*[|–-]\s*Temu\s*.*$/i, '')
     .replace(/^Temu\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*(?:Buy\s+.*?on\s+)?AliExpress\s*$/i, '')
+    .replace(/^AliExpress\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*Free Shipping.*$/i, '')
     .trim();
+
+const isMarketplaceNoiseTitle = (value: string) => {
+  const v = value.toLowerCase().trim();
+  if (!v) return true;
+  if (/^aliexpress\.?(?:com)?$/i.test(v)) return true;
+  if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
+  if (/^temu$/i.test(v)) return true;
+  if (v.length < 5) return true;
+  return false;
+};
 
 const isMarketplaceNoiseText = (value: string) => {
   const v = value.toLowerCase();
