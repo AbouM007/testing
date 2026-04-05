@@ -8,8 +8,8 @@ const corsHeaders = {
 
 /**
  * Scheduled function: runs daily via pg_cron.
- * Grants monthly credits to yearly subscribers whose last refresh was 30+ days ago.
- * Credits stack on top of existing balance.
+ * Grants monthly credits AND project quota to yearly subscribers whose last refresh was 30+ days ago.
+ * Both credits and projects stack on top of existing balance.
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -22,7 +22,6 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
 
-    // Find yearly subscribers whose last credit refresh was 30+ days ago
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
@@ -56,10 +55,9 @@ Deno.serve(async (req) => {
     const errors: string[] = [];
 
     for (const user of eligibleUsers) {
-      // Look up the plan to get credit amount
       const { data: plans } = await supabase
         .from("pricing_plans")
-        .select("credits, name")
+        .select("credits, quota_projects, name")
         .ilike("name", user.plan)
         .eq("is_active", true)
         .limit(1);
@@ -70,17 +68,31 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      // Add credits (stacking on existing balance)
-      const { error: creditError } = await supabase.rpc("add_credits", {
-        p_user_id: user.id,
-        p_amount: plan.credits,
-        p_type: "plan_purchase",
-        p_description: `${plan.name} yearly plan - monthly credit refresh (${plan.credits} credits)`,
-      });
+      // Add credits (legacy)
+      if (plan.credits > 0) {
+        const { error: creditError } = await supabase.rpc("add_credits", {
+          p_user_id: user.id,
+          p_amount: plan.credits,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} yearly plan - monthly credit refresh (${plan.credits} credits)`,
+        });
+        if (creditError) {
+          errors.push(`Failed to add credits for user ${user.id}: ${creditError.message}`);
+        }
+      }
 
-      if (creditError) {
-        errors.push(`Failed to add credits for user ${user.id}: ${creditError.message}`);
-        continue;
+      // Add project quota
+      if (plan.quota_projects > 0) {
+        const { error: quotaError } = await supabase.rpc("add_project_quota", {
+          p_user_id: user.id,
+          p_amount: plan.quota_projects,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} yearly plan - monthly project refresh (${plan.quota_projects} projects)`,
+        });
+        if (quotaError) {
+          errors.push(`Failed to add project quota for user ${user.id}: ${quotaError.message}`);
+          continue;
+        }
       }
 
       // Update last_credit_refresh
@@ -95,7 +107,7 @@ Deno.serve(async (req) => {
       }
 
       refreshed++;
-      console.log(`[refresh-yearly-credits] Refreshed ${plan.credits} credits for user ${user.id} (${plan.name})`);
+      console.log(`[refresh-yearly-credits] Refreshed ${plan.quota_projects} projects + ${plan.credits} credits for user ${user.id} (${plan.name})`);
     }
 
     console.log(`[refresh-yearly-credits] Done: ${refreshed}/${eligibleUsers.length} refreshed`);
