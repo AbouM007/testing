@@ -775,28 +775,19 @@ export default function Dashboard() {
   return (
     <div>
       <div className="max-w-7xl mx-auto">
-        {/* Credits banner */}
+        {/* Projects balance banner */}
         {profile && (
           <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                {(profile as any).pricing_model === 'credits'
-                  ? <Coins className="w-5 h-5 text-primary" />
-                  : <FolderKanban className="w-5 h-5 text-primary" />
-                }
+                <FolderKanban className="w-5 h-5 text-primary" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">
-                  {(profile as any).pricing_model === 'credits'
-                    ? t('dashboard.creditsBalance')
-                    : (lang === 'ar' ? 'رصيد المشاريع' : 'Projects Balance')
-                  }
+                  {lang === 'ar' ? 'رصيد المشاريع' : 'Projects Balance'}
                 </p>
                 <p className="text-2xl font-black text-foreground leading-tight">
-                  {(profile as any).pricing_model === 'credits'
-                    ? profile.credits
-                    : (profile as any).quota_projects ?? 0
-                  }
+                  {(profile as any).quota_projects ?? 0}
                 </p>
               </div>
             </div>

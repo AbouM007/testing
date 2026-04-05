@@ -37,17 +37,7 @@ export default function AppLayout() {
             <SidebarTrigger />
             <div className="flex items-center gap-2 shrink-0">
               {user && profile && (
-                profile.pricing_model === 'credits' ? (
-                  <Link
-                    to="/pricing"
-                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
-                  >
-                    <Coins className="w-3.5 h-3.5" />
-                    {profile.credits}
-                  </Link>
-                ) : (
-                  <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
-                )
+                <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
               )}
               {user && profile && (
                 <DropdownMenu>

@@ -53,12 +53,12 @@ export default function RefundPolicy() {
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '4. الأرصدة / الوحدات' : '4. Credits / Units'}
+            {ar ? '4. حصة المشاريع' : '4. Project Quota'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'بمجرد استهلاك "وحدات الذكاء الاصطناعي" أو "الأرصدة" لعمليات الإنشاء، فإنها غير قابلة للاسترداد.'
-              : 'Once "AI Units" or "Credits" are consumed for generations, they are non-refundable.'}
+              ? 'بمجرد استخدام حصة المشاريع لإنشاء محتوى (صفحات هبوط، صور إعلانية، فيديوهات)، فإنها غير قابلة للاسترداد.'
+              : 'Once your project quota is used for generations (landing pages, ad images, videos), it is non-refundable.'}
           </p>
         </div>
       </main>

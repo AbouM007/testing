@@ -148,8 +148,6 @@ export function PricingCard({
   const navigate = useNavigate();
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
-  // Determine if this viewer uses credits or projects
-  const isCreditsUser = profile?.pricing_model === 'credits';
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const nameLower = plan.name.toLowerCase();
@@ -162,8 +160,6 @@ export function PricingCard({
 
   // Projects quota from plan
   const quota = plan.quota_projects || 0;
-  // Legacy LP count for credit users
-  const lps = Math.floor(plan.credits / 5);
 
   const monthlyPrice = plan.price_mad;
   const yearlyTotal = monthlyPrice * 10;
@@ -179,25 +175,6 @@ export function PricingCard({
   // Descriptions
   const getDesc = () => {
     const k = plan.name.toLowerCase();
-    if (isCreditsUser) {
-      // Legacy credits description
-      if (lang === 'ar') {
-        if (k === 'starter' || k === 'tester' || k === 'quick_start')
-          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمثالي لاختبار المنتجات.`;
-        if (k === 'seller' || k === 'solo_seller')
-          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمصمم للبائعين المتنامين.`;
-        if (k === 'growth' || k === 'pro' || k === 'growth_master')
-          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللبائعين المحترفين.`;
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللوكالات وكبار البائعين.`;
-      }
-      if (k === 'starter' || k === 'tester' || k === 'quick_start')
-        return `Generate ${lps} landing pages + 1 FREE.\nPerfect for testing products.`;
-      if (k === 'seller' || k === 'solo_seller')
-        return `Generate ${lps} landing pages + 1 FREE.\nBuilt for growing sellers.`;
-      if (k === 'growth' || k === 'pro' || k === 'growth_master')
-        return `Generate ${lps} landing pages + 1 FREE.\nFor professional sellers scaling up.`;
-      return `Generate ${lps} landing pages + 1 FREE.\nFor agencies and high-volume sellers.`;
-    }
     // Projects model descriptions
     if (lang === 'ar') {
       if (k === 'starter' || k === 'tester' || k === 'quick_start')
@@ -304,18 +281,12 @@ export function PricingCard({
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
-        {/* Top badge: projects or credits */}
+        {/* Top badge: projects */}
         <div className="flex justify-center -mt-1 mb-2">
-          {isCreditsUser ? (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-              🎯 {plan.credits} {t('pricing.credits')}
-            </span>
-          ) : (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
-              <FolderKanban className="w-3 h-3" />
-              {lang === 'ar' ? `حتى ${quota} مشروع` : `Up to ${quota} projects`}
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
+            <FolderKanban className="w-3 h-3" />
+            {lang === 'ar' ? `حتى ${quota} مشروع` : `Up to ${quota} projects`}
+          </span>
         </div>
 
         {/* Plan name */}
@@ -335,23 +306,14 @@ export function PricingCard({
           )}
         </div>
 
-        {/* Projects/Pages count pill */}
+        {/* Projects count pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
-          {isCreditsUser ? (
-            <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-              🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
-              <span className="inline-flex items-center gap-1 text-amber-500">
-                + 1 <Gift className="w-4 h-4" />
-              </span>
+          <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
+            🚀 {quota} {lang === 'ar' ? 'مشاريع' : 'Projects'}
+            <span className="inline-flex items-center gap-1 text-amber-500">
+              + 1 <Gift className="w-4 h-4" />
             </span>
-          ) : (
-            <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-              🚀 {quota} {lang === 'ar' ? 'مشاريع' : 'Projects'}
-              <span className="inline-flex items-center gap-1 text-amber-500">
-                + 1 <Gift className="w-4 h-4" />
-              </span>
-            </span>
-          )}
+          </span>
         </div>
 
         {/* Divider */}

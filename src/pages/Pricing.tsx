@@ -116,11 +116,9 @@ export default function Pricing() {
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
             <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
             <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {profile?.pricing_model === 'credits'
-                ? t('choosePlan.freeBanner')
-                : (lang === 'ar'
-                  ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
-                  : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!')}
+              {lang === 'ar'
+                ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
+                : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!'}
             </span>
             <span className="text-xs text-amber-500 font-bold">🎁</span>
           </div>
@@ -139,22 +137,16 @@ export default function Pricing() {
                 {t('choosePlan.currentPlan')}:{' '}
                 <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
                 <span className="mx-2 text-border">·</span>
-                {profile.pricing_model === 'credits' ? (
-                  <><span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}</>
-                ) : (
-                  <><span className="font-semibold text-foreground">{profile.quota_projects}</span> {lang === 'ar' ? 'مشروع متبقي' : 'projects remaining'}</>
-                )}
+                <span className="font-semibold text-foreground">{profile.quota_projects}</span> {lang === 'ar' ? 'مشروع متبقي' : 'projects remaining'}
               </p>
             )}
             <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight">
               {t('pricing.title')}
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
-              {profile?.pricing_model === 'credits'
-                ? t('pricing.desc')
-                : (lang === 'ar'
-                  ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
-                  : 'Each project type costs a different number of projects. See the fair usage table below.')}
+              {lang === 'ar'
+                ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
+                : 'Each project type costs a different number of projects. See the fair usage table below.'}
             </p>
           </motion.div>
         </div>
