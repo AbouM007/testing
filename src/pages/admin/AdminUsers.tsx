@@ -158,31 +158,6 @@ export default function AdminUsers() {
     return data;
   };
 
-  const handleAddCredits = async () => {
-    if (!creditDialog.user || !creditAmount) return;
-    const amount = Number(creditAmount);
-    if (!Number.isInteger(amount) || amount === 0) {
-      toast.error('Enter a whole number different from 0');
-      return;
-    }
-    setSavingCredits(true);
-    try {
-      await updateUser({
-        userId: creditDialog.user.id,
-        creditsDelta: amount,
-        type: 'admin_adjustment',
-        description: `Admin adjusted credits by ${amount}`,
-      });
-      toast.success(`Updated credits by ${amount}`);
-      setCreditDialog({ open: false, user: null });
-      setCreditAmount('');
-      await fetchUsers();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update credits');
-    } finally {
-      setSavingCredits(false);
-    }
-  };
 
   const handleAddProjects = async () => {
     if (!projectDialog.user || !projectAmount) return;
