@@ -116,7 +116,9 @@ export default function Pricing() {
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
             <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
             <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {t('choosePlan.freeBanner')}
+              {lang === 'ar'
+                ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
+                : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!'}
             </span>
             <span className="text-xs text-amber-500 font-bold">🎁</span>
           </div>
@@ -131,18 +133,26 @@ export default function Pricing() {
             className="text-center"
           >
             {profile && (
-              <p className="text-sm text-muted-foreground mb-5">
-                {t('choosePlan.currentPlan')}:{' '}
-                <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
-                <span className="mx-2 text-border">·</span>
-                <span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}
-              </p>
+              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full border border-border bg-card/80 backdrop-blur-sm shadow-sm mb-6">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  <span className="text-xs font-medium text-muted-foreground">{t('choosePlan.currentPlan')}</span>
+                  <span className="text-sm font-bold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
+                </div>
+                <div className="w-px h-4 bg-border" />
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-primary">{profile.quota_projects}</span>
+                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'مشروع متبقي' : 'projects left'}</span>
+                </div>
+              </div>
             )}
             <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight">
               {t('pricing.title')}
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
-              {t('pricing.desc')}
+              {lang === 'ar'
+                ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
+                : 'Each project type costs a different number of projects. See the fair usage table below.'}
             </p>
           </motion.div>
         </div>

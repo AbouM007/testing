@@ -6,7 +6,7 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const CREDITS_PER_DOLLAR = 5;
+const PROJECTS_PER_DOLLAR = 1;
 const MIN_AMOUNT = 1;
 
 Deno.serve(async (req) => {
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const credits = Math.floor(amount * CREDITS_PER_DOLLAR);
+    const projects = Math.floor(amount * PROJECTS_PER_DOLLAR);
 
     const WHOP_API_KEY = Deno.env.get("WHOP_API_KEY");
     const WHOP_PRODUCT_ID = Deno.env.get("WHOP_PRODUCT_ID");
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create a one-time plan on Whop using v5 API
+    // Create a one-time plan on Whop using v2 API
     const planBody = {
       company_id: WHOP_COMPANY_ID,
       product_id: WHOP_PRODUCT_ID,
@@ -79,11 +79,11 @@ Deno.serve(async (req) => {
       initial_price: amount,
       stock: 1,
       unlimited_stock: false,
-      internal_notes: `Credit purchase: ${credits} credits for $${amount}`,
+      internal_notes: `Project pack: ${projects} projects for $${amount}`,
       metadata: {
         user_id: user.id,
-        credits: String(credits),
-        type: "credit_purchase",
+        projects: String(projects),
+        type: "project_purchase",
         amount_usd: String(amount),
       },
       card_payments: true,
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     const whopPlan = JSON.parse(responseText);
     console.log("[create-credit-checkout] Plan created:", whopPlan.id);
 
-    return new Response(JSON.stringify({ planId: whopPlan.id, credits, amount }), {
+    return new Response(JSON.stringify({ planId: whopPlan.id, projects, amount }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

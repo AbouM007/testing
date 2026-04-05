@@ -13,6 +13,8 @@ interface Profile {
   generation_blocked: boolean;
   generation_cooldown_until: string | null;
   referral_code: string | null;
+  pricing_model: string;
+  quota_projects: number;
 }
 
 interface AuthContextType {

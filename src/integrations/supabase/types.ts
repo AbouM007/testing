@@ -423,6 +423,7 @@ export type Database = {
           paddle_price_id_yearly: string | null
           price_mad: number
           price_per_lp: number
+          quota_projects: number
           sort_order: number | null
           stripe_price_id: string | null
           stripe_price_id_yearly: string | null
@@ -443,6 +444,7 @@ export type Database = {
           paddle_price_id_yearly?: string | null
           price_mad: number
           price_per_lp: number
+          quota_projects?: number
           sort_order?: number | null
           stripe_price_id?: string | null
           stripe_price_id_yearly?: string | null
@@ -463,6 +465,7 @@ export type Database = {
           paddle_price_id_yearly?: string | null
           price_mad?: number
           price_per_lp?: number
+          quota_projects?: number
           sort_order?: number | null
           stripe_price_id?: string | null
           stripe_price_id_yearly?: string | null
@@ -494,6 +497,8 @@ export type Database = {
           payout_method: string | null
           phone: string | null
           plan: string
+          pricing_model: string
+          quota_projects: number
           referral_code: string | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
@@ -521,6 +526,8 @@ export type Database = {
           payout_method?: string | null
           phone?: string | null
           plan?: string
+          pricing_model?: string
+          quota_projects?: number
           referral_code?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -548,6 +555,8 @@ export type Database = {
           payout_method?: string | null
           phone?: string | null
           plan?: string
+          pricing_model?: string
+          quota_projects?: number
           referral_code?: string | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
@@ -825,6 +834,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      add_project_quota: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_performed_by?: string
+          p_type: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       attribute_referral: {
         Args: { p_referral_code: string; p_referred_user_id: string }
         Returns: undefined
@@ -843,6 +862,15 @@ export type Database = {
             Args: { p_project_id?: string; p_user_id: string }
             Returns: boolean
           }
+      deduct_project_quota: {
+        Args: {
+          p_amount: number
+          p_description?: string
+          p_project_id?: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -891,6 +919,14 @@ export type Database = {
       save_kie_task: {
         Args: { p_block_index: number; p_project_id: string; p_task_id: string }
         Returns: undefined
+      }
+      update_scene_video_url: {
+        Args: {
+          p_project_id: string
+          p_scene_index: number
+          p_video_url: string
+        }
+        Returns: number
       }
     }
     Enums: {

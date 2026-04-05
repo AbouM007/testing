@@ -153,6 +153,59 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Handle one-time project pack purchases (new model)
+      if (metadata?.type === "project_purchase") {
+        const userId = metadata.user_id;
+        const projects = parseInt(metadata.projects, 10);
+
+        if (!userId || !projects || projects <= 0) {
+          console.error("[whop-webhook] Invalid project purchase metadata:", JSON.stringify(metadata));
+          return new Response(JSON.stringify({ error: "Invalid metadata" }), {
+            status: 400,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const topupKey = `Whop top-up ${planId}`;
+        const { data: existingTopup } = await supabase
+          .from("credit_transactions")
+          .select("id")
+          .eq("user_id", userId)
+          .eq("type", "plan_purchase")
+          .ilike("description", `${topupKey}%`)
+          .maybeSingle();
+
+        if (existingTopup) {
+          console.log("[whop-webhook] Project top-up already processed:", { userId, planId });
+          return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const { error: quotaError } = await supabase.rpc("add_project_quota", {
+          p_user_id: userId,
+          p_amount: projects,
+          p_type: "plan_purchase",
+          p_description: `${topupKey} - ${projects} projects ($${metadata.amount_usd || "?"})`,
+        });
+
+        if (quotaError) {
+          console.error("[whop-webhook] Failed to add purchased projects:", quotaError);
+          return new Response(JSON.stringify({ error: "Failed to add projects" }), {
+            status: 500,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        console.log("[whop-webhook] Project purchase completed:", { userId, projects, planId });
+        return new Response(JSON.stringify({ ok: true, projects }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Handle legacy one-time credit purchases
       if (metadata?.type === "credit_purchase") {
         const userId = metadata.user_id;
         const credits = parseInt(metadata.credits, 10);
@@ -302,11 +355,11 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add credits (first month's worth) — with idempotency check
+      // Add credits + project quota (first month's worth) — with idempotency check
       const billingLabel = isYearlyPlan ? "yearly" : "monthly";
       const creditDescKey = `${plan.name} plan (Whop, ${billingLabel}) mem:${membershipId}`;
 
-      // Check if credits were already granted for this exact membership
+      // Check if already granted for this exact membership
       const { data: existingGrant } = await supabase
         .from("credit_transactions")
         .select("id")
@@ -316,22 +369,43 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (existingGrant) {
-        console.log("[whop-webhook] Credits already granted for membership:", membershipId, "- skipping");
+        console.log("[whop-webhook] Credits/quota already granted for membership:", membershipId, "- skipping");
       } else {
-        const { error: creditsError } = await supabase.rpc("add_credits", {
-          p_user_id: userId,
-          p_amount: plan.credits,
-          p_type: "plan_purchase",
-          p_description: `${creditDescKey} - ${plan.credits} credits`,
-        });
+        // Add credits (legacy)
+        if (plan.credits > 0) {
+          const { error: creditsError } = await supabase.rpc("add_credits", {
+            p_user_id: userId,
+            p_amount: plan.credits,
+            p_type: "plan_purchase",
+            p_description: `${creditDescKey} - ${plan.credits} credits`,
+          });
+          if (creditsError) console.error("[whop-webhook] Failed to add credits:", creditsError);
+        }
 
-        if (creditsError) {
-          console.error("[whop-webhook] Failed to add credits:", creditsError);
+        // Add project quota
+        const quotaProjects = plan.quota_projects || 0;
+        if (quotaProjects > 0) {
+          const { error: quotaError } = await supabase.rpc("add_project_quota", {
+            p_user_id: userId,
+            p_amount: quotaProjects,
+            p_type: "plan_purchase",
+            p_description: `${creditDescKey} - ${quotaProjects} projects`,
+          });
+          if (quotaError) console.error("[whop-webhook] Failed to add project quota:", quotaError);
+          else console.log("[whop-webhook] Project quota added:", quotaProjects, "for user:", userId);
         }
       }
 
-      // ─── Welcome credits: 5 free credits on first-ever plan purchase ───
+      // ─── Welcome project: 1 free project on first-ever plan purchase ───
       const { data: existingWelcome } = await supabase
+        .from("credit_transactions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("type", "admin_gift")
+        .eq("description", "Welcome project (first plan purchase)")
+        .limit(1);
+
+      const { data: existingOldWelcome } = await supabase
         .from("credit_transactions")
         .select("id")
         .eq("user_id", userId)
@@ -339,18 +413,18 @@ Deno.serve(async (req) => {
         .eq("description", "Welcome credits (first plan purchase)")
         .limit(1);
 
-      if ((existingWelcome?.length ?? 0) === 0) {
-        const { error: welcomeErr } = await supabase.rpc("add_credits", {
+      if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
+        const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
           p_user_id: userId,
-          p_amount: 5,
+          p_amount: 1,
           p_type: "admin_gift",
-          p_description: "Welcome credits (first plan purchase)",
+          p_description: "Welcome project (first plan purchase)",
           p_performed_by: userId,
         });
         if (welcomeErr) {
-          console.error("[whop-webhook] Failed to add welcome credits:", welcomeErr);
+          console.error("[whop-webhook] Failed to add welcome project:", welcomeErr);
         } else {
-          console.log("[whop-webhook] Welcome credits (5) granted to user:", userId);
+          console.log("[whop-webhook] Welcome project (1) granted to user:", userId);
         }
       }
 
@@ -358,6 +432,7 @@ Deno.serve(async (req) => {
         userId,
         plan: plan.name,
         credits: plan.credits,
+        quotaProjects: plan.quota_projects,
         billingPeriod: billingLabel,
       });
 
@@ -396,6 +471,47 @@ Deno.serve(async (req) => {
                 const planInfo = await planRes.json();
                 const metadata = planInfo.metadata || {};
 
+                // Handle project_purchase (new model)
+                if (metadata.type === "project_purchase" && metadata.user_id && metadata.projects) {
+                  const projects = parseInt(metadata.projects, 10);
+                  const userId = metadata.user_id;
+                  const topupKey = `Whop top-up ${planId}`;
+
+                  const { data: existingTopup } = await supabase
+                    .from("credit_transactions")
+                    .select("id")
+                    .eq("user_id", userId)
+                    .eq("type", "plan_purchase")
+                    .ilike("description", `${topupKey}%`)
+                    .maybeSingle();
+
+                  if (existingTopup) {
+                    console.log("[whop-webhook] payment.processed top-up already processed:", { userId, planId });
+                    return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    });
+                  }
+
+                  const { error: quotaError } = await supabase.rpc("add_project_quota", {
+                    p_user_id: userId,
+                    p_amount: projects,
+                    p_type: "plan_purchase",
+                    p_description: `${topupKey} - ${projects} projects ($${metadata.amount_usd || "?"})`,
+                  });
+
+                  if (quotaError) {
+                    console.error("[whop-webhook] payment.processed project add failed:", quotaError);
+                  } else {
+                    console.log("[whop-webhook] payment.processed projects added:", { userId, projects, planId });
+                    return new Response(JSON.stringify({ ok: true, projects }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    });
+                  }
+                }
+
+                // Handle legacy credit_purchase
                 if (metadata.type === "credit_purchase" && metadata.user_id && metadata.credits) {
                   const credits = parseInt(metadata.credits, 10);
                   const userId = metadata.user_id;
@@ -489,10 +605,9 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Look up plan credits
       const { data: plans } = await supabase
         .from("pricing_plans")
-        .select("credits, name")
+        .select("credits, quota_projects, name")
         .ilike("name", profile.plan)
         .eq("is_active", true)
         .limit(1);
@@ -506,17 +621,31 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add renewal credits
-      const { error: creditError } = await supabase.rpc("add_credits", {
-        p_user_id: profile.id,
-        p_amount: plan.credits,
-        p_type: "plan_purchase",
-        p_description: `${plan.name} monthly renewal (Whop) - ${plan.credits} credits`,
-      });
+      // Add renewal credits (legacy)
+      if (plan.credits > 0) {
+        const { error: creditError } = await supabase.rpc("add_credits", {
+          p_user_id: profile.id,
+          p_amount: plan.credits,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} monthly renewal (Whop) - ${plan.credits} credits`,
+        });
+        if (creditError) console.error("[whop-webhook] Failed to add renewal credits:", creditError);
+      }
 
-      if (creditError) {
-        console.error("[whop-webhook] Failed to add renewal credits:", creditError);
-      } else {
+      // Add renewal project quota
+      const quotaProjects = plan.quota_projects || 0;
+      if (quotaProjects > 0) {
+        const { error: quotaError } = await supabase.rpc("add_project_quota", {
+          p_user_id: profile.id,
+          p_amount: quotaProjects,
+          p_type: "plan_purchase",
+          p_description: `${plan.name} monthly renewal (Whop) - ${quotaProjects} projects`,
+        });
+        if (quotaError) console.error("[whop-webhook] Failed to add renewal quota:", quotaError);
+        else console.log("[whop-webhook] Renewal projects added:", quotaProjects, "for user:", profile.id);
+      }
+
+      if (plan.credits > 0 || quotaProjects > 0) {
         // Update last_credit_refresh
         await supabase
           .from("profiles")

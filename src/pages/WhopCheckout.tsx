@@ -44,7 +44,7 @@ export default function WhopCheckout() {
     const loadCheckout = async () => {
       if (isCreditsCheckout) {
         const amount = Number(searchParams.get('amount') || '0');
-        const credits = Number(searchParams.get('credits') || '0');
+        const credits = Number(searchParams.get('credits') || searchParams.get('projects') || '0');
 
         if (!amount || !credits) {
           toast.error(t('checkout.missingDetails'));
@@ -82,7 +82,7 @@ export default function WhopCheckout() {
 
       const { data, error } = await supabase
         .from('pricing_plans')
-        .select('name, whop_plan_id, whop_plan_id_yearly, credits, price_mad')
+        .select('name, whop_plan_id, whop_plan_id_yearly, quota_projects, price_mad')
         .eq('id', planId)
         .single();
 
@@ -101,7 +101,7 @@ export default function WhopCheckout() {
       setCheckoutData({
         name: data.name,
         selected_whop_plan_id: selectedWhopPlanId,
-        credits: data.credits,
+        credits: data.quota_projects,
         price_mad: data.price_mad,
         billingPeriod,
       });
@@ -258,7 +258,6 @@ export default function WhopCheckout() {
                 key={embedKey}
                 planId={checkoutData.selected_whop_plan_id}
                 theme="light"
-                hideAddressForm
                 prefill={prefillEmail ? { email: prefillEmail } : undefined}
                 hideEmail={Boolean(prefillEmail)}
                 returnUrl={returnUrl}
@@ -270,12 +269,7 @@ export default function WhopCheckout() {
                     setShowSlowMessage(false);
                     try {
                       await checkoutRef.current?.setAddress({
-                        name: prefillEmail || profile?.full_name || 'Customer',
-                        country: 'MA',
-                        line1: 'N/A',
-                        city: 'Casablanca',
-                        state: '',
-                        postalCode: '20000',
+                        name: profile?.full_name || user?.user_metadata?.full_name || 'Customer',
                       });
                     } catch (err) {
                       console.warn('[Whop] setAddress failed:', err);

@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw, FolderKanban } from 'lucide-react';
+import { getProjectCostForFlow } from '@/lib/project-costs';
 import { toast } from 'sonner';
 import { ProjectCard } from '@/components/ProjectCard';
 import { supabase } from '@/integrations/supabase/client';
@@ -185,7 +186,7 @@ function VideoAdCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
           {isFailed && (
             <div className="absolute inset-0 bg-destructive/15 flex flex-col items-center justify-center gap-2">
               <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-destructive/90 text-white">{lang === 'ar' ? 'فشل' : 'Failed'}</span>
-              <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Credits Refunded'}</span>
+              <span className="text-[10px] font-semibold text-destructive bg-background/80 px-2 py-0.5 rounded-full">{lang === 'ar' ? 'تم استرداد الرصيد' : 'Balance Refunded'}</span>
             </div>
           )}
           {isReady && videoUrl && (
@@ -445,13 +446,18 @@ function AdImageCard({ project, onDelete }: { project: ProjectRow; onDelete: (id
 
 /* ── Draft Generate Button with welcome credits check ─── */
 
-function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId }: {
+function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGenerate, userId, pricingModel, projectCost }: {
   projectId: string; flow: string | null; creditCost: number; activatingId: string | null;
-  onGenerate: (id: string) => void; userId?: string;
+  onGenerate: (id: string) => void; userId?: string; pricingModel?: string; projectCost?: number;
 }) {
   const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
-  const label = lang === 'ar' ? `إنشاء الآن (${creditCost} رصيد)` : `Generate Now (${creditCost} credits)`;
+  const isProjects = pricingModel === 'projects';
+  const cost = isProjects ? (projectCost ?? 1) : creditCost;
+  const unit = isProjects
+    ? (lang === 'ar' ? 'مشروع' : (cost === 1 ? 'project' : 'projects'))
+    : (lang === 'ar' ? 'رصيد' : 'credits');
+  const label = lang === 'ar' ? `إنشاء الآن (${cost} ${unit})` : `Generate Now (${cost} ${unit})`;
 
   return (
     <div className="space-y-1.5">
@@ -626,20 +632,37 @@ export default function Dashboard() {
     return 5;
   };
 
+  /** Get project-model cost (for new users) */
+  const getProjectModelCost = (project: ProjectRow): number => {
+    return getProjectCostForFlow(project.generation_flow, project.text_content?.intake_inputs);
+  };
+
   const handleGenerateDraft = async (projectId: string) => {
     if (!user || activatingProjectId) return;
 
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const creditCost = getProjectCreditCost(project);
+    const isProjectsModel = (profile as any)?.pricing_model === 'projects';
 
-    const userCredits = profile?.credits ?? 0;
-
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-      navigate('/choose-plan');
-      return;
+    if (isProjectsModel) {
+      const projectCost = getProjectModelCost(project);
+      const userQuota = (profile as any)?.quota_projects ?? 0;
+      if (userQuota < projectCost) {
+        toast.error(lang === 'ar'
+          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} projects but have ${userQuota}.`);
+        navigate('/choose-plan');
+        return;
+      }
+    } else {
+      const creditCost = getProjectCreditCost(project);
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
@@ -663,14 +686,26 @@ export default function Dashboard() {
     const project = projects.find(p => p.id === projectId);
     if (!project) return;
 
-    const creditCost = getProjectCreditCost(project);
+    const isProjectsModel = (profile as any)?.pricing_model === 'projects';
 
-    // Check credits
-    const userCredits = profile?.credits ?? 0;
-    if (userCredits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
-      navigate('/choose-plan');
-      return;
+    if (isProjectsModel) {
+      const projectCost = getProjectModelCost(project);
+      const userQuota = (profile as any)?.quota_projects ?? 0;
+      if (userQuota < projectCost) {
+        toast.error(lang === 'ar'
+          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} projects but have ${userQuota}.`);
+        navigate('/choose-plan');
+        return;
+      }
+    } else {
+      const creditCost = getProjectCreditCost(project);
+      const userCredits = profile?.credits ?? 0;
+      if (userCredits < creditCost) {
+        toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but have ${userCredits}.`);
+        navigate('/choose-plan');
+        return;
+      }
     }
 
     setActivatingProjectId(projectId);
@@ -740,16 +775,20 @@ export default function Dashboard() {
   return (
     <div>
       <div className="max-w-7xl mx-auto">
-        {/* Credits banner */}
+        {/* Projects balance banner */}
         {profile && (
           <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Coins className="w-5 h-5 text-primary" />
+                <FolderKanban className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">{t('dashboard.creditsBalance')}</p>
-                <p className="text-2xl font-black text-foreground leading-tight">{profile.credits}</p>
+                <p className="text-xs text-muted-foreground">
+                  {lang === 'ar' ? 'رصيد المشاريع' : 'Projects Balance'}
+                </p>
+                <p className="text-2xl font-black text-foreground leading-tight">
+                  {(profile as any).quota_projects ?? 0}
+                </p>
               </div>
             </div>
             <Link

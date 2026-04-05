@@ -4,7 +4,8 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { LogOut, User, Settings, HelpCircle, Coins } from 'lucide-react';
+import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban } from 'lucide-react';
+import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useEffect, useState } from 'react';
@@ -36,13 +37,7 @@ export default function AppLayout() {
             <SidebarTrigger />
             <div className="flex items-center gap-2 shrink-0">
               {user && profile && (
-                <Link
-                  to="/pricing"
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  {profile.credits}
-                </Link>
+                <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
               )}
               {user && profile && (
                 <DropdownMenu>

@@ -11,6 +11,8 @@ import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { ProductReviewDialog } from './ProductReviewDialog';
+import { FolderKanban, Zap } from 'lucide-react';
+import { getLpProjectCost } from '@/lib/project-costs';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -20,11 +22,14 @@ interface IntakeFormProps {
   userCredits?: number;
   userPlan?: string;
   retryMode?: boolean;
+  pricingModel?: string;
+  userQuota?: number;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false, pricingModel = 'credits', userQuota = 0 }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
+  const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -656,24 +661,52 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   )}
                 </AnimatePresence>
               </div>
-               <button
-                 onClick={() => onSubmit(buildSubmitPayload())}
-                 disabled={isGenerating || !canGenerate}
-                 className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
-                 aria-busy={isGenerating}
-                >
-                  {(() => {
-                    const selectedLp = LP_TYPES.find(lp => lp.value === form.lpType);
-                    const creditCost = selectedLp?.credits ?? 5;
-                    return isGenerating ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
-                    ) : retryMode ? (
-                      <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({creditCost} {t('intake.credits')})</>
-                    ) : (
-                      <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')} ({creditCost} {t('intake.credits')})</>
-                    );
-                  })()}
-               </button>
+               {(() => {
+                 const selectedLp = LP_TYPES.find(lp => lp.value === form.lpType);
+                 const creditCost = selectedLp?.credits ?? 5;
+                 const projectCost = getLpProjectCost(form.lpType);
+                 const displayCost = isProjectsModel ? projectCost : creditCost;
+                 const userBalance = isProjectsModel ? userQuota : userCredits;
+                 const unitLabel = isProjectsModel
+                   ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                   : t('intake.credits');
+                 const insufficient = userBalance < displayCost;
+                 const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                 return (
+                   <div className="mt-3 space-y-2">
+                     <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${
+                       insufficient
+                         ? 'bg-destructive/10 text-destructive'
+                         : 'bg-muted text-muted-foreground'
+                     }`}>
+                       <CostIcon className="w-3.5 h-3.5" />
+                       {insufficient ? (
+                         lang === 'ar'
+                           ? `تحتاج ${displayCost} ${unitLabel} — لديك ${userBalance} فقط`
+                           : `Requires ${displayCost} ${unitLabel} — you have ${userBalance}`
+                       ) : (
+                         lang === 'ar'
+                           ? `التكلفة: ${displayCost} ${unitLabel} (لديك ${userBalance})`
+                           : `Cost: ${displayCost} ${unitLabel} (you have ${userBalance})`
+                       )}
+                     </div>
+                     <button
+                       onClick={() => onSubmit(buildSubmitPayload())}
+                       disabled={isGenerating || !canGenerate}
+                       className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse"
+                       aria-busy={isGenerating}
+                     >
+                       {isGenerating ? (
+                         <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
+                       ) : retryMode ? (
+                         <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')}</>
+                       ) : (
+                         <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')}</>
+                       )}
+                     </button>
+                   </div>
+                 );
+               })()}
              </div>
           )}
         </motion.div>

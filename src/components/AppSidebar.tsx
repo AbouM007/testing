@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { LayoutGrid, Plus, Coins, User, Settings as SettingsIcon, HelpCircle, Shield, Link2, ShoppingBag } from 'lucide-react';
+import { LayoutGrid, Plus, Coins, User, Settings as SettingsIcon, HelpCircle, Shield, Link2, ShoppingBag, FolderKanban } from 'lucide-react';
+import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { NavLink } from '@/components/NavLink';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -76,13 +77,10 @@ export function AppSidebar() {
           {!collapsed && <span className="text-xl font-bold tracking-tight text-foreground">CreaX</span>}
         </div>
 
-        {/* Credits badge */}
+        {/* Projects badge */}
         {profile && !collapsed && (
           <div className="px-4 pb-2">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
-              <Coins className="w-4 h-4" />
-              {profile.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
-            </div>
+            <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
           </div>
         )}
 

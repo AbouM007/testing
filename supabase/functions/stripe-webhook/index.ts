@@ -62,13 +62,11 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Get the raw body for signature verification
   const body = await req.text();
   const signature = req.headers.get("stripe-signature");
 
   let event: Stripe.Event;
 
-  // If webhook secret is configured, verify signature
   const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
   if (webhookSecret && signature) {
     try {
@@ -81,7 +79,6 @@ Deno.serve(async (req) => {
       });
     }
   } else {
-    // Parse without verification (dev mode)
     event = JSON.parse(body);
   }
 
@@ -93,20 +90,19 @@ Deno.serve(async (req) => {
         const session = event.data.object as Stripe.Checkout.Session;
         const userId = session.metadata?.supabase_user_id;
         const credits = parseInt(session.metadata?.credits || "0");
+        const quotaProjects = parseInt(session.metadata?.quota_projects || "0");
         const planName = session.metadata?.plan_name?.toLowerCase() || "starter";
         const subscriptionId = session.subscription as string;
 
         console.log("checkout.session.completed metadata:", JSON.stringify({
-          userId, credits, planName, subscriptionId,
+          userId, credits, quotaProjects, planName, subscriptionId,
           allMetadata: session.metadata,
         }));
 
         if (userId) {
-          // Determine if yearly from metadata or subscription interval
           const isYearly = session.metadata?.yearly === 'true';
           const now = new Date().toISOString();
 
-          // Update profile with subscription info and plan
           const { error: profileError } = await supabase
             .from("profiles")
             .update({
@@ -124,7 +120,7 @@ Deno.serve(async (req) => {
             console.log("Profile updated successfully for user:", userId);
           }
 
-          // Add credits
+          // Add credits (legacy)
           if (credits > 0) {
             const { error: creditError } = await supabase.rpc("add_credits", {
               p_user_id: userId,
@@ -132,18 +128,35 @@ Deno.serve(async (req) => {
               p_type: "plan_purchase",
               p_description: `${planName} plan subscription - ${credits} credits`,
             });
-
-            if (creditError) {
-              console.error("add_credits error:", JSON.stringify(creditError));
-            } else {
-              console.log("Credits added successfully:", credits, "for user:", userId);
-            }
-          } else {
-            console.log("No credits to add (credits=0)");
+            if (creditError) console.error("add_credits error:", JSON.stringify(creditError));
           }
 
-          // ─── Welcome credits: 5 free credits on first-ever plan purchase ───
+          // Add project quota
+          if (quotaProjects > 0) {
+            const { error: quotaError } = await supabase.rpc("add_project_quota", {
+              p_user_id: userId,
+              p_amount: quotaProjects,
+              p_type: "plan_purchase",
+              p_description: `${planName} plan subscription - ${quotaProjects} projects`,
+            });
+            if (quotaError) {
+              console.error("add_project_quota error:", JSON.stringify(quotaError));
+            } else {
+              console.log("Project quota added:", quotaProjects, "for user:", userId);
+            }
+          }
+
+          // Welcome project: 1 free project on first-ever plan purchase
           const { data: existingWelcome } = await supabase
+            .from("credit_transactions")
+            .select("id")
+            .eq("user_id", userId)
+            .eq("type", "admin_gift")
+            .eq("description", "Welcome project (first plan purchase)")
+            .limit(1);
+
+          // Also check old welcome credits for backward compat
+          const { data: existingOldWelcome } = await supabase
             .from("credit_transactions")
             .select("id")
             .eq("user_id", userId)
@@ -151,18 +164,18 @@ Deno.serve(async (req) => {
             .eq("description", "Welcome credits (first plan purchase)")
             .limit(1);
 
-          if ((existingWelcome?.length ?? 0) === 0) {
-            const { error: welcomeErr } = await supabase.rpc("add_credits", {
+          if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
+            const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
               p_user_id: userId,
-              p_amount: 5,
+              p_amount: 1,
               p_type: "admin_gift",
-              p_description: "Welcome credits (first plan purchase)",
+              p_description: "Welcome project (first plan purchase)",
               p_performed_by: userId,
             });
             if (welcomeErr) {
-              console.error("Welcome credits error:", JSON.stringify(welcomeErr));
+              console.error("Welcome project error:", JSON.stringify(welcomeErr));
             } else {
-              console.log("Welcome credits (5) granted to user:", userId);
+              console.log("Welcome project (1) granted to user:", userId);
             }
           }
 
@@ -197,31 +210,41 @@ Deno.serve(async (req) => {
           if (profile) {
             const { data: plans } = await supabase
               .from("pricing_plans")
-              .select("credits, name")
+              .select("credits, quota_projects, name")
               .ilike("name", profile.plan)
               .eq("is_active", true)
               .limit(1);
 
             const plan = plans?.[0];
             if (plan) {
-              const { error: creditError } = await supabase.rpc("add_credits", {
-                p_user_id: profile.id,
-                p_amount: plan.credits,
-                p_type: "plan_purchase",
-                p_description: `${plan.name} monthly renewal - ${plan.credits} credits`,
-              });
-              console.log("Renewal credits result:", JSON.stringify({ creditError }));
+              // Add credits (legacy)
+              if (plan.credits > 0) {
+                await supabase.rpc("add_credits", {
+                  p_user_id: profile.id,
+                  p_amount: plan.credits,
+                  p_type: "plan_purchase",
+                  p_description: `${plan.name} monthly renewal - ${plan.credits} credits`,
+                });
+              }
+              // Add project quota
+              if (plan.quota_projects > 0) {
+                const { error: quotaError } = await supabase.rpc("add_project_quota", {
+                  p_user_id: profile.id,
+                  p_amount: plan.quota_projects,
+                  p_type: "plan_purchase",
+                  p_description: `${plan.name} monthly renewal - ${plan.quota_projects} projects`,
+                });
+                if (quotaError) console.error("Renewal quota error:", JSON.stringify(quotaError));
+                else console.log("Renewal projects added:", plan.quota_projects, "for user:", profile.id);
+              }
             }
           }
-        } else {
-          console.log("invoice.paid skipped - not a subscription_cycle renewal");
         }
         break;
       }
 
       case "customer.subscription.deleted": {
         const subscription = event.data.object as Stripe.Subscription;
-        // Find user and downgrade
         const { data: profile } = await supabase
           .from("profiles")
           .select("id")
@@ -265,7 +288,7 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Webhook handler error:", error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });

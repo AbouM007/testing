@@ -15,89 +15,50 @@ export default function RefundPolicy() {
             {ar ? 'سياسة الاسترداد' : 'Refund Policy'}
           </h1>
 
-          <p className="text-muted-foreground text-sm mb-4">
-            {ar ? 'آخر تحديث: مارس 2026' : 'Last updated: March 2026'}
+          <p className="text-muted-foreground mb-6">
+            {ar
+              ? 'في Creax.io (المُدارة من طرف BLDI LLC)، نسعى لضمان رضا عملائنا عن أدوات التسويق بالذكاء الاصطناعي الخاصة بنا.'
+              : 'At Creax.io (operated by BLDI LLC), we strive to ensure our customers are satisfied with our AI marketing tools.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '1. نظام الأرصدة' : '1. Credit-Based System'}
+            {ar ? '1. الاشتراكات' : '1. Subscriptions'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تعمل CreaX بنظام الأرصدة. عند شراء باقة (Starter أو Seller أو Growth أو Agency)، تحصل على عدد محدد من الأرصدة التي يمكن استخدامها لإنشاء صفحات هبوط.'
-              : 'CreaX operates on a credit-based system. When you purchase a plan (Starter, Seller, Growth, or Agency), you receive a set number of credits that can be used to generate landing pages.'}
+              ? 'يمكنك إلغاء اشتراكك في أي وقت. بمجرد الإلغاء، ستحتفظ بإمكانية الوصول إلى الخدمة حتى نهاية فترة الفوترة الحالية.'
+              : 'You may cancel your subscription at any time. Once canceled, you will retain access to the service until the end of your current billing period.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '2. عدم استرداد الأرصدة المستخدمة' : '2. No Refunds on Used Credits'}
+            {ar ? '2. أهلية الاسترداد' : '2. Refund Eligibility'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'بمجرد استخدام الأرصدة لإنشاء صفحات هبوط، فإنها غير قابلة للاسترداد. كل رصيد يتوافق مع عملية إنشاء تستهلك موارد معالجة الذكاء الاصطناعي، والتي لا يمكن التراجع عنها.'
-              : 'Once credits have been used to generate landing pages, they are non-refundable. Each credit corresponds to a generation that consumes AI processing resources, which cannot be reversed.'}
+              ? 'نظرًا لطبيعة الأصول الرقمية والتكاليف الفورية المرتبطة بإنشاء المحتوى بالذكاء الاصطناعي (قدرة معالجة الخوادم)، يتم منح المبالغ المستردة عادةً فقط إذا لم يتم تقديم الخدمة أو إذا كان هناك خلل تقني يمنع الاستخدام.'
+              : 'Due to the nature of digital assets and the immediate costs associated with AI generation (server processing power), refunds are typically granted only if the service was not rendered or if there is a technical defect that prevents usage.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '3. أهلية الاسترداد' : '3. Refund Eligibility'}
-          </h2>
-          <p className="text-muted-foreground">
-            {ar ? 'قد تكون مؤهلاً للاسترداد في الحالات التالية:' : 'You may be eligible for a refund in the following cases:'}
-          </p>
-          <ul className="text-muted-foreground list-disc pl-5 space-y-2">
-            <li>{ar ? 'تم تحصيل رسوم منك بشكل خاطئ أو عدة مرات لنفس عملية الشراء.' : 'You were charged incorrectly or multiple times for the same purchase.'}</li>
-            <li>{ar ? 'اشتريت باقة ولم تتمكن من استخدام الخدمة بسبب مشكلة تقنية من طرفنا.' : 'You purchased a plan but were unable to use the Service due to a technical issue on our end.'}</li>
-            <li>{ar ? 'طلبت الاسترداد خلال 24 ساعة من الشراء ولم تستخدم أي أرصدة من الباقة.' : 'You request a refund within 24 hours of purchase and have not used any credits from the plan.'}</li>
-          </ul>
-
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '4. عملية الاسترداد' : '4. Refund Process'}
+            {ar ? '3. طلب استرداد' : '3. Requesting a Refund'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'لطلب استرداد، يرجى التواصل معنا عبر البريد الإلكتروني '
-              : 'To request a refund, please contact us via email at '}
-            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
+              ? 'لطلب استرداد، يرجى التواصل معنا عبر '
+              : 'To request a refund, please contact us at '}
+            <a href="mailto:support@creax.io" className="text-primary underline">support@creax.io</a>
             {ar
-              ? ' أو WhatsApp مع بريدك الإلكتروني ووصف المشكلة. تتم مراجعة طلبات الاسترداد خلال 3-5 أيام عمل.'
-              : ' or WhatsApp with your account email and a description of the issue. Refund requests are reviewed within 3–5 business days.'}
+              ? ' خلال 7 أيام من عملية الشراء. يتم التعامل مع كل طلب على حدة.'
+              : ' within 7 days of your purchase. Each request is handled on a case-by-case basis.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '5. معالجة الدفع' : '5. Payment Processing'}
+            {ar ? '4. حصة المشاريع' : '4. Project Quota'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تتم معالجة المدفوعات عبر Paddle، وكيل البيع المعتمد لدينا. Paddle هو البائع المعتمد لخدمات CreaX. سيتم معالجة المبالغ المستردة المعتمدة إلى وسيلة الدفع الأصلية. قد يستغرق ظهور المبلغ المسترد في كشف حسابك من 5 إلى 10 أيام عمل.'
-              : 'Payments are processed via Paddle, our Merchant of Record. Paddle is the authorized reseller of CreaX services. Approved refunds will be processed back to the original payment method. It may take 5–10 business days for the refund to appear on your statement.'}
-          </p>
-
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '6. المدفوعات اليدوية / عبر WhatsApp' : '6. Manual / WhatsApp Payments'}
-          </h2>
-          <p className="text-muted-foreground">
-            {ar
-              ? 'للمدفوعات التي تمت عبر WhatsApp (تحويل بنكي، نقدًا، إلخ)، سيتم ترتيب المبالغ المستردة المعتمدة من خلال نفس القناة المستخدمة للدفع الأصلي.'
-              : 'For payments made via WhatsApp (bank transfer, cash, etc.), approved refunds will be arranged through the same channel used for the original payment.'}
-          </p>
-
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '7. إلغاء الاشتراك' : '7. Subscription Cancellation'}
-          </h2>
-          <p className="text-muted-foreground">
-            {ar
-              ? 'يمكنك إلغاء اشتراكك في أي وقت. عند الإلغاء، ستحتفظ بحق الوصول إلى أرصدتك المتبقية حتى يتم استخدامها. لا يتم إصدار استرداد جزئي للأجزاء غير المستخدمة من فترة الفوترة.'
-              : 'You may cancel your subscription at any time. Upon cancellation, you will retain access to your remaining credits until they are used. No partial refunds are issued for unused portions of a billing period.'}
-          </p>
-
-          <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '8. تواصل معنا' : '8. Contact'}
-          </h2>
-          <p className="text-muted-foreground">
-            {ar
-              ? 'لاستفسارات الاسترداد، يرجى التواصل مع SOLUTIONS AGENCY LLC عبر '
-              : 'For refund inquiries, please reach out to SOLUTIONS AGENCY LLC at '}
-            <a href="mailto:Support@CreaX.io" className="text-primary underline">Support@CreaX.io</a>
-            {ar ? ' أو عبر قناة WhatsApp الخاصة بنا. نسعى لحل جميع طلبات الاسترداد بسرعة وعدالة.' : ' or through our WhatsApp support channel. We aim to resolve all refund requests promptly and fairly.'}
+              ? 'بمجرد استخدام حصة المشاريع لإنشاء محتوى (صفحات هبوط، صور إعلانية، فيديوهات)، فإنها غير قابلة للاسترداد.'
+              : 'Once your project quota is used for generations (landing pages, ad images, videos), it is non-refundable.'}
           </p>
         </div>
       </main>

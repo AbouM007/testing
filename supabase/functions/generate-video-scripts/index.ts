@@ -584,7 +584,8 @@ Requirements:
       jobId = insertedJob.id;
     }
 
-    EdgeRuntime.waitUntil((async () => {
+    // @ts-ignore — EdgeRuntime is available in Supabase Edge Functions
+    (globalThis as any).EdgeRuntime.waitUntil((async () => {
       try {
         const scripts = await generateScriptsForInput();
         await sb.from("script_generation_jobs").update({

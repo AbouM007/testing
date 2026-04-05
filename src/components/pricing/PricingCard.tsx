@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Crown, Star, Zap, Gift } from 'lucide-react';
+import { Check, Loader2, Crown, Star, Zap, Gift, FolderKanban } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
 import type { PricingPlan } from './types';
 import { getLocalizedPlanName } from './plan-labels';
+import { FAIR_USAGE_TABLE } from '@/lib/project-costs';
 
 function fireAddToCart(planName: string, value: number) {
   const payload = { content_name: planName, value, currency: 'USD' };
@@ -55,26 +57,32 @@ const FEATURE_AR: Record<string, string> = {
   'All LP types unlocked': 'جميع أنواع صفحات الهبوط مفتوحة',
   'All LP types available': 'جميع أنواع صفحات الهبوط متاحة',
   'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
-  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بـ1 اعتماد لكل تغيير',
+  'AI edits at 1 project per change': 'تعديلات الذكاء الاصطناعي بمشروع واحد لكل تغيير',
+  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بمشروع واحد لكل تغيير',
   'One-click Publishing': 'نشر بنقرة واحدة',
   'One-click to Publish online': 'نشر أونلاين بنقرة واحدة',
   'Order Management & CSV export': 'إدارة الطلبات وتصدير CSV',
   'Support available': 'دعم فني متاح',
   'Support': 'دعم فني',
-  '10 Credits + 1 FREE Welcome LP': '10 اعتمادات + صفحة هبوط ترحيبية مجانية',
-  '15 Credits + 1 FREE Welcome LP': '15 اعتماد + صفحة هبوط ترحيبية مجانية',
-  '80 Credits + 1 FREE Welcome LP': '80 اعتماد + صفحة هبوط ترحيبية مجانية',
-  '160 Credits + 1 FREE Welcome LP': '160 اعتماد + صفحة هبوط ترحيبية مجانية',
-  '400 Credits + 1 FREE Welcome LP': '400 اعتماد + صفحة هبوط ترحيبية مجانية',
+  'Up to 3 Projects + 1 FREE Welcome Project': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
+  'Up to 15 Projects + 1 FREE Welcome Project': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
+  'Up to 30 Projects + 1 FREE Welcome Project': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
+  'Up to 80 Projects + 1 FREE Welcome Project': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
+  '3 Projects + 1 FREE Welcome Project': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
+  '15 Projects + 1 FREE Welcome Project': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
+  '30 Projects + 1 FREE Welcome Project': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
+  '80 Projects + 1 FREE Welcome Project': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
+  '15 Credits + 1 FREE Welcome LP': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
+  '80 Credits + 1 FREE Welcome LP': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
+  '160 Credits + 1 FREE Welcome LP': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
+  '400 Credits + 1 FREE Welcome LP': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
   'Facebook & TikTok Pixels available (beta)': 'بكسلات Facebook و TikTok متاحة (تجريبي)',
   'FB/TikTok/Snap Pixel integration (beta)': 'تكامل بكسلات FB/TikTok/Snap (تجريبي)',
   'FB/TikTok/Snap Pixel integration': 'تكامل بكسلات FB/TikTok/Snap',
   'Priority AI Queue — 1.5x faster generation': 'أولوية في الذكاء الاصطناعي — إنشاء أسرع 1.5×',
   'Premium Direct Support': 'دعم مباشر متميّز',
-  '65 Credits + 1 FREE Welcome LP': '65 اعتماد + صفحة هبوط ترحيبية مجانية',
-  '150 Credits + 1 FREE Welcome LP': '150 اعتماد + صفحة هبوط ترحيبية مجانية',
-  '450 Credits + 1 FREE Welcome LP': '450 اعتماد + صفحة هبوط ترحيبية مجانية',
-  'Largest credit bundle for massive scaling': 'أكبر حزمة اعتمادات للتوسع الضخم',
+  'Largest project bundle for massive scaling': 'أكبر حزمة مشاريع للتوسع الضخم',
+  'Largest credit bundle for massive scaling': 'أكبر حزمة مشاريع للتوسع الضخم',
   'VIP Priority — Fastest AI generation': 'أولوية VIP — أسرع إنشاء بالذكاء الاصطناعي',
   'Dedicated premium support': 'دعم متميّز مخصص',
   'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',
@@ -85,14 +93,10 @@ const FEATURE_AR: Record<string, string> = {
   'All export formats & publishing unlocked': 'جميع صيغ التصدير والنشر مفتوحة',
   'All Pixel and tracking unlocked (beta)': 'جميع البكسلات والتتبع مفتوحة (تجريبي)',
   'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
-  // landing page counts
-  '2 landing pages + 1 FREE': '2 صفحات هبوط + 1 مجانية',
-  '10 landing pages + 1 FREE': '10 صفحات هبوط + 1 مجانية',
-  '24 landing pages + 1 FREE': '24 صفحة هبوط + 1 مجانية',
-  '64 landing pages + 1 FREE': '64 صفحة هبوط + 1 مجانية',
   'AI image generation': 'توليد صور بالذكاء الاصطناعي',
   'Download as Png / Jpeg / Webp': 'تحميل بصيغة Png / Jpeg / Webp',
-  'AI editing (1 credit/edit)': 'تعديل بالذكاء الاصطناعي (1 اعتماد/تعديل)',
+  'AI editing (1 project/edit)': 'تعديل بالذكاء الاصطناعي (مشروع واحد/تعديل)',
+  'AI editing (1 credit/edit)': 'تعديل بالذكاء الاصطناعي (مشروع واحد/تعديل)',
   'Publish landing pages (Beta)': 'نشر صفحات الهبوط (تجريبي)',
   'Check & export orders': 'عرض وتصدير الطلبات',
   'Tracking pixels': 'بكسلات التتبع',
@@ -112,11 +116,11 @@ function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
-function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
+function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, quota: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
   const emailPart = email ? ` My email: ${email}` : '';
   return `https://wa.me/${number}?text=${encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
+    `Hi! I'd like to purchase the *${planName}* plan (Up to ${quota} projects for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
   )}`;
 }
 
@@ -143,18 +147,39 @@ export function PricingCard({
   onStripeCheckout, onPaddleCheckout, isLast,
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
+  const { profile } = useAuth();
   const navigate = useNavigate();
   const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  const FEATURE_NORMALIZED: Record<string, string> = {
+    '10 Credits + 1 FREE Welcome LP': 'Up to 3 Projects + 1 FREE Welcome Project',
+    '15 Credits + 1 FREE Welcome LP': 'Up to 3 Projects + 1 FREE Welcome Project',
+    '65 Credits + 1 FREE Welcome LP': 'Up to 15 Projects + 1 FREE Welcome Project',
+    '80 Credits + 1 FREE Welcome LP': 'Up to 15 Projects + 1 FREE Welcome Project',
+    '150 Credits + 1 FREE Welcome LP': 'Up to 30 Projects + 1 FREE Welcome Project',
+    '160 Credits + 1 FREE Welcome LP': 'Up to 30 Projects + 1 FREE Welcome Project',
+    '400 Credits + 1 FREE Welcome LP': 'Up to 80 Projects + 1 FREE Welcome Project',
+    '450 Credits + 1 FREE Welcome LP': 'Up to 80 Projects + 1 FREE Welcome Project',
+    'AI edits at 1 credit per change': 'AI edits at 1 project per change',
+    'AI editing (1 credit/edit)': 'AI editing (1 project/edit)',
+    'Largest credit bundle for massive scaling': 'Largest project bundle for massive scaling',
+  };
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const nameLower = plan.name.toLowerCase();
   const isPopular = plan.is_popular;
   const isBestValue = isLast && !isPopular;
   const isSeller = nameLower === 'seller' || nameLower === 'solo_seller';
-  const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
-  const lps = Math.floor(plan.credits / 5);
+  const normalizeFeature = (f: string) => FEATURE_NORMALIZED[f] || f;
+  const translateFeature = (f: string) => {
+    const normalized = normalizeFeature(f);
+    return lang === 'ar' ? (FEATURE_AR[normalized] || normalized) : normalized;
+  };
   const displayName = getLocalizedPlanName(plan.name, lang);
   const borderClass = TIER_BORDER[nameLower] || 'border-border';
+
+  // Projects quota from plan
+  const quota = plan.quota_projects || 0;
 
   const monthlyPrice = plan.price_mad;
   const yearlyTotal = monthlyPrice * 10;
@@ -170,22 +195,23 @@ export function PricingCard({
   // Descriptions
   const getDesc = () => {
     const k = plan.name.toLowerCase();
+    // Projects model descriptions
     if (lang === 'ar') {
       if (k === 'starter' || k === 'tester' || k === 'quick_start')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمثالي لاختبار المنتجات.`;
+        return `حتى ${quota} مشاريع شهرياً.\nمثالي لاختبار المنتجات.`;
       if (k === 'seller' || k === 'solo_seller')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمصمم للبائعين المتنامين.`;
+        return `حتى ${quota} مشروع شهرياً.\nمصمم للبائعين المتنامين.`;
       if (k === 'growth' || k === 'pro' || k === 'growth_master')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللبائعين المحترفين.`;
-      return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللوكالات وكبار البائعين.`;
+        return `حتى ${quota} مشروع شهرياً.\nللبائعين المحترفين.`;
+      return `حتى ${quota} مشروع شهرياً.\nللوكالات وكبار البائعين.`;
     }
     if (k === 'starter' || k === 'tester' || k === 'quick_start')
-      return `Generate ${lps} landing pages + 1 FREE.\nPerfect for testing products.`;
+      return `Up to ${quota} projects/month.\nPerfect for testing products.`;
     if (k === 'seller' || k === 'solo_seller')
-      return `Generate ${lps} landing pages + 1 FREE.\nBuilt for growing sellers.`;
+      return `Up to ${quota} projects/month.\nBuilt for growing sellers.`;
     if (k === 'growth' || k === 'pro' || k === 'growth_master')
-      return `Generate ${lps} landing pages + 1 FREE.\nFor professional sellers scaling up.`;
-    return `Generate ${lps} landing pages + 1 FREE.\nFor agencies and high-volume sellers.`;
+      return `Up to ${quota} projects/month.\nFor professional sellers scaling up.`;
+    return `Up to ${quota} projects/month.\nFor agencies and high-volume sellers.`;
   };
 
   const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop') => {
@@ -236,7 +262,7 @@ export function PricingCard({
     // No payment gateway — WhatsApp as primary
     return (
       <a
-        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
+        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, quota, userEmail)}
         target="_blank" rel="noopener noreferrer"
         onClick={() => fireAddToCart(plan.name, plan.price_mad)}
         className={`${baseClasses} bg-[#25D366] hover:bg-[#20BD5A] text-white`}
@@ -269,19 +295,20 @@ export function PricingCard({
         </div>
       )}
 
-
       {/* Card */}
       <div className={`
         rounded-2xl flex flex-col flex-1 p-5 sm:py-8 sm:px-6 ${borderClass || 'border border-border'}
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
-        {/* Credits badge */}
+        {/* Top badge: projects */}
         <div className="flex justify-center -mt-1 mb-2">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-            🎯 {plan.credits} {t('pricing.credits')}
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
+            <FolderKanban className="w-3 h-3" />
+            {lang === 'ar' ? `حتى ${quota} مشروع` : `Up to ${quota} projects`}
           </span>
         </div>
+
         {/* Plan name */}
         <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
           {displayName}
@@ -299,10 +326,10 @@ export function PricingCard({
           )}
         </div>
 
-        {/* LP count + credits pill */}
+        {/* Projects count pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
           <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-            🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
+            🚀 {quota} {lang === 'ar' ? 'مشاريع' : 'Projects'}
             <span className="inline-flex items-center gap-1 text-amber-500">
               + 1 <Gift className="w-4 h-4" />
             </span>
@@ -312,7 +339,7 @@ export function PricingCard({
         {/* Divider */}
         <div className="h-px bg-border mb-4 sm:mb-5" />
 
-        {/* Features — collapsed by default, expandable */}
+        {/* Features */}
         <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
           {(!mobileExpanded ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
@@ -353,7 +380,7 @@ export function PricingCard({
         <div className="flex items-center gap-2 mt-auto">
           {renderCTA()}
           <a
-            href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
+            href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, quota, userEmail)}
             target="_blank" rel="noopener noreferrer"
             onClick={() => fireAddToCart(plan.name, plan.price_mad)}
             className="shrink-0 w-[46px] sm:w-[52px] h-[46px] sm:h-[52px] rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white flex items-center justify-center transition-colors"

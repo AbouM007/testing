@@ -14,6 +14,8 @@ import {
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getVideoProjectCost } from '@/lib/project-costs';
+import { FolderKanban, Zap } from 'lucide-react';
 
 
 /* ── Country → available dialects/languages ──────────────────────────── */
@@ -198,10 +200,13 @@ interface VideoIntakeFormProps {
   retryMode?: boolean;
   isHgFlow?: boolean;
   isUgcV2?: boolean;
+  pricingModel?: string;
+  userQuota?: number;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false, pricingModel = 'credits', userQuota = 0 }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
+  const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -774,18 +779,49 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               </div>
 
 
-              <div className="flex gap-2">
+              {(() => {
+                const creditCost = getVideoAdCreditCost(form.videoLength || 15);
+                const projectCost = getVideoProjectCost(form.videoLength || 15);
+                const displayCost = isProjectsModel ? projectCost : creditCost;
+                const userBalance = isProjectsModel ? userQuota : userCredits;
+                const unitLabel = isProjectsModel
+                  ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                  : t('intake.credits');
+                const insufficient = userBalance < displayCost;
+                const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                return (
+                  <>
+                    <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${
+                      insufficient
+                        ? 'bg-destructive/10 text-destructive'
+                        : 'bg-muted text-muted-foreground'
+                    }`}>
+                      <CostIcon className="w-3.5 h-3.5" />
+                      {insufficient ? (
+                        lang === 'ar'
+                          ? `تحتاج ${displayCost} ${unitLabel} — لديك ${userBalance} فقط`
+                          : `Requires ${displayCost} ${unitLabel} — you have ${userBalance}`
+                      ) : (
+                        lang === 'ar'
+                          ? `التكلفة: ${displayCost} ${unitLabel} (لديك ${userBalance})`
+                          : `Cost: ${displayCost} ${unitLabel} (you have ${userBalance})`
+                      )}
+                    </div>
+              <div className="flex gap-2 mt-2">
                 <button onClick={() => setStep(1)} className="px-4 py-3 rounded-lg bg-secondary border border-border text-foreground text-sm font-medium hover:bg-muted flex items-center gap-1.5">
                   <ArrowLeft className="w-4 h-4" /> {t('videoIntake.back')}
                 </button>
                 <button
                   onClick={() => onSubmit({ ...form, videoType: 'ugc' } as any)}
                   disabled={!form.selectedScript || isGenerating}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 animate-glow-pulse"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</>}
+                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')}</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')}</>}
                 </button>
               </div>
+                  </>
+                );
+              })()}
             </div>
           )}
 

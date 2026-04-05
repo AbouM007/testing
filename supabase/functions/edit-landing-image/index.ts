@@ -259,7 +259,7 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
     });
   } catch (error) {
     console.error('Edit image error:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
+    return new Response(JSON.stringify({ error: (error as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

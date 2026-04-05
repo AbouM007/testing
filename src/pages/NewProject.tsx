@@ -21,6 +21,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
+import { getLpProjectCost, getVideoProjectCost, PROJECT_COSTS } from '@/lib/project-costs';
 
 export default function NewProject() {
   const { user, profile, refreshProfile } = useAuth();
@@ -45,6 +46,23 @@ export default function NewProject() {
   const [postAuthProcessing, setPostAuthProcessing] = useState(false);
   const [adImageSize, setAdImageSize] = useState<AdImageSize>('1:1');
   const [adProductName, setAdProductName] = useState('');
+  const isProjectsModel = profile?.pricing_model === 'projects';
+
+  const getInsufficientBalanceMessage = (needed: number, have: number) => {
+    if (isProjectsModel) {
+      return `You need ${needed} ${needed === 1 ? 'project' : 'projects'} but have ${have}. Please choose a plan.`;
+    }
+
+    return t('newProject.needCredits', { needed: String(needed), have: String(have) });
+  };
+
+  const getBalanceFailureMessage = () => {
+    if (isProjectsModel) {
+      return 'Unable to process project quota. Please try again.';
+    }
+
+    return t('newProject.creditsFailed');
+  };
   
 
   // No credit-gate on page entry — all users can browse the creation flow.
@@ -229,11 +247,13 @@ export default function NewProject() {
     }
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
-    const userCredits = profile?.credits ?? 0;
+    const projectCost = getLpProjectCost(data.lpType || 'simple');
+    const requiredBalance = isProjectsModel ? projectCost : creditCost;
+    const userBalance = isProjectsModel ? (profile?.quota_projects ?? 0) : (profile?.credits ?? 0);
 
-    if (userCredits < creditCost) {
-      console.log('[GEN-DEBUG] BLOCKED: insufficient credits, need:', creditCost, 'have:', userCredits);
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(userCredits) }) || `You need ${creditCost} credits but only have ${userCredits}. Please top up or choose a plan.`);
+    if (userBalance < requiredBalance) {
+      console.log('[GEN-DEBUG] BLOCKED: insufficient balance, need:', requiredBalance, 'have:', userBalance, 'pricingModel:', profile?.pricing_model);
+      toast.error(getInsufficientBalanceMessage(requiredBalance, userBalance));
       navigate('/choose-plan');
       return;
     }
@@ -262,10 +282,10 @@ export default function NewProject() {
     }
 
     // Fetch fresh profile
-    let freshProfile: { credits: number; plan: string } | null = null;
+    let freshProfile: { credits: number; quota_projects: number; plan: string; pricing_model: string } | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       const { data: profileData, error: profileError } = await supabase
-        .from('profiles').select('credits, plan').eq('id', currentUser.id).maybeSingle();
+        .from('profiles').select('credits, quota_projects, plan, pricing_model').eq('id', currentUser.id).maybeSingle();
       if (profileData) { freshProfile = profileData; break; }
       console.warn(`Profile fetch attempt ${attempt + 1} failed:`, profileError?.message || 'no data');
       await new Promise(r => setTimeout(r, 1500));
@@ -280,9 +300,13 @@ export default function NewProject() {
     }
 
     const creditCost = LP_TYPES.find(lp => lp.value === (data.lpType || 'simple'))?.credits || 5;
+    const projectCost = getLpProjectCost(data.lpType || 'simple');
+    const isFreshProjectsModel = freshProfile.pricing_model === 'projects';
+    const requiredBalance = isFreshProjectsModel ? projectCost : creditCost;
+    const availableBalance = isFreshProjectsModel ? (freshProfile.quota_projects ?? 0) : Math.floor(freshProfile.credits ?? 0);
 
-    if (freshProfile.credits < creditCost) {
-      toast.error(t('gen.insufficientCredits', { needed: String(creditCost), have: String(Math.floor(freshProfile.credits)) }) || `You need ${creditCost} credits but only have ${Math.floor(freshProfile.credits)}. Please top up or choose a plan.`);
+    if (availableBalance < requiredBalance) {
+      toast.error(getInsufficientBalanceMessage(requiredBalance, availableBalance));
       navigate('/choose-plan');
       generationInProgress.current = false;
       setGenerating(false);
@@ -326,15 +350,18 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost,
-    });
-    if (rpcError || !creditOk) {
-      console.error('deduct_credit error:', rpcError || 'returned false');
-      console.log('[GEN-DEBUG] BLOCKED: credit deduction failed');
+    const deductionRpc = isFreshProjectsModel ? 'deduct_project_quota' : 'deduct_credit';
+    const deductionPayload = isFreshProjectsModel
+      ? { p_user_id: currentUser.id, p_project_id: projectId, p_amount: projectCost }
+      : { p_user_id: currentUser.id, p_project_id: projectId, p_amount: creditCost };
+    console.log('[GEN-DEBUG] Calling RPC:', deductionRpc, 'with payload:', JSON.stringify(deductionPayload));
+    const { data: balanceOk, error: rpcError } = await supabase.rpc(deductionRpc as 'deduct_project_quota', deductionPayload as any);
+    console.log('[GEN-DEBUG] RPC result:', { balanceOk, rpcError: rpcError?.message, rpcCode: rpcError?.code, rpcDetails: rpcError?.details });
+    if (rpcError || !balanceOk) {
+      console.error(`${deductionRpc} error:`, rpcError || 'returned false');
+      console.log('[GEN-DEBUG] BLOCKED: balance deduction failed');
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('newProject.creditsFailed'));
+      toast.error(getBalanceFailureMessage());
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -435,10 +462,11 @@ export default function NewProject() {
       return;
     }
 
-    const userCredits = profile?.credits ?? 0;
+    const userBalance = isProjectsModel ? (profile?.quota_projects ?? 0) : (profile?.credits ?? 0);
+    const requiredBalance = isProjectsModel ? PROJECT_COSTS.ad_image : AD_IMAGE_CREDIT_COST;
 
-    if (userCredits < AD_IMAGE_CREDIT_COST) {
-      toast.error(t('newProject.needCredits', { needed: String(AD_IMAGE_CREDIT_COST), have: String(userCredits) }));
+    if (userBalance < requiredBalance) {
+      toast.error(getInsufficientBalanceMessage(requiredBalance, userBalance));
       navigate('/choose-plan');
       return;
     }
@@ -513,12 +541,16 @@ export default function NewProject() {
     const projectId = insertedProject.id;
 
 
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST,
-    });
-    if (rpcError || !creditOk) {
+    const deductionRpc = isProjectsModel ? 'deduct_project_quota' : 'deduct_credit';
+    const deductionPayload = isProjectsModel
+      ? { p_user_id: currentUser.id, p_project_id: projectId, p_amount: PROJECT_COSTS.ad_image }
+      : { p_user_id: currentUser.id, p_project_id: projectId, p_amount: AD_IMAGE_CREDIT_COST };
+    console.log('[GEN-DEBUG-AD] Calling RPC:', deductionRpc, 'with payload:', JSON.stringify(deductionPayload));
+    const { data: balanceOk, error: rpcError } = await supabase.rpc(deductionRpc as 'deduct_project_quota', deductionPayload as any);
+    console.log('[GEN-DEBUG-AD] RPC result:', { balanceOk, rpcError: rpcError?.message });
+    if (rpcError || !balanceOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('newProject.creditsFailed'));
+      toast.error(getBalanceFailureMessage());
       setGenerating(false);
       return;
     }
@@ -569,9 +601,11 @@ export default function NewProject() {
     }
 
     const videoCreditCost = getVideoAdCreditCost(data.videoLength || 15);
-    const userCredits = profile?.credits ?? 0;
-    if (userCredits < videoCreditCost) {
-      toast.error(t('newProject.needCredits', { needed: String(videoCreditCost), have: String(userCredits) }));
+    const videoProjectCost = getVideoProjectCost(data.videoLength || 15);
+    const userBalance = isProjectsModel ? (profile?.quota_projects ?? 0) : (profile?.credits ?? 0);
+    const requiredBalance = isProjectsModel ? videoProjectCost : videoCreditCost;
+    if (userBalance < requiredBalance) {
+      toast.error(getInsufficientBalanceMessage(requiredBalance, userBalance));
       navigate('/choose-plan');
       return;
     }
@@ -674,13 +708,14 @@ export default function NewProject() {
 
     const projectId = insertedProject.id;
 
-    // Deduct credits
-    const { data: creditOk, error: rpcError } = await supabase.rpc('deduct_credit', {
-      p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoCreditCost,
-    });
-    if (rpcError || !creditOk) {
+    const deductionRpc = isProjectsModel ? 'deduct_project_quota' : 'deduct_credit';
+    const deductionPayload = isProjectsModel
+      ? { p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoProjectCost }
+      : { p_user_id: currentUser.id, p_project_id: projectId, p_amount: videoCreditCost };
+    const { data: balanceOk, error: rpcError } = await supabase.rpc(deductionRpc as 'deduct_project_quota', deductionPayload as any);
+    if (rpcError || !balanceOk) {
       await supabase.from('projects').delete().eq('id', projectId);
-      toast.error(t('newProject.creditsFailed'));
+      toast.error(getBalanceFailureMessage());
       setGenerating(false);
       generationInProgress.current = false;
       return;
@@ -783,11 +818,11 @@ export default function NewProject() {
                   </p>
 
                   {creationType === 'test_lp' ? (
-                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} />
+                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'ad' ? (
-                    <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} />
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'video' || creationType === 'hg_video' || creationType === 'ugc_v2' ? (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2'} isUgcV2={creationType === 'ugc_v2'} />
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2'} isUgcV2={creationType === 'ugc_v2'} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : null}
                 </motion.div>
               </div>

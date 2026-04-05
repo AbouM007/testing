@@ -1089,19 +1089,20 @@ serve(async (req) => {
       }
     }
 
+    type ImageInfo = { base64: string; size: number; mime: string; url: string };
     if (!bestImage && fallbackNearH1Image) {
       bestImage = fallbackNearH1Image;
-      console.log(`Using fallback near-h1 image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback near-h1 image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     } else if (!bestImage && fallbackProductImage) {
       bestImage = fallbackProductImage;
-      console.log(`Using fallback product-context image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback product-context image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     } else if (!bestImage && fallbackAnyImage) {
       bestImage = fallbackAnyImage;
-      console.log(`Using fallback product image: ${bestImage.size} bytes from ${bestImage.url.substring(0, 120)}`);
+      console.log(`Using fallback product image: ${(bestImage as ImageInfo).size} bytes from ${(bestImage as ImageInfo).url.substring(0, 120)}`);
     }
 
     if (bestImage) {
-      console.log(`Best product image: ${bestImage.size} bytes, mime=${bestImage.mime}`);
+      console.log(`Best product image: ${(bestImage as ImageInfo).size} bytes, mime=${(bestImage as ImageInfo).mime}`);
     } else {
       console.warn('No valid product image found from any candidate');
     }
@@ -1129,7 +1130,7 @@ serve(async (req) => {
 
     if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
-      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '', allImageUrls: allCandidateImageUrls }), {
+      return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -1140,7 +1141,7 @@ serve(async (req) => {
       .replace(/\s+/g, ' ');
     const pageContent = isJsHeavySite ? plainHtml.substring(0, 6000) : plainHtml.substring(0, 12000);
 
-    const hint = bestImage ? `\nKnown main image URL: ${bestImage.url}` : '';
+    const hint = bestImage ? `\nKnown main image URL: ${(bestImage as ImageInfo).url}` : '';
     const aiPrompt = `Extract the product information from this web page content and return ONLY a JSON object with these fields:
 - productName: string (the product name, max 60 chars)
 - productDescription: string (a compelling 2-3 sentence product description)
@@ -1169,7 +1170,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
       console.error('AI extraction failed:', aiRes.status, errText);
       const fallbackReason = aiRes.status === 402 ? 'ai_payment_required' : aiRes.status === 429 ? 'ai_rate_limited' : 'ai_unavailable';
       const product = buildFallbackProduct(fallbackReason);
-      return new Response(JSON.stringify({ ...product, productImageBase64: bestImage?.base64 || '', allImageUrls: allCandidateImageUrls }), {
+      return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
@@ -1210,9 +1211,9 @@ Return ONLY valid JSON, no markdown, no explanation.`;
         if (aiImgUrl && !isTemuUiAsset) {
           product.imageUrl = aiImgUrl;
           // If we don't have a good image yet, try downloading the AI-suggested one
-          if (!bestImage || bestImage.size < MIN_ACCEPT_SIZE) {
+          if (!bestImage || (bestImage as ImageInfo).size < MIN_ACCEPT_SIZE) {
             const aiImg = await downloadImage(aiImgUrl, url);
-            if (aiImg && (!bestImage || aiImg.size > bestImage.size)) {
+            if (aiImg && (!bestImage || aiImg.size > (bestImage as ImageInfo).size)) {
               bestImage = { ...aiImg, url: aiImgUrl };
               console.log(`AI-suggested image is better: ${aiImg.size} bytes`);
             }
@@ -1225,8 +1226,8 @@ Return ONLY valid JSON, no markdown, no explanation.`;
     }
 
     // Final image URL
-    if (bestImage?.url) {
-      product.imageUrl = bestImage.url;
+    if ((bestImage as ImageInfo | null)?.url) {
+      product.imageUrl = (bestImage as ImageInfo).url;
     }
 
     // Collect all unique candidate image URLs for the frontend image picker
@@ -1239,7 +1240,7 @@ Return ONLY valid JSON, no markdown, no explanation.`;
 
     return new Response(JSON.stringify({
       ...product,
-      productImageBase64: bestImage?.base64 || '',
+      productImageBase64: (bestImage as ImageInfo | null)?.base64 || '',
       allImageUrls,
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
