@@ -621,9 +621,9 @@ function fallbackArollPrompt(g: string, c: string, mood: string, scriptPart: str
   return `${entry} Handheld smartphone selfie angle, slight natural shake. Warm indoor lighting. Natural micro-movements: breathing, blinking, subtle posture shifts. No text, no artifacts. Physical realism throughout.`;
 }
 
-function fallbackBrollPrompt(productName: string, bRollAction: string): string {
-  const action = bRollAction || `close-up of ${productName} being held and examined`;
-  return `${action}. Smooth handheld camera movement, slight drift and tilt. Warm natural lighting with soft shadows. Close-up framing emphasising product texture and detail. No person looking at camera. Continuous fluid motion, no jump cuts, no freeze frames. No text overlays or artifacts.`;
+function fallbackBrollPrompt(g: string, productName: string, bRollAction: string): string {
+  const action = bRollAction || `holding ${productName} up toward the camera`;
+  return `${g} holds "${productName}" prominently in front of the camera — ${action}. Mouth continuously moving (voiceover continues). Eyes glance between the product and the lens. Both the presenter's face and the product are clearly visible in frame. Hands grip the product naturally, fingers wrapped realistically. Camera tilts slightly to emphasise the product while keeping the presenter visible. Handheld feel, slight natural shake. Warm indoor lighting consistent with previous clips. No text, no artifacts, no freeze frames.`;
 }
 
 /**
@@ -649,15 +649,17 @@ RULES:
 - Describe ONLY visible motion: body movement, camera, facial expressions, hands, environment.
 - NEVER include dialogue, spoken words, captions, or text.
 - Each prompt covers exactly 10 seconds.
-- Continuity is critical: each prompt must feel like a visual continuation of the previous one (same setting, lighting, outfit).
+- The SAME person appears in EVERY segment — same face, outfit, background, lighting.
+- Continuity is critical: each prompt must feel like a visual continuation of the previous one.
 
-A-ROLL prompts: person speaking directly to camera — handheld selfie angle, mouth continuously moving, natural gestures, slight camera shake.
-B-ROLL prompts: product or lifestyle shot — camera on product/hands/environment, NO eye contact with lens, smooth panning or close-up movement.`;
+A-ROLL segments: person speaks directly to camera — handheld selfie angle, mouth continuously moving, natural gestures, slight shake. No product required.
+
+B-ROLL segments: person is STILL IN FRAME and STILL SPEAKING (mouth moving throughout), but now holds the product prominently toward the camera. The camera may tilt or zoom slightly to feature the product while keeping the presenter visible. Think "creator showing their audience the product they are talking about" — NOT a product-only shot.`;
 
   const segmentsText = segments.map((s, i) =>
     `Segment ${i + 1}/${numSegments} [${s.type}]
   Mood: ${s.mood}
-  Narration context (voice-only — do NOT show text): "${s.scriptPart.substring(0, 120)}"${s.type === "B_ROLL" ? `\n  Product action: ${s.bRollAction || "close-up of product"}` : ""}`
+  Narration context (guides emotion only — do NOT show text): "${s.scriptPart.substring(0, 120)}"${s.type === "B_ROLL" ? `\n  Product interaction: ${s.bRollAction || `holding "${productName}" up toward camera`}` : ""}`
   ).join("\n\n");
 
   const userPrompt = `Write exactly ${numSegments} motion prompts for a continuous UGC ad about "${productName}".
@@ -667,11 +669,13 @@ Presenter: ${genderLabel} from ${targetCountry}
 
 ${segmentsText}
 
-GLOBAL RULES:
-- A-ROLL: mouth moves continuously. Handheld selfie, same face/outfit/background in every A-ROLL clip.
-- B-ROLL: product-focused, no eye contact, fluid camera movement, warm lighting matching A-ROLL.
-- Every prompt must connect visually with the previous segment (no hard resets).
-- No text, captions, logos, or visual artifacts in any prompt.
+GLOBAL RULES FOR ALL PROMPTS:
+- Mouth continuously moving in EVERY segment (A-ROLL and B-ROLL alike — voiceover never stops).
+- Same face, outfit, background, and lighting across all segments.
+- Handheld smartphone selfie feel with slight natural shake.
+- B-ROLL: presenter holds "${productName}" clearly in frame — both face and product visible. Camera may push in slightly toward product while keeping presenter in shot.
+- No text, captions, logos, or visual artifacts.
+- No freeze frames. No hard resets between segments.
 
 Return ONLY valid JSON: {"prompts": ["<10s prompt for segment 1>", ..., "<10s prompt for segment ${numSegments}>"]}`;
 
@@ -720,7 +724,7 @@ Return ONLY valid JSON: {"prompts": ["<10s prompt for segment 1>", ..., "<10s pr
   return segments.map((s, i) =>
     s.type === "A_ROLL"
       ? fallbackArollPrompt(genderLabel, targetCountry, s.mood, s.scriptPart, i === 0)
-      : fallbackBrollPrompt(productName, s.bRollAction)
+      : fallbackBrollPrompt(genderLabel, productName, s.bRollAction)
   );
 }
 
@@ -789,10 +793,10 @@ async function dispatchGrokVideoClips(args: {
     const prompt = args.segmentPrompts[i];
     const segment = args.segments[i];
 
-    // A-ROLL → avatar (talking head); B-ROLL → product image (or avatar fallback)
-    const imageUrl = segment.type === "B_ROLL" && args.productImageUrl
-      ? args.productImageUrl
-      : args.avatarImageUrl;
+    // Both A-ROLL and B-ROLL use the avatar image — the presenter must be visible in every clip.
+    // B-ROLL is differentiated by its motion prompt (presenter holds product toward camera),
+    // not by swapping the source image.
+    const imageUrl = args.avatarImageUrl;
 
     const callbackUrl = `${args.supabaseUrl}/functions/v1/kie-webhook?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${totalScenes}`;
 
