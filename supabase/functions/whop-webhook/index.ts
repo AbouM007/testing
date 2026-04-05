@@ -471,6 +471,47 @@ Deno.serve(async (req) => {
                 const planInfo = await planRes.json();
                 const metadata = planInfo.metadata || {};
 
+                // Handle project_purchase (new model)
+                if (metadata.type === "project_purchase" && metadata.user_id && metadata.projects) {
+                  const projects = parseInt(metadata.projects, 10);
+                  const userId = metadata.user_id;
+                  const topupKey = `Whop top-up ${planId}`;
+
+                  const { data: existingTopup } = await supabase
+                    .from("credit_transactions")
+                    .select("id")
+                    .eq("user_id", userId)
+                    .eq("type", "plan_purchase")
+                    .ilike("description", `${topupKey}%`)
+                    .maybeSingle();
+
+                  if (existingTopup) {
+                    console.log("[whop-webhook] payment.processed top-up already processed:", { userId, planId });
+                    return new Response(JSON.stringify({ ok: true, skipped: "already_processed" }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    });
+                  }
+
+                  const { error: quotaError } = await supabase.rpc("add_project_quota", {
+                    p_user_id: userId,
+                    p_amount: projects,
+                    p_type: "plan_purchase",
+                    p_description: `${topupKey} - ${projects} projects ($${metadata.amount_usd || "?"})`,
+                  });
+
+                  if (quotaError) {
+                    console.error("[whop-webhook] payment.processed project add failed:", quotaError);
+                  } else {
+                    console.log("[whop-webhook] payment.processed projects added:", { userId, projects, planId });
+                    return new Response(JSON.stringify({ ok: true, projects }), {
+                      status: 200,
+                      headers: { ...corsHeaders, "Content-Type": "application/json" },
+                    });
+                  }
+                }
+
+                // Handle legacy credit_purchase
                 if (metadata.type === "credit_purchase" && metadata.user_id && metadata.credits) {
                   const credits = parseInt(metadata.credits, 10);
                   const userId = metadata.user_id;
