@@ -186,6 +186,32 @@ export default function AdminUsers() {
     }
   };
 
+  const handleAddProjects = async () => {
+    if (!projectDialog.user || !projectAmount) return;
+    const amount = Number(projectAmount);
+    if (!Number.isInteger(amount) || amount === 0) {
+      toast.error('Enter a whole number different from 0');
+      return;
+    }
+    setSavingProjects(true);
+    try {
+      await updateUser({
+        userId: projectDialog.user.id,
+        quotaDelta: amount,
+        type: 'admin_adjustment',
+        description: `Admin adjusted project quota by ${amount}`,
+      } as any);
+      toast.success(`Updated project quota by ${amount}`);
+      setProjectDialog({ open: false, user: null });
+      setProjectAmount('');
+      await fetchUsers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update projects');
+    } finally {
+      setSavingProjects(false);
+    }
+  };
+
   const planNameToSlug = (name: string): string => {
     const map: Record<string, string> = {
       'starter': 'starter',
