@@ -302,11 +302,11 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Add credits (first month's worth) — with idempotency check
+      // Add credits + project quota (first month's worth) — with idempotency check
       const billingLabel = isYearlyPlan ? "yearly" : "monthly";
       const creditDescKey = `${plan.name} plan (Whop, ${billingLabel}) mem:${membershipId}`;
 
-      // Check if credits were already granted for this exact membership
+      // Check if already granted for this exact membership
       const { data: existingGrant } = await supabase
         .from("credit_transactions")
         .select("id")
@@ -316,22 +316,43 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (existingGrant) {
-        console.log("[whop-webhook] Credits already granted for membership:", membershipId, "- skipping");
+        console.log("[whop-webhook] Credits/quota already granted for membership:", membershipId, "- skipping");
       } else {
-        const { error: creditsError } = await supabase.rpc("add_credits", {
-          p_user_id: userId,
-          p_amount: plan.credits,
-          p_type: "plan_purchase",
-          p_description: `${creditDescKey} - ${plan.credits} credits`,
-        });
+        // Add credits (legacy)
+        if (plan.credits > 0) {
+          const { error: creditsError } = await supabase.rpc("add_credits", {
+            p_user_id: userId,
+            p_amount: plan.credits,
+            p_type: "plan_purchase",
+            p_description: `${creditDescKey} - ${plan.credits} credits`,
+          });
+          if (creditsError) console.error("[whop-webhook] Failed to add credits:", creditsError);
+        }
 
-        if (creditsError) {
-          console.error("[whop-webhook] Failed to add credits:", creditsError);
+        // Add project quota
+        const quotaProjects = plan.quota_projects || 0;
+        if (quotaProjects > 0) {
+          const { error: quotaError } = await supabase.rpc("add_project_quota", {
+            p_user_id: userId,
+            p_amount: quotaProjects,
+            p_type: "plan_purchase",
+            p_description: `${creditDescKey} - ${quotaProjects} projects`,
+          });
+          if (quotaError) console.error("[whop-webhook] Failed to add project quota:", quotaError);
+          else console.log("[whop-webhook] Project quota added:", quotaProjects, "for user:", userId);
         }
       }
 
-      // ─── Welcome credits: 5 free credits on first-ever plan purchase ───
+      // ─── Welcome project: 1 free project on first-ever plan purchase ───
       const { data: existingWelcome } = await supabase
+        .from("credit_transactions")
+        .select("id")
+        .eq("user_id", userId)
+        .eq("type", "admin_gift")
+        .eq("description", "Welcome project (first plan purchase)")
+        .limit(1);
+
+      const { data: existingOldWelcome } = await supabase
         .from("credit_transactions")
         .select("id")
         .eq("user_id", userId)
@@ -339,18 +360,18 @@ Deno.serve(async (req) => {
         .eq("description", "Welcome credits (first plan purchase)")
         .limit(1);
 
-      if ((existingWelcome?.length ?? 0) === 0) {
-        const { error: welcomeErr } = await supabase.rpc("add_credits", {
+      if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
+        const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
           p_user_id: userId,
-          p_amount: 5,
+          p_amount: 1,
           p_type: "admin_gift",
-          p_description: "Welcome credits (first plan purchase)",
+          p_description: "Welcome project (first plan purchase)",
           p_performed_by: userId,
         });
         if (welcomeErr) {
-          console.error("[whop-webhook] Failed to add welcome credits:", welcomeErr);
+          console.error("[whop-webhook] Failed to add welcome project:", welcomeErr);
         } else {
-          console.log("[whop-webhook] Welcome credits (5) granted to user:", userId);
+          console.log("[whop-webhook] Welcome project (1) granted to user:", userId);
         }
       }
 
@@ -358,6 +379,7 @@ Deno.serve(async (req) => {
         userId,
         plan: plan.name,
         credits: plan.credits,
+        quotaProjects: plan.quota_projects,
         billingPeriod: billingLabel,
       });
 
