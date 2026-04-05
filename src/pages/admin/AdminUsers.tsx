@@ -355,13 +355,13 @@ export default function AdminUsers() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-12">
+                  <TableCell colSpan={8} className="text-center py-12">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-12 text-sm">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-12 text-sm">
                     No users found
                   </TableCell>
                 </TableRow>
@@ -380,7 +380,8 @@ export default function AdminUsers() {
                         {(u.plan || 'free').charAt(0).toUpperCase() + (u.plan || 'free').slice(1)}
                       </span>
                     </TableCell>
-                    <TableCell className="font-semibold text-sm">{u.credits}</TableCell>
+                    <TableCell className="font-semibold text-sm">{(u as any).quota_projects ?? 0}</TableCell>
+                    <TableCell className="font-semibold text-sm text-muted-foreground">{u.credits}</TableCell>
                     <TableCell className="text-xs">
                       {u.payout_method ? (
                         <Tooltip>
