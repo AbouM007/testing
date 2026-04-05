@@ -88,8 +88,57 @@ const isMarketplaceNoiseTitle = (value: string) => {
 const isMarketplaceNoiseText = (value: string) => {
   const v = value.toLowerCase();
   if (!v) return true;
-  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us|smarter shopping, better living|discover incredible deals and a vast selection|shop smart and save big on everything you need/
+  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us|smarter shopping, better living|discover incredible deals and a vast selection|shop smart and save big on everything you need|discover an extensive selection of products from around the globe at competitive prices|seamless shopping experience for all your needs|i'?m shopping for\.{0,3}$/
     .test(v);
+};
+
+const isAliExpressGenericDescription = (value: string) => {
+  const v = sanitizeText(value || "", 400).toLowerCase();
+  if (!v) return true;
+  return /smarter shopping, better living|discover an extensive selection of products from around the globe at competitive prices|seamless shopping experience for all your needs|ali(express|baba)(\.com)?|i'?m shopping for/.test(v);
+};
+
+const decodeEscapedText = (value: string) =>
+  sanitizeText(
+    (value || "")
+      .replace(/\\u0026/gi, "&")
+      .replace(/\\u003c/gi, "<")
+      .replace(/\\u003e/gi, ">")
+      .replace(/\\\//g, "/")
+      .replace(/\\n/g, " ")
+      .replace(/\\t/g, " ")
+      .replace(/\\r/g, " ")
+      .replace(/\\"/g, '"'),
+    400,
+  );
+
+const extractAliExpressSeoText = (
+  rawHtml: string,
+): { title: string; description: string } => {
+  const result = { title: "", description: "" };
+  const patterns = [
+    /"seo":\s*\{[\s\S]{0,4000}?"title":\s*"([^"\\]*(?:\\.[^"\\]*)*)"[\s\S]{0,4000}?"description":\s*"([^"\\]*(?:\\.[^"\\]*)*)"/i,
+    /"metaDataComponent":\s*\{[\s\S]{0,4000}?"title":\s*"([^"\\]*(?:\\.[^"\\]*)*)"[\s\S]{0,4000}?"description":\s*"([^"\\]*(?:\\.[^"\\]*)*)"/i,
+    /"pageTitle":\s*"([^"\\]*(?:\\.[^"\\]*)*)"[\s\S]{0,2000}?"pageDescription":\s*"([^"\\]*(?:\\.[^"\\]*)*)"/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = rawHtml.match(pattern);
+    if (!match) continue;
+
+    const title = cleanMarketplaceTitle(decodeEscapedText(match[1] || ""));
+    const description = decodeEscapedText(match[2] || "");
+
+    if (title && !isMarketplaceNoiseTitle(title) && !isMarketplaceNoiseText(title)) {
+      result.title = title;
+    }
+    if (description && !isAliExpressGenericDescription(description)) {
+      result.description = description;
+    }
+    if (result.title || result.description) return result;
+  }
+
+  return result;
 };
 
 const extractAliExpressTitleFromSummImagePath = (rawHtml: string): string => {
@@ -1317,6 +1366,7 @@ serve(async (req) => {
       let aeImage = "";
 
       for (const htmlSource of htmlSources) {
+        const sourceSeoText = extractAliExpressSeoText(htmlSource);
         for (const p of aeSSRTitlePatterns) {
           const m = htmlSource.match(p);
           if (m?.[1]) {
@@ -1360,6 +1410,7 @@ serve(async (req) => {
         );
 
         aeTitleCandidates.push(
+          sourceSeoText.title,
           sourceOgTitle,
           sourceTitleTag,
           sourceJsonLd.name,
@@ -1368,6 +1419,7 @@ serve(async (req) => {
           firecrawlMetadataTitle,
         );
         aeDescCandidates.push(
+          sourceSeoText.description,
           sourceJsonLd.description,
           extractNearH1Description(htmlSource),
           sourceMetaDescription,
@@ -1394,7 +1446,8 @@ serve(async (req) => {
       const aeDesc = aeDescCandidates
         .map((candidate) => sanitizeText(candidate || "", 320))
         .find((candidate) =>
-          candidate.length >= 30 && !isMarketplaceNoiseText(candidate)
+          candidate.length >= 30 && !isMarketplaceNoiseText(candidate) &&
+          !isAliExpressGenericDescription(candidate)
         ) ||
         extractMarketplaceMarkdownDescription(rawMarkdown, aeTitle) ||
         buildAliExpressDescriptionFromTitle(aeTitle);
