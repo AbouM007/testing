@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users } from 'lucide-react';
+import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users, FolderPlus } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminPagination from '@/components/admin/AdminPagination';
@@ -17,6 +17,8 @@ interface Profile {
   email: string | null;
   full_name: string | null;
   credits: number;
+  quota_projects: number;
+  pricing_model: string;
   created_at: string;
   is_admin: boolean;
   plan: string;
@@ -28,6 +30,7 @@ interface PricingPlan {
   id: string;
   name: string;
   credits: number;
+  quota_projects: number;
   price_mad: number;
 }
 
@@ -60,9 +63,12 @@ export default function AdminUsers() {
   const [loading, setLoading] = useState(true);
   const [creditDialog, setCreditDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [creditAmount, setCreditAmount] = useState('');
+  const [projectDialog, setProjectDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
+  const [projectAmount, setProjectAmount] = useState('');
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [savingCredits, setSavingCredits] = useState(false);
+  const [savingProjects, setSavingProjects] = useState(false);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
   const [deleteDialog, setDeleteDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
@@ -123,7 +129,7 @@ export default function AdminUsers() {
 
     supabase
       .from('pricing_plans')
-      .select('id, name, credits, price_mad')
+      .select('id, name, credits, quota_projects, price_mad')
       .eq('is_active', true)
       .order('sort_order')
       .then(({ data }) => {
@@ -178,6 +184,32 @@ export default function AdminUsers() {
       toast.error(error instanceof Error ? error.message : 'Failed to update credits');
     } finally {
       setSavingCredits(false);
+    }
+  };
+
+  const handleAddProjects = async () => {
+    if (!projectDialog.user || !projectAmount) return;
+    const amount = Number(projectAmount);
+    if (!Number.isInteger(amount) || amount === 0) {
+      toast.error('Enter a whole number different from 0');
+      return;
+    }
+    setSavingProjects(true);
+    try {
+      await updateUser({
+        userId: projectDialog.user.id,
+        quotaDelta: amount,
+        type: 'admin_adjustment',
+        description: `Admin adjusted project quota by ${amount}`,
+      } as any);
+      toast.success(`Updated project quota by ${amount}`);
+      setProjectDialog({ open: false, user: null });
+      setProjectAmount('');
+      await fetchUsers();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to update projects');
+    } finally {
+      setSavingProjects(false);
     }
   };
 
@@ -314,6 +346,7 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Email</TableHead>
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
+                <TableHead className="text-xs">Projects</TableHead>
                 <TableHead className="text-xs">Credits</TableHead>
                 <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
@@ -323,13 +356,13 @@ export default function AdminUsers() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-12">
+                  <TableCell colSpan={8} className="text-center py-12">
                     <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center text-muted-foreground py-12 text-sm">
+                  <TableCell colSpan={8} className="text-center text-muted-foreground py-12 text-sm">
                     No users found
                   </TableCell>
                 </TableRow>
@@ -348,7 +381,8 @@ export default function AdminUsers() {
                         {(u.plan || 'free').charAt(0).toUpperCase() + (u.plan || 'free').slice(1)}
                       </span>
                     </TableCell>
-                    <TableCell className="font-semibold text-sm">{u.credits}</TableCell>
+                    <TableCell className="font-semibold text-sm">{(u as any).quota_projects ?? 0}</TableCell>
+                    <TableCell className="font-semibold text-sm text-muted-foreground">{u.credits}</TableCell>
                     <TableCell className="text-xs">
                       {u.payout_method ? (
                         <Tooltip>
@@ -386,6 +420,13 @@ export default function AdminUsers() {
                           title="Manage Credits"
                         >
                           <Coins className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setProjectDialog({ open: true, user: u })}
+                          className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors"
+                          title="Manage Projects"
+                        >
+                          <FolderPlus className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setDeleteDialog({ open: true, user: u })}
@@ -440,7 +481,7 @@ export default function AdminUsers() {
                   <div className="text-sm font-bold text-foreground">Free</div>
                   {savingPlanId === 'free' && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                 </div>
-                <div className="text-xs text-muted-foreground">0 credits</div>
+                <div className="text-xs text-muted-foreground">0 projects</div>
                 <div className="text-xs text-destructive font-medium">Remove plan</div>
               </button>
               {pricingPlans.map((plan) => {
@@ -460,7 +501,7 @@ export default function AdminUsers() {
                       <div className="text-sm font-bold text-foreground">{plan.name}</div>
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                     </div>
-                    <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
+                    <div className="text-xs text-muted-foreground">{plan.quota_projects} projects</div>
                     <div className="text-xs text-primary font-medium">${plan.price_mad}</div>
                   </button>
                 );
@@ -496,6 +537,37 @@ export default function AdminUsers() {
               {savingCredits ? (
                 <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
               ) : 'Apply Credits'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Project Quota Dialog */}
+      <Dialog open={projectDialog.open} onOpenChange={(open) => setProjectDialog({ open, user: open ? projectDialog.user : null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Manage Project Quota</DialogTitle>
+            <DialogDescription>{projectDialog.user?.email}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Projects left: <span className="font-bold text-foreground">{(projectDialog.user as any)?.quota_projects ?? 0}</span>
+            </p>
+            <Input
+              type="number"
+              step="1"
+              placeholder="Amount (negative to deduct)"
+              value={projectAmount}
+              onChange={(e) => setProjectAmount(e.target.value)}
+            />
+            <button
+              onClick={handleAddProjects}
+              disabled={savingProjects}
+              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
+            >
+              {savingProjects ? (
+                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
+              ) : 'Apply Projects'}
             </button>
           </div>
         </DialogContent>
