@@ -814,11 +814,11 @@ export default function NewProject() {
                   </p>
 
                   {creationType === 'test_lp' ? (
-                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} />
+                    <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'ad' ? (
-                    <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} />
+                    <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'video' || creationType === 'hg_video' || creationType === 'ugc_v2' ? (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2'} isUgcV2={creationType === 'ugc_v2'} pricingModel={profile?.pricing_model ?? 'credits'} />
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2'} isUgcV2={creationType === 'ugc_v2'} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : null}
                 </motion.div>
               </div>
