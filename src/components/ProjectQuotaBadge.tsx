@@ -36,7 +36,7 @@ export function ProjectQuotaBadge({ quota, plan, size = 'md' }: Props) {
         ${isSm ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-xs'} font-semibold`}
     >
       <FolderKanban className={isSm ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-      <span>{quota}</span>
+      <span>{quota} {lang === 'ar' ? 'متبقي' : isSm ? 'left' : 'projects left'}</span>
       {/* Mini progress bar */}
       <div className={`${isSm ? 'w-8 h-1' : 'w-10 h-1.5'} rounded-full bg-foreground/10 overflow-hidden`}>
         <div
