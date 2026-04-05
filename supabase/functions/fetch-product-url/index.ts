@@ -56,10 +56,12 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
     .replace(/\s*[|–-]\s*Temu\s*.*$/i, '')
     .replace(/^Temu\s*[:|–-]\s*/i, '')
-    .replace(/\s*[|–-]\s*(?:Buy\s+.*?on\s+)?AliExpress\s*$/i, '')
+    .replace(/\s*[|–-]\s*(?:Buy\s+.*?on\s+)?AliExpress(?:\s+\d+)?\s*$/i, '')
     .replace(/^AliExpress\s*[:|–-]\s*/i, '')
     .replace(/\s*[|–-]\s*Free Shipping.*$/i, '')
     .trim();
+
+const isAliExpressItemIdTitle = (value: string) => /^(?:item\s*)?\d{8,}$|^item\s+\d{8,}$/i.test(value.trim());
 
 const isMarketplaceNoiseTitle = (value: string) => {
   const v = value.toLowerCase().trim();
@@ -68,6 +70,8 @@ const isMarketplaceNoiseTitle = (value: string) => {
   if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
   if (/^temu$/i.test(v)) return true;
   if (/^recaptcha$/i.test(v)) return true;
+  if (/^placeholder product$/i.test(v)) return true;
+  if (isAliExpressItemIdTitle(v)) return true;
   if (v.length < 5) return true;
   return false;
 };
@@ -75,7 +79,62 @@ const isMarketplaceNoiseTitle = (value: string) => {
 const isMarketplaceNoiseText = (value: string) => {
   const v = value.toLowerCase();
   if (!v) return true;
-  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us/.test(v);
+  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us|smarter shopping, better living|discover incredible deals and a vast selection|shop smart and save big on everything you need/.test(v);
+};
+
+const extractAliExpressTitleFromSummImagePath = (rawHtml: string): string => {
+  const match = rawHtml.match(/summImagePathList"\s*:\s*\["[^"\n]+\/([^"/]+?)\.jpg_\d+x\d+\.jpg/i);
+  if (!match?.[1]) return '';
+
+  try {
+    return sanitizeText(decodeURIComponent(match[1]).replace(/[-_]+/g, ' '), 120);
+  } catch {
+    return sanitizeText(match[1].replace(/[-_]+/g, ' '), 120);
+  }
+};
+
+const pickBestProductTitle = (candidates: string[]): string => {
+  let best = '';
+  let bestScore = Number.NEGATIVE_INFINITY;
+
+  for (const rawCandidate of candidates) {
+    const candidate = cleanMarketplaceTitle(sanitizeText(rawCandidate || '', 120));
+    if (!candidate || isMarketplaceNoiseTitle(candidate) || isMarketplaceNoiseText(candidate)) continue;
+
+    let score = 0;
+    if (!isAliExpressItemIdTitle(candidate)) score += 6;
+    if (candidate.split(/\s+/).length >= 4) score += 2;
+    if (candidate.length >= 24) score += 2;
+    if (/[A-Za-zÀ-ÿ\u0600-\u06FF]/.test(candidate)) score += 1;
+    if (/\d+\s*V/i.test(candidate)) score += 1;
+    if (/item\s+\d{8,}/i.test(candidate)) score -= 8;
+
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+
+  return best;
+};
+
+const buildAliExpressDescriptionFromTitle = (title: string): string => {
+  const cleanedTitle = cleanMarketplaceTitle(title);
+  if (!cleanedTitle || isMarketplaceNoiseTitle(cleanedTitle)) return '';
+
+  const details: string[] = [];
+  const voltageMatches = Array.from(new Set(cleanedTitle.match(/\b\d+\s*V\b/gi) || []))
+    .map((value) => value.replace(/\s+/g, ''));
+
+  if (/hogedruk|high[-\s]?pressure/i.test(cleanedTitle)) details.push('high-pressure cleaning');
+  if (/draadloos|wireless|cordless/i.test(cleanedTitle)) details.push('cordless use');
+  if (/lithium/i.test(cleanedTitle)) details.push('a lithium-battery setup');
+  if (voltageMatches.length > 0) details.push(`support for ${voltageMatches.join(', ')}`);
+  if (/wash|washer|wasstraat|reinig|clean/i.test(cleanedTitle)) details.push('washing and outdoor cleaning tasks');
+
+  if (details.length === 0) return cleanedTitle;
+
+  return sanitizeText(`${cleanedTitle}. Designed for ${details.join(', ')}.`, 280);
 };
 
 const extractJsonLdProductText = (rawHtml: string): { name: string; description: string } => {
@@ -686,6 +745,27 @@ serve(async (req) => {
     let rawMarkdown = '';
     let extractedTitle = '';
     let extractedDescription = '';
+    let aliExpressMetadataHtml = '';
+
+    const fetchDirectHtml = async () => {
+      const pageRes = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+      if (!pageRes.ok) {
+        throw new Error(`Page returned HTTP ${pageRes.status}`);
+      }
+
+      const html = await pageRes.text();
+      if (html.length < 200) {
+        throw new Error('Page returned very little content');
+      }
+
+      return html;
+    };
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
     const isAliExpressSite = /aliexpress\.com/i.test(url);
@@ -887,20 +967,7 @@ serve(async (req) => {
 
     if (!usedFirecrawl) {
       try {
-        const pageRes = await fetch(url, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-            'Accept': 'text/html,application/xhtml+xml',
-            'Accept-Language': 'en-US,en;q=0.9',
-          },
-        });
-        if (!pageRes.ok) {
-          throw new Error(`Page returned HTTP ${pageRes.status}`);
-        }
-        rawHtml = await pageRes.text();
-        if (rawHtml.length < 200) {
-          throw new Error('Page returned very little content');
-        }
+        rawHtml = await fetchDirectHtml();
       } catch (fetchErr) {
         console.error('Page fetch failed:', fetchErr);
         return new Response(JSON.stringify({
@@ -913,6 +980,18 @@ serve(async (req) => {
         }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
+      }
+    }
+
+    if (isAliExpressSite) {
+      aliExpressMetadataHtml = rawHtml;
+      if (usedFirecrawl) {
+        try {
+          aliExpressMetadataHtml = await fetchDirectHtml();
+          console.log(`AliExpress direct metadata HTML fetched: ${aliExpressMetadataHtml.length} chars`);
+        } catch (error) {
+          console.warn('AliExpress direct metadata fetch failed, using rendered HTML only:', error);
+        }
       }
     }
 
@@ -958,6 +1037,7 @@ serve(async (req) => {
     // ── AliExpress SSR data extraction ──
     let aliExpressExtracted: { title: string; description: string; imageUrl: string } | null = null;
     if (isAliExpressSite) {
+      const htmlSources = [rawHtml, aliExpressMetadataHtml].filter(Boolean);
       const aeSSRTitlePatterns = [
         /"(?:subject|productTitle|title)"\s*:\s*"([^"]{8,200})"/i,
         /"(?:product_title|itemTitle|goodsTitle)"\s*:\s*"([^"]{8,200})"/i,
@@ -967,61 +1047,69 @@ serve(async (req) => {
       ];
       const aeSSRImagePatterns = [
         /"(?:imageUrl|imageBigViewURL|imagePathList|mainImage|productImage)"\s*:\s*"([^"]+)"/gi,
-        /(https?:\/\/(?:ae-pic-a1\.aliexpress-media\.com|ae\d*\.alicdn\.com)\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/gi,
+        /(https?:\/\/(?:ae-pic-a1\.aliexpress-media\.com|ae\d*\.alicdn\.com)\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp|avif)[^"'\s]*)/gi,
       ];
 
-      let aeTitle = '';
-      let aeDesc = '';
+      const aeTitleCandidates: string[] = [];
+      const aeDescCandidates: string[] = [];
       let aeImage = '';
 
-      for (const p of aeSSRTitlePatterns) {
-        const m = rawHtml.match(p);
-        if (m?.[1]) {
-          const candidate = sanitizeText(m[1], 120);
-          if (!isMarketplaceNoiseTitle(candidate) && !isMarketplaceNoiseText(candidate)) {
-            aeTitle = cleanMarketplaceTitle(candidate);
-            break;
+      for (const htmlSource of htmlSources) {
+        for (const p of aeSSRTitlePatterns) {
+          const m = htmlSource.match(p);
+          if (m?.[1]) {
+            aeTitleCandidates.push(m[1]);
           }
         }
-      }
 
-      for (const p of aeSSRDescPatterns) {
-        const m = rawHtml.match(p);
-        if (m?.[1]) {
-          const candidate = sanitizeText(m[1], 320);
-          if (!isMarketplaceNoiseText(candidate)) { aeDesc = candidate; break; }
-        }
-      }
-
-      for (const p of aeSSRImagePatterns) {
-        for (const m of rawHtml.matchAll(p)) {
-          const candidate = (m[1] || m[0] || '').replace(/&amp;/g, '&');
-          if (candidate && /alicdn\.com|aliexpress-media\.com/i.test(candidate) && !/logo|icon|sprite|avatar|flag/i.test(candidate)) {
-            aeImage = candidate;
-            break;
+        for (const p of aeSSRDescPatterns) {
+          const m = htmlSource.match(p);
+          if (m?.[1]) {
+            aeDescCandidates.push(m[1]);
           }
         }
-        if (aeImage) break;
-      }
 
-      // If SSR JSON patterns didn't find a title, try <title> tag and og:title as last resort
-      if (!aeTitle) {
-        const aeTitleTag = sanitizeText(rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
-        const aeOgTitle = sanitizeText(
-          pickMetaContent(rawHtml, [
+        const sourceTitleTag = sanitizeText(htmlSource.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || '', 120);
+        const sourceOgTitle = sanitizeText(
+          pickMetaContent(htmlSource, [
             /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
             /<meta[^>]+name=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
           ]),
           120,
         );
-        for (const candidate of [aeOgTitle, aeTitleTag]) {
-          const cleaned = cleanMarketplaceTitle(candidate);
-          if (cleaned && !isMarketplaceNoiseTitle(cleaned) && !isMarketplaceNoiseText(cleaned) && !/recaptcha/i.test(cleaned)) {
-            aeTitle = cleaned;
-            break;
+        const sourceJsonLd = extractJsonLdProductText(htmlSource);
+        const sourceSummImageTitle = extractAliExpressTitleFromSummImagePath(htmlSource);
+        const sourceH1 = sanitizeText(htmlSource.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || '', 120);
+        const sourceMetaDescription = sanitizeText(
+          pickMetaContent(htmlSource, [
+            /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+            /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+            /<meta[^>]+name=["']twitter:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          ]),
+          320,
+        );
+
+        aeTitleCandidates.push(sourceOgTitle, sourceTitleTag, sourceJsonLd.name, sourceSummImageTitle, sourceH1);
+        aeDescCandidates.push(sourceJsonLd.description, extractNearH1Description(htmlSource), sourceMetaDescription);
+
+        for (const p of aeSSRImagePatterns) {
+          for (const m of htmlSource.matchAll(p)) {
+            const candidate = (m[1] || m[0] || '').replace(/&amp;/g, '&');
+            if (candidate && /alicdn\.com|aliexpress-media\.com/i.test(candidate) && !/logo|icon|sprite|avatar|flag/i.test(candidate)) {
+              aeImage = candidate;
+              break;
+            }
           }
+          if (aeImage) break;
         }
       }
+
+      const aeTitle = pickBestProductTitle(aeTitleCandidates);
+      const aeDesc = aeDescCandidates
+        .map((candidate) => sanitizeText(candidate || '', 320))
+        .find((candidate) => candidate.length >= 30 && !isMarketplaceNoiseText(candidate))
+        || extractMarketplaceMarkdownDescription(rawMarkdown, aeTitle)
+        || buildAliExpressDescriptionFromTitle(aeTitle);
 
       if (aeTitle || aeImage) {
         aliExpressExtracted = { title: aeTitle, description: aeDesc, imageUrl: aeImage };
