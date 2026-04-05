@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban } from 'lucide-react';
+import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useEffect, useState } from 'react';
@@ -45,13 +46,7 @@ export default function AppLayout() {
                     {profile.credits}
                   </Link>
                 ) : (
-                  <Link
-                    to="/dashboard"
-                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/60 text-muted-foreground text-xs font-medium hover:bg-muted transition-colors"
-                  >
-                    <FolderKanban className="w-3.5 h-3.5" />
-                    {profile.quota_projects ?? 0} projects
-                  </Link>
+                  <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
                 )
               )}
               {user && profile && (
