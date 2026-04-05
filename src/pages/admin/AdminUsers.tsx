@@ -129,7 +129,7 @@ export default function AdminUsers() {
 
     supabase
       .from('pricing_plans')
-      .select('id, name, credits, price_mad')
+      .select('id, name, credits, quota_projects, price_mad')
       .eq('is_active', true)
       .order('sort_order')
       .then(({ data }) => {
