@@ -687,6 +687,7 @@ serve(async (req) => {
     let extractedDescription = '';
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
+    const isAliExpressSite = /aliexpress\.com/i.test(url);
     const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
     const isTemuSite = /temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
@@ -695,6 +696,53 @@ serve(async (req) => {
 
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
+
+    const tryAliExpressFirecrawlRecovery = async (reason: string): Promise<boolean> => {
+      if (!isAliExpressSite || !FIRECRAWL_API_KEY) return false;
+      try {
+        console.log(`Retrying AliExpress with Firecrawl (${reason}), longer wait...`);
+        const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            url,
+            formats: ['html', 'markdown'],
+            onlyMainContent: false,
+            waitFor: 15000,
+          }),
+        });
+        if (!fcRes.ok) {
+          console.warn('AliExpress Firecrawl recovery failed:', fcRes.status);
+          return false;
+        }
+        const fcData = await fcRes.json();
+        const fcHtml = fcData?.data?.html || fcData?.html || '';
+        const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+        if (fcHtml.length <= 500) return false;
+
+        rawHtml = fcHtml;
+        rawMarkdown = fcMarkdown;
+        usedFirecrawl = true;
+
+        if (projectId && serviceClient) {
+          serviceClient.from('generation_costs').insert({
+            project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
+            block_index: null, input_tokens: 0, output_tokens: 0,
+            raw_usage: { note: `AliExpress Firecrawl recovery: ${reason}`, url },
+            cost_usd: 0.0063,
+          }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
+        }
+
+        console.log(`AliExpress Firecrawl recovery returned ${rawHtml.length} chars of HTML`);
+        return hasAliExpressProductSignals(rawHtml);
+      } catch (e) {
+        console.warn('AliExpress Firecrawl recovery error:', e);
+        return false;
+      }
+    };
 
     const tryTemuFirecrawlRecovery = async (reason: string): Promise<boolean> => {
       if (!isTemuSite || usedFirecrawl || !FIRECRAWL_API_KEY) return false;
