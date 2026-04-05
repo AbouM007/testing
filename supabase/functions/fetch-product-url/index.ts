@@ -954,6 +954,61 @@ serve(async (req) => {
       });
     }
 
+    // ── AliExpress SSR data extraction ──
+    let aliExpressExtracted: { title: string; description: string; imageUrl: string } | null = null;
+    if (isAliExpressSite) {
+      const aeSSRTitlePatterns = [
+        /"(?:subject|productTitle|title)"\s*:\s*"([^"]{8,200})"/i,
+        /"(?:product_title|itemTitle|goodsTitle)"\s*:\s*"([^"]{8,200})"/i,
+      ];
+      const aeSSRDescPatterns = [
+        /"(?:description|productDescription|detail)"\s*:\s*"([^"]{15,500})"/i,
+      ];
+      const aeSSRImagePatterns = [
+        /"(?:imageUrl|imageBigViewURL|imagePathList|mainImage|productImage)"\s*:\s*"([^"]+)"/gi,
+        /(https?:\/\/(?:ae-pic-a1\.aliexpress-media\.com|ae\d*\.alicdn\.com)\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/gi,
+      ];
+
+      let aeTitle = '';
+      let aeDesc = '';
+      let aeImage = '';
+
+      for (const p of aeSSRTitlePatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 120);
+          if (!isMarketplaceNoiseTitle(candidate) && !isMarketplaceNoiseText(candidate)) {
+            aeTitle = cleanMarketplaceTitle(candidate);
+            break;
+          }
+        }
+      }
+
+      for (const p of aeSSRDescPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 320);
+          if (!isMarketplaceNoiseText(candidate)) { aeDesc = candidate; break; }
+        }
+      }
+
+      for (const p of aeSSRImagePatterns) {
+        for (const m of rawHtml.matchAll(p)) {
+          const candidate = (m[1] || m[0] || '').replace(/&amp;/g, '&');
+          if (candidate && /alicdn\.com|aliexpress-media\.com/i.test(candidate) && !/logo|icon|sprite|avatar|flag/i.test(candidate)) {
+            aeImage = candidate;
+            break;
+          }
+        }
+        if (aeImage) break;
+      }
+
+      if (aeTitle || aeImage) {
+        aliExpressExtracted = { title: aeTitle, description: aeDesc, imageUrl: aeImage };
+        console.log(`AliExpress SSR extraction: title="${aeTitle}" image=${aeImage ? 'found' : 'none'}`);
+      }
+    }
+
     // ── Temu SSR data extraction ──
     // Temu embeds product data in script tags as JSON; extract before metadata parsing
     let temuExtracted: { title: string; description: string; imageUrl: string } | null = null;
@@ -1047,20 +1102,24 @@ serve(async (req) => {
       320,
     );
 
-    if (isTemuSite && temuExtracted?.title) {
+    if (isAliExpressSite && aliExpressExtracted?.title) {
+      // AliExpress: trust SSR-extracted data
+      extractedTitle = aliExpressExtracted.title;
+      extractedDescription = aliExpressExtracted.description || metaDescription || extractedTitle;
+      console.log(`AliExpress SSR picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isTemuSite && temuExtracted?.title) {
       // Temu: only trust SSR metadata when we have a valid product title
       extractedTitle = temuExtracted.title;
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     } else if (isTemuSite) {
-      // Temu often returns geo/captcha UI text in metadata; force AI fallback instead of returning bad values
       extractedTitle = '';
       extractedDescription = '';
       console.log('Temu metadata not reliable, falling back to AI extraction');
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
-        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
+        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v) && !isMarketplaceNoiseTitle(v));
 
       const descriptionCandidates = [
         jsonLdDescription,
@@ -1071,8 +1130,15 @@ serve(async (req) => {
         .map((v) => sanitizeText(v || '', 320))
         .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
 
-      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(markdownTitle) || 'Product Name Not Found';
-      extractedDescription = descriptionCandidates[0] || metaDescription || extractedTitle;
+      extractedTitle = titleCandidates[0] || '';
+      extractedDescription = descriptionCandidates[0] || '';
+      
+      // If title is still noise or empty, fall through to AI
+      if (isMarketplaceNoiseTitle(extractedTitle)) {
+        extractedTitle = '';
+        extractedDescription = '';
+        console.log('Marketplace metadata is noise, falling back to AI extraction');
+      }
     } else {
       extractedTitle = sanitizeText(metaTitle || titleTag, 90);
       extractedDescription = sanitizeText(metaDescription, 280);
