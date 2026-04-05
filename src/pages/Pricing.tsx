@@ -133,12 +133,18 @@ export default function Pricing() {
             className="text-center"
           >
             {profile && (
-              <p className="text-sm text-muted-foreground mb-5">
-                {t('choosePlan.currentPlan')}:{' '}
-                <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
-                <span className="mx-2 text-border">·</span>
-                <span className="font-semibold text-foreground">{profile.quota_projects}</span> {lang === 'ar' ? 'مشروع متبقي' : 'projects remaining'}
-              </p>
+              <div className="inline-flex items-center gap-3 px-5 py-2.5 rounded-full border border-border bg-card/80 backdrop-blur-sm shadow-sm mb-6">
+                <div className="flex items-center gap-1.5">
+                  <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                  <span className="text-xs font-medium text-muted-foreground">{t('choosePlan.currentPlan')}</span>
+                  <span className="text-sm font-bold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
+                </div>
+                <div className="w-px h-4 bg-border" />
+                <div className="flex items-center gap-1.5">
+                  <span className="text-sm font-bold text-primary">{profile.quota_projects}</span>
+                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'مشروع متبقي' : 'projects left'}</span>
+                </div>
+              </div>
             )}
             <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight">
               {t('pricing.title')}
