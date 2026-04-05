@@ -39,8 +39,15 @@ const sanitizeText = (value: string, maxLen: number) =>
 const isTemuChallengeHtml = (html: string) =>
   /Security Verification|captcha|verify.*human|challenge.*required|id=["']imageSemantics["']|\bverifyDialog\b|Click on the corresponding images/i.test(html);
 
+const isAliExpressChallengeHtml = (html: string) =>
+  /Security Verification|captcha|verify.*human|challenge.*required|punish|_bx_verify|slider.*verify/i.test(html)
+  || (!/productTitle|product-title|product-info|ItemTitle|ogTitle/i.test(html) && html.length < 50000);
+
 const hasTemuProductSignals = (html: string) =>
   /"goodsName"|"goods_name"|"goodsTitle"|"goods_title"|"goods_gallery_url"|window\.__rawData__|window\.rawData|og:image|twitter:image|(?:https?:)?\\?\/\\?\/(?:img|aimg)\.kwcdn\.com/i.test(html);
+
+const hasAliExpressProductSignals = (html: string) =>
+  /productTitle|product-title|ItemTitle|"subject"|"title"|skuAttr|imageBigViewURL|og:title/i.test(html);
 
 const cleanMarketplaceTitle = (value: string) =>
   value
@@ -49,7 +56,20 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/^Alibaba\.?com\s*[:|–-]\s*/i, '')
     .replace(/\s*[|–-]\s*Temu\s*.*$/i, '')
     .replace(/^Temu\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*(?:Buy\s+.*?on\s+)?AliExpress\s*$/i, '')
+    .replace(/^AliExpress\s*[:|–-]\s*/i, '')
+    .replace(/\s*[|–-]\s*Free Shipping.*$/i, '')
     .trim();
+
+const isMarketplaceNoiseTitle = (value: string) => {
+  const v = value.toLowerCase().trim();
+  if (!v) return true;
+  if (/^aliexpress\.?(?:com)?$/i.test(v)) return true;
+  if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
+  if (/^temu$/i.test(v)) return true;
+  if (v.length < 5) return true;
+  return false;
+};
 
 const isMarketplaceNoiseText = (value: string) => {
   const v = value.toLowerCase();
@@ -667,6 +687,7 @@ serve(async (req) => {
     let extractedDescription = '';
 
     // Detect sites that need Firecrawl (block bots or are JS-heavy)
+    const isAliExpressSite = /aliexpress\.com/i.test(url);
     const isJsHeavySite = /alibaba\.com|aliexpress\.com|1688\.com/i.test(url);
     const isTemuSite = /temu\.com/i.test(url);
     const isAmazonSite = /amazon\.\w|amzn\./i.test(url);
@@ -675,6 +696,53 @@ serve(async (req) => {
 
     // ── Step 1: Fetch the page HTML ──
     let usedFirecrawl = false;
+
+    const tryAliExpressFirecrawlRecovery = async (reason: string): Promise<boolean> => {
+      if (!isAliExpressSite || !FIRECRAWL_API_KEY) return false;
+      try {
+        console.log(`Retrying AliExpress with Firecrawl (${reason}), longer wait...`);
+        const fcRes = await fetch('https://api.firecrawl.dev/v1/scrape', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            url,
+            formats: ['html', 'markdown'],
+            onlyMainContent: false,
+            waitFor: 15000,
+          }),
+        });
+        if (!fcRes.ok) {
+          console.warn('AliExpress Firecrawl recovery failed:', fcRes.status);
+          return false;
+        }
+        const fcData = await fcRes.json();
+        const fcHtml = fcData?.data?.html || fcData?.html || '';
+        const fcMarkdown = fcData?.data?.markdown || fcData?.markdown || '';
+        if (fcHtml.length <= 500) return false;
+
+        rawHtml = fcHtml;
+        rawMarkdown = fcMarkdown;
+        usedFirecrawl = true;
+
+        if (projectId && serviceClient) {
+          serviceClient.from('generation_costs').insert({
+            project_id: projectId, call_type: 'scrape', model: 'firecrawl/scrape',
+            block_index: null, input_tokens: 0, output_tokens: 0,
+            raw_usage: { note: `AliExpress Firecrawl recovery: ${reason}`, url },
+            cost_usd: 0.0063,
+          }).then(({ error }: any) => { if (error) console.error('Scrape cost log error:', error); });
+        }
+
+        console.log(`AliExpress Firecrawl recovery returned ${rawHtml.length} chars of HTML`);
+        return hasAliExpressProductSignals(rawHtml);
+      } catch (e) {
+        console.warn('AliExpress Firecrawl recovery error:', e);
+        return false;
+      }
+    };
 
     const tryTemuFirecrawlRecovery = async (reason: string): Promise<boolean> => {
       if (!isTemuSite || usedFirecrawl || !FIRECRAWL_API_KEY) return false;
@@ -867,6 +935,12 @@ serve(async (req) => {
       }
     }
 
+    // AliExpress-specific: if HTML has no product signals, try Firecrawl with longer wait
+    if (isAliExpressSite && !hasAliExpressProductSignals(rawHtml)) {
+      console.warn('AliExpress HTML missing product signals, attempting Firecrawl recovery');
+      await tryAliExpressFirecrawlRecovery('missing-product-signals');
+    }
+
     if (isTemuSite && (isTemuChallengeHtml(rawHtml) || !hasTemuProductSignals(rawHtml))) {
       return new Response(JSON.stringify({
         productName: '',
@@ -878,6 +952,61 @@ serve(async (req) => {
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // ── AliExpress SSR data extraction ──
+    let aliExpressExtracted: { title: string; description: string; imageUrl: string } | null = null;
+    if (isAliExpressSite) {
+      const aeSSRTitlePatterns = [
+        /"(?:subject|productTitle|title)"\s*:\s*"([^"]{8,200})"/i,
+        /"(?:product_title|itemTitle|goodsTitle)"\s*:\s*"([^"]{8,200})"/i,
+      ];
+      const aeSSRDescPatterns = [
+        /"(?:description|productDescription|detail)"\s*:\s*"([^"]{15,500})"/i,
+      ];
+      const aeSSRImagePatterns = [
+        /"(?:imageUrl|imageBigViewURL|imagePathList|mainImage|productImage)"\s*:\s*"([^"]+)"/gi,
+        /(https?:\/\/(?:ae-pic-a1\.aliexpress-media\.com|ae\d*\.alicdn\.com)\/kf\/[^"'\s]+\.(?:jpg|jpeg|png|webp)[^"'\s]*)/gi,
+      ];
+
+      let aeTitle = '';
+      let aeDesc = '';
+      let aeImage = '';
+
+      for (const p of aeSSRTitlePatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 120);
+          if (!isMarketplaceNoiseTitle(candidate) && !isMarketplaceNoiseText(candidate)) {
+            aeTitle = cleanMarketplaceTitle(candidate);
+            break;
+          }
+        }
+      }
+
+      for (const p of aeSSRDescPatterns) {
+        const m = rawHtml.match(p);
+        if (m?.[1]) {
+          const candidate = sanitizeText(m[1], 320);
+          if (!isMarketplaceNoiseText(candidate)) { aeDesc = candidate; break; }
+        }
+      }
+
+      for (const p of aeSSRImagePatterns) {
+        for (const m of rawHtml.matchAll(p)) {
+          const candidate = (m[1] || m[0] || '').replace(/&amp;/g, '&');
+          if (candidate && /alicdn\.com|aliexpress-media\.com/i.test(candidate) && !/logo|icon|sprite|avatar|flag/i.test(candidate)) {
+            aeImage = candidate;
+            break;
+          }
+        }
+        if (aeImage) break;
+      }
+
+      if (aeTitle || aeImage) {
+        aliExpressExtracted = { title: aeTitle, description: aeDesc, imageUrl: aeImage };
+        console.log(`AliExpress SSR extraction: title="${aeTitle}" image=${aeImage ? 'found' : 'none'}`);
+      }
     }
 
     // ── Temu SSR data extraction ──
@@ -973,20 +1102,24 @@ serve(async (req) => {
       320,
     );
 
-    if (isTemuSite && temuExtracted?.title) {
+    if (isAliExpressSite && aliExpressExtracted?.title) {
+      // AliExpress: trust SSR-extracted data
+      extractedTitle = aliExpressExtracted.title;
+      extractedDescription = aliExpressExtracted.description || metaDescription || extractedTitle;
+      console.log(`AliExpress SSR picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
+    } else if (isTemuSite && temuExtracted?.title) {
       // Temu: only trust SSR metadata when we have a valid product title
       extractedTitle = temuExtracted.title;
       extractedDescription = temuExtracted.description || metaDescription || extractedTitle;
       console.log(`Temu metadata picked title="${extractedTitle}" desc_len=${extractedDescription.length}`);
     } else if (isTemuSite) {
-      // Temu often returns geo/captcha UI text in metadata; force AI fallback instead of returning bad values
       extractedTitle = '';
       extractedDescription = '';
       console.log('Temu metadata not reliable, falling back to AI extraction');
     } else if (isJsHeavySite) {
       const titleCandidates = [jsonLdTitle, h1Title, markdownTitle, metaTitle, titleTag]
         .map((v) => cleanMarketplaceTitle(v || ''))
-        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v));
+        .filter((v) => v.length >= 8 && !isMarketplaceNoiseText(v) && !isMarketplaceNoiseTitle(v));
 
       const descriptionCandidates = [
         jsonLdDescription,
@@ -997,8 +1130,15 @@ serve(async (req) => {
         .map((v) => sanitizeText(v || '', 320))
         .filter((v) => v.length >= 30 && !isMarketplaceNoiseText(v));
 
-      extractedTitle = titleCandidates[0] || cleanMarketplaceTitle(metaTitle) || cleanMarketplaceTitle(markdownTitle) || 'Product Name Not Found';
-      extractedDescription = descriptionCandidates[0] || metaDescription || extractedTitle;
+      extractedTitle = titleCandidates[0] || '';
+      extractedDescription = descriptionCandidates[0] || '';
+      
+      // If title is still noise or empty, fall through to AI
+      if (isMarketplaceNoiseTitle(extractedTitle)) {
+        extractedTitle = '';
+        extractedDescription = '';
+        console.log('Marketplace metadata is noise, falling back to AI extraction');
+      }
     } else {
       extractedTitle = sanitizeText(metaTitle || titleTag, 90);
       extractedDescription = sanitizeText(metaDescription, 280);
@@ -1118,8 +1258,8 @@ serve(async (req) => {
     });
 
     // For JS-heavy marketplaces, metadata around H1/JSON-LD is reliable enough to skip AI.
-    // For Temu, only skip AI if we have a trusted SSR title.
-    const shouldReturnFromMetadata = isJsHeavySite || (isTemuSite && !!temuExtracted?.title);
+    // For Temu, only skip AI if we have a trusted SSR title. For AliExpress, only if SSR found data.
+    const shouldReturnFromMetadata = (isAliExpressSite && !!aliExpressExtracted?.title) || (isJsHeavySite && !isAliExpressSite) || (isTemuSite && !!temuExtracted?.title);
     // Collect all unique candidate image URLs for the frontend image picker
     const allCandidateImageUrls = [...new Set([
       ...nearH1,
@@ -1128,7 +1268,7 @@ serve(async (req) => {
       ...fallbackCandidates,
     ])].slice(0, 30);
 
-    if (shouldReturnFromMetadata && extractedTitle && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
+    if (shouldReturnFromMetadata && extractedTitle && !isMarketplaceNoiseTitle(extractedTitle) && extractedTitle !== 'Product Name Not Found' && extractedDescription) {
       const product = buildFallbackProduct('none');
       return new Response(JSON.stringify({ ...product, productImageBase64: (bestImage as ImageInfo | null)?.base64 || '', allImageUrls: allCandidateImageUrls }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
