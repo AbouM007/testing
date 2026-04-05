@@ -147,13 +147,30 @@ export function PricingCard({
   const navigate = useNavigate();
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
+  const FEATURE_NORMALIZED: Record<string, string> = {
+    '10 Credits + 1 FREE Welcome LP': '10 Projects + 1 FREE Welcome Project',
+    '15 Credits + 1 FREE Welcome LP': '15 Projects + 1 FREE Welcome Project',
+    '65 Credits + 1 FREE Welcome LP': '65 Projects + 1 FREE Welcome Project',
+    '80 Credits + 1 FREE Welcome LP': '80 Projects + 1 FREE Welcome Project',
+    '150 Credits + 1 FREE Welcome LP': '150 Projects + 1 FREE Welcome Project',
+    '160 Credits + 1 FREE Welcome LP': '160 Projects + 1 FREE Welcome Project',
+    '400 Credits + 1 FREE Welcome LP': '400 Projects + 1 FREE Welcome Project',
+    '450 Credits + 1 FREE Welcome LP': '450 Projects + 1 FREE Welcome Project',
+    'AI edits at 1 credit per change': 'AI edits at 1 project per change',
+    'AI editing (1 credit/edit)': 'AI editing (1 project/edit)',
+    'Largest credit bundle for massive scaling': 'Largest project bundle for massive scaling',
+  };
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const nameLower = plan.name.toLowerCase();
   const isPopular = plan.is_popular;
   const isBestValue = isLast && !isPopular;
   const isSeller = nameLower === 'seller' || nameLower === 'solo_seller';
-  const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
+  const normalizeFeature = (f: string) => FEATURE_NORMALIZED[f] || f;
+  const translateFeature = (f: string) => {
+    const normalized = normalizeFeature(f);
+    return lang === 'ar' ? (FEATURE_AR[normalized] || normalized) : normalized;
+  };
   const displayName = getLocalizedPlanName(plan.name, lang);
   const borderClass = TIER_BORDER[nameLower] || 'border-border';
 
