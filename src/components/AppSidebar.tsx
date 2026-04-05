@@ -77,17 +77,10 @@ export function AppSidebar() {
           {!collapsed && <span className="text-xl font-bold tracking-tight text-foreground">CreaX</span>}
         </div>
 
-        {/* Credits badge */}
+        {/* Projects badge */}
         {profile && !collapsed && (
           <div className="px-4 pb-2">
-            {profile.pricing_model === 'credits' ? (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
-                <Coins className="w-4 h-4" />
-                {profile.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
-              </div>
-            ) : (
-              <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
-            )}
+            <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
           </div>
         )}
 

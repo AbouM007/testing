@@ -51,17 +51,7 @@ export function Navbar() {
 
           {user && profile && (
             <div className="flex items-center gap-1 ms-2">
-              {profile.pricing_model === 'credits' ? (
-                <Link
-                  to="/pricing"
-                  className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/15 transition-colors"
-                >
-                  <Coins className="w-3.5 h-3.5" />
-                  {profile.credits}
-                </Link>
-              ) : (
-                <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
-              )}
+              <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
               {isAdmin && (
                 <Link
                   to="/admin"
@@ -147,17 +137,7 @@ export function Navbar() {
             </Link>
           )}
           {user && profile && (
-            profile.pricing_model === 'credits' ? (
-              <Link
-                to="/pricing"
-                className="flex items-center gap-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold"
-              >
-                <Coins className="w-3.5 h-3.5" />
-                {profile.credits}
-              </Link>
-            ) : (
-              <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} size="sm" />
-            )
+            <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} size="sm" />
           )}
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
