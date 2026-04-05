@@ -44,7 +44,7 @@ export default function WhopCheckout() {
     const loadCheckout = async () => {
       if (isCreditsCheckout) {
         const amount = Number(searchParams.get('amount') || '0');
-        const credits = Number(searchParams.get('credits') || '0');
+        const credits = Number(searchParams.get('credits') || searchParams.get('projects') || '0');
 
         if (!amount || !credits) {
           toast.error(t('checkout.missingDetails'));
