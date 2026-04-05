@@ -935,6 +935,12 @@ serve(async (req) => {
       }
     }
 
+    // AliExpress-specific: if HTML has no product signals, try Firecrawl with longer wait
+    if (isAliExpressSite && !hasAliExpressProductSignals(rawHtml)) {
+      console.warn('AliExpress HTML missing product signals, attempting Firecrawl recovery');
+      await tryAliExpressFirecrawlRecovery('missing-product-signals');
+    }
+
     if (isTemuSite && (isTemuChallengeHtml(rawHtml) || !hasTemuProductSignals(rawHtml))) {
       return new Response(JSON.stringify({
         productName: '',
