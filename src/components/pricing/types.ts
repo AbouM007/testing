@@ -13,4 +13,5 @@ export interface PricingPlan {
   whop_plan_id: string | null;
   whop_plan_id_yearly: string | null;
   billing_period: string;
+  quota_projects: number;
 }
