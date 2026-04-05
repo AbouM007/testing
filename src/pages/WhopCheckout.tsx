@@ -82,7 +82,7 @@ export default function WhopCheckout() {
 
       const { data, error } = await supabase
         .from('pricing_plans')
-        .select('name, whop_plan_id, whop_plan_id_yearly, credits, price_mad')
+        .select('name, whop_plan_id, whop_plan_id_yearly, quota_projects, price_mad')
         .eq('id', planId)
         .single();
 
@@ -101,7 +101,7 @@ export default function WhopCheckout() {
       setCheckoutData({
         name: data.name,
         selected_whop_plan_id: selectedWhopPlanId,
-        credits: data.credits,
+        credits: data.quota_projects,
         price_mad: data.price_mad,
         billingPeriod,
       });
