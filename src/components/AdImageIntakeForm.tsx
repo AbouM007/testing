@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { PROJECT_COSTS } from '@/lib/project-costs';
 
 interface AdImageIntakeFormProps {
   onSubmit: (data: AdIntakeFormData) => void;
@@ -17,10 +18,12 @@ interface AdImageIntakeFormProps {
   generationStep?: string;
   userCredits?: number;
   retryMode?: boolean;
+  pricingModel?: string;
 }
 
-export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, retryMode = false }: AdImageIntakeFormProps) {
+export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, retryMode = false, pricingModel = 'credits' }: AdImageIntakeFormProps) {
   const { t, lang } = useLanguage();
+  const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -469,13 +472,20 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
                 disabled={isGenerating || !canGenerate}
                 className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-all animate-glow-pulse mt-2"
               >
-                {isGenerating ? (
-                  <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</>
-                ) : retryMode ? (
-                  <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({AD_IMAGE_CREDIT_COST} {t('intake.credits')})</>
-                ) : (
-                  <><Sparkles className="w-4 h-4" /> {t('ad.generateAdImage')} ({AD_IMAGE_CREDIT_COST} {t('intake.credits')})</>
-                )}
+                {(() => {
+                  const displayCost = isProjectsModel ? PROJECT_COSTS.ad_image : AD_IMAGE_CREDIT_COST;
+                  const unitLabel = isProjectsModel
+                    ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                    : t('intake.credits');
+
+                  return isGenerating ? (
+                    <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</>
+                  ) : retryMode ? (
+                    <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({displayCost} {unitLabel})</>
+                  ) : (
+                    <><Sparkles className="w-4 h-4" /> {t('ad.generateAdImage')} ({displayCost} {unitLabel})</>
+                  );
+                })()}
               </button>
             </div>
           )}

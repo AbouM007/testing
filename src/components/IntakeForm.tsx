@@ -11,6 +11,7 @@ import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { ProductReviewDialog } from './ProductReviewDialog';
+import { getLpProjectCost } from '@/lib/project-costs';
 
 interface IntakeFormProps {
   onSubmit: (data: IntakeFormData) => void;
@@ -20,11 +21,13 @@ interface IntakeFormProps {
   userCredits?: number;
   userPlan?: string;
   retryMode?: boolean;
+  pricingModel?: string;
 }
 
-export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false }: IntakeFormProps) {
+export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false, pricingModel = 'credits' }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
+  const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
@@ -665,12 +668,17 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                   {(() => {
                     const selectedLp = LP_TYPES.find(lp => lp.value === form.lpType);
                     const creditCost = selectedLp?.credits ?? 5;
+                    const projectCost = getLpProjectCost(form.lpType);
+                    const displayCost = isProjectsModel ? projectCost : creditCost;
+                    const unitLabel = isProjectsModel
+                      ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                      : t('intake.credits');
                     return isGenerating ? (
                       <><Loader2 className="w-4 h-4 animate-spin" /> {t('intake.generating')}</>
                     ) : retryMode ? (
-                      <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({creditCost} {t('intake.credits')})</>
+                      <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({displayCost} {unitLabel})</>
                     ) : (
-                      <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')} ({creditCost} {t('intake.credits')})</>
+                      <><Sparkles className="w-4 h-4" /> {t('intake.generateLP')} ({displayCost} {unitLabel})</>
                     );
                   })()}
                </button>

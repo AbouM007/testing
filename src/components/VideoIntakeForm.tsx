@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { getVideoProjectCost } from '@/lib/project-costs';
 
 
 /* ── Country → available dialects/languages ──────────────────────────── */
@@ -198,10 +199,12 @@ interface VideoIntakeFormProps {
   retryMode?: boolean;
   isHgFlow?: boolean;
   isUgcV2?: boolean;
+  pricingModel?: string;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false, pricingModel = 'credits' }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
+  const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -783,7 +786,16 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                   disabled={!form.selectedScript || isGenerating}
                   className="flex-1 flex items-center justify-center gap-1.5 px-5 py-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50"
                 >
-                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({getVideoAdCreditCost(form.videoLength || 15)} {t('intake.credits')})</>}
+                  {(() => {
+                    const creditCost = getVideoAdCreditCost(form.videoLength || 15);
+                    const projectCost = getVideoProjectCost(form.videoLength || 15);
+                    const displayCost = isProjectsModel ? projectCost : creditCost;
+                    const unitLabel = isProjectsModel
+                      ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
+                      : t('intake.credits');
+
+                    return isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('ad.generating')}</> : retryMode ? <><Sparkles className="w-4 h-4" /> {t('ad.tryAgain')} ({displayCost} {unitLabel})</> : <><Sparkles className="w-4 h-4" /> {t('videoIntake.generateVideo')} ({displayCost} {unitLabel})</>;
+                  })()}
                 </button>
               </div>
             </div>
