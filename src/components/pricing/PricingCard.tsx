@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Crown, Star, Zap, Gift } from 'lucide-react';
+import { Check, Loader2, Crown, Star, Zap, Gift, FolderKanban } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
 import type { PricingPlan } from './types';
 import { getLocalizedPlanName } from './plan-labels';
+import { FAIR_USAGE_TABLE } from '@/lib/project-costs';
 
 function fireAddToCart(planName: string, value: number) {
   const payload = { content_name: planName, value, currency: 'USD' };
@@ -85,7 +87,6 @@ const FEATURE_AR: Record<string, string> = {
   'All export formats & publishing unlocked': 'جميع صيغ التصدير والنشر مفتوحة',
   'All Pixel and tracking unlocked (beta)': 'جميع البكسلات والتتبع مفتوحة (تجريبي)',
   'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
-  // landing page counts
   '2 landing pages + 1 FREE': '2 صفحات هبوط + 1 مجانية',
   '10 landing pages + 1 FREE': '10 صفحات هبوط + 1 مجانية',
   '24 landing pages + 1 FREE': '24 صفحة هبوط + 1 مجانية',
@@ -112,11 +113,11 @@ function WhatsAppIcon({ className = "w-4 h-4" }: { className?: string }) {
   );
 }
 
-function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, credits: number, email?: string) {
+function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, quota: number, email?: string) {
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
   const emailPart = email ? ` My email: ${email}` : '';
   return `https://wa.me/${number}?text=${encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (${credits} credits for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
+    `Hi! I'd like to purchase the *${planName}* plan (Up to ${quota} projects for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
   )}`;
 }
 
@@ -143,8 +144,12 @@ export function PricingCard({
   onStripeCheckout, onPaddleCheckout, isLast,
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
+  const { profile } = useAuth();
   const navigate = useNavigate();
   const [mobileExpanded, setMobileExpanded] = useState(false);
+
+  // Determine if this viewer uses credits or projects
+  const isCreditsUser = profile?.pricing_model === 'credits';
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
   const nameLower = plan.name.toLowerCase();
@@ -152,9 +157,13 @@ export function PricingCard({
   const isBestValue = isLast && !isPopular;
   const isSeller = nameLower === 'seller' || nameLower === 'solo_seller';
   const translateFeature = (f: string) => lang === 'ar' ? (FEATURE_AR[f] || f) : f;
-  const lps = Math.floor(plan.credits / 5);
   const displayName = getLocalizedPlanName(plan.name, lang);
   const borderClass = TIER_BORDER[nameLower] || 'border-border';
+
+  // Projects quota from plan
+  const quota = plan.quota_projects || 0;
+  // Legacy LP count for credit users
+  const lps = Math.floor(plan.credits / 5);
 
   const monthlyPrice = plan.price_mad;
   const yearlyTotal = monthlyPrice * 10;
@@ -170,22 +179,42 @@ export function PricingCard({
   // Descriptions
   const getDesc = () => {
     const k = plan.name.toLowerCase();
+    if (isCreditsUser) {
+      // Legacy credits description
+      if (lang === 'ar') {
+        if (k === 'starter' || k === 'tester' || k === 'quick_start')
+          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمثالي لاختبار المنتجات.`;
+        if (k === 'seller' || k === 'solo_seller')
+          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمصمم للبائعين المتنامين.`;
+        if (k === 'growth' || k === 'pro' || k === 'growth_master')
+          return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللبائعين المحترفين.`;
+        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللوكالات وكبار البائعين.`;
+      }
+      if (k === 'starter' || k === 'tester' || k === 'quick_start')
+        return `Generate ${lps} landing pages + 1 FREE.\nPerfect for testing products.`;
+      if (k === 'seller' || k === 'solo_seller')
+        return `Generate ${lps} landing pages + 1 FREE.\nBuilt for growing sellers.`;
+      if (k === 'growth' || k === 'pro' || k === 'growth_master')
+        return `Generate ${lps} landing pages + 1 FREE.\nFor professional sellers scaling up.`;
+      return `Generate ${lps} landing pages + 1 FREE.\nFor agencies and high-volume sellers.`;
+    }
+    // Projects model descriptions
     if (lang === 'ar') {
       if (k === 'starter' || k === 'tester' || k === 'quick_start')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمثالي لاختبار المنتجات.`;
+        return `حتى ${quota} مشاريع شهرياً.\nمثالي لاختبار المنتجات.`;
       if (k === 'seller' || k === 'solo_seller')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nمصمم للبائعين المتنامين.`;
+        return `حتى ${quota} مشروع شهرياً.\nمصمم للبائعين المتنامين.`;
       if (k === 'growth' || k === 'pro' || k === 'growth_master')
-        return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللبائعين المحترفين.`;
-      return `إنشاء ${lps} صفحة هبوط + 1 مجانية.\nللوكالات وكبار البائعين.`;
+        return `حتى ${quota} مشروع شهرياً.\nللبائعين المحترفين.`;
+      return `حتى ${quota} مشروع شهرياً.\nللوكالات وكبار البائعين.`;
     }
     if (k === 'starter' || k === 'tester' || k === 'quick_start')
-      return `Generate ${lps} landing pages + 1 FREE.\nPerfect for testing products.`;
+      return `Up to ${quota} projects/month.\nPerfect for testing products.`;
     if (k === 'seller' || k === 'solo_seller')
-      return `Generate ${lps} landing pages + 1 FREE.\nBuilt for growing sellers.`;
+      return `Up to ${quota} projects/month.\nBuilt for growing sellers.`;
     if (k === 'growth' || k === 'pro' || k === 'growth_master')
-      return `Generate ${lps} landing pages + 1 FREE.\nFor professional sellers scaling up.`;
-    return `Generate ${lps} landing pages + 1 FREE.\nFor agencies and high-volume sellers.`;
+      return `Up to ${quota} projects/month.\nFor professional sellers scaling up.`;
+    return `Up to ${quota} projects/month.\nFor agencies and high-volume sellers.`;
   };
 
   const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop') => {
@@ -236,7 +265,7 @@ export function PricingCard({
     // No payment gateway — WhatsApp as primary
     return (
       <a
-        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
+        href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, quota, userEmail)}
         target="_blank" rel="noopener noreferrer"
         onClick={() => fireAddToCart(plan.name, plan.price_mad)}
         className={`${baseClasses} bg-[#25D366] hover:bg-[#20BD5A] text-white`}
@@ -269,19 +298,26 @@ export function PricingCard({
         </div>
       )}
 
-
       {/* Card */}
       <div className={`
         rounded-2xl flex flex-col flex-1 p-5 sm:py-8 sm:px-6 ${borderClass || 'border border-border'}
         bg-card text-card-foreground overflow-hidden relative
         ${isMobile && isActive ? 'shadow-lg' : 'shadow-sm'}
       `}>
-        {/* Credits badge */}
+        {/* Top badge: projects or credits */}
         <div className="flex justify-center -mt-1 mb-2">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-400">
-            🎯 {plan.credits} {t('pricing.credits')}
-          </span>
+          {isCreditsUser ? (
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+              🎯 {plan.credits} {t('pricing.credits')}
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
+              <FolderKanban className="w-3 h-3" />
+              {lang === 'ar' ? `حتى ${quota} مشروع` : `Up to ${quota} projects`}
+            </span>
+          )}
         </div>
+
         {/* Plan name */}
         <h3 className={`text-lg sm:text-xl font-bold text-center mb-3 sm:mb-4 ${isPopular ? 'text-primary' : isBestValue ? 'text-amber-500' : 'text-foreground'}`}>
           {displayName}
@@ -299,20 +335,29 @@ export function PricingCard({
           )}
         </div>
 
-        {/* LP count + credits pill */}
+        {/* Projects/Pages count pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
-          <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-            🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
-            <span className="inline-flex items-center gap-1 text-amber-500">
-              + 1 <Gift className="w-4 h-4" />
+          {isCreditsUser ? (
+            <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
+              🚀 {lps} {lang === 'ar' ? (lps <= 10 ? 'صفحات' : 'صفحة') : 'Pages'}
+              <span className="inline-flex items-center gap-1 text-amber-500">
+                + 1 <Gift className="w-4 h-4" />
+              </span>
             </span>
-          </span>
+          ) : (
+            <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
+              🚀 {quota} {lang === 'ar' ? 'مشاريع' : 'Projects'}
+              <span className="inline-flex items-center gap-1 text-amber-500">
+                + 1 <Gift className="w-4 h-4" />
+              </span>
+            </span>
+          )}
         </div>
 
         {/* Divider */}
         <div className="h-px bg-border mb-4 sm:mb-5" />
 
-        {/* Features — collapsed by default, expandable */}
+        {/* Features */}
         <ul className="space-y-2.5 sm:space-y-3 flex-1 mb-5 sm:mb-6">
           {(!mobileExpanded ? plan.features.slice(0, 6) : plan.features).map((f, fi) => {
             const translated = translateFeature(f);
@@ -353,7 +398,7 @@ export function PricingCard({
         <div className="flex items-center gap-2 mt-auto">
           {renderCTA()}
           <a
-            href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, plan.credits, userEmail)}
+            href={buildWhatsAppUrl(whatsappNumber, plan.name, plan.price_mad, quota, userEmail)}
             target="_blank" rel="noopener noreferrer"
             onClick={() => fireAddToCart(plan.name, plan.price_mad)}
             className="shrink-0 w-[46px] sm:w-[52px] h-[46px] sm:h-[52px] rounded-xl bg-[#25D366] hover:bg-[#20BD5A] text-white flex items-center justify-center transition-colors"
