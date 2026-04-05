@@ -480,7 +480,7 @@ export default function AdminUsers() {
                   <div className="text-sm font-bold text-foreground">Free</div>
                   {savingPlanId === 'free' && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                 </div>
-                <div className="text-xs text-muted-foreground">0 credits</div>
+                <div className="text-xs text-muted-foreground">0 projects</div>
                 <div className="text-xs text-destructive font-medium">Remove plan</div>
               </button>
               {pricingPlans.map((plan) => {
@@ -500,7 +500,7 @@ export default function AdminUsers() {
                       <div className="text-sm font-bold text-foreground">{plan.name}</div>
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                     </div>
-                    <div className="text-xs text-muted-foreground">{plan.credits} credits</div>
+                    <div className="text-xs text-muted-foreground">{plan.credits} projects</div>
                     <div className="text-xs text-primary font-medium">${plan.price_mad}</div>
                   </button>
                 );
