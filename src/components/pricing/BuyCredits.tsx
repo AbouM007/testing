@@ -109,7 +109,7 @@ export function BuyCredits() {
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center mb-5">
-            {lang === 'ar' ? `${PROJECTS_PER_DOLLAR} مشاريع لكل دولار` : `${PROJECTS_PER_DOLLAR} projects per $1`}
+            {lang === 'ar' ? `مشروع واحد لكل دولار` : `1 project per $1`}
           </p>
 
           <Button
