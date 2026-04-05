@@ -146,7 +146,11 @@ export default function Pricing() {
               {t('pricing.title')}
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
-              {t('pricing.desc')}
+              {profile?.pricing_model === 'credits'
+                ? t('pricing.desc')
+                : (lang === 'ar'
+                  ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
+                  : 'Each project type costs a different number of projects. See the fair usage table below.')}
             </p>
           </motion.div>
         </div>
