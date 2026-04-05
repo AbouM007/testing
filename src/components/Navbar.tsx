@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutGrid, Plus, LogOut, Coins, Shield, Home, Menu, X, Sun, Moon, Globe, User, Settings, HelpCircle, ChevronDown, FolderKanban } from 'lucide-react';
+import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/useAuth';
 import logo from '@/assets/logo.png';
@@ -59,13 +60,7 @@ export function Navbar() {
                   {profile.credits}
                 </Link>
               ) : (
-                <Link
-                  to="/dashboard"
-                  className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-muted/60 text-muted-foreground text-xs font-medium hover:bg-muted transition-colors"
-                >
-                  <FolderKanban className="w-3.5 h-3.5" />
-                  {profile.quota_projects ?? 0} projects
-                </Link>
+                <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
               )}
               {isAdmin && (
                 <Link
