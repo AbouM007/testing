@@ -135,7 +135,11 @@ export default function Pricing() {
                 {t('choosePlan.currentPlan')}:{' '}
                 <span className="font-semibold text-foreground capitalize">{profile?.plan ? getLocalizedPlanName(profile.plan, lang) : 'Free'}</span>
                 <span className="mx-2 text-border">·</span>
-                <span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}
+                {profile.pricing_model === 'credits' ? (
+                  <><span className="font-semibold text-foreground">{profile.credits}</span> {t('pricing.credits')}</>
+                ) : (
+                  <><span className="font-semibold text-foreground">{profile.quota_projects}</span> {lang === 'ar' ? 'مشروع متبقي' : 'projects remaining'}</>
+                )}
               </p>
             )}
             <h1 className="text-3xl sm:text-5xl font-extrabold text-foreground tracking-tight">
