@@ -347,7 +347,6 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
                 <TableHead className="text-xs">Projects</TableHead>
-                <TableHead className="text-xs">Credits</TableHead>
                 <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
                 <TableHead className="text-xs">Actions</TableHead>
@@ -382,7 +381,6 @@ export default function AdminUsers() {
                       </span>
                     </TableCell>
                     <TableCell className="font-semibold text-sm">{(u as any).quota_projects ?? 0}</TableCell>
-                    <TableCell className="font-semibold text-sm text-muted-foreground">{u.credits}</TableCell>
                     <TableCell className="text-xs">
                       {u.payout_method ? (
                         <Tooltip>
@@ -413,13 +411,6 @@ export default function AdminUsers() {
                           title="Grant Plan"
                         >
                           <Crown className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setCreditDialog({ open: true, user: u })}
-                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                          title="Manage Credits"
-                        >
-                          <Coins className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setProjectDialog({ open: true, user: u })}
@@ -464,7 +455,7 @@ export default function AdminUsers() {
               Current: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
                 {(grantPlanDialog.user?.plan || 'free').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'free').slice(1)}
               </span>
-              {' · '}{grantPlanDialog.user?.credits} credits
+              {' · '}{(grantPlanDialog.user as any)?.quota_projects ?? 0} projects
             </p>
             <div className="grid grid-cols-2 gap-2">
               {/* Free plan option */}
