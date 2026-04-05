@@ -1,0 +1,1 @@
+UPDATE profiles SET quota_projects = 4, updated_at = now() WHERE id = '2c63bd52-b7e6-41be-afb8-a81a7adf540f' AND quota_projects = 24;
