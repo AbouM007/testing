@@ -293,7 +293,7 @@ export default function AdminUsers() {
     <div>
       <AdminPageHeader
         title="Users"
-        description="Manage platform users, credits, and plans"
+        description="Manage platform users, projects, and plans"
         icon={<Users className="w-5 h-5 text-primary" />}
         onRefresh={() => { fetchUsers(); fetchAuthMap(); }}
         refreshing={loading}
