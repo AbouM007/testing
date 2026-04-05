@@ -421,6 +421,13 @@ export default function AdminUsers() {
                           <Coins className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          onClick={() => setProjectDialog({ open: true, user: u })}
+                          className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 transition-colors"
+                          title="Manage Projects"
+                        >
+                          <FolderPlus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
                           onClick={() => setDeleteDialog({ open: true, user: u })}
                           className="p-1.5 rounded-lg bg-destructive/10 text-destructive hover:bg-destructive/20 transition-colors"
                           title="Delete User"
