@@ -150,14 +150,14 @@ export function PricingCard({
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const FEATURE_NORMALIZED: Record<string, string> = {
-    '10 Credits + 1 FREE Welcome LP': '10 Projects + 1 FREE Welcome Project',
-    '15 Credits + 1 FREE Welcome LP': '15 Projects + 1 FREE Welcome Project',
-    '65 Credits + 1 FREE Welcome LP': '65 Projects + 1 FREE Welcome Project',
-    '80 Credits + 1 FREE Welcome LP': '80 Projects + 1 FREE Welcome Project',
-    '150 Credits + 1 FREE Welcome LP': '150 Projects + 1 FREE Welcome Project',
-    '160 Credits + 1 FREE Welcome LP': '160 Projects + 1 FREE Welcome Project',
-    '400 Credits + 1 FREE Welcome LP': '400 Projects + 1 FREE Welcome Project',
-    '450 Credits + 1 FREE Welcome LP': '450 Projects + 1 FREE Welcome Project',
+    '10 Credits + 1 FREE Welcome LP': '3 Projects + 1 FREE Welcome Project',
+    '15 Credits + 1 FREE Welcome LP': '3 Projects + 1 FREE Welcome Project',
+    '65 Credits + 1 FREE Welcome LP': '15 Projects + 1 FREE Welcome Project',
+    '80 Credits + 1 FREE Welcome LP': '15 Projects + 1 FREE Welcome Project',
+    '150 Credits + 1 FREE Welcome LP': '30 Projects + 1 FREE Welcome Project',
+    '160 Credits + 1 FREE Welcome LP': '30 Projects + 1 FREE Welcome Project',
+    '400 Credits + 1 FREE Welcome LP': '80 Projects + 1 FREE Welcome Project',
+    '450 Credits + 1 FREE Welcome LP': '80 Projects + 1 FREE Welcome Project',
     'AI edits at 1 credit per change': 'AI edits at 1 project per change',
     'AI editing (1 credit/edit)': 'AI editing (1 project/edit)',
     'Largest credit bundle for massive scaling': 'Largest project bundle for massive scaling',
