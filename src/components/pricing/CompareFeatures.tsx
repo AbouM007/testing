@@ -11,21 +11,7 @@ interface FeatureRow {
   values: (string | boolean)[];
 }
 
-const FEATURES_CREDITS: FeatureRow[] = [
-  { feature: 'Credits / month', feature_ar: 'الاعتمادات / شهر', values: ['10', '65', '150', '450'] },
-  { feature: 'Cost per LP (from)', feature_ar: 'تكلفة كل صفحة (من)', values: ['5 credits', '5 credits', '5 credits', '5 credits'] },
-  { feature: 'All LP Types', feature_ar: 'جميع أنواع الصفحات', values: [true, true, true, true] },
-  { feature: 'AI Image Generation', feature_ar: 'توليد صور بالذكاء الاصطناعي', values: [true, true, true, true] },
-  { feature: 'AI Image Editing', feature_ar: 'تعديل صور بالذكاء الاصطناعي', values: ['1 credit', '1 credit', '1 credit', '1 credit'] },
-  { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)'] },
-  { feature: 'One-click Publishing', feature_ar: 'نشر بنقرة واحدة', values: [true, true, true, true] },
-  { feature: 'FB / TikTok / Snap Pixels', feature_ar: 'بيكسلات FB / TikTok / Snap', values: [true, true, true, true] },
-  { feature: 'Order Management & CSV', feature_ar: 'إدارة الطلبات و CSV', values: [true, true, true, true] },
-  { feature: 'Priority AI Queue', feature_ar: 'أولوية في طابور الذكاء الاصطناعي', values: [false, false, '1.5×', 'VIP — Fastest'] },
-  { feature: 'Support', feature_ar: 'الدعم', values: ['Standard', 'Standard', 'Premium', 'Dedicated'] },
-];
-
-const FEATURES_PROJECTS: FeatureRow[] = [
+const FEATURES: FeatureRow[] = [
   { feature: 'Projects / month', feature_ar: 'المشاريع / شهر', values: ['3', '15', '30', '80'] },
   { feature: 'All LP Types', feature_ar: 'جميع أنواع الصفحات', values: [true, true, true, true] },
   { feature: 'AI Image Generation', feature_ar: 'توليد صور بالذكاء الاصطناعي', values: [true, true, true, true] },
@@ -41,15 +27,12 @@ const FEATURES_PROJECTS: FeatureRow[] = [
 
 export function CompareFeatures() {
   const { lang, t } = useLanguage();
-  const { profile } = useAuth();
   const names = lang === 'ar' ? PLAN_NAMES_AR : PLAN_NAMES;
-  const isCreditsUser = profile?.pricing_model === 'credits';
-  const FEATURES = isCreditsUser ? FEATURES_CREDITS : FEATURES_PROJECTS;
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 mt-16 space-y-8">
-      {/* Fair Usage Table — only for projects model */}
-      {!isCreditsUser && (
+      {/* Fair Usage Table */}
+      {(
         <div className="rounded-2xl border border-border/60 bg-card/50 backdrop-blur-sm overflow-hidden">
           <div className="px-6 py-5 border-b border-border/40">
             <h3 className="text-sm font-bold text-foreground">
