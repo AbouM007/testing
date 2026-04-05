@@ -67,6 +67,7 @@ const isMarketplaceNoiseTitle = (value: string) => {
   if (/^aliexpress\.?(?:com)?$/i.test(v)) return true;
   if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
   if (/^temu$/i.test(v)) return true;
+  if (/^recaptcha$/i.test(v)) return true;
   if (v.length < 5) return true;
   return false;
 };

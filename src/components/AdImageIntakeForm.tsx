@@ -152,7 +152,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
       const isBadName = !name || /product\s*name\s*not\s*found/i.test(name) || /not\s*found/i.test(name);
       const isBadDesc = !desc || /could not automatically extract/i.test(desc);
       const hasNoImage = !data.productImageBase64;
-      if (isBadName && (hasNoImage || isBadDesc)) {
+      if (isBadName && hasNoImage && isBadDesc) {
         setReviewFetchError('Could not extract product data. Please try a different URL or enter details manually.');
         setReviewDialogLoading(false);
         return;
