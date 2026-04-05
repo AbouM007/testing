@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Coins, AlertTriangle, Loader2, Zap, FolderKanban } from 'lucide-react';
+import { AlertTriangle, Loader2, FolderKanban } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -8,50 +8,37 @@ import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-const CREDITS_PER_DOLLAR = 5;
 const PROJECTS_PER_DOLLAR = 2;
 const MIN_AMOUNT = 1;
-const MIN_CREDITS_FOR_LP = 5;
 const PRESETS = [5, 10, 25];
 
 export function BuyCredits() {
-  const { t, lang } = useLanguage();
-  const { user, profile } = useAuth();
+  const { lang } = useLanguage();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const isCreditsUser = profile?.pricing_model === 'credits';
-
   const dollars = parseFloat(amount) || 0;
-  const credits = Math.floor(dollars * CREDITS_PER_DOLLAR);
   const projects = Math.floor(dollars * PROJECTS_PER_DOLLAR);
-  const quantity = isCreditsUser ? credits : projects;
   const isValid = dollars >= MIN_AMOUNT;
-  const isBelowLP = isCreditsUser && credits > 0 && credits < MIN_CREDITS_FOR_LP;
 
   const handleBuy = async () => {
     if (!user) {
-      toast.error(t('buyCredits.signInRequired'));
+      toast.error(lang === 'ar' ? 'يرجى تسجيل الدخول أولاً' : 'Please sign in first');
       return;
     }
     if (!isValid) return;
 
     setLoading(true);
     try {
-      if (isCreditsUser) {
-        navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&credits=${encodeURIComponent(credits)}`);
-      } else {
-        navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(projects)}`);
-      }
+      navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(projects)}`);
     } finally {
       setLoading(false);
     }
   };
 
-  const unitLabel = isCreditsUser
-    ? (lang === 'ar' ? 'اعتمادات' : 'credits')
-    : (lang === 'ar' ? 'مشاريع' : 'projects');
+  const unitLabel = lang === 'ar' ? 'مشاريع' : 'projects';
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -74,15 +61,13 @@ export function BuyCredits() {
           {/* Header */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 mb-3">
-              {isCreditsUser ? <Coins className="w-6 h-6 text-primary" /> : <FolderKanban className="w-6 h-6 text-primary" />}
+              <FolderKanban className="w-6 h-6 text-primary" />
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-              {isCreditsUser ? t('buyCredits.title') : (lang === 'ar' ? 'شراء مشاريع إضافية' : 'Buy Extra Projects')}
+              {lang === 'ar' ? 'شراء مشاريع إضافية' : 'Buy Extra Projects'}
             </h2>
             <p className="text-sm text-muted-foreground mt-1.5 max-w-sm mx-auto">
-              {isCreditsUser
-                ? t('buyCredits.subtitle')
-                : (lang === 'ar' ? 'أضف مشاريع إضافية لرصيدك بدون اشتراك' : 'Add extra projects to your balance without a subscription')}
+              {lang === 'ar' ? 'أضف مشاريع إضافية لرصيدك بدون اشتراك' : 'Add extra projects to your balance without a subscription'}
             </p>
           </div>
 
@@ -118,29 +103,14 @@ export function BuyCredits() {
               />
             </div>
             <div className="flex items-center gap-1.5 px-5 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary font-extrabold text-xl min-w-[110px] justify-center">
-              {isCreditsUser ? <Zap className="w-4 h-4" /> : <FolderKanban className="w-4 h-4" />}
-              {quantity}
+              <FolderKanban className="w-4 h-4" />
+              {projects}
             </div>
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center mb-5">
-            {isCreditsUser
-              ? t('buyCredits.rate')
-              : (lang === 'ar' ? `${PROJECTS_PER_DOLLAR} مشاريع لكل دولار` : `${PROJECTS_PER_DOLLAR} projects per $1`)}
+            {lang === 'ar' ? `${PROJECTS_PER_DOLLAR} مشاريع لكل دولار` : `${PROJECTS_PER_DOLLAR} projects per $1`}
           </p>
-
-          {isBelowLP && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              className="flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/20 p-3 mb-4"
-            >
-              <AlertTriangle className="w-4 h-4 text-destructive shrink-0" />
-              <span className="text-xs text-destructive">
-                {t('buyCredits.notEnough')}
-              </span>
-            </motion.div>
-          )}
 
           <Button
             onClick={handleBuy}
@@ -150,16 +120,14 @@ export function BuyCredits() {
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin mr-2" />
-            ) : isCreditsUser ? (
-              <Coins className="w-4 h-4 mr-2" />
             ) : (
               <FolderKanban className="w-4 h-4 mr-2" />
             )}
             {loading
-              ? t('buyCredits.processing')
+              ? (lang === 'ar' ? 'جاري المعالجة...' : 'Processing...')
               : isValid
-                ? `${lang === 'ar' ? 'شراء' : 'Buy'} ${quantity} ${unitLabel} — $${dollars.toFixed(2)}`
-                : t('buyCredits.enterAmount')}
+                ? `${lang === 'ar' ? 'شراء' : 'Buy'} ${projects} ${unitLabel} — $${dollars.toFixed(2)}`
+                : (lang === 'ar' ? 'أدخل المبلغ' : 'Enter amount')}
           </Button>
         </div>
       </motion.section>
