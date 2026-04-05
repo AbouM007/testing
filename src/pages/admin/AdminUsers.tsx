@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Coins, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users, FolderPlus } from 'lucide-react';
+import { Search, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users, FolderPlus } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminPagination from '@/components/admin/AdminPagination';
@@ -61,13 +61,10 @@ export default function AdminUsers() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [creditDialog, setCreditDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
-  const [creditAmount, setCreditAmount] = useState('');
   const [projectDialog, setProjectDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
   const [projectAmount, setProjectAmount] = useState('');
   const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
   const [grantPlanDialog, setGrantPlanDialog] = useState<{ open: boolean; user: Profile | null }>({ open: false, user: null });
-  const [savingCredits, setSavingCredits] = useState(false);
   const [savingProjects, setSavingProjects] = useState(false);
   const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
   const [historyDialog, setHistoryDialog] = useState<{ open: boolean; userId: string | null; email: string | null }>({ open: false, userId: null, email: null });
@@ -161,31 +158,6 @@ export default function AdminUsers() {
     return data;
   };
 
-  const handleAddCredits = async () => {
-    if (!creditDialog.user || !creditAmount) return;
-    const amount = Number(creditAmount);
-    if (!Number.isInteger(amount) || amount === 0) {
-      toast.error('Enter a whole number different from 0');
-      return;
-    }
-    setSavingCredits(true);
-    try {
-      await updateUser({
-        userId: creditDialog.user.id,
-        creditsDelta: amount,
-        type: 'admin_adjustment',
-        description: `Admin adjusted credits by ${amount}`,
-      });
-      toast.success(`Updated credits by ${amount}`);
-      setCreditDialog({ open: false, user: null });
-      setCreditAmount('');
-      await fetchUsers();
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to update credits');
-    } finally {
-      setSavingCredits(false);
-    }
-  };
 
   const handleAddProjects = async () => {
     if (!projectDialog.user || !projectAmount) return;
@@ -321,7 +293,7 @@ export default function AdminUsers() {
     <div>
       <AdminPageHeader
         title="Users"
-        description="Manage platform users, credits, and plans"
+        description="Manage platform users, projects, and plans"
         icon={<Users className="w-5 h-5 text-primary" />}
         onRefresh={() => { fetchUsers(); fetchAuthMap(); }}
         refreshing={loading}
@@ -347,7 +319,6 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
                 <TableHead className="text-xs">Projects</TableHead>
-                <TableHead className="text-xs">Credits</TableHead>
                 <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
                 <TableHead className="text-xs">Actions</TableHead>
@@ -382,7 +353,6 @@ export default function AdminUsers() {
                       </span>
                     </TableCell>
                     <TableCell className="font-semibold text-sm">{(u as any).quota_projects ?? 0}</TableCell>
-                    <TableCell className="font-semibold text-sm text-muted-foreground">{u.credits}</TableCell>
                     <TableCell className="text-xs">
                       {u.payout_method ? (
                         <Tooltip>
@@ -413,13 +383,6 @@ export default function AdminUsers() {
                           title="Grant Plan"
                         >
                           <Crown className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setCreditDialog({ open: true, user: u })}
-                          className="p-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                          title="Manage Credits"
-                        >
-                          <Coins className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => setProjectDialog({ open: true, user: u })}
@@ -464,7 +427,7 @@ export default function AdminUsers() {
               Current: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
                 {(grantPlanDialog.user?.plan || 'free').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'free').slice(1)}
               </span>
-              {' · '}{grantPlanDialog.user?.credits} credits
+              {' · '}{(grantPlanDialog.user as any)?.quota_projects ?? 0} projects
             </p>
             <div className="grid grid-cols-2 gap-2">
               {/* Free plan option */}
@@ -507,37 +470,6 @@ export default function AdminUsers() {
                 );
               })}
             </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Credit Dialog */}
-      <Dialog open={creditDialog.open} onOpenChange={(open) => setCreditDialog({ open, user: open ? creditDialog.user : null })}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Manage Credits</DialogTitle>
-            <DialogDescription>{creditDialog.user?.email}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 pt-2">
-            <p className="text-sm text-muted-foreground">
-              Balance: <span className="font-bold text-foreground">{creditDialog.user?.credits}</span>
-            </p>
-            <Input
-              type="number"
-              step="1"
-              placeholder="Amount (negative to deduct)"
-              value={creditAmount}
-              onChange={(e) => setCreditAmount(e.target.value)}
-            />
-            <button
-              onClick={handleAddCredits}
-              disabled={savingCredits}
-              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
-            >
-              {savingCredits ? (
-                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
-              ) : 'Apply Credits'}
-            </button>
           </div>
         </DialogContent>
       </Dialog>
