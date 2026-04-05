@@ -541,7 +541,37 @@ export default function AdminUsers() {
         </DialogContent>
       </Dialog>
 
-      <BalanceHistoryDialog
+      {/* Project Quota Dialog */}
+      <Dialog open={projectDialog.open} onOpenChange={(open) => setProjectDialog({ open, user: open ? projectDialog.user : null })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Manage Project Quota</DialogTitle>
+            <DialogDescription>{projectDialog.user?.email}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm text-muted-foreground">
+              Projects left: <span className="font-bold text-foreground">{(projectDialog.user as any)?.quota_projects ?? 0}</span>
+            </p>
+            <Input
+              type="number"
+              step="1"
+              placeholder="Amount (negative to deduct)"
+              value={projectAmount}
+              onChange={(e) => setProjectAmount(e.target.value)}
+            />
+            <button
+              onClick={handleAddProjects}
+              disabled={savingProjects}
+              className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary/90 transition-colors disabled:opacity-60"
+            >
+              {savingProjects ? (
+                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
+              ) : 'Apply Projects'}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
         open={historyDialog.open}
         onOpenChange={(open) => setHistoryDialog({ open, userId: open ? historyDialog.userId : null, email: open ? historyDialog.email : null })}
         userId={historyDialog.userId}
