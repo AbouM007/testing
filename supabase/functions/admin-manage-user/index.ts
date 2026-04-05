@@ -14,6 +14,7 @@ type ManageUserPayload = {
   userId?: string;
   plan?: string;
   creditsDelta?: number;
+  quotaDelta?: number;
   type?: string;
   description?: string;
   triggerPendingGeneration?: boolean;
