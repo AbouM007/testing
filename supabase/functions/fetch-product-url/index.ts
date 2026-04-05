@@ -108,6 +108,20 @@ const extractAliExpressTitleFromSummImagePath = (rawHtml: string): string => {
   }
 };
 
+const extractAliExpressAlternateItemUrl = (rawHtml: string): string => {
+  const match = rawHtml.match(/href=["'](https?:\/\/(?:www\.)?aliexpress\.(?:us|com)\/item\/\d+\.html(?:\?[^"'#]*)?(?:#search-key)?)['"]/i);
+  if (!match?.[1]) return "";
+
+  try {
+    const parsed = new URL(match[1].replace(/&amp;/g, "&"));
+    const itemMatch = parsed.pathname.match(/\/item\/(\d+)\.html/i);
+    if (!itemMatch?.[1]) return "";
+    return `https://www.aliexpress.com/item/${itemMatch[1]}.html`;
+  } catch {
+    return "";
+  }
+};
+
 const pickBestProductTitle = (candidates: string[]): string => {
   let best = "";
   let bestScore = Number.NEGATIVE_INFINITY;
@@ -1199,6 +1213,26 @@ serve(async (req) => {
             "AliExpress direct metadata fetch failed, using rendered HTML only:",
             error,
           );
+        }
+      }
+
+      const aliExpressAltItemUrl = extractAliExpressAlternateItemUrl(rawHtml);
+      if (aliExpressAltItemUrl && aliExpressAltItemUrl !== url) {
+        try {
+          const altHtml = await fetch(aliExpressAltItemUrl, {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+              "Accept": "text/html,application/xhtml+xml",
+              "Accept-Language": "en-US,en;q=0.9",
+            },
+          }).then((res) => res.ok ? res.text() : "");
+
+          if (altHtml.length > aliExpressMetadataHtml.length) {
+            aliExpressMetadataHtml = altHtml;
+            console.log(`AliExpress alternate item URL fetched: ${aliExpressAltItemUrl}`);
+          }
+        } catch (error) {
+          console.warn("AliExpress alternate item URL fetch failed:", error);
         }
       }
     }
