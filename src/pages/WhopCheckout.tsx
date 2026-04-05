@@ -258,7 +258,6 @@ export default function WhopCheckout() {
                 key={embedKey}
                 planId={checkoutData.selected_whop_plan_id}
                 theme="light"
-                hideAddressForm
                 prefill={prefillEmail ? { email: prefillEmail } : undefined}
                 hideEmail={Boolean(prefillEmail)}
                 returnUrl={returnUrl}
@@ -270,12 +269,7 @@ export default function WhopCheckout() {
                     setShowSlowMessage(false);
                     try {
                       await checkoutRef.current?.setAddress({
-                        name: prefillEmail || profile?.full_name || 'Customer',
-                        country: 'MA',
-                        line1: 'N/A',
-                        city: 'Casablanca',
-                        state: '',
-                        postalCode: '20000',
+                        name: profile?.full_name || user?.user_metadata?.full_name || 'Customer',
                       });
                     } catch (err) {
                       console.warn('[Whop] setAddress failed:', err);
