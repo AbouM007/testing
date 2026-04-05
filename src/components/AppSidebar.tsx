@@ -79,13 +79,17 @@ export function AppSidebar() {
         {/* Credits badge */}
         {profile && !collapsed && (
           <div className="px-4 pb-2">
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
-              <Coins className="w-4 h-4" />
-              {profile.pricing_model === 'credits'
-                ? `${profile.credits} ${lang === 'ar' ? 'رصيد' : 'credits'}`
-                : `${profile.quota_projects ?? 0} ${lang === 'ar' ? 'مشروع' : 'projects'}`
-              }
-            </div>
+            {profile.pricing_model === 'credits' ? (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/10 text-primary text-sm font-semibold">
+                <Coins className="w-4 h-4" />
+                {profile.credits} {lang === 'ar' ? 'رصيد' : 'credits'}
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/60 text-muted-foreground text-xs font-medium">
+                <FolderKanban className="w-4 h-4" />
+                {profile.quota_projects ?? 0} {lang === 'ar' ? 'مشروع متبقي' : 'projects left'}
+              </div>
+            )}
           </div>
         )}
 
