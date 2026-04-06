@@ -880,15 +880,16 @@ SCENE FLOW (follow this structure)
 
 [${problemEnd}s–${solutionEnd}s] SOLUTION (A-ROLL + B-ROLL)
 - Introduce "${productName}" as the answer
-- A-ROLL: avatar excitedly reveals/presents the product
-- B-ROLL (2–4s): product close-up showing key detail or packaging
-- Avatar interaction: ${productSize === "small" ? "holds and shows the product to camera" : "gestures toward the product in the environment"}
+- A-ROLL: avatar excitedly reveals/presents the product while speaking
+- B-ROLL (2–4s): avatar ${productSize === "small" ? `picks up and holds "${productName}" showing it to camera — lips still moving in sync` : `gestures toward or touches "${productName}" in the environment — face partially visible, lips synced`}
+- Lip sync continues uninterrupted through every B-roll frame
 
 [${solutionEnd}s–${showcaseEnd}s] SHOWCASE (A-ROLL + B-ROLL mix)
 - Demonstrate key features and benefits
-- A-ROLL: avatar explains each benefit with matching gestures
-- B-ROLL (2–4s each): close-ups of product in use, textures, key features
-- Maintain energy and enthusiasm throughout
+- A-ROLL: avatar explains each benefit with matching gestures and eye contact
+- B-ROLL (2–4s each): avatar ACTIVELY USING the product — ${productSize === "small" ? `applying it, opening it, turning it in their hands, demonstrating the texture or mechanism` : `operating, pointing to, or showcasing different features of the product in the environment`}
+- In every B-roll: avatar's face is visible, mouth is moving in sync with the narration
+- Energy and enthusiasm maintained throughout
 
 [${showcaseEnd}s–${videoLength}s] ENDING / CTA (A-ROLL)
 - Soft but confident call-to-action
@@ -896,12 +897,21 @@ SCENE FLOW (follow this structure)
 - Feels like a genuine recommendation from a friend
 
 ═══════════════════════════════════
-A-ROLL / B-ROLL RULES
+A-ROLL / B-ROLL RULES (CRITICAL)
 ═══════════════════════════════════
-- A-ROLL (majority of video): presenter talking directly to camera — handheld or stable depending on style
-- B-ROLL: short cuts (2–4 seconds max) showing product details, usage, or features
+- A-ROLL (majority of video): avatar talking DIRECTLY to camera — face clearly visible, strong eye contact
+- B-ROLL (CRITICAL): the avatar is ALWAYS present and ACTIVELY USING the product:
+  * The avatar's mouth continues moving throughout ALL B-roll — lip sync never stops
+  * ${productSize === "small"
+      ? `Avatar applies, uses, opens, pours, sprays, tastes, tries on, or demonstrates the product with their hands — realistic and natural interaction`
+      : `Avatar operates, touches, points to, opens, or interacts with "${productName}" in its environment — natural presenter behavior`
+    }
+  * Both the avatar's face AND the product must remain visible in every B-roll frame
+  * Camera may push closer to the product or tilt to feature it — but NEVER cut the avatar out completely
+  * B-roll feels like a natural continuation of the same take — NOT a product-only cutaway
+- Duration: B-roll cuts 2–4 seconds each — never longer
 - Transitions: smooth, natural — no hard cuts or jarring jumps
-- The video must feel like ONE continuous natural clip, not separate segments
+- The video must feel like ONE continuous natural clip from a single recording session
 
 ═══════════════════════════════════
 CAMERA & CINEMATIC QUALITY
@@ -913,14 +923,24 @@ CAMERA & CINEMATIC QUALITY
 - NO robotic behavior, NO repetitive loops, NO glitches or distortions
 
 ═══════════════════════════════════
+LIP SYNC (TOP PRIORITY — CRITICAL)
+═══════════════════════════════════
+- LIP SYNC MUST BE PERFECT across the ENTIRE video — every syllable, every word
+- The avatar's mouth movements must precisely match the audio at ALL times — including during B-roll
+- NEVER let the mouth freeze, loop, or fall out of sync — not even for a single second
+- Voiceover and lip movement must be frame-accurate: consonants, vowels, and pauses all visually matched
+- During B-roll: the avatar's face remains partially or fully visible and their lips keep moving in sync
+- The speech audio drives the mouth animation — treat this as the #1 quality constraint
+
+═══════════════════════════════════
 QUALITY REQUIREMENTS (NON-NEGOTIABLE)
 ═══════════════════════════════════
 - Every single frame must contain REAL continuous motion — NO static images, NO frozen frames, NO still photos
 - NO ken-burns effect on still images — all footage must be real video motion
-- Lip sync must be perfect — speech matches mouth movement exactly
 - Speaking pace: continuous and flowing — only brief natural pauses at punctuation
 - The entire script must fit within ${videoLength} seconds at normal conversational pace
-- ZERO dead air — presenter is always speaking or naturally transitioning
+- ZERO dead air — avatar is always speaking or naturally transitioning
+- NO robotic or repetitive movements — each gesture and expression must feel spontaneous and real
 
 ═══════════════════════════════════
 FINAL OUTPUT RULES
