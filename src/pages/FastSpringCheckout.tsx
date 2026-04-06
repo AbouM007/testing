@@ -17,6 +17,7 @@ type CheckoutData = {
   credits: number;
   price_mad: number;
   billingPeriod: 'monthly' | 'yearly';
+  adminOnly?: boolean;
 };
 
 type EmbedState = 'booting' | 'loading' | 'ready';
@@ -62,7 +63,7 @@ export default function FastSpringCheckout() {
           .in('key', ['fastspring_enabled', 'fastspring_storefront_path']),
         supabase
           .from('pricing_plans')
-          .select('name, fastspring_product_path, fastspring_product_path_yearly, quota_projects, price_mad')
+          .select('name, fastspring_product_path, fastspring_product_path_yearly, quota_projects, price_mad, admin_only')
           .eq('id', planId)
           .single(),
       ]);
@@ -91,7 +92,7 @@ export default function FastSpringCheckout() {
         return;
       }
 
-      const isAdminOnlyPlan = plan.name === 'test_fastspring' || plan.name === 'Test FastSpring Plan';
+      const isAdminOnlyPlan = Boolean(plan.admin_only);
       const isAdminUser = Boolean(profile?.is_admin);
 
       if (isAdminOnlyPlan && !isAdminUser) {
@@ -106,6 +107,7 @@ export default function FastSpringCheckout() {
         credits: plan.quota_projects,
         price_mad: plan.price_mad,
         billingPeriod,
+        adminOnly: plan.admin_only,
       });
       setLoading(false);
     };
