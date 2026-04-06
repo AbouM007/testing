@@ -262,6 +262,14 @@ export function PricingCard({
         </button>
       );
     }
+    if (hasFastSpring) {
+      return (
+        <button onClick={() => handleCheckout('fastspring')} disabled={isCurrentPlan} className={btnClass}>
+          <Zap className="w-4 h-4" />
+          {btnLabel}
+        </button>
+      );
+    }
     // No payment gateway — WhatsApp as primary
     return (
       <a
