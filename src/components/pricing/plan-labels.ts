@@ -7,6 +7,7 @@ const ARABIC_PLAN_NAMES: Record<string, string> = {
   Growth: 'نمو',
   Agency: 'وكالة',
   Free: 'مجاني',
+  'Test FastSpring': 'اختبار FastSpring',
 };
 
 const CANONICAL_PLAN_NAMES: Record<string, string> = {
@@ -22,6 +23,8 @@ const CANONICAL_PLAN_NAMES: Record<string, string> = {
   agencyelite: 'Agency',
   expert: 'Agency',
   free: 'Free',
+  test_fastspring: 'Test FastSpring',
+  testfastspring: 'Test FastSpring',
 };
 
 function normalizePlanName(name: string) {

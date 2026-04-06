@@ -14,4 +14,7 @@ export interface PricingPlan {
   whop_plan_id_yearly: string | null;
   billing_period: string;
   quota_projects: number;
+  fastspring_product_path: string | null;
+  fastspring_product_path_yearly: string | null;
+  admin_only: boolean;
 }

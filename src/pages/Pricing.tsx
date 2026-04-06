@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { useFastSpringCheckout } from '@/hooks/useFastSpringCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { TrustSignals } from '@/components/pricing/TrustSignals';
@@ -26,6 +27,8 @@ export default function Pricing() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
+  const [fastSpringEnabled, setFastSpringEnabled] = useState(false);
+  const [fastSpringStorefront, setFastSpringStorefront] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isYearly, setIsYearly] = useState(false);
@@ -36,11 +39,21 @@ export default function Pricing() {
     enabled: paddleEnabled && !!paddleClientToken,
   });
 
+  const { ready: fastSpringReady, openCheckout: openFastSpringCheckout } = useFastSpringCheckout({
+    storefrontPath: fastSpringStorefront,
+    enabled: fastSpringEnabled && !!fastSpringStorefront,
+  });
   useEffect(() => {
-    supabase.from('pricing_plans').select('*').eq('is_active', true).order('price_mad', { ascending: true })
-      .then(({ data }) => { if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] }))); });
+    supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true })
+      .then(({ data }) => {
+        if (data) {
+          const isAdmin = profile?.is_admin;
+          const filtered = data.filter((p: any) => !p.admin_only || isAdmin);
+          setPlans(filtered.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+        }
+      });
     supabase.from('app_settings').select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled', 'fastspring_storefront_path'])
       .then(({ data }) => {
         if (data) data.forEach((s: any) => {
           if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
@@ -50,9 +63,11 @@ export default function Pricing() {
           if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
           if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
+          if (s.key === 'fastspring_enabled') setFastSpringEnabled(s.value === 'true');
+          if (s.key === 'fastspring_storefront_path') setFastSpringStorefront(s.value);
         });
       });
-  }, []);
+  }, [profile?.is_admin]);
 
 
   const isCurrentPlan = (plan: PricingPlan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
@@ -82,10 +97,18 @@ export default function Pricing() {
     openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
+  const handleFastSpringCheckout = (plan: PricingPlan) => {
+    if (!user) { toast.error('Please sign in to subscribe'); return; }
+    const productPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
+    if (!productPath) return;
+    openFastSpringCheckout(productPath, user.id, profile?.email || user.email || '');
+  };
+
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
     const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
     const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
     const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+    const fsProductPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
 
     return {
       plan, index: i,
@@ -97,10 +120,12 @@ export default function Pricing() {
       hasStripe: !!stripeKey && stripeEnabled && !!stripePriceId,
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
+      hasFastSpring: fastSpringEnabled && !!fsProductPath,
       checkoutLoading, paddleReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
+      onFastSpringCheckout: handleFastSpringCheckout,
       isLast: i === plans.length - 1,
     };
   };
