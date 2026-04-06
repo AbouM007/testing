@@ -17,18 +17,15 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ error: "Server config error" }), { status: 500, headers: corsHeaders });
     }
 
-    const rawBody = await req.text();
-    const signature = req.headers.get("X-FS-Signature") || "";
-
-    if (signature) {
-      const valid = await verifySignature(rawBody, signature, secret);
-      if (!valid) {
-        console.error("Invalid FastSpring webhook signature");
-        return new Response(JSON.stringify({ error: "Invalid signature" }), { status: 401, headers: corsHeaders });
-      }
+    // Verify shared secret token from query parameter
+    const url = new URL(req.url);
+    const token = url.searchParams.get("secret");
+    if (token !== secret) {
+      console.error("[FastSpring] Invalid or missing secret token");
+      return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: corsHeaders });
     }
 
-    const payload = JSON.parse(rawBody);
+    const rawBody = await req.text();
     const events = payload.events || [payload];
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
