@@ -9,8 +9,13 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
   const [ready, setReady] = useState(false);
   const scriptLoaded = useRef(false);
 
+  const normalizedStorefrontPath = storefrontPath
+    .trim()
+    .replace(/^https?:\/\//, '')
+    .replace(/\/$/, '');
+
   useEffect(() => {
-    if (!enabled || !storefrontPath || scriptLoaded.current) return;
+    if (!enabled || !normalizedStorefrontPath || scriptLoaded.current) return;
 
     // FastSpring SBL callback
     (window as any).fscSession = (data: any) => {
@@ -21,7 +26,7 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     script.id = 'fsc-api';
     script.src = 'https://sbl.onfastspring.com/sbl/1.0.3/fastspring-builder.min.js';
     script.type = 'text/javascript';
-    script.dataset.storefrontId = storefrontPath;
+    script.dataset.storefront = normalizedStorefrontPath;
     script.dataset.dataCallback = 'fscSession';
     script.dataset.continuous = 'true';
 
@@ -36,7 +41,7 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     return () => {
       // Don't remove — SBL should stay loaded
     };
-  }, [enabled, storefrontPath]);
+  }, [enabled, normalizedStorefrontPath]);
 
   const openCheckout = (productPath: string, userId: string, email: string) => {
     const builder = (window as any).fastspring?.builder;
