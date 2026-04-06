@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface UseFastSpringCheckoutOptions {
   storefrontPath: string;
@@ -9,6 +9,11 @@ interface UseFastSpringCheckoutOptions {
 export function useFastSpringCheckout({ storefrontPath, enabled, onMarkupReady }: UseFastSpringCheckoutOptions) {
   const [ready, setReady] = useState(false);
   const scriptLoaded = useRef(false);
+  const markupReadyRef = useRef(onMarkupReady);
+
+  useEffect(() => {
+    markupReadyRef.current = onMarkupReady;
+  }, [onMarkupReady]);
 
   const normalizedStorefrontPath = storefrontPath
     .trim()
@@ -28,7 +33,7 @@ export function useFastSpringCheckout({ storefrontPath, enabled, onMarkupReady }
 
     (window as any).fscAfterMarkup = () => {
       console.log('[FastSpring] Embedded checkout markup ready');
-      onMarkupReady?.();
+      markupReadyRef.current?.();
     };
 
     const existingScript = document.getElementById('fsc-api') as HTMLScriptElement | null;
@@ -73,9 +78,9 @@ export function useFastSpringCheckout({ storefrontPath, enabled, onMarkupReady }
     return () => {
       // Don't remove — SBL should stay loaded
     };
-  }, [enabled, normalizedStorefrontPath, onMarkupReady]);
+  }, [enabled, normalizedStorefrontPath]);
 
-  const openCheckout = (productPath: string, userId: string, email: string) => {
+  const openCheckout = useCallback((productPath: string, userId: string, email: string) => {
     const builder = (window as any).fastspring?.builder;
     if (!builder) {
       console.error('[FastSpring] Builder not ready');
@@ -105,7 +110,7 @@ export function useFastSpringCheckout({ storefrontPath, enabled, onMarkupReady }
     });
 
     return true;
-  };
+  }, []);
 
   return { ready, openCheckout };
 }
