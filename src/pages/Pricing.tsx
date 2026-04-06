@@ -121,7 +121,7 @@ export default function Pricing() {
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
       hasFastSpring: fastSpringEnabled && !!fsProductPath,
-      checkoutLoading, paddleReady, whatsappNumber,
+      checkoutLoading, paddleReady: paddleReady || fastSpringReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
