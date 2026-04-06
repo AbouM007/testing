@@ -100,7 +100,14 @@ export default function Pricing() {
   const handleFastSpringCheckout = (plan: PricingPlan) => {
     if (!user) { toast.error('Please sign in to subscribe'); return; }
     const productPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
-    if (!productPath) return;
+    if (!productPath) {
+      toast.error('FastSpring product is not configured for this billing period');
+      return;
+    }
+    if (!fastSpringReady) {
+      toast.error('FastSpring checkout is still loading');
+      return;
+    }
     openFastSpringCheckout(productPath, user.id, profile?.email || user.email || '');
   };
 
@@ -121,7 +128,8 @@ export default function Pricing() {
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
       hasFastSpring: fastSpringEnabled && !!fsProductPath,
-      checkoutLoading, paddleReady: paddleReady || fastSpringReady, whatsappNumber,
+      checkoutLoading, paddleReady,
+      fastSpringReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
