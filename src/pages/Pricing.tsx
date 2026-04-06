@@ -226,6 +226,14 @@ export default function Pricing() {
         {/* Compare features */}
         <CompareFeatures />
 
+        {fastSpringEnabled && (
+          <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-10" aria-label="FastSpring checkout">
+            <div className="rounded-2xl border border-border bg-card/70 p-3 sm:p-4">
+              <div id="fsc-embedded-checkout-container" className="min-h-[720px] w-full rounded-xl bg-background" />
+            </div>
+          </section>
+        )}
+
         <p className="text-center text-xs text-muted-foreground mt-12 max-w-md mx-auto px-4">
           {t('pricing.footer')}
         </p>
