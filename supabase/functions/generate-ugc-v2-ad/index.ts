@@ -402,6 +402,58 @@ ${languageRules}`;
 }
 
 /* ═══════════════════════════════════════════════════════════
+   PRODUCT HELPERS — Category, size, environment
+═══════════════════════════════════════════════════════════ */
+
+/** Detect if a product is "small" (holdable) or "large" (environment-placed) */
+function detectProductSize(productName: string, description: string): "small" | "large" {
+  const text = `${productName} ${description}`.toLowerCase();
+  const large = /\b(tv|television|monitor|display|sofa|couch|armchair|chair|furniture|desk|table|bed|wardrobe|closet|bike|bicycle|motorcycle|scooter|car|washing machine|dryer|dishwasher|fridge|refrigerator|oven|microwave|treadmill|laptop|computer|pc|printer|blender|mixer|coffee machine|vacuum|air purifier|fan|heater|air conditioner)\b/;
+  return large.test(text) ? "large" : "small";
+}
+
+/** Detect product category for Nano Banana image prompt */
+function detectProductCategory(productName: string, description: string): string {
+  const text = `${productName} ${description}`.toLowerCase();
+  if (/skincare|cream|serum|moisturizer|lotion|sunscreen|toner|essence|cleanser|face wash|mask|eye cream/.test(text)) return "skincare";
+  if (/makeup|lipstick|foundation|concealer|mascara|eyeliner|blush|highlighter|powder|eyeshadow/.test(text)) return "makeup";
+  if (/perfume|fragrance|cologne|deodorant/.test(text)) return "fragrance";
+  if (/supplement|vitamin|protein|collagen|capsule|pill|powder|health/.test(text)) return "supplement";
+  if (/phone|smartphone|tablet|earphone|headphone|earbud|smartwatch|charger|cable|power bank/.test(text)) return "tech_small";
+  if (/laptop|computer|monitor|tv|television/.test(text)) return "tech_large";
+  if (/clothing|shirt|dress|pants|jeans|jacket|coat|hoodie|sweater|shoes|sneakers|boots|bag|handbag|watch/.test(text)) return "fashion";
+  if (/food|snack|drink|beverage|coffee|tea|juice|chocolate|candy|cookie/.test(text)) return "food";
+  if (/kitchen|cookware|pan|pot|knife|blender|coffee machine|toaster/.test(text)) return "kitchen";
+  if (/fitness|gym|workout|yoga|sports|equipment/.test(text)) return "fitness";
+  if (/furniture|sofa|chair|desk|table|bed/.test(text)) return "furniture";
+  if (/baby|kids|children|toy/.test(text)) return "baby";
+  if (/pet|dog|cat|animal/.test(text)) return "pet";
+  return "general";
+}
+
+/** Return a realistic environment/setting for the product */
+function getProductEnvironment(productName: string, description: string): string {
+  const cat = detectProductCategory(productName, description);
+  const env: Record<string, string> = {
+    skincare: "a clean, well-lit bathroom vanity with soft natural light",
+    makeup: "a modern vanity table with warm ring-light style lighting",
+    fragrance: "a clean minimalist white surface with soft bokeh background",
+    supplement: "a clean kitchen counter or gym bag on a wooden table",
+    tech_small: "a modern minimalist desk with soft ambient lighting",
+    tech_large: "a sleek modern living room or home office setting",
+    fashion: "a well-lit neutral modern room or lifestyle setting",
+    food: "a clean kitchen counter or café-style table",
+    kitchen: "a modern clean kitchen counter",
+    fitness: "a modern home gym or outdoor fitness setting",
+    furniture: "a stylish modern living room or home office",
+    baby: "a soft, warm, safe-feeling home environment",
+    pet: "a bright cozy home living area",
+    general: "a clean, modern, well-lit interior room",
+  };
+  return env[cat] || env.general;
+}
+
+/* ═══════════════════════════════════════════════════════════
    HEYGEN — Country accent mapping
 ═══════════════════════════════════════════════════════════ */
 
@@ -461,6 +513,193 @@ const DIALECT_DIRECTIVES: Record<string, string> = {
   "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
   "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
 };
+
+/* ═══════════════════════════════════════════════════════════
+   STEP 1 — Product Image (Nano Banana 2)
+═══════════════════════════════════════════════════════════ */
+
+const COUNTRY_ETHNICITY_V2: Record<string, { ethnicity: string; clothing: string }> = {
+  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair", clothing: "modern casual clothing typical of young Moroccans" },
+  "Egyptian Arabic": { ethnicity: "Egyptian, light brown/olive skin, dark eyes, dark hair", clothing: "modern casual clothing typical of young Egyptians" },
+  "Saudi Arabic": { ethnicity: "Saudi Arabian, light brown skin, dark eyes, dark hair, Arabian facial features", clothing: "modern casual clothing typical of young Saudis" },
+  "Gulf Arabic": { ethnicity: "Gulf Arab/Khaliji, light brown skin, dark eyes, dark hair", clothing: "modern casual clothing typical of young Gulf Arabs" },
+  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes, dark hair", clothing: "modern casual clothing typical of young Levantines" },
+  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing typical of young Algerians" },
+  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing typical of young Tunisians" },
+  "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
+  "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
+  "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual stylish clothing" },
+  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
+  "Mexican Spanish": { ethnicity: "Mexican, brown/tan skin, dark hair, Latin American features", clothing: "modern casual clothing" },
+  "Brazilian Portuguese": { ethnicity: "Brazilian, diverse tan appearance", clothing: "modern casual clothing" },
+  "Standard German": { ethnicity: "German, fair skin, light features", clothing: "modern casual clothing" },
+  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+};
+
+/**
+ * Step 1: Generate a realistic product image via Nano Banana 2.
+ * - For SMALL products (bottles, phones, etc.): avatar holds the product naturally.
+ * - For LARGE products (furniture, appliances): product placed in a realistic environment,
+ *   avatar stands/sits beside it presenting it.
+ * The generated image is used as the main reference asset for HeyGen.
+ */
+async function generateProductImage(args: {
+  projectId: string;
+  productName: string;
+  description: string;
+  presenterGender: string;
+  ageRange: string;
+  dialect?: string;
+  targetCountry: string;
+  videoType: string;
+  aspectRatio: string;
+  productImageUrl: string | null;
+  sb: any;
+  kieApiKey: string;
+}): Promise<string | null> {
+  const MAX_RETRIES = 3;
+  const POLLS = 24;
+  const POLL_INTERVAL_MS = 5_000;
+
+  const productSize = detectProductSize(args.productName, args.description);
+  const environment = getProductEnvironment(args.productName, args.description);
+  const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
+  const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : "portrait 9:16";
+  const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
+  const appearance = COUNTRY_ETHNICITY_V2[args.dialect || ""] || {
+    ethnicity: `native person from ${args.targetCountry}`,
+    clothing: "modern casual clothing",
+  };
+
+  let prompt: string;
+
+  if (productSize === "small") {
+    // Avatar holds the product — classic UGC selfie-style
+    prompt = [
+      `Photorealistic ${orient} UGC-style photo of a ${genderLabel} from ${args.targetCountry}.`,
+      `Appearance: ${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}.`,
+      `The ${genderLabel} is holding "${args.productName}" naturally in front of the camera at chest height, with a genuine excited expression.`,
+      `The product "${args.productName}" (${args.description.substring(0, 120)}) must be CLEARLY VISIBLE — exact shape, color, packaging, label, and branding are preserved perfectly.`,
+      `Setting: ${environment}.`,
+      `Shot: medium waist-up selfie angle, slightly below eye level. Natural warm lighting, no harsh shadows.`,
+      `Style: authentic UGC creator photo — real-feeling, NOT a professional studio shot.`,
+      `CRITICAL: Do NOT alter the product design, colors, or proportions. Product must look exactly as it is.`,
+      `CRITICAL: Avatar must look authentically like a native from ${args.targetCountry}.`,
+      `No text overlays, no watermarks, no borders.`,
+    ].join(" ");
+  } else {
+    // Large product placed in environment — avatar presents beside it
+    prompt = [
+      `Photorealistic ${orient} photo showcasing "${args.productName}" in ${environment}.`,
+      `The product "${args.productName}" (${args.description.substring(0, 120)}) is placed prominently in the scene — its exact design, colors, proportions, and branding are perfectly preserved.`,
+      `A ${genderLabel} from ${args.targetCountry} (${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}) stands or sits naturally beside the product, gesturing toward it with a warm genuine smile.`,
+      `The product takes up at least 40% of the frame and is the clear focal point.`,
+      `The avatar is positioned to the side, making eye contact with the camera while presenting the product.`,
+      `Lighting: cinematic natural lighting appropriate for the setting — realistic shadows and reflections.`,
+      `Style: premium lifestyle/UGC photo — like a real person showcasing a product in their home.`,
+      `CRITICAL: Do NOT alter the product design or proportions in any way.`,
+      `No text overlays, no watermarks.`,
+    ].join(" ");
+  }
+
+  const createBody: any = {
+    model: "nano-banana-2",
+    input: {
+      prompt,
+      aspect_ratio: kieAspectRatio,
+      resolution: "1K",
+      output_format: "png",
+    },
+  };
+
+  // Pass user's product image as reference if available
+  if (args.productImageUrl) {
+    createBody.input.image_input = [args.productImageUrl];
+  }
+
+  let currentTaskId: string | null = null;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    console.log(`[UGC-V2-ProductImg] Attempt ${attempt}/${MAX_RETRIES} (size=${productSize})`);
+    try {
+      if (!currentTaskId) {
+        const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify(createBody),
+        });
+        if (!createResp.ok) {
+          const errText = await createResp.text();
+          throw new Error(`Nano Banana createTask failed [${createResp.status}]: ${errText.substring(0, 200)}`);
+        }
+        const createData = await createResp.json();
+        currentTaskId = createData?.data?.taskId;
+        if (!currentTaskId) throw new Error("No taskId returned from Nano Banana");
+        console.log(`[UGC-V2-ProductImg] Task created: ${currentTaskId}, polling...`);
+      }
+
+      for (let i = 0; i < POLLS; i++) {
+        await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+        try {
+          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${currentTaskId}`, {
+            headers: { Authorization: `Bearer ${args.kieApiKey}` },
+          });
+          if (!pollResp.ok) continue;
+          const pollData = await pollResp.json();
+          const state = pollData?.data?.state || pollData?.data?.status;
+
+          if (["waiting", "processing", "running", "queued"].includes(state)) {
+            if (i % 6 === 0) console.log(`[UGC-V2-ProductImg] ${state}, poll ${i + 1}/${POLLS}`);
+            continue;
+          }
+          if (["fail", "failed", "error"].includes(state)) {
+            console.warn(`[UGC-V2-ProductImg] Failed: ${pollData?.data?.errorMsg || "unknown"}`);
+            currentTaskId = null;
+            break;
+          }
+          if (state === "success" || state === "completed") {
+            let imageUrl: string | null = null;
+            const rjStr = pollData?.data?.resultJson;
+            if (rjStr) {
+              try {
+                const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
+                imageUrl = rj?.resultUrls?.[0] || rj?.url || null;
+              } catch (_) { /* ignore */ }
+            }
+            if (!imageUrl) imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
+
+            if (imageUrl) {
+              const imgResp = await fetch(imageUrl);
+              if (imgResp.ok) {
+                const bytes = new Uint8Array(await imgResp.arrayBuffer());
+                const storagePath = `video-ads/${args.projectId}/ugc-v2-product.png`;
+                await args.sb.storage.from("landing-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+                const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
+                await args.sb.from("generation_costs").insert({
+                  project_id: args.projectId, model: "nano-banana-2",
+                  call_type: "kie_nano_banana_product_image", block_index: 0, cost_usd: 0.04,
+                });
+                console.log(`[UGC-V2-ProductImg] Stored ✅: ${urlData.publicUrl}`);
+                return urlData.publicUrl as string;
+              }
+            }
+            currentTaskId = null;
+            break;
+          }
+        } catch (pollErr) {
+          console.warn(`[UGC-V2-ProductImg] Poll error:`, pollErr);
+        }
+      }
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+    } catch (err) {
+      console.warn(`[UGC-V2-ProductImg] Error attempt ${attempt}:`, err);
+      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+    }
+  }
+
+  console.warn("[UGC-V2-ProductImg] All attempts failed — will use original product image as fallback");
+  return null;
+}
 
 /* ═══════════════════════════════════════════════════════════
    HEYGEN — Image asset upload helpers
@@ -556,63 +795,140 @@ function buildUgcV2HeyGenPrompt(args: {
   videoType: string;
   showCaptions: boolean;
   accent: string;
+  hasGeneratedImage: boolean;
 }) {
-  const { productName, description, narration, language, dialect, targetCountry, presenterGender, ageRange, videoLength, videoSize, videoType, showCaptions, accent } = args;
+  const { productName, description, narration, language, dialect, targetCountry, presenterGender, ageRange, videoLength, videoSize, videoType, showCaptions, accent, hasGeneratedImage } = args;
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const langLabel = dialect || language;
   const dialectNote = DIALECT_DIRECTIVES[dialect || ""] || `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
   const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
   const vtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
+  const productSize = detectProductSize(productName, description);
+  const environment = getProductEnvironment(productName, description);
 
-  return `Create a ${videoLength}-second UGC-style product advertisement video in ${orientLabel} format.
+  // Scene flow timing based on video length
+  const hookEnd = Math.min(3, Math.round(videoLength * 0.08));
+  const problemEnd = Math.min(8, Math.round(videoLength * 0.22));
+  const solutionEnd = Math.round(videoLength * 0.55);
+  const showcaseEnd = Math.round(videoLength * 0.88);
 
-VOICE SETTINGS (CRITICAL):
-- ACCENT: ${accent}
-- SPEED: 1.2 (speak 20% faster than default — mandatory)
-- The presenter MUST use a ${accent} accent. Voice must sound authentically local to ${targetCountry}.
+  // Avatar interaction based on product size
+  const avatarProductInteraction = productSize === "small"
+    ? `The avatar HOLDS "${productName}" naturally — picking it up, turning it, showing it to the camera. The product is always clearly visible when referenced.`
+    : `The avatar STANDS or SITS beside "${productName}" which is placed in ${environment}. The avatar points to it, gestures toward it, and clearly presents its features without physically holding it.`;
 
-LANGUAGE (CRITICAL): ${dialectNote}
+  return `You are an expert AI video production system. Create a high-quality ${videoLength}-second UGC-style product advertisement video.
 
-PRODUCT: "${productName}"
-PRODUCT DESCRIPTION: ${description}
+═══════════════════════════════════
+VOICE & LANGUAGE (CRITICAL)
+═══════════════════════════════════
+- ACCENT: ${accent} — voice must sound authentically local to ${targetCountry}
+- SPEED: 1.2x (20% faster than default — this is mandatory)
+- LANGUAGE: ${dialectNote}
+- Delivery: natural, conversational, energetic — like a real person genuinely excited to share a discovery
 
-SCRIPT TO FOLLOW (speak these exact words):
+═══════════════════════════════════
+PRODUCT (CRITICAL — NEVER ALTER)
+═══════════════════════════════════
+- Product name: "${productName}"
+- Description: ${description}
+- The product shown in the video MUST EXACTLY match the reference image provided in assets.
+- PRESERVE: exact shape, colors, proportions, packaging, label, branding — NO modifications.
+- NEVER substitute, replace, or distort the product in any way.
+- Every time the product appears on screen, it must be instantly recognizable as the same product.
+
+═══════════════════════════════════
+SCRIPT (speak these exact words)
+═══════════════════════════════════
 "${narration}"
 
-PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
+═══════════════════════════════════
+PRESENTER
+═══════════════════════════════════
+- Gender: ${genderLabel}, age ${ageRange}, from ${targetCountry}
+- Appearance: authentic, natural, relatable — NOT model-perfect or overly styled
+- Eye contact: maintain direct eye contact with the camera at all times
+- Expressions: genuine, warm, enthusiastic — real human micro-expressions throughout
+- Gestures: natural hand gestures synchronized with speech
 
-VIDEO TYPE: ${vtCtx.description}
-PRESENTER STYLE: ${vtCtx.presenterBehavior}
+═══════════════════════════════════
+AVATAR & PRODUCT POSITIONING
+═══════════════════════════════════
+${avatarProductInteraction}
+- ${productSize === "small" ? `When the avatar picks up the product, both the face AND the product must be visible in frame simultaneously.` : `The product occupies a prominent portion of the background/foreground while the avatar presents it from the side.`}
+- Setting: ${environment}
 
-VIDEO FORMAT: ${orientLabel} — the entire video MUST be shot and rendered in ${videoSize === "16:9" ? "horizontal landscape (wider than tall)" : "vertical portrait (taller than wide)"} orientation.
+═══════════════════════════════════
+VIDEO FORMAT
+═══════════════════════════════════
+- Orientation: ${orientLabel} — ENTIRE video must remain in this orientation
+- Type: ${vtCtx.description}
+- Style: ${vtCtx.presenterBehavior}
+${hasGeneratedImage ? `- OPENING FRAME: Use the reference image provided in assets as the opening visual — the presenter and product in that exact pose and setting.` : ""}
 
-PRODUCT IDENTITY (CRITICAL):
-- The product shown MUST match the reference image in the assets — same shape, color, packaging, label.
-- Every time the product appears, it must be recognizably the same product from the assets.
+═══════════════════════════════════
+SCENE FLOW (follow this structure)
+═══════════════════════════════════
+[0s–${hookEnd}s] HOOK (A-ROLL)
+- Attention-grabbing opening — strong emotion or surprising statement
+- Presenter looks directly at camera with high energy
+- Product may appear briefly to tease
 
-VIDEO STYLE:
-- UGC / selfie-style, natural feel — like a real person reviewing a product
-- The presenter talks directly to camera, holding and showing the product
-- ${videoSize === "16:9" ? "Wide framing, presenter slightly off-center" : "Medium shot, waist-up framing"}
-- Clean, well-lit interior setting appropriate for the product
-- Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
-- End with a confident call-to-action and smile
+[${hookEnd}s–${problemEnd}s] PROBLEM (A-ROLL)
+- Relatable everyday situation or pain point the viewer recognizes
+- Avatar expresses empathy — nodding, knowing smile, leaning in
 
-SPEAKING PACE (CRITICAL):
-- NORMAL natural conversational speed — like a real person excitedly telling a friend about a product
-- Speech must be CONTINUOUS and FLOWING. Brief pauses at commas/periods only.
-- The entire script must be delivered within the ${videoLength}-second duration.
-- ZERO dead air — presenter is either speaking or transitioning with minimal breath pauses.
+[${problemEnd}s–${solutionEnd}s] SOLUTION (A-ROLL + B-ROLL)
+- Introduce "${productName}" as the answer
+- A-ROLL: avatar excitedly reveals/presents the product
+- B-ROLL (2–4s): product close-up showing key detail or packaging
+- Avatar interaction: ${productSize === "small" ? "holds and shows the product to camera" : "gestures toward the product in the environment"}
 
-ABSOLUTE BAN ON STATIC IMAGES:
-- NEVER show a static image or frozen frame at any point. Every frame must contain real motion video.
-- Keep B-roll segments SHORT (2-4 seconds). Majority of the video should be the presenter talking to camera.
+[${solutionEnd}s–${showcaseEnd}s] SHOWCASE (A-ROLL + B-ROLL mix)
+- Demonstrate key features and benefits
+- A-ROLL: avatar explains each benefit with matching gestures
+- B-ROLL (2–4s each): close-ups of product in use, textures, key features
+- Maintain energy and enthusiasm throughout
 
-ADDITIONAL RULES:
-- ${showCaptions ? "Add dynamic word-by-word captions at the bottom, synchronized with speech. Bold white text with semi-transparent dark background." : "NO captions, NO subtitles on the video"}
-- NO text overlays, NO watermarks
-- NO background music — only the presenter's voice
-- Voiceover should fill 95%+ of the video`;
+[${showcaseEnd}s–${videoLength}s] ENDING / CTA (A-ROLL)
+- Soft but confident call-to-action
+- Avatar smiles warmly, makes final eye contact
+- Feels like a genuine recommendation from a friend
+
+═══════════════════════════════════
+A-ROLL / B-ROLL RULES
+═══════════════════════════════════
+- A-ROLL (majority of video): presenter talking directly to camera — handheld or stable depending on style
+- B-ROLL: short cuts (2–4 seconds max) showing product details, usage, or features
+- Transitions: smooth, natural — no hard cuts or jarring jumps
+- The video must feel like ONE continuous natural clip, not separate segments
+
+═══════════════════════════════════
+CAMERA & CINEMATIC QUALITY
+═══════════════════════════════════
+- ${videoSize === "16:9" ? "Wide framing, presenter slightly off-center, environment visible" : "Medium waist-up shot, presenter centered"}
+- Camera movement: ${vtCtx.scriptStyle?.includes("ASMR") || videoType === "asmr" ? "very stable, slow deliberate movements" : "slight natural handheld movement — authentic UGC feel"}
+- Lighting: cinematic natural lighting — warm, realistic, no harsh shadows
+- Facial expressions: continuous micro-expressions — blinking, breathing, subtle head movements
+- NO robotic behavior, NO repetitive loops, NO glitches or distortions
+
+═══════════════════════════════════
+QUALITY REQUIREMENTS (NON-NEGOTIABLE)
+═══════════════════════════════════
+- Every single frame must contain REAL continuous motion — NO static images, NO frozen frames, NO still photos
+- NO ken-burns effect on still images — all footage must be real video motion
+- Lip sync must be perfect — speech matches mouth movement exactly
+- Speaking pace: continuous and flowing — only brief natural pauses at punctuation
+- The entire script must fit within ${videoLength} seconds at normal conversational pace
+- ZERO dead air — presenter is always speaking or naturally transitioning
+
+═══════════════════════════════════
+FINAL OUTPUT RULES
+═══════════════════════════════════
+- ${showCaptions ? "Captions: dynamic word-by-word subtitles at the bottom, bold white text, semi-transparent dark background, perfectly synced with speech." : "NO captions, NO subtitles."}
+- NO text overlays, NO watermarks, NO logos
+- NO background music — presenter's voice only
+- Cultural context: environment, style, and vibe must feel authentic to ${targetCountry}`;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -621,26 +937,32 @@ ADDITIONAL RULES:
 
 async function dispatchHeyGenVideoAgent(args: {
   projectId: string;
-  productImageUrl: string | null;
+  generatedImageUrl: string | null;   // Nano Banana generated image (primary reference)
+  productImageUrl: string | null;      // Original user product image (secondary reference)
   prompt: string;
   heygenApiKey: string;
   supabaseUrl: string;
 }): Promise<string> {
   const MAX_RETRIES = 3;
-  let files: Array<{ asset_id: string }> = [];
+  const files: Array<{ asset_id: string }> = [];
 
-  // Upload product image as asset reference
-  if (args.productImageUrl) {
+  // Upload assets — generated image first (primary), then original product image (secondary)
+  const imagesToUpload: Array<{ url: string; label: string }> = [];
+  if (args.generatedImageUrl) imagesToUpload.push({ url: args.generatedImageUrl, label: "generated_product_image" });
+  if (args.productImageUrl && args.productImageUrl !== args.generatedImageUrl) {
+    imagesToUpload.push({ url: args.productImageUrl, label: "original_product_image" });
+  }
+
+  for (const img of imagesToUpload) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       try {
-        const assetId = await uploadHeyGenAssetFromUrl(args.productImageUrl, args.heygenApiKey, "product_image");
-        files = [{ asset_id: assetId }];
+        const assetId = await uploadHeyGenAssetFromUrl(img.url, args.heygenApiKey, img.label);
+        files.push({ asset_id: assetId });
         break;
       } catch (err) {
-        console.warn(`[UGC-V2-HeyGen] Asset upload failed (attempt ${attempt}/${MAX_RETRIES}):`, err);
+        console.warn(`[UGC-V2-HeyGen] Asset upload "${img.label}" failed (attempt ${attempt}/${MAX_RETRIES}):`, err);
         if (attempt >= MAX_RETRIES) {
-          console.warn("[UGC-V2-HeyGen] Continuing without product image asset");
-          files = [];
+          console.warn(`[UGC-V2-HeyGen] Skipping asset "${img.label}"`);
         } else {
           await new Promise(r => setTimeout(r, attempt * 3000));
         }
@@ -804,7 +1126,9 @@ Deno.serve(async (req) => {
     }
 
     /* ─────────────────────────────────────────────────────
-       VIDEO GENERATION — HeyGen Video Agent (single call)
+       VIDEO GENERATION PIPELINE (two-step)
+       Step 1: product_image — Nano Banana 2 image generation
+       Step 2: heygen_video  — HeyGen Video Agent
     ───────────────────────────────────────────────────── */
     projectId = body.projectId;
     if (!projectId) return json({ error: "Missing projectId or unknown action" }, 400);
@@ -821,31 +1145,39 @@ Deno.serve(async (req) => {
 
     const textContent = (project.text_content || {}) as any;
     const intakeInputs = textContent.intake_inputs || {};
+    const ugcPipeline = textContent.ugc_v2_pipeline || {};
 
-    // Read intake params from call body (first call) or persisted state (retry)
-    const productName = body.productName || intakeInputs.productName || project.name;
-    const description = body.productDescription || intakeInputs.description || project.description || "";
-    const targetCountry = body.targetCountry || intakeInputs.targetCountry || project.target_country;
-    const rawDialect = body.dialect || intakeInputs.dialect;
-    const rawLanguage = body.language || intakeInputs.language || project.language;
-    const videoType = body.videoType || intakeInputs.videoType || "ugc";
-    const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
-    const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
-    const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
-    const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
-    const productImageUrl = body.productImageUrl || intakeInputs.productImageUrl || project.image_url || null;
-    const script = body.script || intakeInputs.selectedScript;
-    const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
+    const fireStep = (step: string) => {
+      console.log(`[UGC-V2-Pipeline] Chaining to step: ${step}`);
+      fetch(`${SUPABASE_URL}/functions/v1/generate-ugc-v2-ad`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId, step }),
+      }).catch(err => console.error(`[UGC-V2-Pipeline] Chain ${step} error:`, err));
+    };
 
-    const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
-    const narration = script?.globalScript || script?.narration || "";
-    const accent = resolveAccent(targetCountry);
+    const currentStep = body.step || "product_image";
 
-    if (!narration) throw new Error("No script narration found — select a script before generating");
+    /* ══ STEP 1: PRODUCT IMAGE (Nano Banana 2) ════════════════ */
+    if (currentStep === "product_image") {
+      // Read params from body
+      const productName = body.productName || project.name;
+      const description = body.productDescription || body.description || project.description || "";
+      const targetCountry = body.targetCountry || project.target_country;
+      const rawDialect = body.dialect || intakeInputs.dialect;
+      const rawLanguage = body.language || project.language;
+      const videoType = body.videoType || intakeInputs.videoType || "ugc";
+      const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
+      const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
+      const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
+      const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
+      const productImageUrl = body.productImageUrl || project.image_url || null;
+      const script = body.script || intakeInputs.selectedScript;
+      const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
+      const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
 
-    // Persist intake inputs
-    await sb.from("projects").update({
-      text_content: {
+      // Persist intake inputs for step 2
+      const updatedTextContent = {
         ...textContent,
         intake_inputs: {
           ...intakeInputs,
@@ -854,62 +1186,123 @@ Deno.serve(async (req) => {
           videoType, videoSize, videoLength, presenterGender, ageRange,
           showCaptions, selectedScript: script, productImageUrl,
         },
-      },
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
+        ugc_v2_pipeline: { ...ugcPipeline, step_state: { product_image: { status: "running" } } },
+      };
+      await sb.from("projects").update({ text_content: updatedTextContent, updated_at: new Date().toISOString() }).eq("id", projectId);
 
-    console.log(`[UGC-V2-HeyGen] Generating ${videoLength}s ${videoType} video for project ${projectId}, lang=${resolved.dialect || resolved.language}`);
+      console.log(`[UGC-V2-Pipeline] Step 1/2 (ProductImg): ${productName}, size=${detectProductSize(productName, description)}, ${videoLength}s`);
 
-    // Build HeyGen prompt
-    const prompt = buildUgcV2HeyGenPrompt({
-      productName, description, narration,
-      language: resolved.language, dialect: resolved.dialect,
-      targetCountry, presenterGender, ageRange,
-      videoLength, videoSize, videoType, showCaptions, accent,
-    });
+      // Generate product image with Nano Banana 2
+      const generatedImageUrl = KIE_API_KEY
+        ? await generateProductImage({
+            projectId, productName, description, presenterGender, ageRange,
+            dialect: resolved.dialect, targetCountry, videoType,
+            aspectRatio: videoSize, productImageUrl, sb, kieApiKey: KIE_API_KEY,
+          })
+        : null;
 
-    // Dispatch to HeyGen Video Agent
-    const videoId = await dispatchHeyGenVideoAgent({
-      projectId,
-      productImageUrl,
-      prompt,
-      heygenApiKey: HEYGEN_API_KEY,
-      supabaseUrl: SUPABASE_URL,
-    });
+      // Fallback: use original product image if generation fails
+      const finalImageUrl = generatedImageUrl || productImageUrl;
 
-    heygenDispatched = true;
-
-    // Update project with pipeline state
-    await sb.from("projects").update({
-      text_content: {
-        ...textContent,
-        intake_inputs: {
-          ...intakeInputs,
-          productName, description, targetCountry,
-          dialect: resolved.dialect, language: resolved.language,
-          videoType, videoSize, videoLength, presenterGender, ageRange,
-          showCaptions, selectedScript: script, productImageUrl,
+      await sb.from("projects").update({
+        text_content: {
+          ...updatedTextContent,
+          ugc_v2_pipeline: {
+            ...ugcPipeline,
+            generatedImageUrl,
+            productImageUrl,
+            finalImageUrl,
+            step_state: { product_image: { status: "completed", usedGenerated: !!generatedImageUrl } },
+          },
         },
-        pipeline: {
-          pipelineModel: "heygen",
-          totalScenes: 1,
-          heygenVideoId: videoId,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      console.log(`[UGC-V2-Pipeline] Step 1/2 (ProductImg): Done ✅ — ${generatedImageUrl ? "generated" : "using original product image"}`);
+      fireStep("heygen_video");
+      return json({ success: true, step: "product_image", projectId, generatedImageUrl });
+    }
+
+    /* ══ STEP 2: HEYGEN VIDEO AGENT ══════════════════════════ */
+    if (currentStep === "heygen_video") {
+      // Re-read fresh state from DB (step 1 has updated it)
+      const { data: fresh } = await sb.from("projects").select("text_content").eq("id", projectId).single();
+      const freshText = (fresh?.text_content || {}) as any;
+      const freshIntake = freshText.intake_inputs || {};
+      const freshPipeline = freshText.ugc_v2_pipeline || {};
+
+      const productName = freshIntake.productName || project.name;
+      const description = freshIntake.description || project.description || "";
+      const targetCountry = freshIntake.targetCountry || project.target_country;
+      const videoType = freshIntake.videoType || "ugc";
+      const videoSize = freshIntake.videoSize || "9:16";
+      const videoLength = Number(freshIntake.videoLength || 30);
+      const presenterGender = freshIntake.presenterGender || "female";
+      const ageRange = freshIntake.ageRange || "25-35";
+      const showCaptions = freshIntake.showCaptions !== false;
+      const script = freshIntake.selectedScript;
+      const narration = script?.globalScript || script?.narration || "";
+      const resolved = { language: freshIntake.language, dialect: freshIntake.dialect };
+      const accent = resolveAccent(targetCountry);
+
+      // Image references: generated image (primary) + original product image (secondary)
+      const generatedImageUrl: string | null = freshPipeline.generatedImageUrl || null;
+      const productImageUrl: string | null = freshPipeline.productImageUrl || freshIntake.productImageUrl || project.image_url || null;
+
+      if (!narration) throw new Error("No script narration found in project — select a script before generating");
+
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (HeyGen): ${videoLength}s ${videoType}, lang=${resolved.dialect || resolved.language}, hasGenImg=${!!generatedImageUrl}`);
+
+      // Build comprehensive prompt
+      const prompt = buildUgcV2HeyGenPrompt({
+        productName, description, narration,
+        language: resolved.language || "English", dialect: resolved.dialect,
+        targetCountry, presenterGender, ageRange,
+        videoLength, videoSize, videoType, showCaptions, accent,
+        hasGeneratedImage: !!generatedImageUrl,
+      });
+
+      // Dispatch to HeyGen — upload both images as reference assets
+      const videoId = await dispatchHeyGenVideoAgent({
+        projectId,
+        generatedImageUrl,
+        productImageUrl,
+        prompt,
+        heygenApiKey: HEYGEN_API_KEY,
+        supabaseUrl: SUPABASE_URL,
+      });
+
+      heygenDispatched = true;
+
+      // Update project with final pipeline state
+      await sb.from("projects").update({
+        text_content: {
+          ...freshText,
+          pipeline: {
+            pipelineModel: "heygen",
+            totalScenes: 1,
+            heygenVideoId: videoId,
+            generatedImageUrl,
+            productImageUrl,
+          },
         },
-      },
-      status: "generating",
-      updated_at: new Date().toISOString(),
-    }).eq("id", projectId);
+        status: "generating",
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
 
-    const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
-    await sb.from("generation_costs").insert({
-      project_id: projectId,
-      model: "heygen-video-agent",
-      call_type: "heygen_video_generation",
-      cost_usd: heygenCostUsd,
-    });
+      const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
+      await sb.from("generation_costs").insert({
+        project_id: projectId,
+        model: "heygen-video-agent",
+        call_type: "heygen_video_generation",
+        cost_usd: heygenCostUsd,
+      });
 
-    console.log(`[UGC-V2-HeyGen] Dispatched ✅ video_id=${videoId} — waiting for heygen-webhook callback`);
-    return json({ success: true, projectId, videoId });
+      console.log(`[UGC-V2-Pipeline] Step 2/2 (HeyGen): Dispatched ✅ video_id=${videoId} — waiting for heygen-webhook callback`);
+      return json({ success: true, step: "heygen_video", projectId, videoId });
+    }
+
+    return json({ error: `Unknown step: ${currentStep}` }, 400);
 
   } catch (err) {
     console.error(`[UGC-V2-HeyGen] Error:`, err);
