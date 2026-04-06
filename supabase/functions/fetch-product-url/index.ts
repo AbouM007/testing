@@ -1443,8 +1443,14 @@ serve(async (req) => {
         .map((c) => cleanAmazonTitle(cleanMarketplaceTitle(sanitizeText(c, 200))))
         .find((c) => c.length >= 8 && !isMarketplaceNoiseTitle(c) && !isMarketplaceNoiseText(c)) || "";
 
+      // Clean Amazon noise from description candidates
+      const cleanAmazonDesc = (d: string) =>
+        d.replace(/^Amazon\.(?:com|co\.\w{2}|[a-z]{2,3}):\s*/i, "")
+          .replace(/\s*:\s*(?:Grocery|Home|Kitchen|Beauty|Health|Electronics|Sports|Clothing|Tools|Toys|Garden|Automotive|Baby|Pet|Office|Software|Books|Movies|Music|Games|Industrial|Arts)[^\n]*$/i, "")
+          .trim();
+
       const amzDesc = amzDescCandidates
-        .map((c) => sanitizeText(c, 320))
+        .map((c) => cleanAmazonDesc(sanitizeText(c, 320)))
         .find((c) => c.length >= 20 && !isMarketplaceNoiseText(c)) || "";
 
       if (amzTitle || amzImage) {
