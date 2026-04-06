@@ -40,6 +40,7 @@ interface PricingCardProps {
   hasFastSpring?: boolean;
   checkoutLoading: string | null;
   paddleReady: boolean;
+  fastSpringReady?: boolean;
   whatsappNumber: string;
   userEmail: string;
   onStripeCheckout: (plan: PricingPlan) => void;
@@ -145,7 +146,7 @@ export function PricingCard({
   plan, index, isActive = false, isMobile = false,
   isCurrentPlan, hasAnyPlan, isYearly,
   hasStripe, hasPaddle, hasWhop, hasFastSpring = false,
-  checkoutLoading, paddleReady, whatsappNumber, userEmail,
+  checkoutLoading, paddleReady, fastSpringReady = false, whatsappNumber, userEmail,
   onStripeCheckout, onPaddleCheckout, onFastSpringCheckout, isLast,
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
@@ -264,9 +265,10 @@ export function PricingCard({
     }
     if (hasFastSpring) {
       return (
-        <button onClick={() => handleCheckout('fastspring')} disabled={isCurrentPlan} className={btnClass}>
+        <button onClick={() => handleCheckout('fastspring')} disabled={!fastSpringReady || isCurrentPlan} className={btnClass}>
+          {!fastSpringReady && <Loader2 className="w-4 h-4 animate-spin" />}
           <Zap className="w-4 h-4" />
-          {btnLabel}
+          {fastSpringReady ? btnLabel : t('pricing.loading')}
         </button>
       );
     }
