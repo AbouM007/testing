@@ -44,7 +44,10 @@ export default function Pricing() {
       .then(({ data }) => {
         if (data) {
           const isAdmin = profile?.is_admin;
-          const filtered = data.filter((p: any) => !p.admin_only || isAdmin);
+          const filtered = data.filter((p: any) => {
+            const isFastSpringTestPlan = p.name === 'test_fastspring' || p.name === 'Test FastSpring Plan';
+            return (!p.admin_only && !isFastSpringTestPlan) || isAdmin;
+          });
           setPlans(filtered.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
         }
       });

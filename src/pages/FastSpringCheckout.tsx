@@ -17,6 +17,7 @@ type CheckoutData = {
   credits: number;
   price_mad: number;
   billingPeriod: 'monthly' | 'yearly';
+  adminOnly?: boolean;
 };
 
 type EmbedState = 'booting' | 'loading' | 'ready';
@@ -62,7 +63,7 @@ export default function FastSpringCheckout() {
           .in('key', ['fastspring_enabled', 'fastspring_storefront_path']),
         supabase
           .from('pricing_plans')
-          .select('name, fastspring_product_path, fastspring_product_path_yearly, quota_projects, price_mad')
+          .select('name, fastspring_product_path, fastspring_product_path_yearly, quota_projects, price_mad, admin_only')
           .eq('id', planId)
           .single(),
       ]);
@@ -91,12 +92,22 @@ export default function FastSpringCheckout() {
         return;
       }
 
+      const isAdminOnlyPlan = Boolean(plan.admin_only);
+      const isAdminUser = Boolean(profile?.is_admin);
+
+      if (isAdminOnlyPlan && !isAdminUser) {
+        toast.error(t('checkout.planNotFound'));
+        navigate('/pricing');
+        return;
+      }
+
       setCheckoutData({
         name: plan.name,
         productPath,
         credits: plan.quota_projects,
         price_mad: plan.price_mad,
         billingPeriod,
+        adminOnly: plan.admin_only,
       });
       setLoading(false);
     };
@@ -106,7 +117,7 @@ export default function FastSpringCheckout() {
     return () => {
       isMounted = false;
     };
-  }, [billingPeriod, navigate, planId, t]);
+  }, [billingPeriod, navigate, planId, profile?.is_admin, t]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
   const embedKey = useMemo(
