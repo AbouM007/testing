@@ -91,6 +91,15 @@ export default function FastSpringCheckout() {
         return;
       }
 
+      const isAdminOnlyPlan = plan.name === 'test_fastspring' || plan.name === 'Test FastSpring Plan';
+      const isAdminUser = Boolean(profile?.is_admin);
+
+      if (isAdminOnlyPlan && !isAdminUser) {
+        toast.error(t('checkout.planNotFound'));
+        navigate('/pricing');
+        return;
+      }
+
       setCheckoutData({
         name: plan.name,
         productPath,
@@ -106,7 +115,7 @@ export default function FastSpringCheckout() {
     return () => {
       isMounted = false;
     };
-  }, [billingPeriod, navigate, planId, t]);
+  }, [billingPeriod, navigate, planId, profile?.is_admin, t]);
 
   const prefillEmail = useMemo(() => profile?.email || user?.email || '', [profile?.email, user?.email]);
   const embedKey = useMemo(
