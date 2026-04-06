@@ -97,10 +97,18 @@ export default function Pricing() {
     openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
+  const handleFastSpringCheckout = (plan: PricingPlan) => {
+    if (!user) { toast.error('Please sign in to subscribe'); return; }
+    const productPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
+    if (!productPath) return;
+    openFastSpringCheckout(productPath, user.id, profile?.email || user.email || '');
+  };
+
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
     const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
     const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
     const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+    const fsProductPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
 
     return {
       plan, index: i,
@@ -112,10 +120,12 @@ export default function Pricing() {
       hasStripe: !!stripeKey && stripeEnabled && !!stripePriceId,
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
+      hasFastSpring: fastSpringEnabled && !!fsProductPath,
       checkoutLoading, paddleReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
+      onFastSpringCheckout: handleFastSpringCheckout,
       isLast: i === plans.length - 1,
     };
   };
