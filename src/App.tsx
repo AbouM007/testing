@@ -31,6 +31,7 @@ import { SiteVisitTracker } from "./components/SiteVisitTracker";
 import { PresenceTracker } from "./components/PresenceTracker";
 import PublicLanding from "./pages/PublicLanding";
 import ChoosePlan from "./pages/ChoosePlan";
+import FastSpringCheckout from "./pages/FastSpringCheckout";
 import WhopCheckout from "./pages/WhopCheckout";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
@@ -99,6 +100,7 @@ const App = () => (
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/choose-plan" element={<ChoosePlan />} />
+              <Route path="/checkout/fastspring/:planId" element={<FastSpringCheckout />} />
               <Route path="/checkout/whop/credits" element={<WhopCheckout />} />
               <Route path="/checkout/whop/:planId" element={<WhopCheckout />} />
               <Route path="/profile" element={<Profile />} />
