@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from 'react';
 interface UseFastSpringCheckoutOptions {
   storefrontPath: string;
   enabled: boolean;
+  onMarkupReady?: () => void;
 }
 
-export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpringCheckoutOptions) {
+export function useFastSpringCheckout({ storefrontPath, enabled, onMarkupReady }: UseFastSpringCheckoutOptions) {
   const [ready, setReady] = useState(false);
   const scriptLoaded = useRef(false);
 
@@ -15,12 +16,36 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     .replace(/\/$/, '');
 
   useEffect(() => {
-    if (!enabled || !normalizedStorefrontPath || scriptLoaded.current) return;
+    if (!enabled || !normalizedStorefrontPath) return;
 
-    // FastSpring SBL callback
     (window as any).fscSession = (data: any) => {
       console.log('[FastSpring] Session data:', data);
     };
+
+    (window as any).fscBeforeRequests = () => {
+      console.log('[FastSpring] Loading embedded checkout');
+    };
+
+    (window as any).fscAfterMarkup = () => {
+      console.log('[FastSpring] Embedded checkout markup ready');
+      onMarkupReady?.();
+    };
+
+    const existingScript = document.getElementById('fsc-api') as HTMLScriptElement | null;
+    const existingStorefront = existingScript?.dataset.storefront ?? '';
+    const existingBuilder = (window as any).fastspring?.builder;
+
+    if (existingBuilder && existingStorefront === normalizedStorefrontPath) {
+      scriptLoaded.current = true;
+      setReady(true);
+      return;
+    }
+
+    if (existingScript) {
+      existingScript.remove();
+    }
+
+    document.getElementById('fsc-popup-frame')?.remove();
 
     const script = document.createElement('script');
     script.id = 'fsc-api';
@@ -28,6 +53,8 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     script.type = 'text/javascript';
     script.dataset.storefront = normalizedStorefrontPath;
     script.dataset.dataCallback = 'fscSession';
+    script.dataset.beforeRequestsCallback = 'fscBeforeRequests';
+    script.dataset.afterMarkupCallback = 'fscAfterMarkup';
     script.dataset.continuous = 'true';
 
     script.onload = () => {
@@ -36,12 +63,17 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
       console.log('[FastSpring] SBL loaded');
     };
 
+    script.onerror = () => {
+      setReady(false);
+      console.error('[FastSpring] Failed to load SBL');
+    };
+
     document.head.appendChild(script);
 
     return () => {
       // Don't remove — SBL should stay loaded
     };
-  }, [enabled, normalizedStorefrontPath]);
+  }, [enabled, normalizedStorefrontPath, onMarkupReady]);
 
   const openCheckout = (productPath: string, userId: string, email: string) => {
     const builder = (window as any).fastspring?.builder;
@@ -57,14 +89,20 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     }
 
     container.innerHTML = '';
+    document.getElementById('fsc-popup-frame')?.remove();
+
+    if (typeof builder.reset === 'function') {
+      builder.reset();
+    } else if (typeof builder.clean === 'function') {
+      builder.clean();
+    }
 
     builder.push({
+      reset: true,
       products: [{ path: productPath, quantity: 1 }],
       tags: { user_id: userId },
-      contact: { email },
+      contact: email ? { email } : undefined,
     });
-
-    builder.checkout();
 
     return true;
   };

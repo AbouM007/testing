@@ -40,6 +40,10 @@ export default function FastSpringCheckout() {
   const { ready: fastSpringReady, openCheckout } = useFastSpringCheckout({
     storefrontPath,
     enabled: fastSpringEnabled && !!storefrontPath && !!checkoutData,
+    onMarkupReady: () => {
+      setEmbedState('ready');
+      setShowSlowMessage(false);
+    },
   });
 
   useEffect(() => {
