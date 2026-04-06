@@ -6,6 +6,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
+import { useFastSpringCheckout } from '@/hooks/useFastSpringCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { TrustSignals } from '@/components/pricing/TrustSignals';
@@ -26,6 +27,8 @@ export default function Pricing() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
+  const [fastSpringEnabled, setFastSpringEnabled] = useState(false);
+  const [fastSpringStorefront, setFastSpringStorefront] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isYearly, setIsYearly] = useState(false);
@@ -36,6 +39,10 @@ export default function Pricing() {
     enabled: paddleEnabled && !!paddleClientToken,
   });
 
+  const { ready: fastSpringReady, openCheckout: openFastSpringCheckout } = useFastSpringCheckout({
+    storefrontPath: fastSpringStorefront,
+    enabled: fastSpringEnabled && !!fastSpringStorefront,
+  });
   useEffect(() => {
     supabase.from('pricing_plans').select('*').eq('is_active', true).order('price_mad', { ascending: true })
       .then(({ data }) => { if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] }))); });
