@@ -411,9 +411,12 @@ export type Database = {
       }
       pricing_plans: {
         Row: {
+          admin_only: boolean
           billing_period: string | null
           created_at: string
           credits: number
+          fastspring_product_path: string | null
+          fastspring_product_path_yearly: string | null
           features: Json | null
           id: string
           is_active: boolean | null
@@ -432,9 +435,12 @@ export type Database = {
           whop_plan_id_yearly: string | null
         }
         Insert: {
+          admin_only?: boolean
           billing_period?: string | null
           created_at?: string
           credits: number
+          fastspring_product_path?: string | null
+          fastspring_product_path_yearly?: string | null
           features?: Json | null
           id?: string
           is_active?: boolean | null
@@ -453,9 +459,12 @@ export type Database = {
           whop_plan_id_yearly?: string | null
         }
         Update: {
+          admin_only?: boolean
           billing_period?: string | null
           created_at?: string
           credits?: number
+          fastspring_product_path?: string | null
+          fastspring_product_path_yearly?: string | null
           features?: Json | null
           id?: string
           is_active?: boolean | null
