@@ -67,6 +67,8 @@ const cleanMarketplaceTitle = (value: string) =>
     .replace(/\s*[|–-]\s*(?:Buy\s+.*?on\s+)?AliExpress(?:\s+\d+)?\s*$/i, "")
     .replace(/^AliExpress\s*[:|–-]\s*/i, "")
     .replace(/\s*[|–-]\s*Free Shipping.*$/i, "")
+    .replace(/\s*[|–-]\s*Amazon\.(?:com|co\.\w{2}|[a-z]{2,3}).*$/i, "")
+    .replace(/^Amazon\.(?:com|co\.\w{2}|[a-z]{2,3})\s*[:|–-]\s*/i, "")
     .trim();
 
 const isAliExpressItemIdTitle = (value: string) =>
@@ -78,6 +80,7 @@ const isMarketplaceNoiseTitle = (value: string) => {
   if (/^aliexpress\.?(?:com)?$/i.test(v)) return true;
   if (/^alibaba\.?(?:com)?$/i.test(v)) return true;
   if (/^temu$/i.test(v)) return true;
+  if (/^amazon\.?(?:com)?$/i.test(v)) return true;
   if (/^recaptcha$/i.test(v)) return true;
   if (/^placeholder product$/i.test(v)) return true;
   if (isAliExpressItemIdTitle(v)) return true;
@@ -88,7 +91,7 @@ const isMarketplaceNoiseTitle = (value: string) => {
 const isMarketplaceNoiseText = (value: string) => {
   const v = value.toLowerCase();
   if (!v) return true;
-  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us|smarter shopping, better living|discover incredible deals and a vast selection|shop smart and save big on everything you need|discover an extensive selection of products from around the globe at competitive prices|seamless shopping experience for all your needs|i'?m shopping for\.{0,3}$/
+  return /sign in|join free|ready to ship|trade assurance|verified supplier|contact supplier|chat now|protection plans?|seller rating|warranty|social|follow us|smarter shopping, better living|discover incredible deals and a vast selection|shop smart and save big on everything you need|discover an extensive selection of products from around the globe at competitive prices|seamless shopping experience for all your needs|i'?m shopping for\.{0,3}$|discover product [A-Z0-9]{5,}|a versatile item designed to enhance your daily life/
     .test(v);
 };
 
@@ -1321,6 +1324,141 @@ serve(async (req) => {
       await tryAliExpressFirecrawlRecovery("missing-product-signals");
     }
 
+    // ── Amazon SSR data extraction ──
+    let amazonExtracted: {
+      title: string;
+      description: string;
+      imageUrl: string;
+    } | null = null;
+    if (isAmazonSite) {
+      const amzTitleCandidates: string[] = [];
+      const amzDescCandidates: string[] = [];
+      let amzImage = "";
+
+      // Amazon product title is in <span id="productTitle">
+      const productTitleMatch = rawHtml.match(
+        /<span[^>]+id=["']productTitle["'][^>]*>\s*([\s\S]*?)\s*<\/span>/i,
+      );
+      if (productTitleMatch?.[1]) {
+        amzTitleCandidates.push(sanitizeText(productTitleMatch[1], 200));
+      }
+
+      // Also try #title span
+      const titleSpanMatch = rawHtml.match(
+        /<div[^>]+id=["']title_feature_div["'][^>]*>[\s\S]*?<span[^>]*>([\s\S]*?)<\/span>/i,
+      );
+      if (titleSpanMatch?.[1]) {
+        amzTitleCandidates.push(sanitizeText(titleSpanMatch[1], 200));
+      }
+
+      // JSON-LD
+      const amzJsonLd = extractJsonLdProductText(rawHtml);
+      if (amzJsonLd.name) amzTitleCandidates.push(amzJsonLd.name);
+      if (amzJsonLd.description) amzDescCandidates.push(amzJsonLd.description);
+
+      // og:title
+      const amzOgTitle = sanitizeText(
+        pickMetaContent(rawHtml, [
+          /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+        ]),
+        200,
+      );
+      if (amzOgTitle) amzTitleCandidates.push(amzOgTitle);
+
+      // <title> tag
+      const amzTitleTag = sanitizeText(
+        rawHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "",
+        200,
+      );
+      if (amzTitleTag) amzTitleCandidates.push(amzTitleTag);
+
+      // h1
+      const amzH1 = sanitizeText(
+        rawHtml.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] || "",
+        200,
+      );
+      if (amzH1) amzTitleCandidates.push(amzH1);
+
+      // Firecrawl metadata
+      if (firecrawlMetadataTitle) amzTitleCandidates.push(firecrawlMetadataTitle);
+      if (firecrawlMetadataDescription) amzDescCandidates.push(firecrawlMetadataDescription);
+
+      // Description from #productDescription or #feature-bullets
+      const productDescMatch = rawHtml.match(
+        /<div[^>]+id=["']productDescription["'][^>]*>([\s\S]*?)<\/div>/i,
+      );
+      if (productDescMatch?.[1]) {
+        const descText = sanitizeText(productDescMatch[1], 400);
+        if (descText.length >= 30) amzDescCandidates.push(descText);
+      }
+
+      const featureBullets = rawHtml.match(
+        /<div[^>]+id=["']feature-bullets["'][^>]*>([\s\S]*?)<\/div>/i,
+      );
+      if (featureBullets?.[1]) {
+        const bullets = (featureBullets[1].match(/<span[^>]*>([\s\S]*?)<\/span>/gi) || [])
+          .map((s: string) => sanitizeText(s, 100))
+          .filter((s: string) => s.length >= 10 && !isMarketplaceNoiseText(s))
+          .slice(0, 3);
+        if (bullets.length > 0) {
+          amzDescCandidates.push(bullets.join(". ") + ".");
+        }
+      }
+
+      // meta description
+      const amzMetaDesc = sanitizeText(
+        pickMetaContent(rawHtml, [
+          /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+          /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["'][^>]*>/i,
+        ]),
+        400,
+      );
+      if (amzMetaDesc) amzDescCandidates.push(amzMetaDesc);
+
+      // Amazon main image from data-old-hires or id="landingImage"
+      const mainImageMatch = rawHtml.match(
+        /data-old-hires=["'](https?:\/\/m\.media-amazon\.com\/images\/I\/[^"']+)["']/i,
+      ) || rawHtml.match(
+        /<img[^>]+id=["']landingImage["'][^>]+src=["'](https?:\/\/[^"']+)["'][^>]*>/i,
+      );
+      if (mainImageMatch?.[1]) {
+        amzImage = mainImageMatch[1];
+      }
+
+      // Also try og:image
+      if (!amzImage) {
+        const ogImage = pickMetaContent(rawHtml, [
+          /<meta[^>]+property=["']og:image["'][^>]+content=["'](https?:\/\/[^"']+)["'][^>]*>/i,
+        ]);
+        if (ogImage && /media-amazon|images-amazon/i.test(ogImage)) {
+          amzImage = ogImage;
+        }
+      }
+
+      // Clean Amazon title suffixes
+      const cleanAmazonTitle = (t: string) =>
+        t.replace(/\s*[|–-]\s*Amazon\.(?:com|co\.\w{2}|[a-z]{2,3}).*$/i, "").trim();
+
+      const amzTitle = amzTitleCandidates
+        .map((c) => cleanAmazonTitle(cleanMarketplaceTitle(sanitizeText(c, 200))))
+        .find((c) => c.length >= 8 && !isMarketplaceNoiseTitle(c) && !isMarketplaceNoiseText(c)) || "";
+
+      const amzDesc = amzDescCandidates
+        .map((c) => sanitizeText(c, 320))
+        .find((c) => c.length >= 20 && !isMarketplaceNoiseText(c)) || "";
+
+      if (amzTitle || amzImage) {
+        amazonExtracted = {
+          title: amzTitle,
+          description: amzDesc,
+          imageUrl: amzImage,
+        };
+        console.log(
+          `Amazon SSR extraction: title="${amzTitle}" desc_len=${amzDesc.length} image=${amzImage ? "found" : "none"}`,
+        );
+      }
+    }
+
     if (
       isTemuSite &&
       (isTemuChallengeHtml(rawHtml) || !hasTemuProductSignals(rawHtml))
@@ -1595,6 +1733,12 @@ serve(async (req) => {
       console.log(
         `AliExpress SSR picked title="${extractedTitle}" desc_len=${extractedDescription.length}`,
       );
+    } else if (isAmazonSite && amazonExtracted?.title) {
+      extractedTitle = amazonExtracted.title;
+      extractedDescription = amazonExtracted.description || metaDescription || extractedTitle;
+      console.log(
+        `Amazon SSR picked title="${extractedTitle}" desc_len=${extractedDescription.length}`,
+      );
     } else if (isTemuSite && temuExtracted?.title) {
       // Temu: only trust SSR metadata when we have a valid product title
       extractedTitle = temuExtracted.title;
@@ -1855,6 +1999,7 @@ serve(async (req) => {
     // For Temu, only skip AI if we have a trusted SSR title. For AliExpress, only if SSR found data.
     const shouldReturnFromMetadata =
       (isAliExpressSite && !!aliExpressExtracted?.title) ||
+      (isAmazonSite && !!amazonExtracted?.title) ||
       (isJsHeavySite && !isAliExpressSite) ||
       (isTemuSite && !!temuExtracted?.title);
     // Collect all unique candidate image URLs for the frontend image picker
