@@ -37,3 +37,5 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.kie-lp-webhook]
     verify_jwt = false
+  [functions.fastspring-webhook]
+    verify_jwt = false
