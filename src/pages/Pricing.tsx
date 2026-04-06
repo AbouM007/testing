@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Gift } from 'lucide-react';
@@ -6,7 +7,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
-import { useFastSpringCheckout } from '@/hooks/useFastSpringCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
 import { TrustSignals } from '@/components/pricing/TrustSignals';
@@ -28,21 +28,17 @@ export default function Pricing() {
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [fastSpringEnabled, setFastSpringEnabled] = useState(false);
-  const [fastSpringStorefront, setFastSpringStorefront] = useState('');
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isYearly, setIsYearly] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
     clientToken: paddleClientToken, environment: paddleEnvironment,
     enabled: paddleEnabled && !!paddleClientToken,
   });
 
-  const { ready: fastSpringReady, openCheckout: openFastSpringCheckout } = useFastSpringCheckout({
-    storefrontPath: fastSpringStorefront,
-    enabled: fastSpringEnabled && !!fastSpringStorefront,
-  });
   useEffect(() => {
     supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true })
       .then(({ data }) => {
@@ -53,7 +49,7 @@ export default function Pricing() {
         }
       });
     supabase.from('app_settings').select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled', 'fastspring_storefront_path'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled'])
       .then(({ data }) => {
         if (data) data.forEach((s: any) => {
           if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
@@ -64,7 +60,6 @@ export default function Pricing() {
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
           if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
           if (s.key === 'fastspring_enabled') setFastSpringEnabled(s.value === 'true');
-          if (s.key === 'fastspring_storefront_path') setFastSpringStorefront(s.value);
         });
       });
   }, [profile?.is_admin]);
@@ -104,11 +99,7 @@ export default function Pricing() {
       toast.error('FastSpring product is not configured for this billing period');
       return;
     }
-    if (!fastSpringReady) {
-      toast.error('FastSpring checkout is still loading');
-      return;
-    }
-    openFastSpringCheckout(productPath, user.id, profile?.email || user.email || '');
+    navigate(`/checkout/fastspring/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`);
   };
 
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
@@ -128,8 +119,7 @@ export default function Pricing() {
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
       hasFastSpring: fastSpringEnabled && !!fsProductPath,
-      checkoutLoading, paddleReady,
-      fastSpringReady, whatsappNumber,
+      checkoutLoading, paddleReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
@@ -225,14 +215,6 @@ export default function Pricing() {
 
         {/* Compare features */}
         <CompareFeatures />
-
-        {fastSpringEnabled && (
-          <section className="max-w-6xl mx-auto px-4 sm:px-6 mt-10" aria-label="FastSpring checkout">
-            <div className="rounded-2xl border border-border bg-card/70 p-3 sm:p-4">
-              <div id="fsc-embedded-checkout-container" className="min-h-[720px] w-full rounded-xl bg-background" />
-            </div>
-          </section>
-        )}
 
         <p className="text-center text-xs text-muted-foreground mt-12 max-w-md mx-auto px-4">
           {t('pricing.footer')}

@@ -47,8 +47,16 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     const builder = (window as any).fastspring?.builder;
     if (!builder) {
       console.error('[FastSpring] Builder not ready');
-      return;
+      return false;
     }
+
+    const container = document.getElementById('fsc-embedded-checkout-container');
+    if (!container) {
+      console.error('[FastSpring] Embed container missing');
+      return false;
+    }
+
+    container.innerHTML = '';
 
     builder.push({
       products: [{ path: productPath, quantity: 1 }],
@@ -57,6 +65,8 @@ export function useFastSpringCheckout({ storefrontPath, enabled }: UseFastSpring
     });
 
     builder.checkout();
+
+    return true;
   };
 
   return { ready, openCheckout };
