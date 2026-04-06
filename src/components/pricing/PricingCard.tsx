@@ -37,12 +37,14 @@ interface PricingCardProps {
   hasStripe: boolean;
   hasPaddle: boolean;
   hasWhop: boolean;
+  hasFastSpring?: boolean;
   checkoutLoading: string | null;
   paddleReady: boolean;
   whatsappNumber: string;
   userEmail: string;
   onStripeCheckout: (plan: PricingPlan) => void;
   onPaddleCheckout: (plan: PricingPlan) => void;
+  onFastSpringCheckout?: (plan: PricingPlan) => void;
   isLast: boolean;
 }
 
@@ -142,9 +144,9 @@ const TIER_BORDER: Record<string, string> = {
 export function PricingCard({
   plan, index, isActive = false, isMobile = false,
   isCurrentPlan, hasAnyPlan, isYearly,
-  hasStripe, hasPaddle, hasWhop,
+  hasStripe, hasPaddle, hasWhop, hasFastSpring = false,
   checkoutLoading, paddleReady, whatsappNumber, userEmail,
-  onStripeCheckout, onPaddleCheckout, isLast,
+  onStripeCheckout, onPaddleCheckout, onFastSpringCheckout, isLast,
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
   const { profile } = useAuth();
@@ -214,11 +216,12 @@ export function PricingCard({
     return `Up to ${quota} projects/month.\nFor agencies and high-volume sellers.`;
   };
 
-  const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop') => {
+  const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop' | 'fastspring') => {
     fireAddToCart(plan.name, plan.price_mad);
     setTimeout(() => {
       if (gateway === 'stripe') onStripeCheckout(plan);
       else if (gateway === 'paddle') onPaddleCheckout(plan);
+      else if (gateway === 'fastspring') onFastSpringCheckout?.(plan);
       else navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`);
     }, 300);
   };
