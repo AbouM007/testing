@@ -402,472 +402,295 @@ ${languageRules}`;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VIDEO GENERATION — Presenter / Ethnicity
+   HEYGEN — Country accent mapping
 ═══════════════════════════════════════════════════════════ */
 
-const COUNTRY_ETHNICITY_V2: Record<string, { ethnicity: string; clothing: string }> = {
-  "Moroccan Darija": { ethnicity: "Moroccan North African, olive/tan skin, dark brown eyes, dark hair, Moroccan facial features", clothing: "modern casual clothing typical of young Moroccans" },
-  "Egyptian Arabic": { ethnicity: "Egyptian, light brown/olive skin, dark eyes, dark hair, Egyptian facial features", clothing: "modern casual clothing typical of young Egyptians" },
-  "Saudi Arabic": { ethnicity: "Saudi Arabian, light brown skin, dark eyes, dark hair, Arabian facial features", clothing: "modern casual clothing typical of young Saudis" },
-  "Gulf Arabic": { ethnicity: "Gulf Arab/Khaliji, light brown skin, dark eyes, dark hair, Gulf Arabian features", clothing: "modern casual clothing typical of young Gulf Arabs" },
-  "Levantine Arabic": { ethnicity: "Levantine Arab, fair to olive skin, dark eyes, dark hair, Levantine features", clothing: "modern casual clothing typical of young Levantines" },
-  "Algerian Arabic": { ethnicity: "Algerian North African, olive/tan skin, dark eyes, dark hair, North African features", clothing: "modern casual clothing typical of young Algerians" },
-  "Tunisian Arabic": { ethnicity: "Tunisian North African, olive/tan skin, dark eyes, dark hair, North African features", clothing: "modern casual clothing typical of young Tunisians" },
-  "Libyan Arabic": { ethnicity: "Libyan North African, olive/tan skin, dark eyes, dark hair", clothing: "modern casual clothing" },
-  "Sudanese Arabic": { ethnicity: "Sudanese, brown skin, dark eyes, dark hair, East African features", clothing: "modern casual clothing" },
-  "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
-  "British English": { ethnicity: "British, fair skin", clothing: "modern casual clothing" },
-  "Canadian English": { ethnicity: "Canadian, diverse appearance", clothing: "modern casual clothing" },
-  "Australian English": { ethnicity: "Australian, fair to medium skin", clothing: "modern casual clothing" },
-  "Indian English": { ethnicity: "Indian, brown skin, dark eyes, dark hair, South Asian features", clothing: "modern casual clothing" },
-  "Nigerian English": { ethnicity: "Nigerian, dark brown skin, dark eyes, dark hair, West African features", clothing: "modern casual clothing" },
-  "Metropolitan French": { ethnicity: "French European, fair skin", clothing: "modern casual stylish clothing" },
-  "Belgian French": { ethnicity: "Belgian, fair skin, European features", clothing: "modern casual clothing" },
-  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
-  "Mexican Spanish": { ethnicity: "Mexican, brown/tan skin, dark hair, dark eyes, Latin American features", clothing: "modern casual clothing" },
-  "Colombian Spanish": { ethnicity: "Colombian, tan/olive skin, dark hair, Latin American features", clothing: "modern casual clothing" },
-  "Brazilian Portuguese": { ethnicity: "Brazilian, diverse tan appearance, warm skin tones", clothing: "modern casual clothing" },
-  "Standard German": { ethnicity: "German, fair skin, light features", clothing: "modern casual clothing" },
-  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes, Anatolian features", clothing: "modern casual clothing" },
+const COUNTRY_ACCENT: Record<string, string> = {
+  morocco: "Arabic (Morocco)",
+  algeria: "Arabic (Algeria)",
+  tunisia: "Arabic (Tunisia)",
+  egypt: "Arabic (Egypt)",
+  "saudi arabia": "Arabic (Saudi Arabia)",
+  uae: "Arabic (UAE)",
+  "united arab emirates": "Arabic (UAE)",
+  qatar: "Arabic (Qatar)",
+  kuwait: "Arabic (Kuwait)",
+  jordan: "Arabic (Jordan)",
+  lebanon: "Arabic (Lebanon)",
+  syria: "Arabic (Syria)",
+  palestine: "Arabic (Palestine)",
+  iraq: "Arabic (Iraq)",
+  "united states": "English (US)",
+  "united kingdom": "English (UK)",
+  canada: "English (US)",
+  australia: "English (Australian)",
+  india: "English (Indian)",
+  nigeria: "English (US)",
+  france: "French (France)",
+  belgium: "French (France)",
+  spain: "Spanish (Spain)",
+  mexico: "Spanish (Mexico)",
+  colombia: "Spanish (Mexico)",
+  argentina: "Spanish (Mexico)",
+  brazil: "Portuguese (Brazil)",
+  portugal: "Portuguese (Brazil)",
+  germany: "German (Germany)",
+  austria: "German (Germany)",
+  turkey: "Turkish (Turkey)",
+  italy: "Italian (Italy)",
+  netherlands: "Dutch (Netherlands)",
+  russia: "Russian (Russia)",
+  japan: "Japanese (Japan)",
+  "south korea": "Korean (Korea)",
+  indonesia: "Indonesian (Indonesia)",
+  poland: "Polish (Poland)",
+  greece: "Greek (Greece)",
 };
 
-/* ── Video type avatar pose (for Nano Banana image prompt) ─── */
-const VIDEO_TYPE_POSE: Record<string, string> = {
-  ugc: "holding the product near their chest with an excited expression, looking directly at the camera ready to share a genuine recommendation",
-  unboxing: "holding a product box or package in both hands with an anticipatory excited expression, leaning slightly forward",
-  dialog: "in a relaxed natural posture, looking conversationally at the camera as if starting a discussion",
-  asmr: "holding the product gently with both hands close to the frame, with a calm, focused, soft expression",
-  how_to: "holding the product at a demonstration angle where both the product features and presenter's face are clearly visible",
-  reaction: "with a surprised and delighted expression, reaching toward or picking up the product in a discovery moment",
-};
-
-
-function getProductSetting(productName: string, description: string): string {
-  const text = `${productName} ${description}`.toLowerCase();
-  if (/kitchen|cook|food|blender|mixer|coffee/.test(text)) return "a modern clean kitchen";
-  if (/outdoor|garden|camp|sport/.test(text)) return "a bright natural outdoor setting";
-  if (/skincare|cream|serum|beauty|makeup|perfume/.test(text)) return "a clean well-lit vanity or bathroom";
-  if (/phone|tablet|tech|gadget|device/.test(text)) return "a modern minimalist desk";
-  if (/gym|fitness|workout|supplement|protein/.test(text)) return "a modern home gym or fitness space";
-  if (/fashion|clothes|shirt|dress|shoes|bag/.test(text)) return "a well-lit modern room with minimal background";
-  return "a modern clean well-lit interior room";
+function resolveAccent(targetCountry?: string): string {
+  const country = (targetCountry || "").trim().toLowerCase();
+  return COUNTRY_ACCENT[country] || "Auto";
 }
 
+const DIALECT_DIRECTIVES: Record<string, string> = {
+  "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
+  "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
+  "Saudi Arabic": "Speak ONLY in Saudi Arabic (سعودي). Use Saudi vocabulary and pronunciation. Sound like a native Saudi.",
+  "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
+  "Levantine Arabic": "Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح.",
+  "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
+  "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
+};
+
 /* ═══════════════════════════════════════════════════════════
-   VIDEO GENERATION — Step 1: Avatar Image (Nano Banana 2)
+   HEYGEN — Image asset upload helpers
 ═══════════════════════════════════════════════════════════ */
 
-async function generateAvatarImage(args: {
-  projectId: string;
-  productImageUrl: string | null;
-  productName: string;
-  description: string;
-  presenterGender: string;
-  ageRange: string;
-  dialect?: string;
-  targetCountry: string;
-  videoType: string;
-  aspectRatio: string;
-  sb: any;
-  kieApiKey: string;
-}): Promise<string | null> {
-  const MAX_RETRIES = 3;
-  const POLLS = 24;
-  const POLL_INTERVAL_MS = 5_000;
+function detectMimeType(url: string, headerValue?: string | null) {
+  const headerMime = headerValue?.split(";")[0]?.trim().toLowerCase();
+  if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"].includes(headerMime)) {
+    return headerMime === "image/jpg" ? "image/jpeg" : headerMime;
+  }
+  const lowerUrl = url.toLowerCase();
+  if (lowerUrl.endsWith(".png")) return "image/png";
+  if (lowerUrl.endsWith(".jpg") || lowerUrl.endsWith(".jpeg")) return "image/jpeg";
+  if (lowerUrl.endsWith(".webp")) return "image/webp";
+  if (lowerUrl.endsWith(".gif")) return "image/gif";
+  return "image/png";
+}
 
-  const appearance = COUNTRY_ETHNICITY_V2[args.dialect || ""] || {
-    ethnicity: `native person from ${args.targetCountry}`,
-    clothing: "modern casual clothing",
-  };
-  const genderLabel = (args.presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
-  const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : "portrait 9:16";
-  const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
-  const pose = VIDEO_TYPE_POSE[args.videoType] || VIDEO_TYPE_POSE.ugc;
-  const setting = getProductSetting(args.productName, args.description);
-  const productNote = args.productImageUrl
-    ? `The ${genderLabel} must be clearly seen with the product from the reference image — same packaging, same colors, same design.`
-    : "";
+function sniffImageMimeType(bytes: Uint8Array, fallback: string) {
+  if (bytes.length >= 4) {
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "image/png";
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return "image/jpeg";
+    if (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) return "image/webp";
+    if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "image/gif";
+  }
+  return fallback;
+}
 
-  // This image is the reference frame used for ALL Grok clips — visual consistency is critical
-  const prompt = [
-    `Photorealistic ${orient} photo of a ${genderLabel} from ${args.targetCountry}.`,
-    // Ethnicity & appearance — must match target country
-    `MUST look authentically like a native person from ${args.targetCountry}: ${appearance.ethnicity}.`,
-    `Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}.`,
-    // Pose for opening hook scene
-    `The ${genderLabel} is ${pose}.`,
-    // Setting — will be the consistent background across all Grok clips
-    `Setting: ${setting}. Clean uncluttered background so it remains consistent across multiple video clips.`,
-    // Product reference
-    productNote,
-    // Shot composition for UGC selfie — waist-up so face & product both fit
-    `Waist-up medium shot, face clearly visible and well-lit. Camera angle slightly below eye level (phone selfie angle). Natural warm room lighting, no harsh shadows on face.`,
-    // UGC realism
-    `Style: authentic UGC creator selfie photo — NOT a professional headshot or studio photo. Slightly casual and real-feeling.`,
-    // Ethnic accuracy
-    `CRITICAL: person MUST have ethnic features, skin tone, and appearance of a native from ${args.targetCountry}. Do NOT generate a European/Western-looking face for a non-Western country.`,
-    `No text overlays, no watermarks, no borders.`,
-  ].filter(Boolean).join(" ");
+async function normalizeHeyGenUpload(url: string, response: Response) {
+  const rawBytes = new Uint8Array(await response.arrayBuffer());
+  const detectedMime = sniffImageMimeType(rawBytes, detectMimeType(url, response.headers.get("content-type")));
 
-  let currentTaskId: string | null = null;
-
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    console.log(`[UGC-V2-Avatar] Attempt ${attempt}/${MAX_RETRIES}`);
-    try {
-      if (!currentTaskId) {
-        const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            model: "nano-banana-2",
-            input: {
-              prompt,
-              ...(args.productImageUrl ? { image_input: [args.productImageUrl] } : {}),
-              aspect_ratio: kieAspectRatio,
-              resolution: "1K",
-              output_format: "png",
-            },
-          }),
-        });
-        if (!createResp.ok) {
-          const errText = await createResp.text();
-          throw new Error(`Nano Banana createTask failed [${createResp.status}]: ${errText.substring(0, 200)}`);
-        }
-        const createData = await createResp.json();
-        currentTaskId = createData?.data?.taskId;
-        if (!currentTaskId) throw new Error("No taskId returned from Nano Banana");
-        console.log(`[UGC-V2-Avatar] Task created: ${currentTaskId}, polling...`);
-      }
-
-      // Poll for result
-      for (let i = 0; i < POLLS; i++) {
-        await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
-        try {
-          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${currentTaskId}`, {
-            headers: { Authorization: `Bearer ${args.kieApiKey}` },
-          });
-          if (!pollResp.ok) continue;
-          const pollData = await pollResp.json();
-          const state = pollData?.data?.state || pollData?.data?.status;
-
-          if (state === "waiting" || state === "processing" || state === "running" || state === "queued") {
-            if (i % 6 === 0) console.log(`[UGC-V2-Avatar] ${state}, poll ${i + 1}/${POLLS}`);
-            continue;
-          }
-
-          if (state === "fail" || state === "failed" || state === "error") {
-            console.warn(`[UGC-V2-Avatar] Task ${currentTaskId} failed: ${pollData?.data?.errorMsg || "unknown"}`);
-            currentTaskId = null;
-            break;
-          }
-
-          if (state === "success" || state === "completed") {
-            let imageUrl: string | null = null;
-            const resultJsonStr = pollData?.data?.resultJson;
-            if (resultJsonStr) {
-              try {
-                const rj = typeof resultJsonStr === "string" ? JSON.parse(resultJsonStr) : resultJsonStr;
-                imageUrl = rj?.resultUrls?.[0] || rj?.url || null;
-              } catch (_) { /* ignore */ }
-            }
-            if (!imageUrl) imageUrl = pollData?.data?.resultUrl || pollData?.data?.imageUrl || pollData?.data?.url || null;
-
-            if (imageUrl) {
-              // Download and store in Supabase storage
-              const imgResp = await fetch(imageUrl);
-              if (imgResp.ok) {
-                const bytes = new Uint8Array(await imgResp.arrayBuffer());
-                const storagePath = `video-ads/${args.projectId}/ugc-v2-avatar.png`;
-                await args.sb.storage.from("landing-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
-                const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
-                await args.sb.from("generation_costs").insert({
-                  project_id: args.projectId, model: "nano-banana-2",
-                  call_type: "kie_nano_banana_avatar", block_index: 0, cost_usd: 0.04,
-                });
-                console.log(`[UGC-V2-Avatar] Stored: ${urlData.publicUrl}`);
-                return urlData.publicUrl as string;
-              }
-              console.warn("[UGC-V2-Avatar] Could not download image from KIE URL");
-            }
-            currentTaskId = null;
-            break;
-          }
-        } catch (pollErr) {
-          console.warn(`[UGC-V2-Avatar] Poll error (poll ${i}):`, pollErr);
-        }
-      }
-
-      // Still pending after polling window — continue to next attempt
-      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
-    } catch (err) {
-      console.warn(`[UGC-V2-Avatar] Error attempt ${attempt}:`, err);
-      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
-    }
+  if (detectedMime === "image/png" || detectedMime === "image/jpeg") {
+    return { bytes: rawBytes, contentType: detectedMime };
   }
 
-  console.warn("[UGC-V2-Avatar] All attempts failed — falling back to product image");
-  return null;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   VIDEO GENERATION — Step 2: A-ROLL / B-ROLL Motion Prompts
-═══════════════════════════════════════════════════════════ */
-
-/** Fallback motion prompts when Gemini is unavailable */
-function fallbackArollPrompt(g: string, c: string, mood: string, scriptPart: string, isFirst: boolean): string {
-  const entry = isFirst
-    ? `${g} from ${c} bursts into frame mid-action, eyes wide, leaning urgently toward camera. Mouth is already open and actively moving from the very first frame.`
-    : `${g} continues speaking naturally, expression evolving with ${mood} energy. Head tilts slightly, one hand gestures outward. Mouth continuously moving. Same face, outfit, background — seamless continuation.`;
-  return `${entry} Handheld smartphone selfie angle, slight natural shake. Warm indoor lighting. Natural micro-movements: breathing, blinking, subtle posture shifts. No text, no artifacts. Physical realism throughout.`;
-}
-
-function fallbackBrollPrompt(g: string, productName: string, bRollAction: string): string {
-  const action = bRollAction || `holding ${productName} up toward the camera`;
-  return `${g} holds "${productName}" prominently in front of the camera — ${action}. Mouth continuously moving (voiceover continues). Eyes glance between the product and the lens. Both the presenter's face and the product are clearly visible in frame. Hands grip the product naturally, fingers wrapped realistically. Camera tilts slightly to emphasise the product while keeping the presenter visible. Handheld feel, slight natural shake. Warm indoor lighting consistent with previous clips. No text, no artifacts, no freeze frames.`;
-}
-
-/**
- * Generate N motion prompts (one per 10s Grok clip) via a single Gemini Flash call.
- * A-ROLL: talking-head prompts (selfie style, gestures, expressions).
- * B-ROLL: product/action prompts (close-ups, hands, lifestyle — no eye contact).
- * Falls back to local templates if the AI call fails.
- */
-async function generateSegmentMotionPrompts(args: {
-  productName: string;
-  productDescription: string;
-  segments: Array<{ type: "A_ROLL" | "B_ROLL"; scriptPart: string; mood: string; bRollAction: string }>;
-  genderLabel: string;
-  targetCountry: string;
-  kieApiKey: string;
-}): Promise<string[]> {
-  const { productName, productDescription, segments, genderLabel, targetCountry } = args;
-  const numSegments = segments.length;
-
-  const systemPrompt = `You are a professional video director writing image-to-video motion prompts for Grok AI.
-
-RULES:
-- Describe ONLY visible motion: body movement, camera, facial expressions, hands, environment.
-- NEVER include dialogue, spoken words, captions, or text.
-- Each prompt covers exactly 10 seconds.
-- The SAME person appears in EVERY segment — same face, outfit, background, lighting.
-- Continuity is critical: each prompt must feel like a visual continuation of the previous one.
-
-A-ROLL segments: person speaks directly to camera — handheld selfie angle, mouth continuously moving, natural gestures, slight shake. No product required.
-
-B-ROLL segments: person is STILL IN FRAME and STILL SPEAKING (mouth moving throughout), but now holds the product prominently toward the camera. The camera may tilt or zoom slightly to feature the product while keeping the presenter visible. Think "creator showing their audience the product they are talking about" — NOT a product-only shot.`;
-
-  const segmentsText = segments.map((s, i) =>
-    `Segment ${i + 1}/${numSegments} [${s.type}]
-  Mood: ${s.mood}
-  Narration context (guides emotion only — do NOT show text): "${s.scriptPart.substring(0, 120)}"${s.type === "B_ROLL" ? `\n  Product interaction: ${s.bRollAction || `holding "${productName}" up toward camera`}` : ""}`
-  ).join("\n\n");
-
-  const userPrompt = `Write exactly ${numSegments} motion prompts for a continuous UGC ad about "${productName}".
-
-Product: "${productName}" — ${productDescription.substring(0, 150)}
-Presenter: ${genderLabel} from ${targetCountry}
-
-${segmentsText}
-
-GLOBAL RULES FOR ALL PROMPTS:
-- Mouth continuously moving in EVERY segment (A-ROLL and B-ROLL alike — voiceover never stops).
-- Same face, outfit, background, and lighting across all segments.
-- Handheld smartphone selfie feel with slight natural shake.
-- B-ROLL: presenter holds "${productName}" clearly in frame — both face and product visible. Camera may push in slightly toward product while keeping presenter in shot.
-- No text, captions, logos, or visual artifacts.
-- No freeze frames. No hard resets between segments.
-
-Return ONLY valid JSON: {"prompts": ["<10s prompt for segment 1>", ..., "<10s prompt for segment ${numSegments}>"]}`;
-
-  const TIMEOUT_MS = 45_000;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-
+  // Try imagescript for WebP/GIF conversion
   try {
-    const resp = await fetch("https://api.kie.ai/gemini-2.5-flash/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "gemini-2.5-flash",
-        max_tokens: 1600,
-        temperature: 0.6,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      }),
-      signal: ctrl.signal,
-    });
-    clearTimeout(timer);
-    if (resp.ok) {
-      const data = await resp.json();
-      const text = (data?.choices?.[0]?.message?.content || "").trim();
-      const m = text.match(/\{[\s\S]*\}/) || text.match(/```(?:json)?\s*([\s\S]*?)```/);
-      const raw = m?.[1] ?? m?.[0] ?? text;
-      try {
-        const parsed = JSON.parse(raw.trim());
-        if (Array.isArray(parsed?.prompts) && parsed.prompts.length === numSegments) {
-          console.log(`[UGC-V2-Prompts] Gemini generated ${numSegments} A/B-roll prompts`);
-          return parsed.prompts as string[];
-        }
-      } catch (_) { /* fall through */ }
-    } else {
-      console.warn(`[UGC-V2-Prompts] Gemini failed: ${resp.status}`);
-    }
-  } catch (err) {
-    clearTimeout(timer);
-    console.warn(`[UGC-V2-Prompts] Gemini error:`, err);
-  }
+    const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const decoded = await imagescript.Image.decode(rawBytes);
+    const encodedPng = await decoded.encode();
+    return { bytes: new Uint8Array(encodedPng), contentType: "image/png" };
+  } catch (_) { /* fall through */ }
 
-  // Fallback: local templates
-  console.warn("[UGC-V2-Prompts] Using fallback prompts");
-  return segments.map((s, i) =>
-    s.type === "A_ROLL"
-      ? fallbackArollPrompt(genderLabel, targetCountry, s.mood, s.scriptPart, i === 0)
-      : fallbackBrollPrompt(genderLabel, productName, s.bRollAction)
-  );
+  // Last resort: send raw bytes as image/png
+  return { bytes: rawBytes, contentType: "image/png" };
 }
 
-/** Dispatch Grok image-to-video for a single clip */
-async function dispatchSingleGrokClip(args: {
-  kieApiKey: string;
-  avatarImageUrl: string;
-  prompt: string;
-  durationSeconds: number;
-  grokAspectRatio: string;
-  callbackUrl: string;
-}): Promise<string> {
-  const resp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: string): Promise<string> {
+  console.log(`[UGC-V2-HeyGen] Uploading asset "${label}": ${url.substring(0, 100)}`);
+  const sourceResp = await fetch(url, { headers: { Accept: "image/png,image/jpeg,image/webp,image/*,*/*;q=0.8" } });
+  if (!sourceResp.ok) throw new Error(`Could not fetch ${label} [${sourceResp.status}]`);
+
+  const normalized = await normalizeHeyGenUpload(url, sourceResp);
+
+  const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
     method: "POST",
-    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "grok-imagine/image-to-video",
-      input: {
-        image_urls: [args.avatarImageUrl],
-        prompt: args.prompt,
-        mode: "normal",
-        duration: String(args.durationSeconds),
-        resolution: "720p",
-        aspect_ratio: args.grokAspectRatio,
-      },
-      callBackUrl: args.callbackUrl,
-    }),
+    headers: { "X-API-KEY": apiKey, "Content-Type": normalized.contentType, Accept: "application/json" },
+    body: normalized.bytes,
   });
 
-  if (!resp.ok) {
-    const errText = await resp.text();
-    throw new Error(`Grok createTask failed [${resp.status}]: ${errText.substring(0, 300)}`);
+  const uploadText = await uploadResp.text();
+  let uploadData: any;
+  try { uploadData = JSON.parse(uploadText); } catch { throw new Error(`HeyGen asset upload returned non-JSON for ${label}`); }
+
+  const assetId = uploadData?.data?.id;
+  if (!uploadResp.ok || !assetId) {
+    throw new Error(`HeyGen asset upload failed for ${label} [${uploadResp.status}]: ${uploadData?.message || "unknown"}`);
   }
-  const data = await resp.json();
-  const taskId = data?.data?.taskId;
-  if (!taskId) throw new Error("Grok returned no taskId");
-  return taskId as string;
+  console.log(`[UGC-V2-HeyGen] Asset uploaded: ${label} → ${assetId}`);
+  return assetId as string;
 }
 
-/**
- * Dispatch N×10s Grok clips (one per A-ROLL/B-ROLL segment) and update the project DB.
- * A-ROLL clips use the avatar image; B-ROLL clips use the product image (falls back to avatar).
- * kie-webhook handles each callback; when all N clips complete it triggers merge-video-scenes.
- */
-async function dispatchGrokVideoClips(args: {
-  projectId: string;
-  avatarImageUrl: string;
-  productImageUrl: string | null;
+/* ═══════════════════════════════════════════════════════════
+   HEYGEN — Prompt builder
+═══════════════════════════════════════════════════════════ */
+
+function buildUgcV2HeyGenPrompt(args: {
+  productName: string;
+  description: string;
+  narration: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  presenterGender: string;
+  ageRange: string;
+  videoLength: number;
   videoSize: string;
-  segments: Array<{ type: "A_ROLL" | "B_ROLL"; scriptPart: string; mood: string; bRollAction: string }>;
-  segmentPrompts: string[];
+  videoType: string;
   showCaptions: boolean;
-  currentTextContent: any;
-  sb: any;
-  kieApiKey: string;
+  accent: string;
+}) {
+  const { productName, description, narration, language, dialect, targetCountry, presenterGender, ageRange, videoLength, videoSize, videoType, showCaptions, accent } = args;
+  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const langLabel = dialect || language;
+  const dialectNote = DIALECT_DIRECTIVES[dialect || ""] || `Speak in ${langLabel}. Use native accent, vocabulary, and intonation.`;
+  const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+  const vtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
+
+  return `Create a ${videoLength}-second UGC-style product advertisement video in ${orientLabel} format.
+
+VOICE SETTINGS (CRITICAL):
+- ACCENT: ${accent}
+- SPEED: 1.2 (speak 20% faster than default — mandatory)
+- The presenter MUST use a ${accent} accent. Voice must sound authentically local to ${targetCountry}.
+
+LANGUAGE (CRITICAL): ${dialectNote}
+
+PRODUCT: "${productName}"
+PRODUCT DESCRIPTION: ${description}
+
+SCRIPT TO FOLLOW (speak these exact words):
+"${narration}"
+
+PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Natural, authentic, relatable appearance.
+
+VIDEO TYPE: ${vtCtx.description}
+PRESENTER STYLE: ${vtCtx.presenterBehavior}
+
+VIDEO FORMAT: ${orientLabel} — the entire video MUST be shot and rendered in ${videoSize === "16:9" ? "horizontal landscape (wider than tall)" : "vertical portrait (taller than wide)"} orientation.
+
+PRODUCT IDENTITY (CRITICAL):
+- The product shown MUST match the reference image in the assets — same shape, color, packaging, label.
+- Every time the product appears, it must be recognizably the same product from the assets.
+
+VIDEO STYLE:
+- UGC / selfie-style, natural feel — like a real person reviewing a product
+- The presenter talks directly to camera, holding and showing the product
+- ${videoSize === "16:9" ? "Wide framing, presenter slightly off-center" : "Medium shot, waist-up framing"}
+- Clean, well-lit interior setting appropriate for the product
+- Energetic and enthusiastic delivery — like sharing a genuine discovery with friends
+- End with a confident call-to-action and smile
+
+SPEAKING PACE (CRITICAL):
+- NORMAL natural conversational speed — like a real person excitedly telling a friend about a product
+- Speech must be CONTINUOUS and FLOWING. Brief pauses at commas/periods only.
+- The entire script must be delivered within the ${videoLength}-second duration.
+- ZERO dead air — presenter is either speaking or transitioning with minimal breath pauses.
+
+ABSOLUTE BAN ON STATIC IMAGES:
+- NEVER show a static image or frozen frame at any point. Every frame must contain real motion video.
+- Keep B-roll segments SHORT (2-4 seconds). Majority of the video should be the presenter talking to camera.
+
+ADDITIONAL RULES:
+- ${showCaptions ? "Add dynamic word-by-word captions at the bottom, synchronized with speech. Bold white text with semi-transparent dark background." : "NO captions, NO subtitles on the video"}
+- NO text overlays, NO watermarks
+- NO background music — only the presenter's voice
+- Voiceover should fill 95%+ of the video`;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HEYGEN — Video dispatch
+═══════════════════════════════════════════════════════════ */
+
+async function dispatchHeyGenVideoAgent(args: {
+  projectId: string;
+  productImageUrl: string | null;
+  prompt: string;
+  heygenApiKey: string;
   supabaseUrl: string;
-  supabaseServiceKey: string;
-}): Promise<void> {
-  const grokAspectRatio = args.videoSize === "16:9" ? "16:9" : "9:16";
-  const totalScenes = args.segments.length;
-  const grokTaskIds: string[] = [];
-  const generatedImages: any[] = [];
-  const sceneConfigs: any[] = [];
+}): Promise<string> {
+  const MAX_RETRIES = 3;
+  let files: Array<{ asset_id: string }> = [];
 
-  for (let i = 0; i < totalScenes; i++) {
-    const prompt = args.segmentPrompts[i];
-    const segment = args.segments[i];
-
-    // Both A-ROLL and B-ROLL use the avatar image — the presenter must be visible in every clip.
-    // B-ROLL is differentiated by its motion prompt (presenter holds product toward camera),
-    // not by swapping the source image.
-    const imageUrl = args.avatarImageUrl;
-
-    const callbackUrl = `${args.supabaseUrl}/functions/v1/kie-webhook?projectId=${args.projectId}&sceneIndex=${i}&totalScenes=${totalScenes}`;
-
-    const taskId = await dispatchSingleGrokClip({
-      kieApiKey: args.kieApiKey,
-      avatarImageUrl: imageUrl,
-      prompt,
-      durationSeconds: 10,
-      grokAspectRatio,
-      callbackUrl,
-    });
-
-    console.log(`[UGC-V2-Grok] ${segment.type} clip ${i + 1}/${totalScenes} dispatched: ${taskId}`);
-    grokTaskIds.push(taskId);
-
-    generatedImages.push({
-      url: imageUrl,
-      videoUrl: null,
-      type: "video_scene",
-      sceneType: segment.type === "A_ROLL" ? "ugc_aroll" : "ugc_broll",
-      sceneIndex: i,
-      timestamp: `${i * 10}s`,
-      visual: prompt,
-      narration: segment.scriptPart,
-      durationMs: 10_000,
-      videoDurationSeconds: 10,
-      grokTaskId: taskId,
-    });
-
-    sceneConfigs.push({
-      sceneIndex: i,
-      type: segment.type,
-      prompt,
-      durationSeconds: 10,
-      narration: segment.scriptPart,
-      mood: segment.mood,
-      referenceImageUrl: imageUrl,
-    });
+  // Upload product image as asset reference
+  if (args.productImageUrl) {
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+      try {
+        const assetId = await uploadHeyGenAssetFromUrl(args.productImageUrl, args.heygenApiKey, "product_image");
+        files = [{ asset_id: assetId }];
+        break;
+      } catch (err) {
+        console.warn(`[UGC-V2-HeyGen] Asset upload failed (attempt ${attempt}/${MAX_RETRIES}):`, err);
+        if (attempt >= MAX_RETRIES) {
+          console.warn("[UGC-V2-HeyGen] Continuing without product image asset");
+          files = [];
+        } else {
+          await new Promise(r => setTimeout(r, attempt * 3000));
+        }
+      }
+    }
   }
 
-  // Persist pipeline state — kie-webhook reads text_content.pipeline
-  await args.sb.from("projects").update({
-    generated_images: generatedImages,
-    text_content: {
-      ...args.currentTextContent,
-      pipeline: {
-        pipelineModel: "grok_ugc_v2",
-        totalScenes,
-        aspectRatio: grokAspectRatio,
-        avatarImageUrl: args.avatarImageUrl,
-        grokTaskIds,
-        sceneConfigs,
-        showCaptions: args.showCaptions,
-        completedScenes: 0,
-        retries: {},
-      },
-    },
-    status: "generating",
-    updated_at: new Date().toISOString(),
-  }).eq("id", args.projectId);
+  const callbackUrl = `${args.supabaseUrl}/functions/v1/heygen-webhook`;
+  const payload = {
+    prompt: args.prompt,
+    files: files.length > 0 ? files : undefined,
+    callback_id: args.projectId,
+    callback_url: callbackUrl,
+  };
 
-  // Log cost per clip (10s each)
-  const costInserts = grokTaskIds.map((_, i) => ({
-    project_id: args.projectId,
-    model: "grok-imagine/image-to-video",
-    call_type: "grok_image_to_video",
-    block_index: i,
-    cost_usd: 0.15, // per 10s clip
-  }));
-  await args.sb.from("generation_costs").insert(costInserts);
+  console.log(`[UGC-V2-HeyGen] Dispatching video agent. Prompt: ${args.prompt.length} chars, Assets: ${files.length}`);
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const resp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+        method: "POST",
+        headers: { "X-API-KEY": args.heygenApiKey, "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      const respText = await resp.text();
+      console.log(`[UGC-V2-HeyGen] Response [${resp.status}] attempt ${attempt}: ${respText.substring(0, 400)}`);
+
+      let respData: any;
+      try { respData = JSON.parse(respText); } catch { throw new Error(`HeyGen returned non-JSON [${resp.status}]`); }
+
+      if (!resp.ok || respData.error) {
+        throw new Error(`HeyGen API error [${resp.status}]: ${respData?.error?.message || respData?.error || respData?.message || "unknown"}`);
+      }
+
+      const videoId = respData.data?.video_id;
+      if (!videoId) throw new Error("HeyGen did not return a video_id");
+
+      console.log(`[UGC-V2-HeyGen] Dispatched successfully: video_id=${videoId} ✅`);
+      return videoId as string;
+    } catch (err) {
+      console.warn(`[UGC-V2-HeyGen] Dispatch failed (attempt ${attempt}/${MAX_RETRIES}):`, err);
+      if (attempt >= MAX_RETRIES) throw new Error(`HeyGen Video Agent failed after ${MAX_RETRIES} attempts: ${err instanceof Error ? err.message : String(err)}`);
+      await new Promise(r => setTimeout(r, attempt * 5000));
+    }
+  }
+
+  throw new Error("HeyGen dispatch failed"); // unreachable but satisfies TS
 }
+
 
 /* ═══════════════════════════════════════════════════════════
    EDGE FUNCTION ENTRY POINT
@@ -877,13 +700,13 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let projectId: string | null = null;
-  let grokDispatched = false;
+  let heygenDispatched = false;
 
   try {
     const body = await req.json().catch(() => ({}));
 
-    const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
-    if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
+    const KIE_API_KEY = Deno.env.get("KIE_API_KEY") || "";
+    const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -981,42 +804,12 @@ Deno.serve(async (req) => {
     }
 
     /* ─────────────────────────────────────────────────────
-       GROK RETRY CLIP (called by kie-webhook retry mechanism)
-       Detected by presence of durationSeconds + prompt in body
-    ───────────────────────────────────────────────────── */
-    if (body.projectId && body.durationSeconds !== undefined && body.prompt !== undefined) {
-      projectId = body.projectId;
-      const { data: proj } = await sb.from("projects")
-        .select("text_content")
-        .eq("id", projectId)
-        .single();
-      const textContent = (proj?.text_content || {}) as any;
-      const pipeline = textContent.pipeline || {};
-      const avatarUrl = body.referenceImageUrl || pipeline.avatarImageUrl;
-      const grokAspectRatio = body.aspectRatio || pipeline.aspectRatio || "9:16";
-      const sceneIndex = body.sceneIndex ?? 0;
-      const totalScenes = body.totalScenes ?? 1;
-
-      if (!avatarUrl) return json({ error: "No avatar image URL for retry" }, 400);
-
-      const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
-      const taskId = await dispatchSingleGrokClip({
-        kieApiKey: KIE_API_KEY,
-        avatarImageUrl: avatarUrl,
-        prompt: body.prompt,
-        durationSeconds: body.durationSeconds ?? 30,
-        grokAspectRatio,
-        callbackUrl,
-      });
-      console.log(`[UGC-V2-Grok] Retry clip ${sceneIndex}/${totalScenes} dispatched: ${taskId}`);
-      return json({ success: true, taskId });
-    }
-
-    /* ─────────────────────────────────────────────────────
-       VIDEO GENERATION PIPELINE (called from NewProject.tsx)
+       VIDEO GENERATION — HeyGen Video Agent (single call)
     ───────────────────────────────────────────────────── */
     projectId = body.projectId;
     if (!projectId) return json({ error: "Missing projectId or unknown action" }, 400);
+
+    if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY not configured");
 
     const { data: project, error: projErr } = await sb
       .from("projects")
@@ -1028,203 +821,116 @@ Deno.serve(async (req) => {
 
     const textContent = (project.text_content || {}) as any;
     const intakeInputs = textContent.intake_inputs || {};
-    const ugcV2Pipeline = textContent.ugc_v2_pipeline || {};
-    const invocationId = crypto.randomUUID();
 
-    /** Fire next step as a separate edge function call */
-    const fireStep = (step: string) => {
-      console.log(`[UGC-V2-Pipeline] Chaining to step: ${step}`);
-      fetch(`${SUPABASE_URL}/functions/v1/generate-ugc-v2-ad`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, step }),
-      }).catch(err => console.error(`[UGC-V2-Pipeline] Fire step ${step} error:`, err));
-    };
+    // Read intake params from call body (first call) or persisted state (retry)
+    const productName = body.productName || intakeInputs.productName || project.name;
+    const description = body.productDescription || intakeInputs.description || project.description || "";
+    const targetCountry = body.targetCountry || intakeInputs.targetCountry || project.target_country;
+    const rawDialect = body.dialect || intakeInputs.dialect;
+    const rawLanguage = body.language || intakeInputs.language || project.language;
+    const videoType = body.videoType || intakeInputs.videoType || "ugc";
+    const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
+    const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
+    const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
+    const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
+    const productImageUrl = body.productImageUrl || intakeInputs.productImageUrl || project.image_url || null;
+    const script = body.script || intakeInputs.selectedScript;
+    const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
 
-    const currentStep = body.step || "first_frame";
+    const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
+    const narration = script?.globalScript || script?.narration || "";
+    const accent = resolveAccent(targetCountry);
 
-    /* ══ STEP 1: AVATAR IMAGE (Nano Banana 2) ════════════ */
-    if (currentStep === "first_frame") {
-      // Optimistic lock to prevent duplicate invocations
-      const { data: claimed } = await sb.from("projects")
-        .update({
-          text_content: {
-            ...textContent,
-            ugc_v2_pipeline: { ...ugcV2Pipeline, step_state: { first_frame: { status: "running", invocationId } } },
-          },
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", projectId)
-        .eq("updated_at", project.updated_at)
-        .select("id")
-        .maybeSingle();
+    if (!narration) throw new Error("No script narration found — select a script before generating");
 
-      if (!claimed) {
-        console.log(`[UGC-V2-Pipeline] Skipping duplicate first_frame for project ${projectId}`);
-        return json({ success: true, skipped: true, step: "first_frame" });
-      }
-
-      // Extract all params from initial call body (or fall back to project data)
-      const productName = body.productName || project.name;
-      const description = body.productDescription || body.description || project.description;
-      const targetCountry = body.targetCountry || project.target_country;
-      const rawDialect = body.dialect || intakeInputs.dialect;
-      const rawLanguage = body.language || project.language;
-      const videoType = body.videoType || intakeInputs.videoType || "ugc";
-      const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
-      const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
-      const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
-      const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
-      const productImageUrl = body.productImageUrl || project.image_url || null;
-      const script = body.script || intakeInputs.selectedScript;
-      const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
-
-      const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
-      const narration = script?.narration || "";
-
-      // Persist intake params for subsequent chained steps
-      const updatedTextContent = {
+    // Persist intake inputs
+    await sb.from("projects").update({
+      text_content: {
         ...textContent,
         intake_inputs: {
           ...intakeInputs,
+          productName, description, targetCountry,
           dialect: resolved.dialect, language: resolved.language,
           videoType, videoSize, videoLength, presenterGender, ageRange,
-          showCaptions, selectedScript: script,
+          showCaptions, selectedScript: script, productImageUrl,
         },
-        ugc_v2_pipeline: {
-          productImageUrl, productName, description, targetCountry,
-          narration, resolvedLanguage: resolved.language, resolvedDialect: resolved.dialect,
-          step_state: { first_frame: { status: "running", invocationId } },
+      },
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
+
+    console.log(`[UGC-V2-HeyGen] Generating ${videoLength}s ${videoType} video for project ${projectId}, lang=${resolved.dialect || resolved.language}`);
+
+    // Build HeyGen prompt
+    const prompt = buildUgcV2HeyGenPrompt({
+      productName, description, narration,
+      language: resolved.language, dialect: resolved.dialect,
+      targetCountry, presenterGender, ageRange,
+      videoLength, videoSize, videoType, showCaptions, accent,
+    });
+
+    // Dispatch to HeyGen Video Agent
+    const videoId = await dispatchHeyGenVideoAgent({
+      projectId,
+      productImageUrl,
+      prompt,
+      heygenApiKey: HEYGEN_API_KEY,
+      supabaseUrl: SUPABASE_URL,
+    });
+
+    heygenDispatched = true;
+
+    // Update project with pipeline state
+    await sb.from("projects").update({
+      text_content: {
+        ...textContent,
+        intake_inputs: {
+          ...intakeInputs,
+          productName, description, targetCountry,
+          dialect: resolved.dialect, language: resolved.language,
+          videoType, videoSize, videoLength, presenterGender, ageRange,
+          showCaptions, selectedScript: script, productImageUrl,
         },
-      };
-      await sb.from("projects").update({ text_content: updatedTextContent, updated_at: new Date().toISOString() }).eq("id", projectId);
-
-      console.log(`[UGC-V2-Pipeline] Step 1/2 (Avatar): Generating for project ${projectId}, videoType=${videoType}, ${videoLength}s`);
-
-      const avatarUrl = await generateAvatarImage({
-        projectId, productImageUrl, productName, description,
-        presenterGender, ageRange, dialect: resolved.dialect,
-        targetCountry, videoType, aspectRatio: videoSize, sb, kieApiKey: KIE_API_KEY,
-      });
-
-      const finalAvatarUrl = avatarUrl || productImageUrl;
-      if (!finalAvatarUrl) throw new Error("No avatar image and no product image — cannot proceed");
-
-      await sb.from("projects").update({
-        text_content: {
-          ...updatedTextContent,
-          ugc_v2_pipeline: {
-            ...updatedTextContent.ugc_v2_pipeline,
-            avatarImageUrl: finalAvatarUrl,
-            step_state: { first_frame: { status: "completed", completedAt: new Date().toISOString() } },
-          },
+        pipeline: {
+          pipelineModel: "heygen",
+          totalScenes: 1,
+          heygenVideoId: videoId,
         },
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
+      },
+      status: "generating",
+      updated_at: new Date().toISOString(),
+    }).eq("id", projectId);
 
-      console.log(`[UGC-V2-Pipeline] Step 1/2 (Avatar): Done ✅ — ${avatarUrl ? "generated" : "using product image fallback"}`);
-      fireStep("grok_video");
-      return json({ success: true, step: "first_frame", projectId });
-    }
+    const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
+    await sb.from("generation_costs").insert({
+      project_id: projectId,
+      model: "heygen-video-agent",
+      call_type: "heygen_video_generation",
+      cost_usd: heygenCostUsd,
+    });
 
-    /* ══ STEP 2: GROK VIDEO DISPATCH ═════════════════════ */
-    if (currentStep === "grok_video") {
-      // Re-read fresh project state (the first_frame step has updated it)
-      const { data: fresh } = await sb.from("projects")
-        .select("text_content, updated_at")
-        .eq("id", projectId)
-        .single();
-
-      const freshText = (fresh?.text_content || {}) as any;
-      const freshPipeline = freshText.ugc_v2_pipeline || {};
-      const freshIntake = freshText.intake_inputs || {};
-
-      const avatarImageUrl = freshPipeline.avatarImageUrl;
-      if (!avatarImageUrl) throw new Error("No avatar image URL — first_frame step may have failed");
-
-      const productName = freshPipeline.productName || project.name;
-      const productDescription = freshPipeline.description || project.description || "";
-      const narration = freshPipeline.narration || "";
-      const videoType = freshIntake.videoType || "ugc";
-      const videoSize = freshIntake.videoSize || "9:16";
-      const videoLength = Number(freshIntake.videoLength || 40);
-      const presenterGender = freshIntake.presenterGender || "female";
-      const showCaptions = freshIntake.showCaptions !== false;
-      const targetCountry = freshPipeline.targetCountry || project.target_country;
-      const genderLabel = presenterGender.toLowerCase() === "female" ? "woman" : "man";
-
-      const productImageUrl = freshPipeline.productImageUrl || null;
-
-      // Build the segments array from the selected script's new A-ROLL/B-ROLL structure
-      const selectedScript = freshIntake.selectedScript;
-      const numSeg = getNumSegments(videoLength);
-      let segments: Array<{ type: "A_ROLL" | "B_ROLL"; scriptPart: string; mood: string; bRollAction: string }> = [];
-
-      if (Array.isArray(selectedScript?.segments) && selectedScript.segments.length > 0) {
-        segments = selectedScript.segments.map((s: any) => ({
-          type: (s.type === "B_ROLL" ? "B_ROLL" : "A_ROLL") as "A_ROLL" | "B_ROLL",
-          scriptPart: s.scriptPart || s.narration || "",
-          mood: s.mood || "confident",
-          bRollAction: s.bRollAction || "",
-        }));
-      } else {
-        // Fallback: derive segments from globalScript or narration
-        const globalText = selectedScript?.globalScript || narration;
-        const words = globalText.split(" ").filter(Boolean);
-        const wordsPerSeg = Math.ceil(words.length / numSeg);
-        segments = Array.from({ length: numSeg }, (_, i) => ({
-          type: getSegmentType(i),
-          scriptPart: words.slice(i * wordsPerSeg, (i + 1) * wordsPerSeg).join(" "),
-          mood: i === 0 ? "excited" : i === numSeg - 1 ? "confident" : "empathetic",
-          bRollAction: i % 2 !== 0 ? `close-up of ${productName} being held and examined` : "",
-        }));
-      }
-
-      const numSegments = segments.length;
-      const aRollCount = segments.filter(s => s.type === "A_ROLL").length;
-      const bRollCount = segments.filter(s => s.type === "B_ROLL").length;
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): ${numSegments} segments (${aRollCount} A-ROLL, ${bRollCount} B-ROLL), dispatching ${numSegments * 10}s total, size=${videoSize}`);
-
-      const segmentPrompts = await generateSegmentMotionPrompts({
-        productName, productDescription, segments,
-        genderLabel, targetCountry,
-        kieApiKey: KIE_API_KEY,
-      });
-
-      await dispatchGrokVideoClips({
-        projectId, avatarImageUrl, productImageUrl, videoSize,
-        segments, segmentPrompts, showCaptions,
-        currentTextContent: freshText, sb,
-        kieApiKey: KIE_API_KEY, supabaseUrl: SUPABASE_URL, supabaseServiceKey: SUPABASE_SERVICE_ROLE_KEY,
-      });
-
-      grokDispatched = true;
-      console.log(`[UGC-V2-Pipeline] Step 2/2 (Grok): ${numSegments} clips dispatched — waiting for kie-webhook callbacks`);
-      return json({ success: true, step: "grok_video", projectId, numClips: numSegments, aRoll: aRollCount, bRoll: bRollCount });
-    }
-
-    return json({ error: `Unknown step: ${currentStep}` }, 400);
+    console.log(`[UGC-V2-HeyGen] Dispatched ✅ video_id=${videoId} — waiting for heygen-webhook callback`);
+    return json({ success: true, projectId, videoId });
 
   } catch (err) {
-    console.error(`[UGC-V2-Pipeline] Error:`, err);
+    console.error(`[UGC-V2-HeyGen] Error:`, err);
 
     try {
       if (projectId) {
-        const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-        const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
+        const SUPABASE_URL2 = Deno.env.get("SUPABASE_URL")!;
+        const SUPABASE_SERVICE_ROLE_KEY2 = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const sb2 = createClient(SUPABASE_URL2, SUPABASE_SERVICE_ROLE_KEY2);
 
-        if (!grokDispatched) {
-          const { data: proj } = await sb.from("projects")
+        if (!heygenDispatched) {
+          const { data: proj } = await sb2.from("projects")
             .select("user_id, text_content")
             .eq("id", projectId)
             .single();
 
           if (proj) {
-            const failedVideoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 40;
-            const refundAmount = failedVideoLength; // 1 credit per second
+            const failedVideoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 30;
+            const refundAmount = failedVideoLength;
 
-            await sb.rpc("add_credits", {
+            await sb2.rpc("add_credits", {
               p_user_id: proj.user_id,
               p_amount: refundAmount,
               p_type: "refund",
@@ -1233,19 +939,19 @@ Deno.serve(async (req) => {
 
             const tc = (proj.text_content || {}) as any;
             tc.failureReason = `UGC V2 pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
-            await sb.from("projects").update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() }).eq("id", projectId);
-            await sb.from("generation_failures").insert({
+            await sb2.from("projects").update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() }).eq("id", projectId);
+            await sb2.from("generation_failures").insert({
               project_id: projectId,
               user_id: proj.user_id,
-              error_summary: `UGC V2: ${err instanceof Error ? err.message : String(err)}`,
+              error_summary: `UGC V2 HeyGen: ${err instanceof Error ? err.message : String(err)}`,
             });
           }
         } else {
-          console.warn(`[UGC-V2-Pipeline] Error after Grok dispatch — kie-webhook will handle outcome`);
+          console.warn(`[UGC-V2-HeyGen] Error after HeyGen dispatch — heygen-webhook will handle outcome`);
         }
       }
     } catch (cleanupErr) {
-      console.error("[UGC-V2-Pipeline] Cleanup error:", cleanupErr);
+      console.error("[UGC-V2-HeyGen] Cleanup error:", cleanupErr);
     }
 
     return json({ error: "UGC V2 video generation failed. Please try again later." }, 500);
