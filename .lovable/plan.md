@@ -1,65 +1,79 @@
 
 
-# Plan: Backup Current Credit System + Implement Projects Quota
+# Plan: TEST FastSpring — Hidden Plan for Admin-Only Testing
 
-## Step 1 — Create Full Backup of Credit System
+## Summary
 
-Before touching any code, we'll snapshot every file involved in the current credits system to `/mnt/documents/credit-system-backup/`. This gives you a complete, downloadable copy you can restore from at any time.
+Create a hidden "TEST FastSpring" pricing plan visible only to you (admin), with a FastSpring checkout button. This lets you test the full payment flow end-to-end before rolling it out to all plans.
 
-**Files to back up:**
+## What We Build
 
-Database functions (exported as SQL):
-- `deduct_credit`, `deduct_ad_credit`, `deduct_edit_credit`, `add_credits`
-- `protect_profile_fields`, `handle_new_user`, `check_publish_plan`
+### 1. Database: Insert a hidden test plan
 
-Frontend files:
-- `src/types/project.ts` — credit cost constants
-- `src/lib/plan-utils.ts` — plan tier logic
-- `src/pages/NewProject.tsx` — generation + credit checks
-- `src/pages/Pricing.tsx` — pricing page
-- `src/components/pricing/BuyCredits.tsx` — buy credits flow
-- `src/components/pricing/PricingCard.tsx` — plan cards
-- `src/components/pricing/CompareFeatures.tsx` — feature comparison
-- `src/components/pricing/types.ts` — plan types
-- `src/components/pricing/plan-labels.ts` — plan name labels
-- `src/pages/Dashboard.tsx` — credit display
-- `src/components/AppSidebar.tsx` — sidebar credit badge
-- `src/components/Navbar.tsx` — navbar credit display
+Insert a new row into `pricing_plans` with:
+- `name`: `test_fastspring`
+- `is_active`: `true` (but filtered out for non-admins in frontend)
+- `price_mad`: 0.99 (or minimal test price)
+- `quota_projects`: 1
+- `sort_order`: 99 (appears last)
 
-Edge functions:
-- `supabase/functions/whop-webhook/index.ts`
-- `supabase/functions/stripe-webhook/index.ts`
-- `supabase/functions/paddle-webhook/index.ts`
-- `supabase/functions/activate-free-lp/index.ts`
-- `supabase/functions/generate-ad-image/index.ts`
-- `supabase/functions/generate-video-ad/index.ts`
-- `supabase/functions/generate-hg-video-ad/index.ts`
-- `supabase/functions/generate-ugc-v2-ad/index.ts`
-- `supabase/functions/edit-landing-image/index.ts`
-- `supabase/functions/refresh-yearly-credits/index.ts`
-- `supabase/functions/grant-welcome-credits/index.ts`
-- `supabase/functions/create-credit-checkout/index.ts`
+Add two new columns to `pricing_plans`:
+- `fastspring_product_path` (text, nullable)
+- `fastspring_product_path_yearly` (text, nullable)
+- `admin_only` (boolean, default false) — marks plans visible only to admins
 
-We'll also export the current `pricing_plans` table data and `profiles` schema as SQL.
+Insert `fastspring_enabled` = `'true'` and `fastspring_storefront_path` into `app_settings`.
 
-All backed up to `/mnt/documents/credit-system-backup/` as individual files you can download.
+### 2. Frontend: Filter admin-only plans
 
-**Reverting**: If you want to go back to credits, we revert the code files from this backup and run a single migration to drop the new `quota_projects` / `pricing_model` columns. The old `credits` column and all old RPC functions remain untouched throughout the migration — nothing gets deleted.
+In `Pricing.tsx`, after fetching plans, filter out any plan where `admin_only = true` unless the current user is an admin (`profile?.is_admin`). This keeps the test plan invisible to regular users.
 
----
+### 3. Edge Function: `fastspring-webhook`
 
-## Step 2 — Implement Dual System (as previously agreed)
+New function at `supabase/functions/fastspring-webhook/index.ts`:
+- Validates incoming webhook via HMAC-SHA256 (`X-FS-Signature` header) using `FASTSPRING_WEBHOOK_SECRET`
+- Handles `order.completed` and `subscription.activated` events
+- Extracts `user_id` from order tags
+- Maps `product_path` → plan in `pricing_plans`
+- Grants `quota_projects` via `add_project_quota` RPC
+- Updates user plan name and billing period
 
-Same plan as before:
-1. **Database migration** — Add `pricing_model` (default `'projects'`) and `quota_projects` columns to `profiles` and `pricing_plans`. Set users who have `credit_transactions` OR `plan != 'free'` to `pricing_model = 'credits'`. Create `deduct_project_quota` RPC.
-2. **Keep all existing credit RPCs** — `deduct_credit`, `add_credits`, etc. remain unchanged and functional.
-3. **Dual-path edge functions** — Check `pricing_model` before deducting/granting.
-4. **Dual-path UI** — Show credits or projects based on user's model.
-5. **Fair Usage Table** on pricing page.
+### 4. Frontend: FastSpring checkout on PricingCard
 
-### Why Reverting Is Easy
+- Add `hasFastSpring` prop to `PricingCardProps`
+- When `hasFastSpring` is true, render a "Pay with FastSpring" button that opens `https://{storefront}.onfastspring.com/popup-{product_path}` with `tags[user_id]` set to the Supabase user ID
+- Create `src/hooks/useFastSpringCheckout.ts` — loads the FastSpring Store Builder Library script and exposes an `openCheckout(productPath, userId, email)` method
+- Update `Pricing.tsx` to fetch `fastspring_enabled` / `fastspring_storefront_path` from `app_settings` and pass `hasFastSpring` to cards
 
-- The `credits` column, all credit RPCs, and `credit_transactions` table are **never modified or removed**
-- Legacy users continue using credits as-is throughout
-- To revert: restore backed-up frontend files, drop the 2 new columns, remove the new RPC — done
+### 5. Types update
+
+Add `fastspring_product_path`, `fastspring_product_path_yearly`, and `admin_only` to `PricingPlan` in `src/components/pricing/types.ts`.
+
+### 6. Config + Secret
+
+- Add `[functions.fastspring-webhook]` with `verify_jwt = false` to `supabase/config.toml`
+- Store `FASTSPRING_WEBHOOK_SECRET` as a secret (will prompt you to enter the value)
+
+## Files Changed
+
+| File | Action |
+|------|--------|
+| DB migration | Add `fastspring_product_path`, `fastspring_product_path_yearly`, `admin_only` columns; insert test plan row; insert app_settings |
+| `supabase/functions/fastspring-webhook/index.ts` | **New** — webhook handler |
+| `supabase/config.toml` | Add fastspring-webhook config |
+| `src/components/pricing/types.ts` | Add new fields |
+| `src/hooks/useFastSpringCheckout.ts` | **New** — SBL loader hook |
+| `src/components/pricing/PricingCard.tsx` | Add FastSpring button |
+| `src/pages/Pricing.tsx` | Fetch settings, filter admin-only plans, pass `hasFastSpring` |
+| `src/components/pricing/plan-labels.ts` | Add label for `test_fastspring` |
+
+## Prerequisites From You
+
+1. **FastSpring account** with at least one test product created
+2. **Product path** (the short ID from FastSpring, e.g. `test-plan-monthly`)
+3. **Storefront path** (your store identifier, e.g. `yourstore.onfastspring.com`)
+4. **HMAC webhook secret** from FastSpring Developer Tools → Webhooks
+5. Set the webhook URL in FastSpring to: `https://yhcyzmdyevqcjmgvnvxz.supabase.co/functions/v1/fastspring-webhook`
+
+Once testing confirms payments work, we simply remove the `admin_only` flag from the test plan and add `fastspring_product_path` to the existing Starter/Seller/Growth/Agency plans.
 
