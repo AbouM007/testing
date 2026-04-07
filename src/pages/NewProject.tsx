@@ -84,6 +84,9 @@ export default function NewProject() {
     } else if (sessionStorage.getItem('pendingHgVideoGenerationData')) {
       setCreationType('hg_video');
       setMobileTypeChosen(true);
+    } else if (sessionStorage.getItem('pendingUgcV3GenerationData')) {
+      setCreationType('ugc_v3');
+      setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingAdGenerationData')) {
       setCreationType('ad');
       setMobileTypeChosen(true);
@@ -695,7 +698,7 @@ export default function NewProject() {
             selectedScript: data.selectedScript, timeline: data.timeline, showCaptions: data.showCaptions || false,
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: creationType === 'hg_video' ? 'hg_video_ad' : creationType === 'ugc_v2' ? 'ugc_v2_ad' : 'video_ad',
+        is_non_latin: false, status: 'generating', generation_flow: creationType === 'hg_video' ? 'hg_video_ad' : creationType === 'ugc_v2' ? 'ugc_v2_ad' : creationType === 'ugc_v3' ? 'ugc_v3_ad' : 'video_ad',
       })
       .select('id').single();
 
@@ -723,7 +726,7 @@ export default function NewProject() {
     await refreshProfile();
 
     // Invoke the correct edge function for the selected video flow
-    const videoFunctionName = creationType === 'hg_video' ? 'generate-hg-video-ad' : creationType === 'ugc_v2' ? 'generate-ugc-v2-ad' : 'generate-video-ad';
+    const videoFunctionName = creationType === 'hg_video' ? 'generate-hg-video-ad' : creationType === 'ugc_v2' ? 'generate-ugc-v2-ad' : creationType === 'ugc_v3' ? 'generate-ugc-v3-ad' : 'generate-video-ad';
 
     supabase.functions.invoke(videoFunctionName, {
       body: {
@@ -807,22 +810,22 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                    {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'hg_video' ? t('newProject.hgVideoBadge') : creationType === 'ugc_v2' ? t('newProject.ugcV2Badge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
+                    {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'hg_video' ? t('newProject.hgVideoBadge') : creationType === 'ugc_v2' ? t('newProject.ugcV2Badge') : creationType === 'ugc_v3' ? t('newProject.ugcV3Badge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'hg_video' ? t('newProject.hgVideoTitle') : creationType === 'ugc_v2' ? t('newProject.ugcV2Title') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
+                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'hg_video' ? t('newProject.hgVideoTitle') : creationType === 'ugc_v2' ? t('newProject.ugcV2Title') : creationType === 'ugc_v3' ? t('newProject.ugcV3Title') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'hg_video' ? t('newProject.hgVideoDesc') : creationType === 'ugc_v2' ? t('newProject.ugcV2Desc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
+                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'hg_video' ? t('newProject.hgVideoDesc') : creationType === 'ugc_v2' ? t('newProject.ugcV2Desc') : creationType === 'ugc_v3' ? t('newProject.ugcV3Desc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
                   {creationType === 'test_lp' ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'ad' ? (
                     <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
-                  ) : creationType === 'video' || creationType === 'hg_video' || creationType === 'ugc_v2' ? (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2'} isUgcV2={creationType === 'ugc_v2'} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
+                  ) : creationType === 'video' || creationType === 'hg_video' || creationType === 'ugc_v2' || creationType === 'ugc_v3' ? (
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video' || creationType === 'ugc_v2' || creationType === 'ugc_v3'} isUgcV2={creationType === 'ugc_v2'} isUgcV3={creationType === 'ugc_v3'} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : null}
                 </motion.div>
               </div>

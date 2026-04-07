@@ -64,6 +64,18 @@ const items = [
     iconColor: 'text-violet-500',
     beta: true,
   },
+  {
+    type: 'ugc_v3' as const,
+    labelKey: 'creation.ugcV3',
+    icon: Video,
+    descKey: 'creation.ugcV3Desc',
+    credits: '15+',
+    requiresAuth: false,
+    adminOnly: false,
+    iconBg: 'bg-pink-500/15',
+    iconColor: 'text-pink-500',
+    beta: true,
+  },
 ];
 
 interface MobileCreationPickerProps {
@@ -77,9 +89,11 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
   const isAdmin = profile?.is_admin === true;
 
   const ugcV2Enabled = import.meta.env.VITE_UGC_V2 === 'true';
+  const ugcV3Enabled = import.meta.env.VITE_UGC_V3 === 'true';
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
+    if (item.type === 'ugc_v3' && !ugcV3Enabled) return false;
     return true;
   });
 

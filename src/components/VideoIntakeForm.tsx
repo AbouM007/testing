@@ -200,11 +200,12 @@ interface VideoIntakeFormProps {
   retryMode?: boolean;
   isHgFlow?: boolean;
   isUgcV2?: boolean;
+  isUgcV3?: boolean;
   pricingModel?: string;
   userQuota?: number;
 }
 
-export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false, pricingModel = 'credits', userQuota = 0 }: VideoIntakeFormProps) {
+export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false, isUgcV3 = false, pricingModel = 'credits', userQuota = 0 }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
   const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
@@ -375,7 +376,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     setLoadingScripts(true);
 
     try {
-      const functionName = isUgcV2 ? 'generate-ugc-v2-ad' : 'generate-video-scripts';
+      const functionName = isUgcV3 ? 'ugc-script-v3' : isUgcV2 ? 'generate-ugc-v2-ad' : 'generate-video-scripts';
       const scriptBody = isUgcV2
         ? {
             action: 'generate_scripts',
