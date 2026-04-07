@@ -222,25 +222,13 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
   const scriptRequestIdRef = useRef(0);
   const scriptRequestInFlightRef = useRef(false);
 
-  // Word limits: HG flow uses natural speech (~2.3 w/s), standard uses 10% speedup (~2.8 w/s)
-   const getMaxWords = (len: number) => {
-    if (isUgcV2) {
-      // ~2.3 w/s for UGC v2
-      if (len >= 60) return 138;
-      if (len >= 50) return 115;
-      if (len >= 40) return 92;
-      if (len >= 30) return 69;
-      if (len >= 20) return 46;
-      return 23;
-    }
-    if (isHgFlow) {
-      if (len >= 45) return 118;
-      if (len >= 30) return 78;
-      return 41;
-    }
-    if (len >= 45) return 130;
-    if (len >= 30) return 85;
-    return 46;
+  // Word limits: formula-based to scale precisely with any duration
+  // Mirrors getVoiceoverTarget in generate-video-scripts (upper bound = hi)
+  const getMaxWords = (len: number) => {
+    const speakingSec = Math.max(1, Math.round(len * 0.93));
+    if (isUgcV2) return Math.round(speakingSec * 2.3);      // natural pace
+    if (isHgFlow) return Math.round(speakingSec * 2.6);     // natural pace, no speedup
+    return Math.round(speakingSec * 2.9);                   // 10% speedup applied
   };
   
 

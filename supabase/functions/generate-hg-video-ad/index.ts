@@ -834,6 +834,146 @@ Make the prompt creative and specific to "${args.productName}". The visual direc
   return null;
 }
 
+/* ── Generate B-roll video clip (kie.ai image-to-video) ─ */
+
+async function generateBrollVideo(args: {
+  firstFrameUrl: string;
+  productImageUrl: string;
+  brollVisual: string;
+  productInteraction: string;
+  productName: string;
+  aspectRatio: string;
+  projectId: string;
+  sb: any;
+}): Promise<string | null> {
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) return null;
+
+  const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
+  const referenceImage = args.firstFrameUrl || args.productImageUrl;
+
+  // Build a focused B-roll prompt: hands + product in action
+  const brollPrompt = [
+    `Close-up product demo video of "${args.productName}".`,
+    args.brollVisual
+      ? args.brollVisual
+      : `Show the product clearly — its packaging, texture, label, and details.`,
+    args.productInteraction
+      ? `Hands are actively ${args.productInteraction}.`
+      : `Hands are actively holding and demonstrating the product.`,
+    `Smooth, continuous motion. No cuts. No text overlays. Natural lighting.`,
+    `The product must look EXACTLY as in the reference image — same colors, packaging, and branding.`,
+    `Cinematic close-up. Authentic UGC feel. Real motion throughout every frame.`,
+  ].join(" ");
+
+  // Try image-to-video models in order of preference
+  const I2V_MODELS = ["wan-2.1-i2v-480p", "kling-v1.6-standard-i2v", "minimax-video-01-live"];
+
+  for (const model of I2V_MODELS) {
+    console.log(`[HG-BRoll] Trying model: ${model}`);
+    let taskId: string | null = null;
+
+    try {
+      const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          input: {
+            prompt: brollPrompt,
+            image_input: referenceImage,
+            aspect_ratio: kieAspectRatio,
+            duration: 4,
+          },
+        }),
+      });
+
+      if (!createResp.ok) {
+        const errText = await createResp.text();
+        console.warn(`[HG-BRoll] ${model} createTask failed [${createResp.status}]: ${errText.substring(0, 200)}`);
+        continue;
+      }
+
+      const createData = await createResp.json();
+      taskId = createData?.data?.taskId;
+      if (!taskId) {
+        console.warn(`[HG-BRoll] ${model} returned no taskId`);
+        continue;
+      }
+
+      console.log(`[HG-BRoll] ${model} task created: ${taskId}, polling...`);
+
+      // Poll up to 24 times × 5s = 2 minutes
+      for (let i = 0; i < 24; i++) {
+        await new Promise(r => setTimeout(r, 5000));
+        try {
+          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
+            headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+          });
+          if (!pollResp.ok) continue;
+
+          const pollData = await pollResp.json();
+          const state = pollData?.data?.state || pollData?.data?.status;
+
+          if (["waiting", "processing", "running", "queued"].includes(state)) {
+            if (i % 6 === 0) console.log(`[HG-BRoll] ${model} still ${state} (poll ${i + 1}/24)`);
+            continue;
+          }
+
+          if (["fail", "failed", "error"].includes(state)) {
+            console.warn(`[HG-BRoll] ${model} task failed: ${pollData?.data?.errorMsg || "unknown"}`);
+            break; // try next model
+          }
+
+          if (state === "success" || state === "completed") {
+            let videoUrl: string | null = null;
+            const rjStr = pollData?.data?.resultJson;
+            if (rjStr) {
+              try {
+                const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
+                videoUrl = rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
+              } catch (_) { /* ignore */ }
+            }
+            if (!videoUrl) videoUrl = pollData?.data?.resultUrl || pollData?.data?.videoUrl || pollData?.data?.url || null;
+
+            if (videoUrl) {
+              // Download and store in Supabase
+              const vidResp = await fetch(videoUrl);
+              if (vidResp.ok) {
+                const bytes = new Uint8Array(await vidResp.arrayBuffer());
+                const storagePath = `video-ads/${args.projectId}/hg-broll.mp4`;
+                await args.sb.storage.from("landing-images").upload(storagePath, bytes, {
+                  contentType: "video/mp4",
+                  upsert: true,
+                });
+                const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
+                await args.sb.from("generation_costs").insert({
+                  project_id: args.projectId,
+                  model,
+                  call_type: "kie_broll_video",
+                  block_index: 0,
+                  cost_usd: 0.08,
+                });
+                console.log(`[HG-BRoll] ✅ B-roll video stored via ${model}: ${urlData.publicUrl}`);
+                return urlData.publicUrl as string;
+              }
+            }
+            console.warn(`[HG-BRoll] ${model} completed but no video URL found`);
+            break; // try next model
+          }
+        } catch (pollErr) {
+          console.warn(`[HG-BRoll] Poll error:`, pollErr);
+        }
+      }
+    } catch (err) {
+      console.warn(`[HG-BRoll] ${model} error:`, err);
+    }
+  }
+
+  console.warn("[HG-BRoll] All models failed — B-roll video will be skipped");
+  return null;
+}
+
 /* ── Build HeyGen prompt with timeline data ──────────── */
 
 function buildHeyGenPromptWithTimeline(args: {
@@ -992,7 +1132,7 @@ Deno.serve(async (req) => {
     const hgPipeline = existingTextContent?.hg_pipeline || {};
     const invocationId = crypto.randomUUID();
 
-    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
+    const claimStep = async (stepName: "timeline" | "first_frame" | "broll_video" | "heygen") => {
       const claimedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
@@ -1023,7 +1163,7 @@ Deno.serve(async (req) => {
       return !!data;
     };
 
-    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
+    const completeStepState = (stepName: "timeline" | "first_frame" | "broll_video" | "heygen") => ({
       ...(hgPipeline.step_state || {}),
       [stepName]: {
         status: "completed",
@@ -1186,12 +1326,65 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      fireNextStep("heygen");
+      fireNextStep("broll_video");
       return json({ success: true, step: "first_frame", projectId });
     }
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 3 — HEYGEN VIDEO DISPATCH (3 retries)
+    // STEP 3 — B-ROLL VIDEO GENERATION (kie.ai image-to-video)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "broll_video") {
+      const claimed = await claimStep("broll_video");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate broll_video invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "broll_video", reason: "already-running-or-updated" });
+      }
+
+      const firstFrameUrl = hgPipeline.firstFrameUrl;
+      const productImageUrl = hgPipeline.productImageUrl || project.image_url;
+      const productName = hgPipeline.productName || project.name;
+      const aspectRatio = intakeInputs.videoSize || "9:16";
+      const selectedScript = intakeInputs.selectedScript || {};
+
+      console.log(`[HG-Pipeline] Step 3/5 (B-roll Video): Generating for project ${projectId}`);
+
+      const brollVideoUrl = await generateBrollVideo({
+        firstFrameUrl: firstFrameUrl || productImageUrl,
+        productImageUrl,
+        brollVisual: selectedScript.brollVisual || "",
+        productInteraction: selectedScript.productInteraction || "",
+        productName,
+        aspectRatio,
+        projectId,
+        sb,
+      });
+
+      if (brollVideoUrl) {
+        console.log(`[HG-Pipeline] Step 3/5 (B-roll Video): Generated ✅`);
+      } else {
+        console.warn(`[HG-Pipeline] Step 3/5 (B-roll Video): Failed — continuing without B-roll video`);
+      }
+
+      const updatedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          brollVideoUrl: brollVideoUrl || null,
+          step_state: completeStepState("broll_video"),
+        },
+      };
+
+      await sb.from("projects").update({
+        text_content: updatedTextContent,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      fireNextStep("heygen");
+      return json({ success: true, step: "broll_video", projectId });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // STEP 4 — HEYGEN VIDEO DISPATCH
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "heygen") {
       const claimed = await claimStep("heygen");
@@ -1202,6 +1395,7 @@ Deno.serve(async (req) => {
 
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const firstFrameUrl = hgPipeline.firstFrameUrl || productImageUrl;
+      const brollVideoUrl = hgPipeline.brollVideoUrl || null;
       const timeline = hgPipeline.timeline;
       const narration = hgPipeline.narration || "";
       const productName = hgPipeline.productName || project.name;
@@ -1221,7 +1415,7 @@ Deno.serve(async (req) => {
         throw new Error("No timeline found — previous step may have failed");
       }
 
-      console.log(`[HG-Pipeline] Step 4/4 (HeyGen): Dispatching video for project ${projectId}`);
+      console.log(`[HG-Pipeline] Step 4/5 (HeyGen): Dispatching video for project ${projectId}, brollVideo=${!!brollVideoUrl}`);
 
       const accent = resolveAccent(targetCountry);
       console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
@@ -1275,6 +1469,20 @@ Deno.serve(async (req) => {
         console.log("[HG-Pipeline] Using static template HeyGen prompt (AI generation failed)");
       }
 
+      // Append B-roll video instruction to prompt if a video was generated
+      if (brollVideoUrl) {
+        const brollInstruction = `
+
+B-ROLL VIDEO ASSET (CRITICAL):
+A pre-generated B-roll video clip is provided in the assets showing the product "${productName}" being actively used/demonstrated. This is REAL VIDEO FOOTAGE, not a static image.
+- During B-roll segments in the timeline, use this EXACT VIDEO CLIP as the B-roll footage
+- The B-roll video shows continuous motion — preserve this motion exactly, do NOT freeze or slow it down
+- Seamlessly blend this B-roll video into the A-roll (presenter talking) segments using smooth cuts
+- The voiceover CONTINUES during the B-roll clip without interruption
+- NEVER replace this B-roll video with a static image or a Ken Burns zoom effect`;
+        prompt = prompt + brollInstruction;
+      }
+
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
       let files: Array<{ asset_id: string }> = [];
@@ -1289,6 +1497,16 @@ Deno.serve(async (req) => {
           if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
+          }
+          // Upload B-roll video as a separate asset if available
+          if (brollVideoUrl) {
+            try {
+              const brollAssetId = await uploadHeyGenAssetFromUrl(brollVideoUrl, HEYGEN_API_KEY, "broll_video");
+              files.push({ asset_id: brollAssetId });
+              console.log(`[HG-Pipeline] B-roll video asset uploaded ✅`);
+            } catch (brollUploadErr) {
+              console.warn(`[HG-Pipeline] B-roll video upload failed (non-fatal):`, brollUploadErr);
+            }
           }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
