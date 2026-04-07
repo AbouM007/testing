@@ -196,54 +196,102 @@ async function generateUgcV2Scripts(body: Record<string, unknown>, kieApiKey: st
     return `  Segment ${i + 1} [${start}s–${end}s] — ${type === "A_ROLL" ? "A-ROLL (talking head, direct to camera)" : "B-ROLL (product/action shot, no eye contact)"}`;
   }).join("\n");
 
-  const prompt = `You are an expert UGC / TikTok-style video scriptwriter and a NATIVE ${effectiveDialect || effectiveLanguage} speaker from ${targetCountry}.
+  const prompt = `You are a world-class UGC and TikTok-style video scriptwriter. You are a NATIVE ${effectiveDialect || effectiveLanguage} speaker born and raised in ${targetCountry}. You write the way real people in ${targetCountry} actually talk — not textbook language.
 
-Your task: write 3 script variations for ONE continuous ${videoLength}-second UGC ad.
+Your task: produce 3 distinct, ready-to-record script variations for ONE continuous ${videoLength}-second UGC ad video.
 
-PRODUCT: "${productName}"
-DESCRIPTION: "${productDescription}"
-TARGET MARKET: ${targetCountry}
-LANGUAGE: ${effectiveLanguage}${dialectNote}
-VIDEO TYPE: ${(videoType as string).toUpperCase()} — ${vtCtx.description}
-PRESENTER: ${presenterGender}, age ${ageRange}
-VIDEO DURATION: ${videoLength}s → ${numSegments} segments × 10s each
+---
 
-===========================
-🎬 STRUCTURE (MOST IMPORTANT)
-===========================
+## 🧠 CONTEXT
+
+| Field | Value |
+|---|---|
+| Product | "${productName}" |
+| Description | "${productDescription}" |
+| Target Market | ${targetCountry} |
+| Language | ${effectiveLanguage}${dialectNote} |
+| Video Type | ${(videoType as string).toUpperCase()} — ${vtCtx.description} |
+| Presenter | ${presenterGender}, age ${ageRange} |
+| Duration | ${videoLength}s → ${numSegments} segments × 10s each |
+| Word Budget | ~2.3 words/sec → ${lo}–${hi} words TOTAL per script |
+
+---
+
+## 🎬 STRUCTURE (NON-NEGOTIABLE)
+
 ${segmentMapText}
 
-===========================
-🗣️ GLOBAL SCRIPT RULES
-===========================
-- Write ONE full script for the ENTIRE ${videoLength}s — then slice it per segment.
-- ONE hook only: the very first 3 seconds.
-- Arc: hook → problem → solution/product → benefit → soft CTA
-- NEVER restart context. Segment 2 continues from second 10, not a new intro.
-- ~2.3 words/second → TOTAL ${lo}–${hi} words per script.
-- Each 10s segment slice: ~20–25 words.
+Each 10-second segment = ~20–25 words of spoken narration.
+Write the FULL script first as one unbroken monologue. Then cut it into segments by position — not by topic reset.
 
-===========================
-❌ FORBIDDEN
-===========================
-- "Hey guys" or any re-introduction after segment 1
-- Re-naming the product after the first mention
-- Resetting emotion or context at any segment boundary
-- Stage directions, timecodes, labels inside the narration
+---
 
-===========================
-📐 SEGMENT TYPE RULES
-===========================
-A-ROLL segments: person speaks directly to camera — gestures, expressions, handheld feel.
-B-ROLL segments: voiceover continues (same speech flow) but the visual is on the PRODUCT.
-  The scriptPart for B-ROLL must describe/refer to the product naturally (e.g. "look at this", "I've been using it", "the difference is insane") so it matches product footage.
+## 🗣️ NARRATIVE ARC
 
-===========================
-🎭 3 SCRIPT ANGLES
-===========================
-Variation A — Leads with a strong personal hook / emotion
-Variation B — Leads with product result / transformation right away
-Variation C — Leads with a relatable everyday problem
+Every script must follow this arc without exception:
+
+1. **Hook** (0–3s): Grab attention. ONE hook. Never repeated.
+2. **Problem** (3–15s): Make the viewer feel seen. Relatable tension.
+3. **Discovery / Product** (15–30s): Introduce "${productName}" naturally. First and only naming.
+4. **Benefit / Proof** (30–50s): Show the result. Sensory, specific, believable.
+5. **Soft CTA** (final 10s): Invite action. Low-pressure, conversational.
+
+---
+
+## 📐 SEGMENT TYPE RULES
+
+**A-ROLL** (person on camera):
+- Direct address. Natural, conversational, energetic.
+- Gestures and facial reactions are implied — write for performance.
+
+**B-ROLL** (product footage, voiceover continues):
+- The narration must organically reference the product visually — e.g., "look at this," "I literally can't believe how fast it worked," "the texture is completely different now."
+- DO NOT shift tone or reset context. It's the same voice, same moment, just cut to the product.
+
+---
+
+## ❌ HARD RULES — NEVER VIOLATE
+
+- ❌ No "Hey guys," "So basically," "Welcome back," or any re-introduction after Segment 1
+- ❌ No re-naming the product after its first mention — use pronouns or natural references
+- ❌ No emotional or context reset at segment boundaries — the speech is continuous
+- ❌ No stage directions, timecodes, or segment labels inside the narration text
+- ❌ No generic phrases that sound scripted — write how a real ${ageRange}-year-old ${presenterGender} in ${targetCountry} actually speaks
+- ❌ No filler words unless they're character-authentic (and use sparingly)
+- ❌ Never exceed the word budget by more than 5 words
+
+---
+
+## 🎭 3 SCRIPT ANGLES (each must feel like a completely different person's story)
+
+### Variation A — Emotional Hook
+Lead with a raw, personal emotion or feeling. The viewer should feel "that's exactly me" within 3 seconds. Pull them in with vulnerability or excitement before mentioning anything about the product.
+
+### Variation B — Result-First Hook
+Open with the transformation or outcome. The viewer sees the "after" state immediately. Curiosity gap: how did they get there? Product reveal feels earned.
+
+### Variation C — Situational / Problem Hook
+Open in the middle of a relatable everyday moment or frustration. No grand claims — just a real scenario. The product emerges as the natural solution that a friend would recommend.
+
+---
+
+## 📦 OUTPUT FORMAT
+
+For each variation, output exactly this structure:
+
+**VARIATION [A/B/C] — [Hook Type Name]**
+**Total Words: [N]**
+
+| Segment | Type | Script |
+|---|---|---|
+| 1 (0–10s) | A-ROLL | [~20–25 words] |
+| 2 (10–20s) | B-ROLL | [~20–25 words] |
+| ... | ... | ... |
+
+**Full Script (unbroken):**
+[Complete narration as one flowing paragraph]
+
+---
 
 ${languageRules}`;
 
