@@ -119,31 +119,37 @@ function isArabicText(text: string): boolean {
 }
 
 function getVoiceoverTarget(videoLength: number, isHgFlow = false): { speakingSec: number; wordsEn: [number, number]; wordsAr: [number, number] } {
+  // Formula-based: scales continuously with any duration
+  // Speaking time = 93% of total video (7% reserved for opening/closing breath)
+  const speakingSec = Math.max(1, Math.round(videoLength * 0.93));
+
   if (isHgFlow) {
-    // HeyGen uses natural speech pacing (~2.3 words/sec), NO speedup — +20% for richer scripts
-    if (videoLength <= 10) return { speakingSec: 9, wordsEn: [22, 26], wordsAr: [22, 26] };
-    if (videoLength <= 15) return { speakingSec: 14, wordsEn: [34, 41], wordsAr: [31, 38] };
-    if (videoLength <= 20) return { speakingSec: 19, wordsEn: [46, 53], wordsAr: [42, 50] };
-    if (videoLength <= 30) return { speakingSec: 28, wordsEn: [66, 78], wordsAr: [60, 72] };
-    if (videoLength <= 45) return { speakingSec: 42, wordsEn: [102, 118], wordsAr: [94, 108] };
-    return { speakingSec: 57, wordsEn: [138, 156], wordsAr: [126, 144] };
+    // HeyGen: natural speech pacing ~2.6 words/sec (no speedup)
+    const base = Math.round(speakingSec * 2.6);
+    const loEn = Math.round(base * 0.88);
+    const hiEn = base;
+    const loAr = Math.round(loEn * 0.92); // Arabic slightly fewer syllables per word
+    const hiAr = Math.round(hiEn * 0.92);
+    return { speakingSec, wordsEn: [loEn, hiEn], wordsAr: [loAr, hiAr] };
   }
-  // Standard flow: voice is sped up 10%, so we can fit ~10% more words
-  if (videoLength <= 10) return { speakingSec: 9, wordsEn: [25, 30], wordsAr: [25, 30] };
-  if (videoLength <= 15) return { speakingSec: 14, wordsEn: [38, 46], wordsAr: [38, 46] };
-  if (videoLength <= 20) return { speakingSec: 19, wordsEn: [50, 60], wordsAr: [48, 56] };
-  if (videoLength <= 30) return { speakingSec: 28, wordsEn: [75, 85], wordsAr: [70, 80] };
-  if (videoLength <= 45) return { speakingSec: 42, wordsEn: [115, 130], wordsAr: [105, 120] };
-  return { speakingSec: 57, wordsEn: [145, 165], wordsAr: [135, 155] };
+
+  // Standard flow: voice sped up 10% → ~2.9 words/sec effective rate
+  const base = Math.round(speakingSec * 2.9);
+  const loEn = Math.round(base * 0.88);
+  const hiEn = base;
+  const loAr = Math.round(loEn * 0.92);
+  const hiAr = Math.round(hiEn * 0.92);
+  return { speakingSec, wordsEn: [loEn, hiEn], wordsAr: [loAr, hiAr] };
 }
 
 function getDurationGuidance(videoLength: number, arabic: boolean, isHgFlow = false): string {
   const t = getVoiceoverTarget(videoLength, isHgFlow);
   const [lo, hi] = arabic ? t.wordsAr : t.wordsEn;
+  const wps = isHgFlow ? "2.6 words/sec (natural pacing, no speedup)" : "2.9 words/sec (voice sped up 10%)";
   if (isHgFlow) {
-    return `STRICT TIMING: The video is ${videoLength} seconds long. The voice uses NATURAL speech pacing (no speedup). Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must be concise and punchy. Going over the word limit will make the video LONGER than ${videoLength}s which is UNACCEPTABLE. End with a clear CTA.`;
+    return `STRICT TIMING: The video is ${videoLength} seconds long at ${wps}. Write EXACTLY ${lo}–${hi} words — count carefully. This is a HARD LIMIT tied directly to the video duration: more words = video runs over ${videoLength}s which is UNACCEPTABLE. The script must be punchy and dense — NO filler, NO repetition. End with a clear CTA.`;
   }
-  return `STRICT TIMING: The video is ${videoLength} seconds long. The voiceover will be sped up by 10%, so write MORE words to fill the time. The voiceover MUST fill 90-95% of the video — almost NO silence. Write EXACTLY ${lo}-${hi} words — no more, no less. Count your words carefully. The narration must flow CONTINUOUSLY with minimal pauses. A voiceover that leaves dead silence is UNACCEPTABLE. End with a clear CTA.`;
+  return `STRICT TIMING: The video is ${videoLength} seconds long at ${wps}. Write EXACTLY ${lo}–${hi} words — count carefully. The voiceover MUST fill 90-95% of the video with ZERO dead silence. Longer duration = more words — use all of them. End with a clear CTA.`;
 }
 
 function splitNarrationIntoSegments(narration: string, videoLength: number): string[] {
