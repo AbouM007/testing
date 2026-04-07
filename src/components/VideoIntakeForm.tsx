@@ -376,7 +376,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     setLoadingScripts(true);
 
     try {
-      const functionName = isUgcV3 ? 'generate-ugc-v3-ad' : isUgcV2 ? 'generate-ugc-v2-ad' : 'generate-video-scripts';
+      const functionName = isUgcV3 ? 'ugc-script-v3' : isUgcV2 ? 'generate-ugc-v2-ad' : 'generate-video-scripts';
       const scriptBody = isUgcV2
         ? {
             action: 'generate_scripts',
