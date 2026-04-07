@@ -1010,6 +1010,8 @@ async function dispatchHeyGenVideoAgent(args: {
   prompt: string;
   heygenApiKey: string;
   supabaseUrl: string;
+  videoLength: number;
+  videoSize: string;
 }): Promise<string> {
   const MAX_RETRIES = 3;
   const files: Array<{ asset_id: string }> = [];
@@ -1039,11 +1041,16 @@ async function dispatchHeyGenVideoAgent(args: {
   }
 
   const callbackUrl = `${args.supabaseUrl}/functions/v1/heygen-webhook`;
+  const heygenOrientation = args.videoSize === "16:9" ? "landscape" : args.videoSize === "1:1" ? "square" : "portrait";
   const payload = {
     prompt: args.prompt,
     files: files.length > 0 ? files : undefined,
     callback_id: args.projectId,
     callback_url: callbackUrl,
+    config: {
+      duration_sec: args.videoLength,
+      orientation: heygenOrientation,
+    },
   };
 
   console.log(`[UGC-V2-HeyGen] Dispatching video agent. Prompt: ${args.prompt.length} chars, Assets: ${files.length}`);
@@ -1338,6 +1345,8 @@ Deno.serve(async (req) => {
         prompt,
         heygenApiKey: HEYGEN_API_KEY,
         supabaseUrl: SUPABASE_URL,
+        videoLength,
+        videoSize,
       });
 
       heygenDispatched = true;

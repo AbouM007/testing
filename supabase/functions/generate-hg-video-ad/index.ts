@@ -1115,11 +1115,16 @@ Deno.serve(async (req) => {
 
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
 
+      const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
       const heygenPayload = {
         prompt,
         files: files.length > 0 ? files : undefined,
         callback_id: projectId,
         callback_url: callbackUrl,
+        config: {
+          duration_sec: videoLength,
+          orientation: heygenOrientation,
+        },
       };
 
       let videoId: string | null = null;
