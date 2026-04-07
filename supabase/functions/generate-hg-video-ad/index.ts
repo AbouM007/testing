@@ -266,6 +266,8 @@ async function generateFirstFrame(args: {
   dialect?: string;
   targetCountry: string;
   aspectRatio: string;
+  productInteraction?: string;
+  brollVisual?: string;
   sb: any;
 }): Promise<string | null> {
   const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
@@ -409,7 +411,10 @@ async function generateFirstFrame(args: {
       const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : args.aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
       const countryName = (args.targetCountry || "").trim();
-      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking directly at the camera. The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
+      const interactionNote = args.productInteraction
+        ? `The ${genderLabel} is ${args.productInteraction}, looking directly at the camera with an excited, genuine expression.`
+        : `The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking directly at the camera.`;
+      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. ${interactionNote} The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
 
       let kieAspectRatio = "9:16";
       if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
@@ -677,6 +682,155 @@ CRITICAL — NO STATIC IMAGES:
   }
 
   console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.join(" → ")})`);
+  return null;
+}
+
+/* ── AI-generated HeyGen prompt ─────────────────────── */
+
+async function generateHeyGenPrompt(args: {
+  productName: string;
+  description: string;
+  narration: string;
+  tone: string;
+  sellingPoints: string[];
+  productInteraction: string;
+  brollVisual: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  presenterGender: string;
+  ageRange: string;
+  videoLength: number;
+  videoSize: string;
+  timeline: any[] | null;
+  accent: string;
+  showCaptions: boolean;
+  showDesignElements: boolean;
+  projectId: string;
+  sb: any;
+}): Promise<string | null> {
+  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+  if (!KIE_API_KEY) return null;
+
+  const genderLabel = args.presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const orientLabel = args.videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+  const langLabel = args.dialect || args.language;
+  const dialectNote = DIALECT_DIRECTIVES[args.dialect || ""] || `Speak in ${langLabel} with native accent, vocabulary, and intonation.`;
+
+  let timelineSection = "";
+  if (args.timeline && args.timeline.length > 0) {
+    timelineSection = "SCENE BREAKDOWN:\n";
+    for (let i = 0; i < args.timeline.length; i++) {
+      const entry = args.timeline[i];
+      timelineSection += `[${entry.timestamp || `Scene ${i + 1}`}] ${entry.visual}${entry.narration ? ` — Narration: "${entry.narration}"` : ""}${entry.textOverlay ? ` — Text: ${entry.textOverlay}` : ""}\n`;
+    }
+  }
+
+  const metaPrompt = `You are a senior HeyGen video production director. Write a complete, specific HeyGen video generation prompt for a ${args.videoLength}-second UGC product ad.
+
+Use ALL the context below to write a tailored, creative prompt — NOT a generic template. Every visual direction must be specific to this product and script.
+
+PRODUCT: "${args.productName}"
+DESCRIPTION: "${args.description}"
+
+SCRIPT CONTEXT:
+- Strategy/tone: "${args.tone}"
+- Full narration (WORD-FOR-WORD — never change this): "${args.narration}"
+- Key selling points: ${args.sellingPoints.map(sp => `"${sp}"`).join(", ")}
+- How presenter interacts with product: "${args.productInteraction}"
+- B-roll visual ideas: "${args.brollVisual}"
+
+${timelineSection}
+TARGET: ${args.targetCountry} | VOICE: ${args.accent} accent, speed 1.2x (mandatory)
+LANGUAGE: ${dialectNote}
+PRESENTER: ${genderLabel}, age ${args.ageRange}, from ${args.targetCountry}
+FORMAT: ${orientLabel} | LENGTH: ${args.videoLength} seconds
+
+Your prompt MUST include ALL of the following sections:
+1. VOICE SETTINGS — accent: "${args.accent}", speed: 1.2x (mandatory, non-negotiable)
+2. LANGUAGE — ${dialectNote}
+3. SCRIPT — the exact narration above word-for-word
+4. PRESENTER APPEARANCE — authentic look from ${args.targetCountry}, age ${args.ageRange}
+5. PRODUCT INTERACTION — use this exact interaction: "${args.productInteraction}"
+6. B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}"
+7. SCENE FLOW — follow the scene breakdown above naturally
+8. VIDEO FORMAT — ${orientLabel} orientation (enforce throughout)
+9. FIRST FRAME — presenter must match the provided reference image exactly (same pose, same product, same setting)
+10. PRODUCT IDENTITY — product MUST match the uploaded reference image exactly (same packaging, colors, labels)
+11. MOTION REQUIREMENT — ABSOLUTE BAN on static images. Every frame must be live motion video. Product demos must be the presenter actively holding and demonstrating it — NEVER a still photo.
+12. CAPTIONS — ${args.showCaptions ? "Add dynamic word-by-word captions in bold white text with semi-transparent dark background, synchronized with speech" : "NO captions, NO subtitles"}
+13. ${args.showDesignElements !== false ? "Subtle branded design elements allowed" : "NO overlays, NO design elements, NO graphics — raw authentic video only"}
+14. NO background music — presenter voice only
+15. Speaking pace — natural, fast-casual conversational speed. ZERO dead air.
+
+Make the prompt creative and specific to "${args.productName}". The visual directions should uniquely reflect how this exact product should be demonstrated based on the script strategy "${args.tone}".`;
+
+  const KIE_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro"];
+
+  for (const model of KIE_MODELS) {
+    try {
+      const resp = await fetch(`https://api.kie.ai/${model}/v1/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          max_tokens: 2048,
+          temperature: 0.6,
+          messages: [
+            { role: "system", content: "You are a senior HeyGen video production director. Write precise, detailed, product-specific video generation prompts. Always respond using the requested tool." },
+            { role: "user", content: metaPrompt },
+          ],
+          tools: [{
+            type: "function",
+            function: {
+              name: "return_heygen_prompt",
+              description: "Return the complete HeyGen video generation prompt",
+              parameters: {
+                type: "object",
+                properties: {
+                  prompt: { type: "string", description: "The complete, detailed HeyGen video generation prompt tailored to this product and script" },
+                },
+                required: ["prompt"],
+                additionalProperties: false,
+              },
+            },
+          }],
+          tool_choice: { type: "function", function: { name: "return_heygen_prompt" } },
+        }),
+      });
+
+      if (!resp.ok) {
+        console.warn(`[HG-Prompt] KIE ${model} returned ${resp.status}`);
+        continue;
+      }
+
+      const data = await resp.json();
+      const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
+      if (toolCall?.function?.arguments) {
+        const parsed = JSON.parse(toolCall.function.arguments);
+        if (parsed?.prompt?.trim()) {
+          console.log(`[HG-Prompt] AI-generated HeyGen prompt via ${model} (${parsed.prompt.length} chars)`);
+
+          await args.sb.from("generation_costs").insert({
+            project_id: args.projectId,
+            model: `kie-${model}`,
+            call_type: "kie_text_heygen_prompt",
+            input_tokens: data.usage?.prompt_tokens || 0,
+            output_tokens: data.usage?.completion_tokens || 0,
+            cost_usd: model.includes("pro") ? 0.01 : 0.003,
+          });
+
+          return parsed.prompt.trim();
+        }
+      }
+
+      console.warn(`[HG-Prompt] ${model} returned empty prompt, trying next model`);
+    } catch (err) {
+      console.warn(`[HG-Prompt] ${model} error:`, err);
+    }
+  }
+
+  console.warn("[HG-Prompt] All models failed — falling back to static template");
   return null;
 }
 
@@ -991,6 +1145,7 @@ Deno.serve(async (req) => {
       const dialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
       const targetCountry = hgPipeline.targetCountry || project.target_country;
       const videoSize = intakeInputs.videoSize || "9:16";
+      const selectedScript = intakeInputs.selectedScript || {};
 
       console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generating for project ${projectId}`);
 
@@ -1006,6 +1161,8 @@ Deno.serve(async (req) => {
           dialect,
           targetCountry,
           aspectRatio: videoSize,
+          productInteraction: selectedScript.productInteraction,
+          brollVisual: selectedScript.brollVisual,
           sb,
         });
 
@@ -1069,23 +1226,54 @@ Deno.serve(async (req) => {
       const accent = resolveAccent(targetCountry);
       console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
 
-      const prompt = buildHeyGenPromptWithTimeline({
+      // Try AI-generated prompt first, fall back to static template
+      let prompt: string;
+      const aiPrompt = await generateHeyGenPrompt({
         productName,
         description,
         narration,
+        tone: script?.tone || "UGC",
+        sellingPoints: script?.sellingPoints || [],
+        productInteraction: script?.productInteraction || "",
+        brollVisual: script?.brollVisual || "",
         language: resolvedLanguage,
         dialect: resolvedDialect,
         targetCountry,
         presenterGender,
         ageRange,
         videoLength,
+        videoSize,
         timeline,
-        productInteraction: script?.productInteraction,
         accent,
         showCaptions,
         showDesignElements,
-        videoSize,
+        projectId,
+        sb,
       });
+
+      if (aiPrompt) {
+        prompt = aiPrompt;
+        console.log("[HG-Pipeline] Using AI-generated HeyGen prompt");
+      } else {
+        prompt = buildHeyGenPromptWithTimeline({
+          productName,
+          description,
+          narration,
+          language: resolvedLanguage,
+          dialect: resolvedDialect,
+          targetCountry,
+          presenterGender,
+          ageRange,
+          videoLength,
+          timeline,
+          productInteraction: script?.productInteraction,
+          accent,
+          showCaptions,
+          showDesignElements,
+          videoSize,
+        });
+        console.log("[HG-Pipeline] Using static template HeyGen prompt (AI generation failed)");
+      }
 
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
