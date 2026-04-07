@@ -148,7 +148,7 @@ function getDurationGuidance(videoLength: number, arabic: boolean, isHgFlow = fa
 
 function splitNarrationIntoSegments(narration: string, videoLength: number): string[] {
   const normalized = narration.replace(/\s*\|\|\s*/g, " || ").trim();
-  const expectedSegments = videoLength >= 20 ? 3 : 1;
+  const expectedSegments = videoLength >= 45 ? 4 : videoLength >= 20 ? 3 : 1;
 
   const explicitSegments = normalized
     .split("||")
@@ -167,6 +167,19 @@ function splitNarrationIntoSegments(narration: string, videoLength: number): str
 
   if (sentences.length === 0) return [narration.trim()].filter(Boolean);
   if (expectedSegments === 1) return [sentences.join(" ")];
+
+  if (expectedSegments === 4) {
+    // 45s: hook(10s ~22%) | b-roll(15s ~33%) | benefits(10s ~22%) | cta(10s ~22%)
+    const end1 = Math.max(1, Math.round(sentences.length * 0.22));
+    const end2 = Math.max(end1 + 1, Math.round(sentences.length * 0.55));
+    const end3 = Math.max(end2 + 1, Math.round(sentences.length * 0.78));
+    return [
+      sentences.slice(0, end1).join(" ").trim(),
+      sentences.slice(end1, end2).join(" ").trim(),
+      sentences.slice(end2, end3).join(" ").trim(),
+      sentences.slice(end3).join(" ").trim(),
+    ].filter(Boolean);
+  }
 
   const [ratio1, ratio2] = videoLength >= 30 ? [0.34, 0.33] : [0.5, 0.25];
   const firstEnd = Math.max(1, Math.round(sentences.length * ratio1));
@@ -301,48 +314,78 @@ PRODUCT: "${productName}"
 DESCRIPTION: "${productDescription}"
 TARGET MARKET: ${targetCountry}
 LANGUAGE: ${effectiveLanguage}${dialectNote}
-VIDEO TYPE: UGC (user-generated content style — casual, authentic, like talking to a friend)
+VIDEO TYPE: UGC (user-generated content style — casual, authentic, like a real person talking to a friend on camera)
 PRESENTER: ${presenterGender}, age ${ageRange}
 VIDEO LENGTH: ${videoLength} seconds
 
-Each strategy should be a different marketing approach:
-- Strategy 1: Emotional/storytelling — connect with the viewer's feelings and daily struggles
-- Strategy 2: Direct/benefit-focused — straight to the point about what the product does
-- Strategy 3: Problem/solution — start with a relatable problem, present the product as THE solution
+═══════════════════════════════════════════════════════
+HOOK FORMULA (CRITICAL — first 3 seconds determine everything)
+═══════════════════════════════════════════════════════
+Every script MUST open with a PATTERN INTERRUPT that stops the scroll instantly:
+- Strategy 1 hook formula: Personal confession or vulnerable relatable moment ("I never thought I'd say this but...", "Okay so I need to tell someone about this...")
+- Strategy 2 hook formula: Bold result statement that sounds almost unbelievable ("I [result] in just [timeframe] and here's proof...", "This is the only [product type] that actually...")
+- Strategy 3 hook formula: Laser-targeted problem question ("Are you still struggling with [pain point]?", "Why does everyone in [targetCountry] have this problem?")
 
-VIDEO STRUCTURE:
+UGC AUTHENTICITY RULES (make it feel REAL, not scripted):
+- Use natural filler phrases at the start ("Okay so...", "Wait, I need to show you...", "No seriously...")
+- Write in first person — personal experience language ("I was using this for 2 weeks and...", "My sister actually recommended...")
+- Vary sentence length — short punchy lines mixed with a longer flowing sentence
+- The viewer must feel like they accidentally stumbled on a genuine recommendation, NOT an ad
+
+═══════════════════════════════════════════════════════
+3 STRATEGY OPTIONS
+═══════════════════════════════════════════════════════
+- Strategy 1: Emotional/storytelling — Open with a personal confession or vulnerable relatable moment. Connect deeply with feelings, daily struggles, and the desire for transformation. Build genuine emotional connection before mentioning the product.
+- Strategy 2: Direct/benefit-focused — Open with the BIGGEST result/benefit as a bold, confident statement. No fluff — punch them with what this product does differently. High energy, punchy short sentences, show the product immediately.
+- Strategy 3: Problem/solution — Open with a laser-targeted question that calls out the viewer's EXACT frustration. Make them feel seen and understood, then introduce the product as the answer they've been desperately searching for.
+
+═══════════════════════════════════════════════════════
+VIDEO STRUCTURE
+═══════════════════════════════════════════════════════
 The entire ${videoLength}-second video is generated as a SINGLE continuous clip. The presenter talks to the camera, demonstrates the product, and delivers a call-to-action — all in one seamless take. Write a single continuous narration script that flows naturally.
 ${videoLength >= 20 ? `
-CRITICAL — ${videoLength}s VIDEO STRUCTURE:
-This video uses an A-roll → B-roll → A-roll structure via video extension.
-- For 20s videos: segment 1 is 10s A-roll hook, then ONE 10s extend that contains 5s B-roll product demo followed by 5s A-roll CTA.
-- For 30s videos: segment 1 is 10s A-roll hook, segment 2 is 10s B-roll demo, segment 3 is 10s A-roll CTA.
-- For 45s videos: segment 1 is 10s A-roll hook, segment 2 is 15s B-roll demo/features, segment 3 is 10s A-roll deeper benefits, segment 4 is 10s A-roll CTA.
+CRITICAL — ${videoLength}s VIDEO STRUCTURE (A-roll → B-roll → A-roll):
+${videoLength >= 45
+  ? `- Segment 1 (10s A-roll): Hook — presenter talks directly to camera, creates connection
+- Segment 2 (15s B-roll): Product demo/features — close-up shots, presenter voice continues
+- Segment 3 (10s A-roll): Deeper benefits/testimonial — presenter shares personal experience
+- Segment 4 (10s A-roll): CTA — strong call-to-action, create urgency`
+  : videoLength >= 30
+  ? `- Segment 1 (10s A-roll): Hook — presenter talks directly to camera, stops the scroll
+- Segment 2 (10s B-roll): Product demo — close-up shots showing the product in action, presenter voice continues
+- Segment 3 (10s A-roll): CTA — bring it home with a compelling reason to buy NOW`
+  : `- Segment 1 (10s A-roll): Hook + intro — presenter talks directly to camera
+- Segment 2 (10s extend = 5s B-roll + 5s A-roll): Product demo voiceover, then CTA on camera`}
 
-Write the narration as a CONTINUOUS flow that covers all segments. The narration should be structured so:
-- For 20s: first 10s covers the hook/introduction (A-roll), next 5s covers the product demo (B-roll voiceover), final 5s covers the CTA (A-roll).
-- For 30s: first 10s covers the hook/introduction (A-roll), middle 10s covers the product demo (B-roll voiceover), final 10s covers the CTA (A-roll).
-- For 45s: first 10s covers hook (A-roll), next 15s covers product demo/features (B-roll), next 10s covers deeper benefits/testimonial (A-roll), final 10s covers CTA (A-roll).
-The narration must flow naturally across all segments with no abrupt breaks.
-IMPORTANT: also return a segmentNarration array split exactly at these performance boundaries so no word is cut mid-segment.
+Write the narration as a CONTINUOUS flow. The text must split cleanly at segment boundaries — no word cut mid-sentence.
+IMPORTANT: return a segmentNarration array split EXACTLY at these boundaries.
 ` : ""}
-PRODUCT INTERACTION ANALYSIS:
-Before writing any script, analyze the product to determine HOW the presenter should physically interact with it:
-- Skincare/beauty → applies on face/hands
-- Drink/food → tastes it, shows packaging
-- Tech gadget → holds it, shows screen
-- Clothing/shoes → wears it, poses
-- Supplement/pills → shows bottle, takes with water
-- The product interaction must look natural and realistic
+═══════════════════════════════════════════════════════
+CTA GUIDELINES
+═══════════════════════════════════════════════════════
+- Use one specific action verb: "Click", "Tap", "Grab", "Order", "Try", "Get"
+- Add urgency or scarcity: "before they sell out", "this week only", "while stock lasts"
+- Lower the barrier: "risk-free", "free shipping", "try it for 30 days"
+- Make it feel like a favor to the viewer: "trust me, you need this", "don't sleep on this"
+
+═══════════════════════════════════════════════════════
+PRODUCT INTERACTION
+═══════════════════════════════════════════════════════
+Analyze the product and describe HOW the presenter physically interacts with it:
+- Skincare/beauty → applies on face/hands, reacts to texture/scent
+- Drink/food → tastes it, shows expression of delight
+- Tech gadget → holds it up close to camera, shows screen or features
+- Clothing/shoes → wears it, poses naturally, shows fit
+- Supplement/pills → shows bottle label clearly, takes with water
 
 Requirements:
 - Each script MUST be written entirely in ${effectiveDialect || effectiveLanguage}
 - ${durationGuidance}
-- The narration must form a COMPLETE thought ending with a proper CTA
-- Structure: Hook → Product Demo → Conclusion/CTA (all in one continuous narration)
-- UGC style: casual, authentic, like talking to a friend on camera
-- Include a "productInteraction" field describing exactly how the presenter should hold/use/display the product
-- Include a "brollVisual" field describing what product close-up shots could show${scriptEnforcement}`;
+- The narration must form a COMPLETE thought ending with a strong, specific CTA
+- Structure: Hook → Build → Product Interaction → CTA (all in one continuous narration)
+- UGC style: casual, authentic, first-person — like a real person talking to camera
+- Include a "productInteraction" field describing exactly how the presenter holds/uses/displays the product
+- Include a "brollVisual" field describing specific product close-up shots (textures, labels, results, before/after)${scriptEnforcement}`;
 
       const createRequestBody = (model: string) => ({
         model,
@@ -376,11 +419,13 @@ Requirements:
                       segmentNarration: {
                         type: "array",
                         items: { type: "string" },
-                        description: videoLength >= 30
-                          ? "Exactly 3 narration segments: [10s A-roll hook, 10s B-roll demo voiceover, 10s A-roll CTA]."
+                        description: videoLength >= 45
+                          ? "Exactly 4 narration segments: [10s A-roll hook, 15s B-roll demo/features voiceover, 10s A-roll deeper benefits/testimonial, 10s A-roll CTA]. Each segment must be a complete sentence — no word cut mid-sentence."
+                          : videoLength >= 30
+                          ? "Exactly 3 narration segments: [10s A-roll hook, 10s B-roll demo voiceover, 10s A-roll CTA]. Each segment must be a complete sentence — no word cut mid-sentence."
                           : videoLength >= 20
-                            ? "Exactly 3 narration segments: [10s A-roll hook, 5s B-roll demo voiceover, 5s A-roll CTA inside the same 10s extend]."
-                            : "Exactly 1 narration segment containing the full 10s A-roll narration.",
+                            ? "Exactly 3 narration segments: [10s A-roll hook, 5s B-roll demo voiceover, 5s A-roll CTA inside the same 10s extend]. Each segment must be a complete sentence."
+                            : "Exactly 1 narration segment containing the full narration.",
                       },
                       sellingPoints: { type: "array", items: { type: "string" }, description: "3-4 key selling points" },
                       productInteraction: { type: "string", description: "How the presenter physically interacts with the product" },
