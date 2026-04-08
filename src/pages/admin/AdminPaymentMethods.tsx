@@ -21,6 +21,7 @@ export default function AdminPaymentMethods() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [whopApiKey, setWhopApiKey] = useState('');
+  const [dodoEnabled, setDodoEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -34,6 +35,7 @@ export default function AdminPaymentMethods() {
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
         'whop_enabled', 'whop_api_key', 'construction_mode',
+        'dodo_enabled',
       ]);
 
     if (data) {
@@ -49,6 +51,7 @@ export default function AdminPaymentMethods() {
         if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         if (s.key === 'whop_api_key') setWhopApiKey(s.value);
         if (s.key === 'construction_mode') setConstructionMode(s.value === 'true');
+        if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
       });
     }
     setLoading(false);
@@ -369,6 +372,49 @@ export default function AdminPaymentMethods() {
               {saving === 'whop_api_key' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Save
             </Button>
+          </CardContent>
+        </Card>
+
+        {/* DodoPayments */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Zap className="w-4 h-4 text-green-500" />
+              DodoPayments
+            </CardTitle>
+            <CardDescription className="text-xs">DodoPayments overlay checkout — supports cards, Apple Pay & Google Pay.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  {dodoEnabled ? 'DodoPayments Active' : 'DodoPayments Disabled'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {dodoEnabled
+                    ? 'Users can pay via DodoPayments overlay checkout.'
+                    : 'DodoPayments is off. Enable to show DodoPay buttons.'}
+                </p>
+              </div>
+              <Switch
+                checked={dodoEnabled}
+                onCheckedChange={async (checked) => {
+                  setDodoEnabled(checked);
+                  await handleSave('dodo_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'dodo_enabled'}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Webhook URL</Label>
+              <code className="block text-xs bg-muted px-3 py-2 rounded-lg text-foreground break-all max-w-lg">
+                {`https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/dodo-webhook`}
+              </code>
+              <p className="text-xs text-muted-foreground">
+                Events: payment.succeeded, subscription.active, subscription.cancelled
+              </p>
+            </div>
           </CardContent>
         </Card>
 
