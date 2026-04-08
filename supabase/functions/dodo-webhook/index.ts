@@ -13,8 +13,6 @@ async function verifyWebhookSignature(
   secret: string
 ): Promise<boolean> {
   try {
-    // DodoPayments uses standardwebhooks format
-    // Secret is base64-encoded, may have "whsec_" prefix
     const rawSecret = secret.replace(/^whsec_/, "");
     console.log("[DodoPay] Secret prefix removed, length:", rawSecret.length);
     
@@ -26,7 +24,6 @@ async function verifyWebhookSignature(
       );
     } catch (decodeErr) {
       console.error("[DodoPay] Base64 decode failed, trying as UTF-8:", (decodeErr as Error).message);
-      // Fallback: use raw secret as UTF-8 bytes
       secretBytes = new TextEncoder().encode(rawSecret);
     }
 
@@ -44,7 +41,6 @@ async function verifyWebhookSignature(
     const sig = await crypto.subtle.sign("HMAC", key, encoder.encode(signedContent));
     const computed = btoa(String.fromCharCode(...new Uint8Array(sig)));
 
-    // webhook-signature can contain multiple signatures separated by spaces
     const signatures = webhookSignature.split(" ");
     console.log("[DodoPay] Computed sig:", computed.slice(0, 20) + "...");
     console.log("[DodoPay] Received sigs:", webhookSignature.slice(0, 80));
@@ -80,7 +76,6 @@ Deno.serve(async (req) => {
     const rawBody = await req.text();
     console.log("[DodoPay] Raw body (first 1000 chars):", rawBody.slice(0, 1000));
 
-    // Verify signature using standardwebhooks headers
     const webhookId = req.headers.get("webhook-id") || "";
     const webhookTimestamp = req.headers.get("webhook-timestamp") || "";
     const webhookSignature = req.headers.get("webhook-signature") || "";
@@ -98,7 +93,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check timestamp tolerance (5 minutes)
     const now = Math.floor(Date.now() / 1000);
     const ts = parseInt(webhookTimestamp, 10);
     if (Math.abs(now - ts) > 300) {
@@ -117,10 +111,20 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    if (eventType === "payment.succeeded" || eventType === "subscription.active") {
-      await handlePaymentSuccess(supabase, payload);
-    } else if (eventType === "subscription.cancelled" || eventType === "subscription.expired") {
+    if (
+      eventType === "payment.succeeded" ||
+      eventType === "subscription.active" ||
+      eventType === "subscription.renewed"
+    ) {
+      await handlePaymentSuccess(supabase, payload, eventType);
+    } else if (
+      eventType === "subscription.cancelled" ||
+      eventType === "subscription.expired" ||
+      eventType === "subscription.failed"
+    ) {
       await handleSubscriptionEnd(supabase, payload);
+    } else if (eventType === "subscription.on_hold") {
+      console.log(`[DodoPay] Subscription on hold — no action taken`);
     } else {
       console.log(`[DodoPay] Ignoring event type: ${eventType}`);
     }
@@ -138,22 +142,21 @@ Deno.serve(async (req) => {
   }
 });
 
-async function handlePaymentSuccess(supabase: any, payload: any) {
+async function handlePaymentSuccess(supabase: any, payload: any, eventType: string) {
   const data = payload.data || payload;
-  // product_id can be top-level or inside product_cart array
   const productId = data.product_id || data.productId 
     || (Array.isArray(data.product_cart) && data.product_cart[0]?.product_id)
     || "";
   const metadata = data.metadata || {};
   const userId = metadata.user_id || metadata.userId || "";
-  const paymentId = data.payment_id || data.id || data.paymentId || "";
+  const paymentId = data.payment_id || data.id || data.paymentId || data.subscription_id || "";
 
   if (!userId) {
     console.error("[DodoPay] No user_id in metadata:", JSON.stringify(metadata));
     return;
   }
 
-  console.log(`[DodoPay] Processing product: ${productId} for user: ${userId}`);
+  console.log(`[DodoPay] Processing event=${eventType} product=${productId} user=${userId}`);
 
   // Find matching plan by dodo_product_id
   const { data: plans } = await supabase
@@ -170,8 +173,8 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
 
   const isYearly = plan.dodo_product_id_yearly === productId;
 
-  // Idempotency check
-  const idempotencyKey = `dodo:${paymentId}:${productId}`;
+  // Idempotency check — use event type + payment/subscription ID for uniqueness
+  const idempotencyKey = `dodo:${eventType}:${paymentId}:${productId}`;
   const { data: existing } = await supabase
     .from("credit_transactions")
     .select("id")
@@ -184,7 +187,7 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     return;
   }
 
-  // Grant quota
+  // Grant AI credits (stored as quota_projects)
   const quota = plan.quota_projects || 0;
   if (quota > 0) {
     await supabase.rpc("add_project_quota", {
@@ -195,16 +198,17 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     });
   }
 
-  // Update user plan
+  // Update user plan + billing period + last_credit_refresh
   await supabase
     .from("profiles")
     .update({
       plan: plan.name,
       billing_period: isYearly ? "yearly" : "monthly",
+      last_credit_refresh: new Date().toISOString(),
     })
     .eq("id", userId);
 
-  console.log(`[DodoPay] Granted ${quota} projects to ${userId}, plan=${plan.name}`);
+  console.log(`[DodoPay] Granted ${quota} AI credits to ${userId}, plan=${plan.name}, event=${eventType}`);
 }
 
 async function handleSubscriptionEnd(supabase: any, payload: any) {
