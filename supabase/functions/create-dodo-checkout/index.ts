@@ -44,6 +44,9 @@ Deno.serve(async (req) => {
     const isCreditPurchase = planId === "credits";
     const creditAmount = typeof body?.creditAmount === "number" ? body.creditAmount : 0;
     const creditProjects = isCreditPurchase ? Math.floor(creditAmount * CREDITS_PER_DOLLAR) : 0;
+    const lang = typeof body?.lang === "string" ? body.lang : "en";
+    const dodoLangMap: Record<string, string> = { ar: "ar", en: "en", fr: "fr", es: "es" };
+    const forceLanguage = dodoLangMap[lang] || "en";
 
     if (!productId || (!planId)) {
       return new Response(JSON.stringify({ ok: false, error: "Missing productId or planId" }), {
@@ -150,6 +153,7 @@ Deno.serve(async (req) => {
       params.set("email", user.email);
       params.set("disableEmail", "true");
     }
+    params.set("force_language", forceLanguage);
     checkoutUrl = `${checkoutUrl}${sep}${params.toString()}`;
 
     return new Response(JSON.stringify({
