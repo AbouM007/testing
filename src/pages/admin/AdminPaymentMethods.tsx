@@ -22,6 +22,8 @@ export default function AdminPaymentMethods() {
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [whopApiKey, setWhopApiKey] = useState('');
   const [dodoEnabled, setDodoEnabled] = useState(false);
+  const [creditTopupGateway, setCreditTopupGateway] = useState<'whop' | 'dodo'>('whop');
+  const [creditTopupDodoProductId, setCreditTopupDodoProductId] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
