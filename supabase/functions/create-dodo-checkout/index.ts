@@ -154,6 +154,10 @@ Deno.serve(async (req) => {
         },
         billing_address: {
           country: "US",
+          city: "Test City",
+          state: "CA",
+          street: "123 Test Street",
+          zipcode: "94102",
         },
         return_url: `${origin}/pricing?payment=success&provider=dodo`,
         metadata: {
