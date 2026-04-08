@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Sparkles } from 'lucide-react';
-import { DodoPayments } from 'dodopayments-checkout';
+import { openDodoCheckout } from '@/lib/dodo-sdk';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -76,7 +76,7 @@ export function BuyCredits() {
           return;
         }
 
-        DodoPayments.Checkout.open({ checkoutUrl });
+        openDodoCheckout(checkoutUrl);
       } else {
         navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
       }
