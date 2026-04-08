@@ -16,5 +16,7 @@ export interface PricingPlan {
   quota_projects: number;
   fastspring_product_path: string | null;
   fastspring_product_path_yearly: string | null;
+  dodo_product_id: string | null;
+  dodo_product_id_yearly: string | null;
   admin_only: boolean;
 }
