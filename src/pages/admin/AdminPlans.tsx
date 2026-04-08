@@ -274,6 +274,14 @@ export default function AdminPlans() {
                 yearlyPlaceholder="plan_..."
                 hint="From Whop Dashboard → Products → Plan ID"
               />
+              <GatewayFields
+                label="DodoPayments Product IDs"
+                monthlyKey="dodo_product_id"
+                yearlyKey="dodo_product_id_yearly"
+                monthlyPlaceholder="pdt_..."
+                yearlyPlaceholder="pdt_..."
+                hint="From DodoPayments Dashboard → Products → Product ID"
+              />
             </div>
 
             <div className="flex items-center gap-4">
