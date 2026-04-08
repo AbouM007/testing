@@ -208,14 +208,15 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     .from("credit_transactions")
     .select("id")
     .eq("user_id", userId)
-    .eq("type", "welcome_bonus")
+    .eq("type", "admin_gift")
+    .eq("description", "Welcome project (first DodoPayments plan)")
     .maybeSingle();
 
   if (!prevTx) {
     await supabase.rpc("add_project_quota", {
       p_user_id: userId,
       p_amount: 1,
-      p_type: "welcome_bonus",
+      p_type: "admin_gift",
       p_description: "Welcome project (first DodoPayments plan)",
     });
     console.log(`[DodoPay] Welcome bonus granted to ${userId}`);
