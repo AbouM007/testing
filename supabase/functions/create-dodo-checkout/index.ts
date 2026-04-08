@@ -38,11 +38,12 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const dodoApiKey = Deno.env.get("DODO_PAYMENTS_API_KEY");
+    const dodoApiKeyTrimmed = dodoApiKey?.trim();
     const dodoMode = Deno.env.get("DODO_PAYMENTS_MODE") === "live" ? "live" : "test";
     const dodoBaseUrl = dodoMode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
     const checkoutEndpoint = `${dodoBaseUrl}/checkouts`;
 
-    if (!dodoApiKey) {
+    if (!dodoApiKeyTrimmed) {
       return respond({
         ok: false,
         error: "DodoPayments is not configured",
@@ -138,7 +139,7 @@ Deno.serve(async (req) => {
     const dodoResponse = await fetch(checkoutEndpoint, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${dodoApiKey}`,
+        Authorization: `Bearer ${dodoApiKeyTrimmed}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
