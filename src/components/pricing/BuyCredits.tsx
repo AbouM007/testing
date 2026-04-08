@@ -48,7 +48,11 @@ export function BuyCredits() {
 
     setLoading(true);
     try {
-      if (gateway === 'dodo' && dodoProductId) {
+      if (gateway === 'dodo') {
+        if (!dodoProductId) {
+          toast.error(lang === 'ar' ? 'بوابة الدفع غير مكتملة الإعداد' : 'Payment gateway not fully configured. Please set the Product ID in admin settings.');
+          return;
+        }
         // Use DodoPayments overlay checkout
         const { data, error } = await supabase.functions.invoke('create-dodo-checkout', {
           body: {
@@ -67,7 +71,6 @@ export function BuyCredits() {
 
         const checkoutUrl = data?.data?.url;
         if (checkoutUrl) {
-          // Try DodoPayments overlay SDK
           const DodoPayments = (window as any).DodoPayments;
           if (DodoPayments?.Checkout?.open) {
             DodoPayments.Checkout.open({ link: checkoutUrl });
@@ -76,7 +79,6 @@ export function BuyCredits() {
           }
         }
       } else {
-        // Use Whop (existing flow)
         navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
       }
     } finally {
