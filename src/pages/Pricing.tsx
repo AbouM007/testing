@@ -28,6 +28,7 @@ export default function Pricing() {
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [fastSpringEnabled, setFastSpringEnabled] = useState(false);
+  const [dodoEnabled, setDodoEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isYearly, setIsYearly] = useState(false);
@@ -52,7 +53,7 @@ export default function Pricing() {
         }
       });
     supabase.from('app_settings').select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled', 'dodo_enabled'])
       .then(({ data }) => {
         if (data) data.forEach((s: any) => {
           if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
@@ -63,6 +64,7 @@ export default function Pricing() {
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
           if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
           if (s.key === 'fastspring_enabled') setFastSpringEnabled(s.value === 'true');
+          if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
         });
       });
   }, [profile?.is_admin]);
@@ -105,11 +107,34 @@ export default function Pricing() {
     navigate(`/checkout/fastspring/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`);
   };
 
+  const handleDodoCheckout = async (plan: PricingPlan) => {
+    if (!user) { toast.error('Please sign in to subscribe'); return; }
+    const productId = isYearly ? plan.dodo_product_id_yearly : plan.dodo_product_id;
+    if (!productId) {
+      toast.error('DodoPayments product is not configured for this billing period');
+      return;
+    }
+    setCheckoutLoading(plan.id);
+    try {
+      const res = await supabase.functions.invoke('create-dodo-checkout', {
+        body: { productId, planId: plan.id, yearly: isYearly },
+      });
+      if (res.error) throw new Error(res.error.message);
+      if (res.data?.url) window.location.href = res.data.url;
+      else throw new Error('No checkout URL returned');
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start checkout');
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
+
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
     const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
     const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
     const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
     const fsProductPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
+    const dodoProductId = isYearly ? plan.dodo_product_id_yearly : plan.dodo_product_id;
 
     return {
       plan, index: i,
@@ -122,11 +147,13 @@ export default function Pricing() {
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
       hasFastSpring: fastSpringEnabled && !!fsProductPath,
+      hasDodo: dodoEnabled && !!dodoProductId,
       checkoutLoading, paddleReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
       onFastSpringCheckout: handleFastSpringCheckout,
+      onDodoCheckout: handleDodoCheckout,
       isLast: i === plans.length - 1,
     };
   };
