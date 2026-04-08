@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
@@ -6,6 +6,7 @@ import { Gift } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { DodoPayments } from 'dodopayments-checkout';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
@@ -120,9 +121,12 @@ export default function Pricing() {
         body: { productId, planId: plan.id, yearly: isYearly },
       });
       if (res.error) throw new Error(res.error.message);
-      if (!res.data?.ok) throw new Error(res.data?.error || res.data?.diagnostics?.response_preview || 'Failed to start checkout');
-      if (res.data?.data?.url) window.location.href = res.data.data.url;
-      else throw new Error('No checkout URL returned');
+      if (!res.data?.ok) throw new Error(res.data?.error || res.data?.details || 'Failed to start checkout');
+      const checkoutUrl = res.data?.data?.url;
+      if (!checkoutUrl) throw new Error('No checkout URL returned');
+      
+      // Open DodoPayments overlay checkout
+      DodoPayments.Checkout.open({ checkoutUrl });
     } catch (err: any) {
       toast.error(err.message || 'Failed to start checkout');
     } finally {
