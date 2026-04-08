@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
 
     // Use Checkout Sessions API (recommended by DodoPayments docs)
     const checkoutPayload = {
-      product_cart: [{ product_id: productId, quantity: 1 }],
+      product_cart: [{ product_id: productId, quantity: isCreditPurchase ? Math.max(1, Math.round(creditAmount)) : 1 }],
       customer: {
         email: user.email || "",
       },
