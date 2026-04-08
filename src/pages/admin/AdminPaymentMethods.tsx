@@ -21,6 +21,7 @@ export default function AdminPaymentMethods() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [whopEnabled, setWhopEnabled] = useState(false);
   const [whopApiKey, setWhopApiKey] = useState('');
+  const [dodoEnabled, setDodoEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
 
@@ -34,6 +35,7 @@ export default function AdminPaymentMethods() {
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
         'whop_enabled', 'whop_api_key', 'construction_mode',
+        'dodo_enabled',
       ]);
 
     if (data) {
@@ -49,6 +51,7 @@ export default function AdminPaymentMethods() {
         if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
         if (s.key === 'whop_api_key') setWhopApiKey(s.value);
         if (s.key === 'construction_mode') setConstructionMode(s.value === 'true');
+        if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
       });
     }
     setLoading(false);
