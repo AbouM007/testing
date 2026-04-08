@@ -54,6 +54,8 @@ export default function AdminPaymentMethods() {
         if (s.key === 'whop_api_key') setWhopApiKey(s.value);
         if (s.key === 'construction_mode') setConstructionMode(s.value === 'true');
         if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
+        if (s.key === 'credit_topup_gateway') setCreditTopupGateway(s.value === 'dodo' ? 'dodo' : 'whop');
+        if (s.key === 'credit_topup_dodo_product_id') setCreditTopupDodoProductId(s.value);
       });
     }
     setLoading(false);
