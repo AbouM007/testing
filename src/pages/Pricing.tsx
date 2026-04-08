@@ -7,6 +7,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import { DodoPayments } from 'dodopayments-checkout';
+import { openDodoCheckout } from '@/lib/dodo-sdk';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
@@ -126,7 +127,7 @@ export default function Pricing() {
       if (!checkoutUrl) throw new Error('No checkout URL returned');
       
       // Open DodoPayments overlay checkout
-      DodoPayments.Checkout.open({ checkoutUrl });
+      openDodoCheckout(checkoutUrl);
     } catch (err: any) {
       toast.error(err.message || 'Failed to start checkout');
     } finally {
