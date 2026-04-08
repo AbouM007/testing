@@ -205,25 +205,6 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     .eq("id", userId);
 
   console.log(`[DodoPay] Granted ${quota} projects to ${userId}, plan=${plan.name}`);
-
-  // Welcome bonus for first-time subscribers
-  const { data: prevTx } = await supabase
-    .from("credit_transactions")
-    .select("id")
-    .eq("user_id", userId)
-    .eq("type", "admin_gift")
-    .eq("description", "Welcome project (first DodoPayments plan)")
-    .maybeSingle();
-
-  if (!prevTx) {
-    await supabase.rpc("add_project_quota", {
-      p_user_id: userId,
-      p_amount: 5,
-      p_type: "admin_gift",
-      p_description: "Welcome AI credits (first DodoPayments plan)",
-    });
-    console.log(`[DodoPay] Welcome bonus granted to ${userId}`);
-  }
 }
 
 async function handleSubscriptionEnd(supabase: any, payload: any) {

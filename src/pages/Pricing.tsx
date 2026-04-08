@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Gift } from 'lucide-react';
+
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
@@ -168,19 +168,6 @@ export default function Pricing() {
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'}>
       <main className="pb-24">
-        {/* Animated free banner */}
-        <div className="relative border-b border-border overflow-hidden bg-gradient-to-r from-amber-500/5 via-primary/5 to-amber-500/5">
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 animate-banner-glow" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
-            <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
-             <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {lang === 'ar'
-                ? '🎁 احصل على 5 رصيد AI ترحيبي مجاني عند اشتراكك في أول خطة!'
-                : '🎁 Get 5 FREE welcome AI credits when you subscribe to your first plan!'}
-            </span>
-            <span className="text-xs text-amber-500 font-bold">🎁</span>
-          </div>
-        </div>
 
         {/* Header */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-8 sm:pt-20 sm:pb-10">

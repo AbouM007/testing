@@ -134,32 +134,6 @@ async function handleOrderOrSubscription(supabase: any, event: any) {
       .eq("id", userId);
 
     console.log(`[FastSpring] Granted ${quota} projects to ${userId}, plan=${plan.name}`);
-
-    // Welcome bonus for first-time subscribers
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("id", userId)
-      .single();
-
-    if (profile) {
-      const { data: prevTx } = await supabase
-        .from("credit_transactions")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("type", "welcome_bonus")
-        .maybeSingle();
-
-      if (!prevTx) {
-        await supabase.rpc("add_project_quota", {
-          p_user_id: userId,
-          p_amount: 5,
-          p_type: "welcome_bonus",
-          p_description: "Welcome AI credits (first FastSpring plan)",
-        });
-        console.log(`[FastSpring] Welcome bonus granted to ${userId}`);
-      }
-    }
   }
 }
 
