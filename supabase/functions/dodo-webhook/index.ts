@@ -140,7 +140,10 @@ Deno.serve(async (req) => {
 
 async function handlePaymentSuccess(supabase: any, payload: any) {
   const data = payload.data || payload;
-  const productId = data.product_id || data.productId || "";
+  // product_id can be top-level or inside product_cart array
+  const productId = data.product_id || data.productId 
+    || (Array.isArray(data.product_cart) && data.product_cart[0]?.product_id)
+    || "";
   const metadata = data.metadata || {};
   const userId = metadata.user_id || metadata.userId || "";
   const paymentId = data.payment_id || data.id || data.paymentId || "";
@@ -187,7 +190,7 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     await supabase.rpc("add_project_quota", {
       p_user_id: userId,
       p_amount: quota,
-      p_type: "dodo_purchase",
+      p_type: "plan_purchase",
       p_description: idempotencyKey,
     });
   }
@@ -208,14 +211,15 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     .from("credit_transactions")
     .select("id")
     .eq("user_id", userId)
-    .eq("type", "welcome_bonus")
+    .eq("type", "admin_gift")
+    .eq("description", "Welcome project (first DodoPayments plan)")
     .maybeSingle();
 
   if (!prevTx) {
     await supabase.rpc("add_project_quota", {
       p_user_id: userId,
       p_amount: 1,
-      p_type: "welcome_bonus",
+      p_type: "admin_gift",
       p_description: "Welcome project (first DodoPayments plan)",
     });
     console.log(`[DodoPay] Welcome bonus granted to ${userId}`);
