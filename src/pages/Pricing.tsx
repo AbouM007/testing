@@ -6,6 +6,7 @@ import { Gift } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { DodoPayments } from 'dodopayments-checkout';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
