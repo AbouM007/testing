@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
 const CREDITS_PER_DOLLAR = 1;
 const MIN_AMOUNT = 1;
@@ -18,6 +19,21 @@ export function BuyCredits() {
   const navigate = useNavigate();
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const [gateway, setGateway] = useState<'whop' | 'dodo'>('whop');
+  const [dodoProductId, setDodoProductId] = useState('');
+
+  useEffect(() => {
+    supabase
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['credit_topup_gateway', 'credit_topup_dodo_product_id'])
+      .then(({ data }) => {
+        data?.forEach((s: any) => {
+          if (s.key === 'credit_topup_gateway') setGateway(s.value === 'dodo' ? 'dodo' : 'whop');
+          if (s.key === 'credit_topup_dodo_product_id') setDodoProductId(s.value || '');
+        });
+      });
+  }, []);
 
   const dollars = parseFloat(amount) || 0;
   const credits = Math.floor(dollars * CREDITS_PER_DOLLAR);
@@ -32,7 +48,37 @@ export function BuyCredits() {
 
     setLoading(true);
     try {
-      navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
+      if (gateway === 'dodo' && dodoProductId) {
+        // Use DodoPayments overlay checkout
+        const { data, error } = await supabase.functions.invoke('create-dodo-checkout', {
+          body: {
+            productId: dodoProductId,
+            planId: 'credits',
+            yearly: false,
+            creditAmount: dollars,
+            creditProjects: credits,
+          },
+        });
+
+        if (error || !data?.ok) {
+          toast.error(data?.error || 'Failed to create checkout');
+          return;
+        }
+
+        const checkoutUrl = data?.data?.url;
+        if (checkoutUrl) {
+          // Try DodoPayments overlay SDK
+          const DodoPayments = (window as any).DodoPayments;
+          if (DodoPayments?.Checkout?.open) {
+            DodoPayments.Checkout.open({ link: checkoutUrl });
+          } else {
+            window.open(checkoutUrl, '_blank');
+          }
+        }
+      } else {
+        // Use Whop (existing flow)
+        navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
+      }
     } finally {
       setLoading(false);
     }
