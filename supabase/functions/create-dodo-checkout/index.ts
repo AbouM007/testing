@@ -78,10 +78,8 @@ Deno.serve(async (req) => {
       product_cart: [{ product_id: productId, quantity: 1 }],
       customer: {
         email: user.email || "",
-        name: user.user_metadata?.full_name || user.email || "Customer",
       },
       payment_link: true,
-      minimal_address: true,
       allowed_payment_method_types: ["credit", "debit"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
       metadata: {
