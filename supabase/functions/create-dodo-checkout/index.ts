@@ -152,6 +152,9 @@ Deno.serve(async (req) => {
           email: user.email || "",
           name: customerName,
         },
+        billing_address: {
+          country: "US",
+        },
         return_url: `${origin}/pricing?payment=success&provider=dodo`,
         metadata: {
           user_id: user.id,
