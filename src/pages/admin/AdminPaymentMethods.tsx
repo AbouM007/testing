@@ -422,6 +422,72 @@ export default function AdminPaymentMethods() {
           </CardContent>
         </Card>
 
+        {/* Credit Top-Up Gateway */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="w-4 h-4 text-amber-500" />
+              Credit Top-Up Gateway
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Choose which payment gateway to use for the "Buy Extra AI Credits" section.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted/30">
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Gateway: {creditTopupGateway === 'whop' ? '🟣 Whop' : '🟢 DodoPayments'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {creditTopupGateway === 'whop'
+                    ? 'Credit purchases go through Whop checkout.'
+                    : 'Credit purchases go through DodoPayments overlay.'}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">Whop</span>
+                <Switch
+                  checked={creditTopupGateway === 'dodo'}
+                  onCheckedChange={async (checked) => {
+                    const gw = checked ? 'dodo' : 'whop';
+                    setCreditTopupGateway(gw);
+                    await handleSave('credit_topup_gateway', gw);
+                  }}
+                  disabled={saving === 'credit_topup_gateway'}
+                />
+                <span className="text-xs text-muted-foreground">Dodo</span>
+              </div>
+            </div>
+
+            {creditTopupGateway === 'dodo' && (
+              <>
+                <div className="space-y-2">
+                  <Label htmlFor="credit-topup-dodo-product-id">DodoPayments Product ID (for credits)</Label>
+                  <Input
+                    id="credit-topup-dodo-product-id"
+                    placeholder="pdt_..."
+                    value={creditTopupDodoProductId}
+                    onChange={(e) => setCreditTopupDodoProductId(e.target.value)}
+                    className="max-w-lg font-mono text-xs"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Create a one-time product in DodoPayments for credit top-ups and paste its Product ID here.
+                  </p>
+                </div>
+                <Button
+                  onClick={() => handleSave('credit_topup_dodo_product_id', creditTopupDodoProductId)}
+                  disabled={saving === 'credit_topup_dodo_product_id'}
+                  className="gap-2"
+                >
+                  {saving === 'credit_topup_dodo_product_id' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Save
+                </Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
+
         {/* WhatsApp */}
         <Card>
           <CardHeader className="pb-3">
