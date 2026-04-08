@@ -140,7 +140,10 @@ Deno.serve(async (req) => {
 
 async function handlePaymentSuccess(supabase: any, payload: any) {
   const data = payload.data || payload;
-  const productId = data.product_id || data.productId || "";
+  // product_id can be top-level or inside product_cart array
+  const productId = data.product_id || data.productId 
+    || (Array.isArray(data.product_cart) && data.product_cart[0]?.product_id)
+    || "";
   const metadata = data.metadata || {};
   const userId = metadata.user_id || metadata.userId || "";
   const paymentId = data.payment_id || data.id || data.paymentId || "";
