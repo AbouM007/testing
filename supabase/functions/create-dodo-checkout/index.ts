@@ -79,7 +79,9 @@ Deno.serve(async (req) => {
     const origin = req.headers.get("origin") || "https://pagez.lovable.app";
 
     // Create DodoPayments payment link
-    const dodoResponse = await fetch("https://api.dodopayments.com/payments", {
+    const dodoMode = Deno.env.get("DODO_PAYMENTS_MODE") || "test";
+    const dodoBase = dodoMode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
+    const dodoResponse = await fetch(`${dodoBase}/payments`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${dodoApiKey}`,
