@@ -37,7 +37,7 @@ export default function AdminPaymentMethods() {
         'onboarding_flow', 'show_whatsapp_button',
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
         'whop_enabled', 'whop_api_key', 'construction_mode',
-        'dodo_enabled',
+        'dodo_enabled', 'credit_topup_gateway', 'credit_topup_dodo_product_id',
       ]);
 
     if (data) {
