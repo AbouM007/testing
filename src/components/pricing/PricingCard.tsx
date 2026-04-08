@@ -273,6 +273,15 @@ export function PricingCard({
         </button>
       );
     }
+    if (hasDodo) {
+      return (
+        <button onClick={() => handleCheckout('dodo')} disabled={checkoutLoading === plan.id || isCurrentPlan} className={btnClass}>
+          {checkoutLoading === plan.id && <Loader2 className="w-4 h-4 animate-spin" />}
+          <Zap className="w-4 h-4" />
+          {btnLabel}
+        </button>
+      );
+    }
     // No payment gateway — WhatsApp as primary
     return (
       <a
