@@ -1,4 +1,4 @@
-import { LayoutTemplate, ImageIcon, Video, Lock, Zap, FolderKanban } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video, Lock, Zap, Sparkles } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
