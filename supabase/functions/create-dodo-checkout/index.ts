@@ -40,34 +40,40 @@ Deno.serve(async (req) => {
     const productId = typeof body?.productId === "string" ? body.productId : "";
     const planId = typeof body?.planId === "string" ? body.planId : "";
     const yearly = Boolean(body?.yearly);
+    const isCreditPurchase = planId === "credits";
+    const creditAmount = typeof body?.creditAmount === "number" ? body.creditAmount : 0;
+    const creditProjects = typeof body?.creditProjects === "number" ? body.creditProjects : 0;
 
-    if (!productId || !planId) {
+    if (!productId || (!planId)) {
       return new Response(JSON.stringify({ ok: false, error: "Missing productId or planId" }), {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Verify plan exists
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
-    const { data: plan } = await supabaseAdmin
-      .from("pricing_plans")
-      .select("id, name, admin_only")
-      .eq("id", planId)
-      .single();
 
-    if (!plan) {
-      return new Response(JSON.stringify({ ok: false, error: "Plan not found" }), {
-        status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    // For credit purchases, skip plan verification
+    if (!isCreditPurchase) {
+      const { data: plan } = await supabaseAdmin
+        .from("pricing_plans")
+        .select("id, name, admin_only")
+        .eq("id", planId)
+        .single();
 
-    if (plan.admin_only) {
-      const { data: profile } = await supabaseAdmin
-        .from("profiles").select("is_admin").eq("id", user.id).single();
-      if (!profile?.is_admin) {
+      if (!plan) {
         return new Response(JSON.stringify({ ok: false, error: "Plan not found" }), {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
+      }
+
+      if (plan.admin_only) {
+        const { data: profile } = await supabaseAdmin
+          .from("profiles").select("is_admin").eq("id", user.id).single();
+        if (!profile?.is_admin) {
+          return new Response(JSON.stringify({ ok: false, error: "Plan not found" }), {
+            status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
       }
     }
 
@@ -84,11 +90,18 @@ Deno.serve(async (req) => {
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
       cancel_url: `${origin}/pricing`,
-      metadata: {
-        user_id: user.id,
-        plan_id: planId,
-        billing_period: yearly ? "yearly" : "monthly",
-      },
+      metadata: isCreditPurchase
+        ? {
+            user_id: user.id,
+            type: "credit_purchase",
+            credit_amount: String(creditAmount),
+            credit_projects: String(creditProjects),
+          }
+        : {
+            user_id: user.id,
+            plan_id: planId,
+            billing_period: yearly ? "yearly" : "monthly",
+          },
     };
 
     console.log("[DodoCheckout] Calling", `${dodoBaseUrl}/checkouts`, JSON.stringify(checkoutPayload));

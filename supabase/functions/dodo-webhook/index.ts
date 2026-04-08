@@ -158,6 +158,39 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
 
   console.log(`[DodoPay] Processing event=${eventType} product=${productId} user=${userId}`);
 
+  // Check if this is a credit top-up purchase
+  if (metadata.type === "credit_purchase") {
+    const creditProjects = parseInt(metadata.credit_projects || "0", 10);
+    if (creditProjects <= 0) {
+      console.error("[DodoPay] Invalid credit_projects in metadata:", metadata.credit_projects);
+      return;
+    }
+
+    // Idempotency check
+    const idempotencyKey = `dodo:credit:${paymentId}`;
+    const { data: existing } = await supabase
+      .from("credit_transactions")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("description", idempotencyKey)
+      .maybeSingle();
+
+    if (existing) {
+      console.log(`[DodoPay] Already fulfilled credit purchase: ${idempotencyKey}`);
+      return;
+    }
+
+    await supabase.rpc("add_project_quota", {
+      p_user_id: userId,
+      p_amount: creditProjects,
+      p_type: "plan_purchase",
+      p_description: idempotencyKey,
+    });
+
+    console.log(`[DodoPay] Granted ${creditProjects} AI credits (top-up) to ${userId}`);
+    return;
+  }
+
   // Find matching plan by dodo_product_id
   const { data: plans } = await supabase
     .from("pricing_plans")
@@ -173,7 +206,7 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
 
   const isYearly = plan.dodo_product_id_yearly === productId;
 
-  // Idempotency check — use event type + payment/subscription ID for uniqueness
+  // Idempotency check
   const idempotencyKey = `dodo:${eventType}:${paymentId}:${productId}`;
   const { data: existing } = await supabase
     .from("credit_transactions")
