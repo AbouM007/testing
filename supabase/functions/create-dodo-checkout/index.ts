@@ -40,9 +40,10 @@ Deno.serve(async (req) => {
     const productId = typeof body?.productId === "string" ? body.productId : "";
     const planId = typeof body?.planId === "string" ? body.planId : "";
     const yearly = Boolean(body?.yearly);
+    const CREDITS_PER_DOLLAR = 5;
     const isCreditPurchase = planId === "credits";
     const creditAmount = typeof body?.creditAmount === "number" ? body.creditAmount : 0;
-    const creditProjects = typeof body?.creditProjects === "number" ? body.creditProjects : 0;
+    const creditProjects = isCreditPurchase ? Math.floor(creditAmount * CREDITS_PER_DOLLAR) : 0;
 
     if (!productId || (!planId)) {
       return new Response(JSON.stringify({ ok: false, error: "Missing productId or planId" }), {
