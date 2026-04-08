@@ -239,7 +239,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
     productUrl: '', productName: '', productDescription: '',
     targetCountry: 'Morocco', price: '', currency: 'MAD',
     language: getLanguageFromDialect(defaultDialect), dialect: defaultDialect,
-    videoType: 'ugc', videoSize: '9:16', videoLength: isUgcV2 ? 30 : 15,
+    videoType: 'ugc', videoSize: '9:16', videoLength: (isUgcV2 || isUgcV3) ? 30 : 15,
     presenterGender: 'female', ageRange: '25-35',
     brandColor: ['#7C3AED'],
     showCaptions: true,
@@ -582,8 +582,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </select>
               </div>
 
-              {/* Video Duration (ugc_v2 only) */}
-              {isUgcV2 && (
+              {/* Video Duration (ugc_v2 / ugc_v3) */}
+              {(isUgcV2 || isUgcV3) && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {lang === 'ar' ? 'مدة الفيديو' : 'Video Duration'}</label>
                   <div className="flex gap-2 flex-wrap">
@@ -618,7 +618,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
               )}
 
               {/* Video Length */}
-              {!isUgcV2 && (
+              {!isUgcV2 && !isUgcV3 && (
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Clock className="w-4 h-4" /> {t('videoIntake.videoLength')}</label>
                 <div className="flex gap-2 flex-wrap">
