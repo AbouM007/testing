@@ -366,10 +366,10 @@ export function PricingCard({
           )}
         </div>
 
-        {/* AI credits count pill */}
+        {/* Projects count pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
           <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-            🚀 {quota} {lang === 'ar' ? 'رصيد AI' : 'AI credits'}
+            🚀 {lang === 'ar' ? `حتى ${Math.floor(quota / 3)} مشروع` : `Up to ${Math.floor(quota / 3)} Projects`}
           </span>
         </div>
 
