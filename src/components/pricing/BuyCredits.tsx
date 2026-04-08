@@ -62,6 +62,7 @@ export function BuyCredits() {
             yearly: false,
             creditAmount: dollars,
             creditProjects: credits,
+            lang,
           },
         });
 
