@@ -29,7 +29,7 @@ interface BalanceHistoryDialogProps {
 
 const TYPE_LABELS: Record<string, string> = {
   usage: 'LP Generation',
-  project_usage: 'Project Usage',
+  project_usage: 'AI Credit Usage',
   edit_usage: 'Image Edit',
   admin_adjustment: 'Admin Adjustment',
   admin_gift: 'Gift',
@@ -66,7 +66,6 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
       const txs = (data || []) as Transaction[];
       setTransactions(txs);
 
-      // Fetch performer profiles
       const performerIds = [...new Set(txs.map(t => t.performed_by).filter(Boolean))] as string[];
       if (performerIds.length > 0) {
         const { data: profiles } = await supabase
@@ -96,6 +95,24 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
     if (!tx.performed_by) return null;
     const p = performers[tx.performed_by];
     return p ? (p.full_name || p.email || 'Admin') : 'Admin';
+  };
+
+  const getAmountUnitLabel = (amount: number) => {
+    return Math.abs(amount) === 1 ? 'AI credit' : 'AI credits';
+  };
+
+  const normalizeDescription = (description: string | null, amount: number) => {
+    if (!description) return '—';
+
+    const singularUnit = Math.abs(amount) === 1 ? 'AI credit' : 'AI credits';
+
+    return description
+      .replace(/welcome project/gi, `Welcome ${singularUnit}`)
+      .replace(/project quota/gi, 'AI credit balance')
+      .replace(/projects/gi, 'AI credits')
+      .replace(/project/gi, singularUnit)
+      .replace(/credits/gi, 'AI credits')
+      .replace(/credit/gi, singularUnit);
   };
 
   return (
@@ -135,7 +152,7 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-foreground">
-                        {isPositive ? '+' : ''}{tx.amount} {tx.type === 'project_usage' || tx.description?.includes('project') ? 'projects' : tx.description?.includes('credit') ? 'credits' : 'projects'}
+                        {isPositive ? '+' : ''}{tx.amount} {getAmountUnitLabel(tx.amount)}
                       </span>
                       <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDate(tx.created_at)}
@@ -148,7 +165,7 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
                       }`}>
                         {TYPE_LABELS[tx.type] || tx.type}
                       </span>
-                      {tx.description || '—'}
+                      {normalizeDescription(tx.description, tx.amount)}
                     </p>
 
                     {/* Context: who performed, link to LP */}
