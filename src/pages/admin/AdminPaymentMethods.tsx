@@ -460,31 +460,27 @@ export default function AdminPaymentMethods() {
               </div>
             </div>
 
-            {creditTopupGateway === 'dodo' && (
-              <>
-                <div className="space-y-2">
-                  <Label htmlFor="credit-topup-dodo-product-id">DodoPayments Product ID (for credits)</Label>
-                  <Input
-                    id="credit-topup-dodo-product-id"
-                    placeholder="pdt_..."
-                    value={creditTopupDodoProductId}
-                    onChange={(e) => setCreditTopupDodoProductId(e.target.value)}
-                    className="max-w-lg font-mono text-xs"
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    Create a one-time product in DodoPayments for credit top-ups and paste its Product ID here.
-                  </p>
-                </div>
-                <Button
-                  onClick={() => handleSave('credit_topup_dodo_product_id', creditTopupDodoProductId)}
-                  disabled={saving === 'credit_topup_dodo_product_id'}
-                  className="gap-2"
-                >
-                  {saving === 'credit_topup_dodo_product_id' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                  Save
-                </Button>
-              </>
-            )}
+            <div className="space-y-2">
+              <Label htmlFor="credit-topup-dodo-product-id">DodoPayments Product ID (for credits)</Label>
+              <Input
+                id="credit-topup-dodo-product-id"
+                placeholder="pdt_..."
+                value={creditTopupDodoProductId}
+                onChange={(e) => setCreditTopupDodoProductId(e.target.value)}
+                className="max-w-lg font-mono text-xs"
+              />
+              <p className="text-xs text-muted-foreground">
+                Create a one-time product in DodoPayments for credit top-ups and paste its Product ID here. Used when gateway is set to DodoPayments.
+              </p>
+            </div>
+            <Button
+              onClick={() => handleSave('credit_topup_dodo_product_id', creditTopupDodoProductId)}
+              disabled={saving === 'credit_topup_dodo_product_id'}
+              className="gap-2"
+            >
+              {saving === 'credit_topup_dodo_product_id' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Save
+            </Button>
           </CardContent>
         </Card>
 
