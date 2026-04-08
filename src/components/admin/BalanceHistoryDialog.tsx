@@ -152,7 +152,7 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-foreground">
-                        {isPositive ? '+' : ''}{tx.amount} {tx.type === 'project_usage' || tx.description?.includes('project') ? 'projects' : tx.description?.includes('credit') ? 'credits' : 'projects'}
+                        {isPositive ? '+' : ''}{tx.amount} {getAmountUnitLabel(tx.amount)}
                       </span>
                       <span className="text-[11px] text-muted-foreground whitespace-nowrap">
                         {formatDate(tx.created_at)}
@@ -165,7 +165,7 @@ export default function BalanceHistoryDialog({ open, onOpenChange, userId, userE
                       }`}>
                         {TYPE_LABELS[tx.type] || tx.type}
                       </span>
-                      {tx.description || '—'}
+                      {normalizeDescription(tx.description, tx.amount)}
                     </p>
 
                     {/* Context: who performed, link to LP */}
