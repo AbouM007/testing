@@ -218,9 +218,9 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
   if (!prevTx) {
     await supabase.rpc("add_project_quota", {
       p_user_id: userId,
-      p_amount: 1,
+      p_amount: 5,
       p_type: "admin_gift",
-      p_description: "Welcome project (first DodoPayments plan)",
+      p_description: "Welcome AI credits (first DodoPayments plan)",
     });
     console.log(`[DodoPay] Welcome bonus granted to ${userId}`);
   }
