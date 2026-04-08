@@ -23,6 +23,8 @@ interface Plan {
   paddle_price_id_yearly: string | null;
   whop_plan_id: string | null;
   whop_plan_id_yearly: string | null;
+  dodo_product_id: string | null;
+  dodo_product_id_yearly: string | null;
   billing_period: string;
 }
 
@@ -32,6 +34,7 @@ const emptyPlan = {
   stripe_price_id: '', stripe_price_id_yearly: '',
   paddle_price_id: '', paddle_price_id_yearly: '',
   whop_plan_id: '', whop_plan_id_yearly: '',
+  dodo_product_id: '', dodo_product_id_yearly: '',
   billing_period: 'monthly',
 };
 
@@ -74,6 +77,8 @@ export default function AdminPlans() {
       paddle_price_id_yearly: p.paddle_price_id_yearly || null,
       whop_plan_id: p.whop_plan_id || null,
       whop_plan_id_yearly: p.whop_plan_id_yearly || null,
+      dodo_product_id: p.dodo_product_id || null,
+      dodo_product_id_yearly: p.dodo_product_id_yearly || null,
       billing_period: p.billing_period || 'monthly',
       updated_at: new Date().toISOString(),
     };
