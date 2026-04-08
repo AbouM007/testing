@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 
-const CREDITS_PER_DOLLAR = 1;
+const CREDITS_PER_DOLLAR = 5;
 const MIN_AMOUNT = 1;
 const PRESETS = [5, 10, 25];
 
@@ -73,7 +73,7 @@ export function BuyCredits() {
         if (checkoutUrl) {
           const DodoPayments = (window as any).DodoPayments;
           if (DodoPayments?.Checkout?.open) {
-            DodoPayments.Checkout.open({ link: checkoutUrl });
+            DodoPayments.Checkout.open({ checkoutUrl });
           } else {
             window.open(checkoutUrl, '_blank');
           }
@@ -157,7 +157,7 @@ export function BuyCredits() {
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center mb-5">
-            {lang === 'ar' ? `رصيد AI واحد لكل دولار` : `1 AI credit per $1`}
+            {lang === 'ar' ? `5 أرصدة AI لكل دولار` : `5 AI credits per $1`}
           </p>
 
           <Button
