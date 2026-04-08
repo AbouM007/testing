@@ -42,6 +42,7 @@ import Settings from "./pages/Settings";
 import HelpCenter from "./pages/HelpCenter";
 import { AdminRoute } from "./components/AdminRoute";
 import { WhatsAppButton } from "./components/WhatsAppButton";
+import { DodoCheckoutCloseButton } from "./components/DodoCheckoutCloseButton";
 import { TikTokPixel } from "./components/TikTokPixel";
 import { FacebookPixel } from "./components/FacebookPixel";
 import { ReferralTracker } from "./components/ReferralTracker";
@@ -131,6 +132,7 @@ const App = () => (
           <ReferralTracker />
           </MaintenanceGuard>
         </BrowserRouter>
+        <DodoCheckoutCloseButton />
         <WhatsAppButton />
       </TooltipProvider>
       </LanguageProvider>
