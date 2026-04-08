@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2, Sparkles } from 'lucide-react';
+import { DodoPayments } from 'dodopayments-checkout';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -70,14 +71,12 @@ export function BuyCredits() {
         }
 
         const checkoutUrl = data?.data?.url;
-        if (checkoutUrl) {
-          const DodoPayments = (window as any).DodoPayments;
-          if (DodoPayments?.Checkout?.open) {
-            DodoPayments.Checkout.open({ checkoutUrl });
-          } else {
-            window.open(checkoutUrl, '_blank');
-          }
+        if (!checkoutUrl) {
+          toast.error(lang === 'ar' ? 'لم يتم إنشاء رابط الدفع' : 'No checkout URL returned');
+          return;
         }
+
+        DodoPayments.Checkout.open({ checkoutUrl });
       } else {
         navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
       }
