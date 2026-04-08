@@ -318,7 +318,7 @@ export default function AdminUsers() {
                 <TableHead className="text-xs">Email</TableHead>
                 <TableHead className="text-xs">Name</TableHead>
                 <TableHead className="text-xs">Plan</TableHead>
-                <TableHead className="text-xs">Projects</TableHead>
+                <TableHead className="text-xs">AI Credits</TableHead>
                 <TableHead className="text-xs">Payout</TableHead>
                 <TableHead className="text-xs">Joined</TableHead>
                 <TableHead className="text-xs">Actions</TableHead>
@@ -427,7 +427,7 @@ export default function AdminUsers() {
               Current: <span className={`font-bold px-2 py-0.5 rounded-full ${PLAN_COLORS[grantPlanDialog.user?.plan || 'free'] || PLAN_COLORS.free}`}>
                 {(grantPlanDialog.user?.plan || 'free').charAt(0).toUpperCase() + (grantPlanDialog.user?.plan || 'free').slice(1)}
               </span>
-              {' · '}{(grantPlanDialog.user as any)?.quota_projects ?? 0} projects
+              {' · '}{(grantPlanDialog.user as any)?.quota_projects ?? 0} AI credits
             </p>
             <div className="grid grid-cols-2 gap-2">
               {/* Free plan option */}
@@ -444,7 +444,7 @@ export default function AdminUsers() {
                   <div className="text-sm font-bold text-foreground">Free</div>
                   {savingPlanId === 'free' && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                 </div>
-                <div className="text-xs text-muted-foreground">0 projects</div>
+                <div className="text-xs text-muted-foreground">0 AI credits</div>
                 <div className="text-xs text-destructive font-medium">Remove plan</div>
               </button>
               {pricingPlans.map((plan) => {
@@ -464,7 +464,7 @@ export default function AdminUsers() {
                       <div className="text-sm font-bold text-foreground">{plan.name}</div>
                       {isSaving && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
                     </div>
-                    <div className="text-xs text-muted-foreground">{plan.quota_projects} projects</div>
+                    <div className="text-xs text-muted-foreground">{plan.quota_projects} AI credits</div>
                     <div className="text-xs text-primary font-medium">${plan.price_mad}</div>
                   </button>
                 );
@@ -478,12 +478,12 @@ export default function AdminUsers() {
       <Dialog open={projectDialog.open} onOpenChange={(open) => setProjectDialog({ open, user: open ? projectDialog.user : null })}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Manage Project Quota</DialogTitle>
+            <DialogTitle>Manage AI Credits</DialogTitle>
             <DialogDescription>{projectDialog.user?.email}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 pt-2">
             <p className="text-sm text-muted-foreground">
-              Projects left: <span className="font-bold text-foreground">{(projectDialog.user as any)?.quota_projects ?? 0}</span>
+              AI credits left: <span className="font-bold text-foreground">{(projectDialog.user as any)?.quota_projects ?? 0}</span>
             </p>
             <Input
               type="number"
@@ -499,7 +499,7 @@ export default function AdminUsers() {
             >
               {savingProjects ? (
                 <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Applying...</span>
-              ) : 'Apply Projects'}
+              ) : 'Apply AI Credits'}
             </button>
           </div>
         </DialogContent>

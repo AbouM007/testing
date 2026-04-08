@@ -153,9 +153,9 @@ async function handleOrderOrSubscription(supabase: any, event: any) {
       if (!prevTx) {
         await supabase.rpc("add_project_quota", {
           p_user_id: userId,
-          p_amount: 1,
+          p_amount: 5,
           p_type: "welcome_bonus",
-          p_description: "Welcome project (first FastSpring plan)",
+          p_description: "Welcome AI credits (first FastSpring plan)",
         });
         console.log(`[FastSpring] Welcome bonus granted to ${userId}`);
       }

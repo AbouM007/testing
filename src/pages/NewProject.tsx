@@ -50,17 +50,15 @@ export default function NewProject() {
 
   const getInsufficientBalanceMessage = (needed: number, have: number) => {
     if (isProjectsModel) {
-      return `You need ${needed} ${needed === 1 ? 'project' : 'projects'} but have ${have}. Please choose a plan.`;
+      return `You need ${needed} AI ${needed === 1 ? 'credit' : 'credits'} but have ${have}. Please choose a plan.`;
     }
-
     return t('newProject.needCredits', { needed: String(needed), have: String(have) });
   };
 
   const getBalanceFailureMessage = () => {
     if (isProjectsModel) {
-      return 'Unable to process project quota. Please try again.';
+      return 'Unable to process AI credits. Please try again.';
     }
-
     return t('newProject.creditsFailed');
   };
   

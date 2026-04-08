@@ -1,4 +1,4 @@
-import { LayoutTemplate, ImageIcon, Video, Lock, Zap, FolderKanban } from 'lucide-react';
+import { LayoutTemplate, ImageIcon, Video, Lock, Zap, Sparkles } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
@@ -94,7 +94,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                         : 'text-muted-foreground'
                   }`}>
                     {isProjectsModel ? (
-                      <><FolderKanban className="w-2.5 h-2.5" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                      <><Sparkles className="w-2.5 h-2.5" />{item.credits} {lang === 'ar' ? 'رصيد AI' : 'AI credits'}</>
                     ) : (
                       <><Zap className="w-2.5 h-2.5" />{item.credits} {t('creation.credits')}</>
                     )}
@@ -164,7 +164,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
                 isLocked ? 'bg-muted/50 text-muted-foreground/50' : active ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground'
               }`}>
                 {isProjectsModel ? (
-                  <><FolderKanban className="w-3 h-3" />{item.projects} {lang === 'ar' ? 'مشاريع' : 'projects'}</>
+                  <><Sparkles className="w-3 h-3" />{item.credits} {lang === 'ar' ? 'رصيد AI' : 'AI credits'}</>
                 ) : (
                   <><Zap className="w-3 h-3" />{item.credits} {t('creation.credits')}</>
                 )}

@@ -173,10 +173,10 @@ export default function Pricing() {
           <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 animate-banner-glow" />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
             <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
-            <span className="text-xs sm:text-sm font-semibold text-foreground">
+             <span className="text-xs sm:text-sm font-semibold text-foreground">
               {lang === 'ar'
-                ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
-                : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!'}
+                ? '🎁 احصل على 5 رصيد AI ترحيبي مجاني عند اشتراكك في أول خطة!'
+                : '🎁 Get 5 FREE welcome AI credits when you subscribe to your first plan!'}
             </span>
             <span className="text-xs text-amber-500 font-bold">🎁</span>
           </div>
@@ -200,7 +200,7 @@ export default function Pricing() {
                 <div className="w-px h-4 bg-border" />
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold text-primary">{profile.quota_projects}</span>
-                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'مشروع متبقي' : 'projects left'}</span>
+                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'رصيد AI متبقي' : 'AI credits left'}</span>
                 </div>
               </div>
             )}
@@ -209,8 +209,8 @@ export default function Pricing() {
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
               {lang === 'ar'
-                ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
-                : 'Each project type costs a different number of projects. See the fair usage table below.'}
+                ? 'كل نوع مشروع يكلف عدداً مختلفاً من رصيد AI. راجع جدول الاستخدام العادل أدناه.'
+                : 'Each project type costs a different number of AI credits. See the fair usage table below.'}
             </p>
           </motion.div>
         </div>

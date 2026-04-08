@@ -167,9 +167,9 @@ Deno.serve(async (req) => {
           if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
             const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
               p_user_id: userId,
-              p_amount: 1,
+              p_amount: 5,
               p_type: "admin_gift",
-              p_description: "Welcome project (first plan purchase)",
+              p_description: "Welcome AI credits (first plan purchase)",
               p_performed_by: userId,
             });
             if (welcomeErr) {
