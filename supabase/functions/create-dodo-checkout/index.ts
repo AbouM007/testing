@@ -83,6 +83,7 @@ Deno.serve(async (req) => {
       minimal_address: true,
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
+      cancel_url: `${origin}/pricing`,
       metadata: {
         user_id: user.id,
         plan_id: planId,
