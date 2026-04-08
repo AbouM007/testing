@@ -5,7 +5,30 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+interface ApiResponse<T> {
+  ok: boolean;
+  data?: T;
+  error?: string;
+  diagnostics?: {
+    error_stage?: string;
+    requested_url?: string;
+    dodo_mode?: "test" | "live";
+    status_code?: number;
+    response_preview?: string;
+    processing_time_ms?: number;
+  };
+}
+
+function respond<T>(payload: ApiResponse<T>) {
+  return new Response(JSON.stringify(payload), {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
 Deno.serve(async (req) => {
+  const startTime = Date.now();
+
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -15,37 +38,61 @@ Deno.serve(async (req) => {
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const dodoApiKey = Deno.env.get("DODO_PAYMENTS_API_KEY");
+    const dodoMode = Deno.env.get("DODO_PAYMENTS_MODE") === "live" ? "live" : "test";
+    const dodoBaseUrl = dodoMode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
+    const checkoutEndpoint = `${dodoBaseUrl}/checkouts`;
 
     if (!dodoApiKey) {
-      return new Response(JSON.stringify({ error: "DodoPayments not configured" }), {
-        status: 500,
-        headers: corsHeaders,
+      return respond({
+        ok: false,
+        error: "DodoPayments is not configured",
+        diagnostics: {
+          error_stage: "missing_secret",
+          dodo_mode: dodoMode,
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
-    // Authenticate user
     const authHeader = req.headers.get("Authorization") || "";
     const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
       global: { headers: { Authorization: authHeader } },
     });
 
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseClient.auth.getUser();
+
     if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: corsHeaders,
+      return respond({
+        ok: false,
+        error: "Unauthorized",
+        diagnostics: {
+          error_stage: "auth_failed",
+          dodo_mode: dodoMode,
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
-    const { productId, planId, yearly } = await req.json();
-    if (!productId) {
-      return new Response(JSON.stringify({ error: "Missing productId" }), {
-        status: 400,
-        headers: corsHeaders,
+    const body = await req.json().catch(() => null);
+    const productId = typeof body?.productId === "string" ? body.productId : "";
+    const planId = typeof body?.planId === "string" ? body.planId : "";
+    const yearly = Boolean(body?.yearly);
+
+    if (!productId || !planId) {
+      return respond({
+        ok: false,
+        error: "Missing productId or planId",
+        diagnostics: {
+          error_stage: "invalid_input",
+          dodo_mode: dodoMode,
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
-    // Verify the plan exists
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     const { data: plan } = await supabaseAdmin
       .from("pricing_plans")
@@ -54,59 +101,58 @@ Deno.serve(async (req) => {
       .single();
 
     if (!plan) {
-      return new Response(JSON.stringify({ error: "Plan not found" }), {
-        status: 404,
-        headers: corsHeaders,
+      return respond({
+        ok: false,
+        error: "Plan not found",
+        diagnostics: {
+          error_stage: "plan_not_found",
+          dodo_mode: dodoMode,
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
-    // Check admin-only
     if (plan.admin_only) {
       const { data: profile } = await supabaseAdmin
         .from("profiles")
         .select("is_admin")
         .eq("id", user.id)
         .single();
+
       if (!profile?.is_admin) {
-        return new Response(JSON.stringify({ error: "Plan not found" }), {
-          status: 404,
-          headers: corsHeaders,
+        return respond({
+          ok: false,
+          error: "Plan not found",
+          diagnostics: {
+            error_stage: "admin_only_plan",
+            dodo_mode: dodoMode,
+            processing_time_ms: Date.now() - startTime,
+          },
         });
       }
     }
 
-    // Determine return URL
     const origin = req.headers.get("origin") || "https://pagez.lovable.app";
+    const customerName = user.user_metadata?.full_name || user.email || "Customer";
 
-    // Create DodoPayments payment link
-    const dodoMode = Deno.env.get("DODO_PAYMENTS_MODE") || "test";
-    const dodoBase = dodoMode === "live" ? "https://live.dodopayments.com" : "https://test.dodopayments.com";
-    const dodoResponse = await fetch(`${dodoBase}/payments`, {
+    const dodoResponse = await fetch(checkoutEndpoint, {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${dodoApiKey}`,
+        Authorization: `Bearer ${dodoApiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        billing: {
-          city: null,
-          country: "US",
-          state: null,
-          street: null,
-          zipcode: null,
-        },
-        customer: {
-          email: user.email || "",
-          name: user.user_metadata?.full_name || user.email || "",
-        },
-        payment_link: true,
         product_cart: [
           {
             product_id: productId,
             quantity: 1,
           },
         ],
-        return_url: `${origin}/pricing?payment=success`,
+        customer: {
+          email: user.email || "",
+          name: customerName,
+        },
+        return_url: `${origin}/pricing?payment=success&provider=dodo`,
         metadata: {
           user_id: user.id,
           plan_id: planId,
@@ -119,32 +165,59 @@ Deno.serve(async (req) => {
 
     if (!dodoResponse.ok) {
       console.error("[DodoCheckout] API error:", responseText);
-      return new Response(JSON.stringify({ error: "Failed to create checkout" }), {
-        status: 500,
-        headers: corsHeaders,
+      return respond({
+        ok: false,
+        error: `DodoPayments API error (${dodoResponse.status})`,
+        diagnostics: {
+          error_stage: "dodo_api_error",
+          requested_url: checkoutEndpoint,
+          dodo_mode: dodoMode,
+          status_code: dodoResponse.status,
+          response_preview: responseText.slice(0, 500),
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
     const dodoData = JSON.parse(responseText);
-    const checkoutUrl = dodoData.payment_link || dodoData.url || dodoData.checkout_url;
+    const checkoutUrl = dodoData.checkout_url || dodoData.payment_link || dodoData.url;
 
     if (!checkoutUrl) {
-      console.error("[DodoCheckout] No URL in response:", responseText);
-      return new Response(JSON.stringify({ error: "No checkout URL returned" }), {
-        status: 500,
-        headers: corsHeaders,
+      console.error("[DodoCheckout] No checkout URL in response:", responseText);
+      return respond({
+        ok: false,
+        error: "No checkout URL returned by DodoPayments",
+        diagnostics: {
+          error_stage: "missing_checkout_url",
+          requested_url: checkoutEndpoint,
+          dodo_mode: dodoMode,
+          response_preview: responseText.slice(0, 500),
+          processing_time_ms: Date.now() - startTime,
+        },
       });
     }
 
-    return new Response(JSON.stringify({ url: checkoutUrl }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    return respond({
+      ok: true,
+      data: {
+        url: checkoutUrl,
+        sessionId: dodoData.session_id ?? null,
+      },
+      diagnostics: {
+        requested_url: checkoutEndpoint,
+        dodo_mode: dodoMode,
+        processing_time_ms: Date.now() - startTime,
+      },
     });
   } catch (err) {
     console.error("[DodoCheckout] Error:", (err as Error).message);
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
-      status: 500,
-      headers: corsHeaders,
+    return respond({
+      ok: false,
+      error: (err as Error).message,
+      diagnostics: {
+        error_stage: "unexpected_error",
+        processing_time_ms: Date.now() - startTime,
+      },
     });
   }
 });

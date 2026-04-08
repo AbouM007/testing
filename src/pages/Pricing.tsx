@@ -120,7 +120,8 @@ export default function Pricing() {
         body: { productId, planId: plan.id, yearly: isYearly },
       });
       if (res.error) throw new Error(res.error.message);
-      if (res.data?.url) window.location.href = res.data.url;
+      if (!res.data?.ok) throw new Error(res.data?.error || res.data?.diagnostics?.response_preview || 'Failed to start checkout');
+      if (res.data?.data?.url) window.location.href = res.data.data.url;
       else throw new Error('No checkout URL returned');
     } catch (err: any) {
       toast.error(err.message || 'Failed to start checkout');
