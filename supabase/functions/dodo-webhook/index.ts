@@ -15,10 +15,20 @@ async function verifyWebhookSignature(
   try {
     // DodoPayments uses standardwebhooks format
     // Secret is base64-encoded, may have "whsec_" prefix
-    const secretBytes = Uint8Array.from(
-      atob(secret.replace(/^whsec_/, "")),
-      (c) => c.charCodeAt(0)
-    );
+    const rawSecret = secret.replace(/^whsec_/, "");
+    console.log("[DodoPay] Secret prefix removed, length:", rawSecret.length);
+    
+    let secretBytes: Uint8Array;
+    try {
+      secretBytes = Uint8Array.from(
+        atob(rawSecret),
+        (c) => c.charCodeAt(0)
+      );
+    } catch (decodeErr) {
+      console.error("[DodoPay] Base64 decode failed, trying as UTF-8:", (decodeErr as Error).message);
+      // Fallback: use raw secret as UTF-8 bytes
+      secretBytes = new TextEncoder().encode(rawSecret);
+    }
 
     const encoder = new TextEncoder();
     const signedContent = `${webhookId}.${webhookTimestamp}.${body}`;
@@ -36,6 +46,9 @@ async function verifyWebhookSignature(
 
     // webhook-signature can contain multiple signatures separated by spaces
     const signatures = webhookSignature.split(" ");
+    console.log("[DodoPay] Computed sig:", computed.slice(0, 20) + "...");
+    console.log("[DodoPay] Received sigs:", webhookSignature.slice(0, 80));
+    
     return signatures.some((s) => {
       const sigValue = s.split(",").pop() || "";
       return sigValue === computed;
