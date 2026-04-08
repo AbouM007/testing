@@ -485,6 +485,53 @@ Deno.serve(async (req) => {
       const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
       const totalClips = getTotalClips(videoLength);
 
+      /* ── 10s → HeyGen routing ── */
+      if (videoLength === 10) {
+        console.log(`[UGC-V3] 10s video — routing to HeyGen`);
+        // Persist intake inputs so HeyGen steps can read from DB as fallback
+        await sb.from("projects").update({
+          text_content: {
+            ...textContent,
+            intake_inputs: {
+              ...intakeInputs,
+              productName, description, targetCountry,
+              dialect: resolved.dialect, language: resolved.language,
+              videoType, videoSize, videoLength, presenterGender, ageRange,
+              showCaptions, selectedScript: script, productImageUrl,
+            },
+          },
+          status: "generating",
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            projectId,
+            step: "timeline",
+            productName,
+            description,
+            targetCountry,
+            dialect: resolved.dialect,
+            language: resolved.language,
+            videoSize,
+            videoLength,
+            presenterGender,
+            ageRange,
+            script,
+            productImageUrl,
+            showCaptions,
+            videoType,
+          }),
+        }).catch(err => console.error("[UGC-V3] HeyGen route error:", err));
+
+        return json({ success: true, step: "heygen_routed", projectId });
+      }
+
       // Persist intake inputs
       const updatedTextContent = {
         ...textContent,
