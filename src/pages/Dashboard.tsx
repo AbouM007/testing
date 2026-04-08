@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw, FolderKanban } from 'lucide-react';
+import { Plus, Sparkles, Search, Loader2, Coins, ArrowRight, Clock, Globe, Video, Image, Layout, Play, Download, ExternalLink, Trash2, MoreVertical, TrendingUp, Eye, MousePointerClick, CreditCard, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 import { getProjectCostForFlow } from '@/lib/project-costs';
 import { toast } from 'sonner';
 import { ProjectCard } from '@/components/ProjectCard';
@@ -452,11 +452,8 @@ function DraftGenerateButton({ projectId, flow, creditCost, activatingId, onGene
 }) {
   const { lang } = useLanguage();
   const isActivating = activatingId === projectId;
-  const isProjects = pricingModel === 'projects';
-  const cost = isProjects ? (projectCost ?? 1) : creditCost;
-  const unit = isProjects
-    ? (lang === 'ar' ? 'مشروع' : (cost === 1 ? 'project' : 'projects'))
-    : (lang === 'ar' ? 'رصيد' : 'credits');
+  const cost = creditCost;
+  const unit = lang === 'ar' ? 'رصيد AI' : (cost === 1 ? 'AI credit' : 'AI credits');
   const label = lang === 'ar' ? `إنشاء الآن (${cost} ${unit})` : `Generate Now (${cost} ${unit})`;
 
   return (
@@ -650,8 +647,8 @@ export default function Dashboard() {
       const userQuota = (profile as any)?.quota_projects ?? 0;
       if (userQuota < projectCost) {
         toast.error(lang === 'ar'
-          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
-          : `You need ${projectCost} projects but have ${userQuota}.`);
+          ? `تحتاج ${projectCost} رصيد AI ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} AI credits but have ${userQuota}.`);
         navigate('/choose-plan');
         return;
       }
@@ -693,8 +690,8 @@ export default function Dashboard() {
       const userQuota = (profile as any)?.quota_projects ?? 0;
       if (userQuota < projectCost) {
         toast.error(lang === 'ar'
-          ? `تحتاج ${projectCost} مشاريع ولديك ${userQuota} فقط.`
-          : `You need ${projectCost} projects but have ${userQuota}.`);
+          ? `تحتاج ${projectCost} رصيد AI ولديك ${userQuota} فقط.`
+          : `You need ${projectCost} AI credits but have ${userQuota}.`);
         navigate('/choose-plan');
         return;
       }
@@ -780,11 +777,11 @@ export default function Dashboard() {
           <div className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-primary/5 border border-primary/10 mb-8">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                <FolderKanban className="w-5 h-5 text-primary" />
+                <Sparkles className="w-5 h-5 text-primary" />
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">
-                  {lang === 'ar' ? 'رصيد المشاريع' : 'Projects Balance'}
+                  {lang === 'ar' ? 'رصيد AI Credits' : 'AI Credits Balance'}
                 </p>
                 <p className="text-2xl font-black text-foreground leading-tight">
                   {(profile as any).quota_projects ?? 0}
