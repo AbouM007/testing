@@ -119,7 +119,7 @@ export default function Pricing() {
     setCheckoutLoading(plan.id);
     try {
       const res = await supabase.functions.invoke('create-dodo-checkout', {
-        body: { productId, planId: plan.id, yearly: isYearly },
+        body: { productId, planId: plan.id, yearly: isYearly, lang },
       });
       if (res.error) throw new Error(res.error.message);
       if (!res.data?.ok) throw new Error(res.data?.error || res.data?.details || 'Failed to start checkout');
