@@ -132,6 +132,7 @@ const App = () => (
           <ReferralTracker />
           </MaintenanceGuard>
         </BrowserRouter>
+        <DodoCheckoutCloseButton />
         <WhatsAppButton />
       </TooltipProvider>
       </LanguageProvider>
