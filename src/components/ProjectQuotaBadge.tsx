@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FolderKanban } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { PLAN_QUOTAS } from '@/lib/project-costs';
 
@@ -10,8 +10,8 @@ interface Props {
 }
 
 function getMaxQuota(plan?: string): number {
-  if (!plan) return 3;
-  return PLAN_QUOTAS[plan.toLowerCase()] || 3;
+  if (!plan) return 15;
+  return PLAN_QUOTAS[plan.toLowerCase()] || 15;
 }
 
 function getColor(ratio: number): { border: string; text: string; bg: string; bar: string } {
@@ -35,8 +35,8 @@ export function ProjectQuotaBadge({ quota, plan, size = 'md' }: Props) {
         ${color.border} ${color.bg} ${color.text}
         ${isSm ? 'px-2 py-1 text-[10px]' : 'px-2.5 py-1.5 text-xs'} font-semibold`}
     >
-      <FolderKanban className={isSm ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
-      <span>{quota} {lang === 'ar' ? 'متبقي' : isSm ? 'left' : 'projects left'}</span>
+      <Sparkles className={isSm ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+      <span>{quota} {lang === 'ar' ? 'رصيد AI متبقي' : isSm ? 'left' : 'AI credits left'}</span>
       {/* Mini progress bar */}
       <div className={`${isSm ? 'w-8 h-1' : 'w-10 h-1.5'} rounded-full bg-foreground/10 overflow-hidden`}>
         <div
