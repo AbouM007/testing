@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { getVideoProjectCost } from '@/lib/project-costs';
-import { FolderKanban, Zap } from 'lucide-react';
+
 
 
 /* ── Country → available dialects/languages ──────────────────────────── */
@@ -769,15 +769,11 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
 
               {(() => {
-                const creditCost = getVideoAdCreditCost(form.videoLength || 15);
-                const projectCost = getVideoProjectCost(form.videoLength || 15);
-                const displayCost = isProjectsModel ? projectCost : creditCost;
+                const displayCost = getVideoProjectCost(form.videoLength || 15);
                 const userBalance = isProjectsModel ? userQuota : userCredits;
-                const unitLabel = isProjectsModel
-                  ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
-                  : t('intake.credits');
+                const unitLabel = lang === 'ar' ? 'رصيد AI' : displayCost === 1 ? 'AI credit' : 'AI credits';
                 const insufficient = userBalance < displayCost;
-                const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                const CostIcon = Sparkles;
                 return (
                   <>
                     <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${
