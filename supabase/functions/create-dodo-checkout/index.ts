@@ -140,6 +140,7 @@ Deno.serve(async (req) => {
       method: "POST",
       headers: {
         Authorization: `Bearer ${dodoApiKeyTrimmed}`,
+        "X-Api-Key": dodoApiKeyTrimmed,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
