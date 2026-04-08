@@ -187,7 +187,7 @@ async function handlePaymentSuccess(supabase: any, payload: any) {
     await supabase.rpc("add_project_quota", {
       p_user_id: userId,
       p_amount: quota,
-      p_type: "dodo_purchase",
+      p_type: "plan_purchase",
       p_description: idempotencyKey,
     });
   }
