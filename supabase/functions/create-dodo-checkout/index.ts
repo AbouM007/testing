@@ -90,11 +90,18 @@ Deno.serve(async (req) => {
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
       cancel_url: `${origin}/pricing`,
-      metadata: {
-        user_id: user.id,
-        plan_id: planId,
-        billing_period: yearly ? "yearly" : "monthly",
-      },
+      metadata: isCreditPurchase
+        ? {
+            user_id: user.id,
+            type: "credit_purchase",
+            credit_amount: String(creditAmount),
+            credit_projects: String(creditProjects),
+          }
+        : {
+            user_id: user.id,
+            plan_id: planId,
+            billing_period: yearly ? "yearly" : "monthly",
+          },
     };
 
     console.log("[DodoCheckout] Calling", `${dodoBaseUrl}/checkouts`, JSON.stringify(checkoutPayload));
