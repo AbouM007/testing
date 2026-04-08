@@ -78,7 +78,6 @@ Deno.serve(async (req) => {
       product_cart: [{ product_id: productId, quantity: 1 }],
       customer: {
         email: user.email || "",
-        name: user.user_metadata?.full_name || user.user_metadata?.name || "",
       },
       payment_link: true,
       minimal_address: true,
