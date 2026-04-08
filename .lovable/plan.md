@@ -1,79 +1,89 @@
 
 
-# Plan: TEST FastSpring — Hidden Plan for Admin-Only Testing
+# Rename "Projects" to "AI Credits" — Full Implementation
 
 ## Summary
+Update all cost constants, plan quotas, UI text, webhook welcome bonuses, and database values. The generate button will show exact AI credit costs, deductions will use the new values, and plan purchases/top-ups will grant correct amounts.
 
-Create a hidden "TEST FastSpring" pricing plan visible only to you (admin), with a FastSpring checkout button. This lets you test the full payment flow end-to-end before rolling it out to all plans.
+---
 
-## What We Build
+## 1. Update Cost Constants — `src/lib/project-costs.ts`
 
-### 1. Database: Insert a hidden test plan
+| Field | Old | New |
+|---|---|---|
+| simple_lp | 1 | 5 |
+| detailed_lp | 2 | 8 |
+| advanced_lp | 3 | 10 |
+| ad_image | 1 | 3 |
+| video_10 | 2 | 10 |
+| video_15 | 3 | 15 |
+| video_20 | 3 | 15 |
+| video_30 | 5 | 30 |
+| video_40 | 6 | 35 |
+| video_45 | 8 | 40 |
+| video_50 | 7 | 35 |
+| video_60 | 9 | 45 |
+| ai_edit | 1 | 1 |
 
-Insert a new row into `pricing_plans` with:
-- `name`: `test_fastspring`
-- `is_active`: `true` (but filtered out for non-admins in frontend)
-- `price_mad`: 0.99 (or minimal test price)
-- `quota_projects`: 1
-- `sort_order`: 99 (appears last)
+Update `FAIR_USAGE_TABLE` costs accordingly, rename unit labels to "AI credit(s)".
 
-Add two new columns to `pricing_plans`:
-- `fastspring_product_path` (text, nullable)
-- `fastspring_product_path_yearly` (text, nullable)
-- `admin_only` (boolean, default false) — marks plans visible only to admins
+Update `PLAN_QUOTAS`: starter→15, seller→80, growth→160, agency→400.
 
-Insert `fastspring_enabled` = `'true'` and `fastspring_storefront_path` into `app_settings`.
+Rename all doc comments from "projects" to "AI credits".
 
-### 2. Frontend: Filter admin-only plans
+## 2. Update Edge Function — `supabase/functions/activate-free-lp/index.ts`
 
-In `Pricing.tsx`, after fetching plans, filter out any plan where `admin_only = true` unless the current user is an admin (`profile?.is_admin`). This keeps the test plan invisible to regular users.
+- `getLpProjectCost`: simple→5, detailed→8, advanced→10
+- `getVideoProjectCost`: ≥45→40, ≥30→30, default→15
+- Ad image cost: 1→3
+- Error messages: "projects" → "AI credits"
 
-### 3. Edge Function: `fastspring-webhook`
+## 3. UI Text Rename (all "projects" → "AI credits")
 
-New function at `supabase/functions/fastspring-webhook/index.ts`:
-- Validates incoming webhook via HMAC-SHA256 (`X-FS-Signature` header) using `FASTSPRING_WEBHOOK_SECRET`
-- Handles `order.completed` and `subscription.activated` events
-- Extracts `user_id` from order tags
-- Maps `product_path` → plan in `pricing_plans`
-- Grants `quota_projects` via `add_project_quota` RPC
-- Updates user plan name and billing period
+| File | Changes |
+|---|---|
+| `ProjectQuotaBadge.tsx` | "projects left" → "AI credits left", icon FolderKanban → Sparkles |
+| `Dashboard.tsx` DraftGenerateButton | unit text "project/projects" → "AI credit(s)", retry button text too |
+| `Dashboard.tsx` error messages | "مشاريع" → "رصيد AI", "projects" → "AI credits" |
+| `CompareFeatures.tsx` | "Projects / month" → "AI Credits / month", values ['15','80','160','400'], "1 project" → "1 AI credit" |
+| `BuyCredits.tsx` | "projects" → "AI credits", `PROJECTS_PER_DOLLAR` → label rename |
+| `Pricing.tsx` | "projects left" → "AI credits left" |
+| `AdminUsers.tsx` | "Project Quota" → "AI Credits" in headers/dialogs |
+| `NewProject.tsx` | error messages rename |
+| `AdImageIntakeForm.tsx` | unit label rename |
+| `RefundPolicy.tsx` | "Project Quota" → "AI Credits" |
 
-### 4. Frontend: FastSpring checkout on PricingCard
+## 4. Database Updates (via insert tool)
 
-- Add `hasFastSpring` prop to `PricingCardProps`
-- When `hasFastSpring` is true, render a "Pay with FastSpring" button that opens `https://{storefront}.onfastspring.com/popup-{product_path}` with `tags[user_id]` set to the Supabase user ID
-- Create `src/hooks/useFastSpringCheckout.ts` — loads the FastSpring Store Builder Library script and exposes an `openCheckout(productPath, userId, email)` method
-- Update `Pricing.tsx` to fetch `fastspring_enabled` / `fastspring_storefront_path` from `app_settings` and pass `hasFastSpring` to cards
+- Update `pricing_plans` quotas:
+  - Starter: quota_projects = 15
+  - Seller: quota_projects = 80  
+  - Growth: quota_projects = 160
+  - Agency Elite: quota_projects = 400
+  - test_dodopayments: quota_projects = 5
 
-### 5. Types update
+- Migrate existing user balances: `UPDATE profiles SET quota_projects = quota_projects * 5 WHERE quota_projects > 0`
 
-Add `fastspring_product_path`, `fastspring_product_path_yearly`, and `admin_only` to `PricingPlan` in `src/components/pricing/types.ts`.
+## 5. Welcome Bonus in Webhooks (1→5)
 
-### 6. Config + Secret
+Update `p_amount: 1` to `p_amount: 5` and description text in:
+- `dodo-webhook/index.ts`
+- `stripe-webhook/index.ts`
+- `whop-webhook/index.ts`
+- `paddle-webhook/index.ts`
+- `fastspring-webhook/index.ts`
 
-- Add `[functions.fastspring-webhook]` with `verify_jwt = false` to `supabase/config.toml`
-- Store `FASTSPRING_WEBHOOK_SECRET` as a secret (will prompt you to enter the value)
+## 6. Deploy Updated Edge Functions
 
-## Files Changed
+Deploy `activate-free-lp` and all 5 webhook functions after changes.
 
-| File | Action |
-|------|--------|
-| DB migration | Add `fastspring_product_path`, `fastspring_product_path_yearly`, `admin_only` columns; insert test plan row; insert app_settings |
-| `supabase/functions/fastspring-webhook/index.ts` | **New** — webhook handler |
-| `supabase/config.toml` | Add fastspring-webhook config |
-| `src/components/pricing/types.ts` | Add new fields |
-| `src/hooks/useFastSpringCheckout.ts` | **New** — SBL loader hook |
-| `src/components/pricing/PricingCard.tsx` | Add FastSpring button |
-| `src/pages/Pricing.tsx` | Fetch settings, filter admin-only plans, pass `hasFastSpring` |
-| `src/components/pricing/plan-labels.ts` | Add label for `test_fastspring` |
+---
 
-## Prerequisites From You
+## Key Guarantees
 
-1. **FastSpring account** with at least one test product created
-2. **Product path** (the short ID from FastSpring, e.g. `test-plan-monthly`)
-3. **Storefront path** (your store identifier, e.g. `yourstore.onfastspring.com`)
-4. **HMAC webhook secret** from FastSpring Developer Tools → Webhooks
-5. Set the webhook URL in FastSpring to: `https://yhcyzmdyevqcjmgvnvxz.supabase.co/functions/v1/fastspring-webhook`
-
-Once testing confirms payments work, we simply remove the `admin_only` flag from the test plan and add `fastspring_product_path` to the existing Starter/Seller/Growth/Agency plans.
+- **Generate button**: Shows exact AI credits (e.g., "Generate Now (5 AI credits)") via `getProjectCostForFlow` which reads from updated `PROJECT_COSTS`
+- **Deduction**: `activate-free-lp` edge function uses updated cost functions matching frontend values
+- **Plan purchase**: Webhooks read `quota_projects` from `pricing_plans` table (which we update to 15/80/160/400)
+- **Top-up**: `BuyCredits.tsx` routes to checkout with amount; webhook grants based on payment — the `PROJECTS_PER_DOLLAR` rate stays 1:1 ($1 = 1 AI credit)
+- **Internal columns** (`quota_projects`, `deduct_project_quota`) remain unchanged — only UI labels change
 
