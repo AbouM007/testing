@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
     }
 
     const dodoData = JSON.parse(responseText);
-    const checkoutUrl = dodoData.checkout_url || dodoData.payment_link || dodoData.url;
+    let checkoutUrl = dodoData.checkout_url || dodoData.payment_link || dodoData.url;
 
     if (!checkoutUrl) {
       return new Response(JSON.stringify({
@@ -127,6 +127,20 @@ Deno.serve(async (req) => {
         status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Append disable flags to hide pre-filled fields
+    const sep = checkoutUrl.includes("?") ? "&" : "?";
+    const userName = user.user_metadata?.full_name || user.user_metadata?.name || "";
+    const params = new URLSearchParams();
+    if (user.email) {
+      params.set("email", user.email);
+      params.set("disableEmail", "true");
+    }
+    if (userName) {
+      params.set("fullName", userName);
+      params.set("disableFullName", "true");
+    }
+    checkoutUrl = `${checkoutUrl}${sep}${params.toString()}`;
 
     return new Response(JSON.stringify({
       ok: true,
