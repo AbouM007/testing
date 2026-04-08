@@ -3,6 +3,28 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { DodoPayments } from 'dodopayments-checkout';
 
+const DODO_IFRAME_SELECTORS = [
+  'iframe[src*="checkout.dodopayments.com"]',
+  'iframe[src*="test.checkout.dodopayments.com"]',
+];
+
+const removeDodoCheckoutDom = () => {
+  const overlays = DODO_IFRAME_SELECTORS.flatMap((selector) => Array.from(document.querySelectorAll<HTMLIFrameElement>(selector)));
+
+  overlays.forEach((iframe) => {
+    const wrapper = iframe.parentElement;
+    if (wrapper && wrapper.childElementCount === 1) {
+      wrapper.remove();
+      return;
+    }
+
+    iframe.remove();
+  });
+
+  document.body.style.overflow = '';
+  document.body.style.contain = '';
+};
+
 export function DodoCheckoutCloseButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -17,6 +39,12 @@ export function DodoCheckoutCloseButton() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && DodoPayments.Checkout.isOpen()) {
         DodoPayments.Checkout.close();
+        window.setTimeout(() => {
+          if (DodoPayments.Checkout.isOpen()) {
+            removeDodoCheckoutDom();
+            setIsOpen(false);
+          }
+        }, 150);
         syncOpenState();
       }
     };
@@ -34,7 +62,13 @@ export function DodoCheckoutCloseButton() {
 
   const handleClose = () => {
     DodoPayments.Checkout.close();
-    setIsOpen(false);
+    window.setTimeout(() => {
+      if (DodoPayments.Checkout.isOpen()) {
+        removeDodoCheckoutDom();
+      }
+
+      setIsOpen(false);
+    }, 150);
   };
 
   if (!isMounted || !isOpen) return null;
