@@ -52,6 +52,9 @@ Deno.serve(async (req) => {
   }
 
   try {
+    console.log("[DodoPay] Webhook received! Method:", req.method, "URL:", req.url);
+    console.log("[DodoPay] Headers:", JSON.stringify(Object.fromEntries(req.headers.entries())));
+
     const secret = Deno.env.get("DODO_WEBHOOK_SECRET");
     if (!secret) {
       console.error("[DodoPay] DODO_WEBHOOK_SECRET not configured");
@@ -62,6 +65,7 @@ Deno.serve(async (req) => {
     }
 
     const rawBody = await req.text();
+    console.log("[DodoPay] Raw body (first 1000 chars):", rawBody.slice(0, 1000));
 
     // Verify signature using standardwebhooks headers
     const webhookId = req.headers.get("webhook-id") || "";
