@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Sparkles } from 'lucide-react';
+
 import { PROJECT_COSTS } from '@/lib/project-costs';
 
 interface AdImageIntakeFormProps {
