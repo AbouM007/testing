@@ -89,6 +89,7 @@ Deno.serve(async (req) => {
       customer: {
         email: user.email || "",
       },
+      force_language: forceLanguage,
       payment_link: true,
       minimal_address: true,
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
@@ -153,7 +154,6 @@ Deno.serve(async (req) => {
       params.set("email", user.email);
       params.set("disableEmail", "true");
     }
-    params.set("force_language", forceLanguage);
     checkoutUrl = `${checkoutUrl}${sep}${params.toString()}`;
 
     return new Response(JSON.stringify({
