@@ -37,6 +37,7 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.kie-lp-webhook]
     verify_jwt = false
+
   [functions.generate-ugc-v2-ad]
     verify_jwt = false
   [functions.generate-ugc-v3-ad]
@@ -48,4 +49,4 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
   [functions.merge-video-scenes]
     verify_jwt = false
   [functions.generate-hg-video-ad]
-    verify_jwt = false
+

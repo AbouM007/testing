@@ -1,65 +1,89 @@
 
 
-# Plan: Backup Current Credit System + Implement Projects Quota
+# Rename "Projects" to "AI Credits" — Full Implementation
 
-## Step 1 — Create Full Backup of Credit System
-
-Before touching any code, we'll snapshot every file involved in the current credits system to `/mnt/documents/credit-system-backup/`. This gives you a complete, downloadable copy you can restore from at any time.
-
-**Files to back up:**
-
-Database functions (exported as SQL):
-- `deduct_credit`, `deduct_ad_credit`, `deduct_edit_credit`, `add_credits`
-- `protect_profile_fields`, `handle_new_user`, `check_publish_plan`
-
-Frontend files:
-- `src/types/project.ts` — credit cost constants
-- `src/lib/plan-utils.ts` — plan tier logic
-- `src/pages/NewProject.tsx` — generation + credit checks
-- `src/pages/Pricing.tsx` — pricing page
-- `src/components/pricing/BuyCredits.tsx` — buy credits flow
-- `src/components/pricing/PricingCard.tsx` — plan cards
-- `src/components/pricing/CompareFeatures.tsx` — feature comparison
-- `src/components/pricing/types.ts` — plan types
-- `src/components/pricing/plan-labels.ts` — plan name labels
-- `src/pages/Dashboard.tsx` — credit display
-- `src/components/AppSidebar.tsx` — sidebar credit badge
-- `src/components/Navbar.tsx` — navbar credit display
-
-Edge functions:
-- `supabase/functions/whop-webhook/index.ts`
-- `supabase/functions/stripe-webhook/index.ts`
-- `supabase/functions/paddle-webhook/index.ts`
-- `supabase/functions/activate-free-lp/index.ts`
-- `supabase/functions/generate-ad-image/index.ts`
-- `supabase/functions/generate-video-ad/index.ts`
-- `supabase/functions/generate-hg-video-ad/index.ts`
-- `supabase/functions/generate-ugc-v2-ad/index.ts`
-- `supabase/functions/edit-landing-image/index.ts`
-- `supabase/functions/refresh-yearly-credits/index.ts`
-- `supabase/functions/grant-welcome-credits/index.ts`
-- `supabase/functions/create-credit-checkout/index.ts`
-
-We'll also export the current `pricing_plans` table data and `profiles` schema as SQL.
-
-All backed up to `/mnt/documents/credit-system-backup/` as individual files you can download.
-
-**Reverting**: If you want to go back to credits, we revert the code files from this backup and run a single migration to drop the new `quota_projects` / `pricing_model` columns. The old `credits` column and all old RPC functions remain untouched throughout the migration — nothing gets deleted.
+## Summary
+Update all cost constants, plan quotas, UI text, webhook welcome bonuses, and database values. The generate button will show exact AI credit costs, deductions will use the new values, and plan purchases/top-ups will grant correct amounts.
 
 ---
 
-## Step 2 — Implement Dual System (as previously agreed)
+## 1. Update Cost Constants — `src/lib/project-costs.ts`
 
-Same plan as before:
-1. **Database migration** — Add `pricing_model` (default `'projects'`) and `quota_projects` columns to `profiles` and `pricing_plans`. Set users who have `credit_transactions` OR `plan != 'free'` to `pricing_model = 'credits'`. Create `deduct_project_quota` RPC.
-2. **Keep all existing credit RPCs** — `deduct_credit`, `add_credits`, etc. remain unchanged and functional.
-3. **Dual-path edge functions** — Check `pricing_model` before deducting/granting.
-4. **Dual-path UI** — Show credits or projects based on user's model.
-5. **Fair Usage Table** on pricing page.
+| Field | Old | New |
+|---|---|---|
+| simple_lp | 1 | 5 |
+| detailed_lp | 2 | 8 |
+| advanced_lp | 3 | 10 |
+| ad_image | 1 | 3 |
+| video_10 | 2 | 10 |
+| video_15 | 3 | 15 |
+| video_20 | 3 | 15 |
+| video_30 | 5 | 30 |
+| video_40 | 6 | 35 |
+| video_45 | 8 | 40 |
+| video_50 | 7 | 35 |
+| video_60 | 9 | 45 |
+| ai_edit | 1 | 1 |
 
-### Why Reverting Is Easy
+Update `FAIR_USAGE_TABLE` costs accordingly, rename unit labels to "AI credit(s)".
 
-- The `credits` column, all credit RPCs, and `credit_transactions` table are **never modified or removed**
-- Legacy users continue using credits as-is throughout
-- To revert: restore backed-up frontend files, drop the 2 new columns, remove the new RPC — done
+Update `PLAN_QUOTAS`: starter→15, seller→80, growth→160, agency→400.
+
+Rename all doc comments from "projects" to "AI credits".
+
+## 2. Update Edge Function — `supabase/functions/activate-free-lp/index.ts`
+
+- `getLpProjectCost`: simple→5, detailed→8, advanced→10
+- `getVideoProjectCost`: ≥45→40, ≥30→30, default→15
+- Ad image cost: 1→3
+- Error messages: "projects" → "AI credits"
+
+## 3. UI Text Rename (all "projects" → "AI credits")
+
+| File | Changes |
+|---|---|
+| `ProjectQuotaBadge.tsx` | "projects left" → "AI credits left", icon FolderKanban → Sparkles |
+| `Dashboard.tsx` DraftGenerateButton | unit text "project/projects" → "AI credit(s)", retry button text too |
+| `Dashboard.tsx` error messages | "مشاريع" → "رصيد AI", "projects" → "AI credits" |
+| `CompareFeatures.tsx` | "Projects / month" → "AI Credits / month", values ['15','80','160','400'], "1 project" → "1 AI credit" |
+| `BuyCredits.tsx` | "projects" → "AI credits", `PROJECTS_PER_DOLLAR` → label rename |
+| `Pricing.tsx` | "projects left" → "AI credits left" |
+| `AdminUsers.tsx` | "Project Quota" → "AI Credits" in headers/dialogs |
+| `NewProject.tsx` | error messages rename |
+| `AdImageIntakeForm.tsx` | unit label rename |
+| `RefundPolicy.tsx` | "Project Quota" → "AI Credits" |
+
+## 4. Database Updates (via insert tool)
+
+- Update `pricing_plans` quotas:
+  - Starter: quota_projects = 15
+  - Seller: quota_projects = 80  
+  - Growth: quota_projects = 160
+  - Agency Elite: quota_projects = 400
+  - test_dodopayments: quota_projects = 5
+
+- Migrate existing user balances: `UPDATE profiles SET quota_projects = quota_projects * 5 WHERE quota_projects > 0`
+
+## 5. Welcome Bonus in Webhooks (1→5)
+
+Update `p_amount: 1` to `p_amount: 5` and description text in:
+- `dodo-webhook/index.ts`
+- `stripe-webhook/index.ts`
+- `whop-webhook/index.ts`
+- `paddle-webhook/index.ts`
+- `fastspring-webhook/index.ts`
+
+## 6. Deploy Updated Edge Functions
+
+Deploy `activate-free-lp` and all 5 webhook functions after changes.
+
+---
+
+## Key Guarantees
+
+- **Generate button**: Shows exact AI credits (e.g., "Generate Now (5 AI credits)") via `getProjectCostForFlow` which reads from updated `PROJECT_COSTS`
+- **Deduction**: `activate-free-lp` edge function uses updated cost functions matching frontend values
+- **Plan purchase**: Webhooks read `quota_projects` from `pricing_plans` table (which we update to 15/80/160/400)
+- **Top-up**: `BuyCredits.tsx` routes to checkout with amount; webhook grants based on payment — the `PROJECTS_PER_DOLLAR` rate stays 1:1 ($1 = 1 AI credit)
+- **Internal columns** (`quota_projects`, `deduct_project_quota`) remain unchanged — only UI labels change
 

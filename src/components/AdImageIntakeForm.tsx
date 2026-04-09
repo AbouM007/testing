@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { FolderKanban, Zap } from 'lucide-react';
+
 import { PROJECT_COSTS } from '@/lib/project-costs';
 
 interface AdImageIntakeFormProps {
@@ -152,7 +152,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
       const isBadName = !name || /product\s*name\s*not\s*found/i.test(name) || /not\s*found/i.test(name);
       const isBadDesc = !desc || /could not automatically extract/i.test(desc);
       const hasNoImage = !data.productImageBase64;
-      if (isBadName && (hasNoImage || isBadDesc)) {
+      if (isBadName && hasNoImage && isBadDesc) {
         setReviewFetchError('Could not extract product data. Please try a different URL or enter details manually.');
         setReviewDialogLoading(false);
         return;
@@ -463,13 +463,11 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
               </div>
 
               {(() => {
-                const displayCost = isProjectsModel ? PROJECT_COSTS.ad_image : AD_IMAGE_CREDIT_COST;
+                const displayCost = PROJECT_COSTS.ad_image;
                 const userBalance = isProjectsModel ? userQuota : userCredits;
-                const unitLabel = isProjectsModel
-                  ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
-                  : t('intake.credits');
+                const unitLabel = lang === 'ar' ? 'رصيد AI' : displayCost === 1 ? 'AI credit' : 'AI credits';
                 const insufficient = userBalance < displayCost;
-                const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                const CostIcon = Sparkles;
                 return (
                   <div className="mt-3 space-y-2">
                     <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${

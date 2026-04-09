@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { Gift } from 'lucide-react';
+
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 import { motion } from 'framer-motion';
+import { DodoPayments } from 'dodopayments-checkout';
+import { openDodoCheckout } from '@/lib/dodo-sdk';
 import { usePaddleCheckout } from '@/hooks/usePaddleCheckout';
 import { PricingCard } from '@/components/pricing/PricingCard';
 import { BillingToggle } from '@/components/pricing/BillingToggle';
@@ -26,10 +29,13 @@ export default function Pricing() {
   const [paddleClientToken, setPaddleClientToken] = useState('');
   const [paddleEnvironment, setPaddleEnvironment] = useState<'sandbox' | 'production'>('sandbox');
   const [whopEnabled, setWhopEnabled] = useState(false);
+  const [fastSpringEnabled, setFastSpringEnabled] = useState(false);
+  const [dodoEnabled, setDodoEnabled] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState<string | null>(null);
   const [activeCardIndex, setActiveCardIndex] = useState(0);
   const [isYearly, setIsYearly] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
 
   const { ready: paddleReady, openCheckout: openPaddleCheckout } = usePaddleCheckout({
     clientToken: paddleClientToken, environment: paddleEnvironment,
@@ -37,10 +43,19 @@ export default function Pricing() {
   });
 
   useEffect(() => {
-    supabase.from('pricing_plans').select('*').eq('is_active', true).order('price_mad', { ascending: true })
-      .then(({ data }) => { if (data) setPlans(data.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] }))); });
+    supabase.from('pricing_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true })
+      .then(({ data }) => {
+        if (data) {
+          const isAdmin = profile?.is_admin;
+          const filtered = data.filter((p: any) => {
+            const isFastSpringTestPlan = p.name === 'test_fastspring' || p.name === 'Test FastSpring Plan';
+            return (!p.admin_only && !isFastSpringTestPlan) || isAdmin;
+          });
+          setPlans(filtered.map((p: any) => ({ ...p, features: Array.isArray(p.features) ? p.features : [] })));
+        }
+      });
     supabase.from('app_settings').select('key, value')
-      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled'])
+      .in('key', ['whatsapp_number', 'stripe_publishable_key', 'stripe_enabled', 'paddle_enabled', 'paddle_client_token', 'paddle_environment', 'whop_enabled', 'fastspring_enabled', 'dodo_enabled'])
       .then(({ data }) => {
         if (data) data.forEach((s: any) => {
           if (s.key === 'whatsapp_number') setWhatsappNumber(s.value);
@@ -50,16 +65,46 @@ export default function Pricing() {
           if (s.key === 'paddle_client_token') setPaddleClientToken(s.value);
           if (s.key === 'paddle_environment') setPaddleEnvironment(s.value as 'sandbox' | 'production');
           if (s.key === 'whop_enabled') setWhopEnabled(s.value === 'true');
+          if (s.key === 'fastspring_enabled') setFastSpringEnabled(s.value === 'true');
+          if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
         });
       });
-  }, []);
+  }, [profile?.is_admin]);
 
 
-  const isCurrentPlan = (plan: PricingPlan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  // Map profile plan names to pricing_plans names for comparison
+  const PLAN_NAME_MAP: Record<string, string[]> = {
+    'starter': ['starter', 'tester', 'quick_start'],
+    'seller': ['seller', 'solo_seller'],
+    'growth': ['growth', 'pro', 'growth_master'],
+    'agency elite': ['agency', 'agency_elite', 'agency elite', 'expert', 'team', 'studio'],
+  };
+
+  const isCurrentPlan = (plan: PricingPlan) => {
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    const planName = plan.name.toLowerCase().trim();
+    // Direct match
+    if (userPlan === planName) return true;
+    // Check if user's plan is an alias for this pricing plan
+    const aliases = PLAN_NAME_MAP[planName];
+    return aliases ? aliases.includes(userPlan) : false;
+  };
+
+  const getUserPlanSortOrder = (): number => {
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    if (!userPlan || userPlan === 'free') return 0;
+    for (const plan of plans) {
+      const planName = plan.name.toLowerCase().trim();
+      if (userPlan === planName) return plan.sort_order ?? 0;
+      const aliases = PLAN_NAME_MAP[planName];
+      if (aliases?.includes(userPlan)) return plan.sort_order ?? 0;
+    }
+    return 0;
+  };
+
   const hasAnyPlan = () => {
-    if (!profile?.plan) return false;
-    const p = profile.plan.toLowerCase();
-    return p !== 'starter' && p !== 'free' && p !== '';
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    return !!userPlan && userPlan !== 'free';
   };
 
   const handleStripeCheckout = async (plan: PricingPlan) => {
@@ -82,10 +127,48 @@ export default function Pricing() {
     openPaddleCheckout(priceId, profile?.email || user.email || '', user.id);
   };
 
+  const handleFastSpringCheckout = (plan: PricingPlan) => {
+    if (!user) { toast.error('Please sign in to subscribe'); return; }
+    const productPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
+    if (!productPath) {
+      toast.error('FastSpring product is not configured for this billing period');
+      return;
+    }
+    navigate(`/checkout/fastspring/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`);
+  };
+
+  const handleDodoCheckout = async (plan: PricingPlan) => {
+    if (!user) { toast.error('Please sign in to subscribe'); return; }
+    const productId = isYearly ? plan.dodo_product_id_yearly : plan.dodo_product_id;
+    if (!productId) {
+      toast.error('DodoPayments product is not configured for this billing period');
+      return;
+    }
+    setCheckoutLoading(plan.id);
+    try {
+      const res = await supabase.functions.invoke('create-dodo-checkout', {
+        body: { productId, planId: plan.id, yearly: isYearly, lang },
+      });
+      if (res.error) throw new Error(res.error.message);
+      if (!res.data?.ok) throw new Error(res.data?.error || res.data?.details || 'Failed to start checkout');
+      const checkoutUrl = res.data?.data?.url;
+      if (!checkoutUrl) throw new Error('No checkout URL returned');
+      
+      // Open DodoPayments overlay checkout
+      openDodoCheckout(checkoutUrl);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to start checkout');
+    } finally {
+      setCheckoutLoading(null);
+    }
+  };
+
   const cardProps = (plan: PricingPlan, i: number, isMobile = false) => {
     const stripePriceId = isYearly ? plan.stripe_price_id_yearly : plan.stripe_price_id;
     const paddlePriceId = isYearly ? plan.paddle_price_id_yearly : plan.paddle_price_id;
     const whopPlanId = isYearly ? plan.whop_plan_id_yearly : plan.whop_plan_id;
+    const fsProductPath = isYearly ? plan.fastspring_product_path_yearly : plan.fastspring_product_path;
+    const dodoProductId = isYearly ? plan.dodo_product_id_yearly : plan.dodo_product_id;
 
     return {
       plan, index: i,
@@ -93,14 +176,19 @@ export default function Pricing() {
       isMobile,
       isCurrentPlan: isCurrentPlan(plan),
       hasAnyPlan: hasAnyPlan(),
+      userPlanSortOrder: getUserPlanSortOrder(),
       isYearly,
       hasStripe: !!stripeKey && stripeEnabled && !!stripePriceId,
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
       hasWhop: whopEnabled && !!whopPlanId,
+      hasFastSpring: fastSpringEnabled && !!fsProductPath,
+      hasDodo: dodoEnabled && !!dodoProductId,
       checkoutLoading, paddleReady, whatsappNumber,
       userEmail: profile?.email || '',
       onStripeCheckout: handleStripeCheckout,
       onPaddleCheckout: handlePaddleCheckout,
+      onFastSpringCheckout: handleFastSpringCheckout,
+      onDodoCheckout: handleDodoCheckout,
       isLast: i === plans.length - 1,
     };
   };
@@ -110,19 +198,6 @@ export default function Pricing() {
   return (
     <div dir={isRTL ? 'rtl' : 'ltr'}>
       <main className="pb-24">
-        {/* Animated free banner */}
-        <div className="relative border-b border-border overflow-hidden bg-gradient-to-r from-amber-500/5 via-primary/5 to-amber-500/5">
-          <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 animate-banner-glow" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-center gap-2.5 py-3">
-            <Gift className="w-4 h-4 text-amber-500 animate-pulse" />
-            <span className="text-xs sm:text-sm font-semibold text-foreground">
-              {lang === 'ar'
-                ? '🎁 احصل على مشروع ترحيبي مجاني عند اشتراكك في أول خطة!'
-                : '🎁 Get 1 FREE welcome project when you subscribe to your first plan!'}
-            </span>
-            <span className="text-xs text-amber-500 font-bold">🎁</span>
-          </div>
-        </div>
 
         {/* Header */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-14 pb-8 sm:pt-20 sm:pb-10">
@@ -142,7 +217,7 @@ export default function Pricing() {
                 <div className="w-px h-4 bg-border" />
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-bold text-primary">{profile.quota_projects}</span>
-                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'مشروع متبقي' : 'projects left'}</span>
+                  <span className="text-xs font-medium text-muted-foreground">{lang === 'ar' ? 'رصيد AI متبقي' : 'AI credits left'}</span>
                 </div>
               </div>
             )}
@@ -151,8 +226,8 @@ export default function Pricing() {
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base mt-4 max-w-xl mx-auto leading-relaxed">
               {lang === 'ar'
-                ? 'كل نوع مشروع يكلف عدداً مختلفاً من المشاريع. راجع جدول الاستخدام العادل أدناه.'
-                : 'Each project type costs a different number of projects. See the fair usage table below.'}
+                ? 'كل نوع مشروع يكلف عدداً مختلفاً من رصيد AI. راجع جدول الاستخدام العادل أدناه.'
+                : 'Each project type costs a different number of AI credits. See the fair usage table below.'}
             </p>
           </motion.div>
         </div>

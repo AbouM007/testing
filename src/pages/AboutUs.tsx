@@ -39,7 +39,7 @@ export default function AboutUs() {
           <ul className="text-muted-foreground list-disc pl-5 space-y-2">
             <li>{ar ? 'إنشاء صفحات هبوط بالذكاء الاصطناعي في دقائق' : 'AI-generated landing pages in minutes'}</li>
             <li>{ar ? 'دعم متعدد اللغات بما في ذلك العربية' : 'Multi-language support including Arabic'}</li>
-            <li>{ar ? 'نظام مشاريع مرن يناسب جميع الميزانيات' : 'Flexible project-based system for every budget'}</li>
+            <li>{ar ? 'نظام رصيد AI مرن يناسب جميع الميزانيات' : 'Flexible AI credit system for every budget'}</li>
             <li>{ar ? 'تكامل مع بكسلات التتبع وأدوات التسويق' : 'Tracking pixel integration and marketing tools'}</li>
             <li>{ar ? 'نشر فوري بروابط مخصصة' : 'Instant publishing with custom links'}</li>
           </ul>
@@ -55,7 +55,7 @@ export default function AboutUs() {
 
           <div className="mt-8 p-4 rounded-lg border border-border bg-muted/30">
             <p className="text-sm text-muted-foreground font-semibold">BLDI LLC</p>
-            <p className="text-xs text-muted-foreground/70">4979 DURSTON RD, BOZEMAN, MT 59718</p>
+            <p className="text-xs text-muted-foreground/70">104 CALLECITA PL, SANTA FE, NM 87501</p>
           </div>
         </div>
       </main>

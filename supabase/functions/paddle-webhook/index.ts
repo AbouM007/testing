@@ -172,23 +172,6 @@ Deno.serve(async (req) => {
           else console.log("Project quota added:", quotaProjects, "for user:", userId);
         }
 
-        // Welcome project
-        const { data: existingWelcome } = await supabase
-          .from("credit_transactions").select("id").eq("user_id", userId)
-          .eq("type", "admin_gift").eq("description", "Welcome project (first plan purchase)").limit(1);
-        const { data: existingOldWelcome } = await supabase
-          .from("credit_transactions").select("id").eq("user_id", userId)
-          .eq("type", "admin_gift").eq("description", "Welcome credits (first plan purchase)").limit(1);
-
-        if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
-          const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
-            p_user_id: userId, p_amount: 1, p_type: "admin_gift",
-            p_description: "Welcome project (first plan purchase)", p_performed_by: userId,
-          });
-          if (welcomeErr) console.error("Paddle welcome project error:", JSON.stringify(welcomeErr));
-          else console.log("Paddle welcome project (1) granted to user:", userId);
-        }
-
         // Affiliate commission
         const paddleAmount = data.items?.[0]?.price?.unit_price?.amount;
         const amountUsd = paddleAmount ? Number(paddleAmount) / 100 : 0;

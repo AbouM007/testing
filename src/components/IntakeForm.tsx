@@ -7,6 +7,7 @@ import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, 
 import { canSelectLPType, isBasic as isBasicPlan } from '@/lib/plan-utils';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
@@ -178,15 +179,21 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
         || /no\s*product\s*name/i.test(name)
         || /^product$/i.test(name)
         || /not\s*found/i.test(name)
+        || /^i'?m shopping for\.{0,3}$/i.test(name)
+        || /^shopping for\.{0,3}$/i.test(name)
+        || /^aliexpress\.?/i.test(name)
         || /^(adjust|share|save|home|login|signup|register|temu)$/i.test(name)
         || /unavailable|out\s*of\s*stock|security\s*verification|captcha/i.test(name);
       const isBadDesc = !desc
         || /could not automatically extract/i.test(desc)
         || /couldn.*find.*description/i.test(desc)
-        || /check back lat/i.test(desc);
+        || /check back lat/i.test(desc)
+        || /discover an extensive selection of products from around the globe at competitive prices/i.test(desc)
+        || /seamless shopping experience for all your needs/i.test(desc)
+        || /smarter shopping, better living/i.test(desc);
       const hasNoImage = !data.productImageBase64;
 
-      if (isBadName && (hasNoImage || isBadDesc)) {
+      if (isBadName && hasNoImage && isBadDesc) {
         setReviewFetchError('Could not extract product data from this link. Please try a different URL or enter details manually.');
         setReviewDialogLoading(false);
         return;

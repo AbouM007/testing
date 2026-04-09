@@ -1,8 +1,6 @@
 /**
- * Project cost mapping for the "projects" pricing model.
- * Each generation type has a cost in "projects" units.
- * 
- * For the "credits" model, use the existing credit costs in types/project.ts.
+ * AI credit cost mapping.
+ * Each generation type has a cost in "AI credits" units.
  */
 
 export type ProjectType =
@@ -11,31 +9,31 @@ export type ProjectType =
   | 'video_10' | 'video_15' | 'video_20' | 'video_30' | 'video_40' | 'video_45' | 'video_50' | 'video_60'
   | 'ai_edit';
 
-/** How many "projects" each generation type costs */
+/** How many AI credits each generation type costs */
 export const PROJECT_COSTS: Record<ProjectType, number> = {
-  simple_lp: 1,
-  detailed_lp: 2,
-  advanced_lp: 3,
-  ad_image: 1,
-  video_10: 2,
-  video_15: 3,
-  video_20: 3,
-  video_30: 5,
-  video_40: 6,
-  video_45: 8,
-  video_50: 7,
-  video_60: 9,
+  simple_lp: 5,
+  detailed_lp: 8,
+  advanced_lp: 10,
+  ad_image: 3,
+  video_10: 10,
+  video_15: 15,
+  video_20: 15,
+  video_30: 30,
+  video_40: 35,
+  video_45: 40,
+  video_50: 35,
+  video_60: 45,
   ai_edit: 1,
 };
 
-/** Get project cost for a landing page type */
+/** Get AI credit cost for a landing page type */
 export function getLpProjectCost(lpType?: string): number {
   if (lpType === 'advanced') return PROJECT_COSTS.advanced_lp;
   if (lpType === 'detailed') return PROJECT_COSTS.detailed_lp;
   return PROJECT_COSTS.simple_lp;
 }
 
-/** Get project cost for a video by length */
+/** Get AI credit cost for a video by length */
 export function getVideoProjectCost(videoLength: number): number {
   if (videoLength >= 60) return PROJECT_COSTS.video_60;
   if (videoLength >= 50) return PROJECT_COSTS.video_50;
@@ -48,7 +46,7 @@ export function getVideoProjectCost(videoLength: number): number {
   return PROJECT_COSTS.video_15;
 }
 
-/** Get project cost based on generation flow and intake inputs */
+/** Get AI credit cost based on generation flow and intake inputs */
 export function getProjectCostForFlow(flow: string | null, intakeInputs?: any): number {
   if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad' || flow === 'ugc_v2_ad' || flow === 'ugc_v3_ad') {
     return getVideoProjectCost(intakeInputs?.videoLength || 15);
@@ -59,26 +57,22 @@ export function getProjectCostForFlow(flow: string | null, intakeInputs?: any): 
 
 /** Fair usage table data for display */
 export const FAIR_USAGE_TABLE = [
-  { type: 'Simple Landing Page', type_ar: 'صفحة هبوط بسيطة', cost: 1 },
-  { type: 'Detailed Landing Page', type_ar: 'صفحة هبوط مفصّلة', cost: 2 },
-  { type: 'Advanced Landing Page', type_ar: 'صفحة هبوط متقدمة', cost: 3 },
-  { type: 'Ad Image', type_ar: 'صورة إعلانية', cost: 1 },
-  { type: '10s Video Ad (HeyGen)', type_ar: 'فيديو إعلاني 10 ثانية', cost: 2 },
-  { type: '15-20s Video Ad', type_ar: 'فيديو إعلاني 15-20 ثانية', cost: 3 },
-  { type: '30s Video Ad', type_ar: 'فيديو إعلاني 30 ثانية', cost: 5 },
-  { type: '40s Video Ad', type_ar: 'فيديو إعلاني 40 ثانية', cost: 6 },
-  { type: '45s Video Ad', type_ar: 'فيديو إعلاني 45 ثانية', cost: 8 },
-  { type: '50s Video Ad', type_ar: 'فيديو إعلاني 50 ثانية', cost: 7 },
-  { type: '60s Video Ad', type_ar: 'فيديو إعلاني 60 ثانية', cost: 9 },
+  { type: 'Simple Landing Page (5 blocks)', type_ar: 'صفحة هبوط بسيطة (5 صور)', cost: 5 },
+  { type: 'Detailed Landing Page (6 blocks)', type_ar: 'صفحة هبوط مفصّلة (6 صور)', cost: 8 },
+  { type: 'Advanced Landing Page (7 blocks, 4K)', type_ar: 'صفحة هبوط متقدمة (7 صور، 4K)', cost: 10 },
+  { type: 'Ad Image', type_ar: 'صورة إعلانية', cost: 3 },
+  { type: '15s Video Ad', type_ar: 'فيديو إعلاني 15 ثانية', cost: 15 },
+  { type: '30s Video Ad', type_ar: 'فيديو إعلاني 30 ثانية', cost: 30 },
+  { type: '45s Video Ad', type_ar: 'فيديو إعلاني 45 ثانية', cost: 40 },
   { type: 'AI Image Edit', type_ar: 'تعديل صورة بالذكاء الاصطناعي', cost: 1 },
 ];
 
-/** Plan quota values for display */
+/** Plan quota values (AI credits) */
 export const PLAN_QUOTAS: Record<string, number> = {
-  starter: 3, tester: 3, quick_start: 3,
-  seller: 15, solo_seller: 15,
-  growth: 30, pro: 30, growth_master: 30,
-  agency: 80, agency_elite: 80, expert: 80,
+  starter: 15, tester: 15, quick_start: 15,
+  seller: 80, solo_seller: 80,
+  growth: 160, pro: 160, growth_master: 160,
+  agency: 400, agency_elite: 400, expert: 400,
 };
 
 export function getPlanQuota(planName?: string): number {

@@ -4,7 +4,7 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban } from 'lucide-react';
+import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban, Plus } from 'lucide-react';
 import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -38,6 +38,16 @@ export default function AppLayout() {
             <div className="flex items-center gap-2 shrink-0">
               {user && profile && (
                 <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
+              )}
+              {user && (
+                <Link
+                  to="/new"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{isRTL ? 'مشروع جديد' : 'New Project'}</span>
+                  <span className="sm:hidden">{isRTL ? 'جديد' : 'New'}</span>
+                </Link>
               )}
               {user && profile && (
                 <DropdownMenu>

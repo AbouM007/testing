@@ -396,38 +396,6 @@ Deno.serve(async (req) => {
         }
       }
 
-      // ─── Welcome project: 1 free project on first-ever plan purchase ───
-      const { data: existingWelcome } = await supabase
-        .from("credit_transactions")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("type", "admin_gift")
-        .eq("description", "Welcome project (first plan purchase)")
-        .limit(1);
-
-      const { data: existingOldWelcome } = await supabase
-        .from("credit_transactions")
-        .select("id")
-        .eq("user_id", userId)
-        .eq("type", "admin_gift")
-        .eq("description", "Welcome credits (first plan purchase)")
-        .limit(1);
-
-      if ((existingWelcome?.length ?? 0) === 0 && (existingOldWelcome?.length ?? 0) === 0) {
-        const { error: welcomeErr } = await supabase.rpc("add_project_quota", {
-          p_user_id: userId,
-          p_amount: 1,
-          p_type: "admin_gift",
-          p_description: "Welcome project (first plan purchase)",
-          p_performed_by: userId,
-        });
-        if (welcomeErr) {
-          console.error("[whop-webhook] Failed to add welcome project:", welcomeErr);
-        } else {
-          console.log("[whop-webhook] Welcome project (1) granted to user:", userId);
-        }
-      }
-
       console.log("[whop-webhook] membership activated:", {
         userId,
         plan: plan.name,

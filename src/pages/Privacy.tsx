@@ -26,8 +26,8 @@ export default function Privacy() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'نجمع بريدك الإلكتروني، اسمك، ومعلومات الدفع عبر معالج الدفع لدينا (Paddle).'
-              : 'We collect your email, name, and payment information via our payment processor (Paddle).'}
+              ? 'نجمع بريدك الإلكتروني، اسمك، ومعلومات الدفع عبر معالج الدفع لدينا (DodoPayments).'
+              : 'We collect your email, name, and payment information via our payment processor (DodoPayments).'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
@@ -44,8 +44,8 @@ export default function Privacy() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'نستخدم Paddle كوكيل بيع معتمد (Merchant of Record). يتعاملون مع جميع بيانات الدفع بشكل آمن وفقًا لمعايير PCI-DSS.'
-              : 'We use Paddle as our Merchant of Record. They handle all payment data securely according to PCI-DSS standards.'}
+              ? 'نستخدم DodoPayments كمعالج للمدفوعات. يتعاملون مع جميع بيانات الدفع بشكل آمن وفقًا لمعايير PCI-DSS.'
+              : 'We use DodoPayments as our payment processor. They handle all payment data securely according to PCI-DSS standards.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">

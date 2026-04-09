@@ -22,9 +22,9 @@ const getLpCreditCost = (lpType: string) => {
 };
 
 const getLpProjectCost = (lpType: string) => {
-  if (lpType === 'advanced') return 3;
-  if (lpType === 'detailed') return 2;
-  return 1;
+  if (lpType === 'advanced') return 10;
+  if (lpType === 'detailed') return 8;
+  return 5;
 };
 
 const getVideoCreditCost = (videoLength: number) => {
@@ -34,9 +34,9 @@ const getVideoCreditCost = (videoLength: number) => {
 };
 
 const getVideoProjectCost = (videoLength: number) => {
-  if (videoLength >= 45) return 8;
-  if (videoLength >= 30) return 5;
-  return 3;
+  if (videoLength >= 45) return 40;
+  if (videoLength >= 30) return 30;
+  return 15;
 };
 
 Deno.serve(async (req) => {
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
       projectCost = getVideoProjectCost(intakeInputs.videoLength || 15);
     } else if (flow === 'ad_image') {
       creditCost = 3;
-      projectCost = 1;
+      projectCost = 3;
     } else {
       creditCost = getLpCreditCost(intakeInputs.lpType || 'simple');
       projectCost = getLpProjectCost(intakeInputs.lpType || 'simple');
@@ -141,7 +141,7 @@ Deno.serve(async (req) => {
       // ── Projects model: check quota and deduct ──
       const currentQuota = profile.quota_projects ?? 0;
       if (currentQuota < projectCost) {
-        return json({ error: `Insufficient projects. You need ${projectCost} but have ${currentQuota}.` }, 403);
+        return json({ error: `Insufficient AI credits. You need ${projectCost} but have ${currentQuota}.` }, 403);
       }
 
       const { data: deducted, error: deductError } = await adminClient.rpc('deduct_project_quota', {

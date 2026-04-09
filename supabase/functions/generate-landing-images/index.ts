@@ -84,13 +84,11 @@ Deno.serve(async (req) => {
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
     const cameraAngle = styleSeed?.cameraAngle || 'hero';
-    // Support both legacy single hex string and new array format
     const rawHex = styleSeed?.hex;
     const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
-    if (useKieAi) console.log(`🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
@@ -1181,8 +1179,6 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const particleGlowHex = mixColor('#000000', hex, 0.6); // particles glow in brand color
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
-    const isTestLpSingleBlock = false; // Test LP now uses same flow as standard LP
-    const isSimpleProModel = false;
     const vStitchAspect = '6:19';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
@@ -1274,7 +1270,7 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
       // ── BLOCK 1: HERO — Cinematic Product Reveal ──
       `${vStitch}
 
-BLOCK 1 of 6 — CINEMATIC HERO REVEAL for "${productName}"
+BLOCK 1 of 7 — CINEMATIC HERO REVEAL for "${productName}"
 
 Think: Apple product launch × Nike campaign × luxury perfume ad. This first impression must make jaws drop.
 
@@ -1329,7 +1325,7 @@ ${productRef}`,
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
       `${vStitch}
 
-BLOCK 2 of 6 — PRODUCT DEEP DIVE for "${productName}"
+BLOCK 2 of 7 — PRODUCT DEEP DIVE for "${productName}"
 
 This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
 
@@ -1374,7 +1370,7 @@ ${productRef}`,
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
       `${vStitch}
 
-BLOCK 3 of 6 — SOCIAL PROOF & CREDIBILITY for "${productName}"
+BLOCK 3 of 7 — SOCIAL PROOF & CREDIBILITY for "${productName}"
 
 This block makes the viewer think: "Everyone loves this — I need it too." Build overwhelming social proof.
 
@@ -1416,7 +1412,7 @@ ${productRef}`,
       // ── BLOCK 4: BRAND STORY + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 4 of 6 — BRAND STORY & LIFESTYLE for "${productName}"
+BLOCK 4 of 7 — BRAND STORY & LIFESTYLE for "${productName}"
 
 This block tells the brand's story and shows the product in real-life aspirational scenarios. It bridges credibility with desire.
 
@@ -1450,7 +1446,7 @@ ${productRef}`,
       // ── BLOCK 5: HOW TO USE + TRUST SIGNALS ──
       `${vStitch}
 
-BLOCK 5 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 5 of 7 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
 
@@ -1495,7 +1491,50 @@ ${productRef}`,
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
       `${vStitch}
 
-BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 6 of 7 — SPECS & FAQ for "${productName}"
+
+This block adds technical depth and addresses remaining questions. It bridges trust with the final CTA.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ TECHNICAL SPECIFICATIONS (top 45%):
+- Section title: "${tc.specs?.title || ''}" — bold, clean, with a small 📐 3D icon.
+- 3 SPEC CARDS arranged vertically:
+  * Each card: glassmorphism rectangle with thin ${hex} border, rounded corners.
+  * LEFT: a small solid ${hex} circle with a relevant white line icon.
+  * RIGHT: Bold spec text ONLY — short and factual.
+  * Cards have subtle inner glow and elevation shadow.
+- A SMALL PRODUCT SHOT floating beside the specs — showing the product from a technical angle (top-down or macro detail).
+
+▸ FAQ / COMMON QUESTIONS (45%-75%):
+- Section title: bold, centered.
+- 3 FAQ ITEMS arranged as expandable-style cards (but static image):
+  * Each: a frosted glassmorphism card with a question mark icon in ${hex} circle on the left.
+  * Bold question text. Below: a thin answer line in lighter weight.
+  * Cards stacked vertically with slight spacing.
+
+▸ BRAND PROMISE (75%-100%):
+- A large premium glassmorphism card centered:
+  * "${tc.guarantee?.title || ''}" as headline.
+  * 3 promise points with ${hex} checkmark icons.
+  * A subtle ${hex} glow border around the card.
+- Trust micro-badges at the very bottom edge.
+
+${typoHeader}
+- Specs title: "${tc.specs?.title || ''}"
+- Spec 1: "${tc.specs?.s1 || ''}"
+- Spec 2: "${tc.specs?.s2 || ''}"
+- Spec 3: "${tc.specs?.s3 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+${productRef}`,
+
+      // ── BLOCK 7: OFFER STACK + FINAL CTA ──
+      `${vStitch}
+
+BLOCK 7 of 7 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 This is the CRESCENDO. Everything has built to this moment. The viewer must feel COMPELLED to act NOW. Maximum drama, maximum urgency, maximum desire.
 
@@ -1549,7 +1588,7 @@ ${productRef}`,
       // ── BLOCK 1: HERO + FEATURES ──
       `${vStitch}
 
-BLOCK 1 of 5 — CINEMATIC HERO + FEATURES for "${productName}"
+BLOCK 1 of 6 — CINEMATIC HERO + FEATURES for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1582,7 +1621,7 @@ ${productRef}`,
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 5 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+BLOCK 2 of 6 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1613,7 +1652,7 @@ ${productRef}`,
       // ── BLOCK 3: COMPARISON + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 3 of 5 — COMPARISON & LIFESTYLE for "${productName}"
+BLOCK 3 of 6 — COMPARISON & LIFESTYLE for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1643,7 +1682,7 @@ ${productRef}`,
       // ── BLOCK 4: HOW TO USE + SHIPPING + TRUST ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 4 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1678,10 +1717,52 @@ ${typoHeader}
 - Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 5: OFFER + CTA ──
+      // ── BLOCK 5: SPECS + BRAND PROMISE ──
       `${vStitch}
 
-BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 5 of 6 — SPECS & BRAND PROMISE for "${productName}"
+
+This block adds technical credibility and reinforces the brand promise before the final CTA.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ TECHNICAL SPECIFICATIONS (top 45%):
+- Section title: "${tc.specs?.title || ''}" — bold, clean, with a small 📐 3D icon.
+- 3 SPEC CARDS arranged vertically:
+  * Each card: glassmorphism rectangle with thin ${hex} border, rounded corners.
+  * LEFT: a small solid ${hex} circle with a relevant white line icon.
+  * RIGHT: Bold spec text ONLY — short and factual.
+  * Cards have subtle inner glow and elevation shadow.
+- A SMALL PRODUCT SHOT floating beside the specs — showing the product from a technical angle.
+
+▸ BRAND PROMISE (45%-75%):
+- A large premium glassmorphism card centered:
+  * "${tc.guarantee?.title || ''}" as headline.
+  * 3 promise points with ${hex} checkmark icons: "${tc.guarantee?.line1 || ''}", "${tc.guarantee?.line2 || ''}", "${tc.guarantee?.line3 || ''}".
+  * A subtle ${hex} glow border around the card.
+
+▸ STATS & TRUST (75%-100%):
+- A row of stats in glassmorphism pills: "${tc.stats?.userCount || '50,000+'}", "${tc.stats?.rating || '4.9★'}", "${tc.stats?.satisfactionRate || '98%'}".
+- Large bold numbers in ${hex} + small labels. Trust micro-badges at the bottom edge.
+
+${typoHeader}
+- Specs title: "${tc.specs?.title || ''}"
+- Spec 1: "${tc.specs?.s1 || ''}"
+- Spec 2: "${tc.specs?.s2 || ''}"
+- Spec 3: "${tc.specs?.s3 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 6: OFFER + CTA ──
+      `${vStitch}
+
+BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1725,7 +1806,7 @@ ${productRef}`,
       // ── BLOCK 1: HERO + BENEFITS ──
       `${vStitch}
 
-BLOCK 1 of 4 — CINEMATIC HERO + BENEFITS for "${productName}"
+BLOCK 1 of 5 — CINEMATIC HERO + BENEFITS for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1771,7 +1852,7 @@ ${productRef}`,
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 4 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+BLOCK 2 of 5 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1803,7 +1884,7 @@ ${productRef}`,
       // ── BLOCK 3: USAGE GUIDE + SHIPPING ──
       `${vStitch}
 
-BLOCK 3 of 4 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 3 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1830,10 +1911,42 @@ ${typoHeader}
 - User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
 ${productRef}`,
 
-      // ── BLOCK 4: OFFER + CTA ──
+      // ── BLOCK 4: COMPARISON + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 4 of 4 — OFFER + CTA CLIMAX for "${productName}"
+BLOCK 4 of 5 — COMPARISON & LIFESTYLE for "${productName}"
+
+This block builds desire through comparison and aspirational lifestyle imagery.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ LIFESTYLE PHOTOGRAPHY (top 40%):
+- A CINEMATIC lifestyle scene showing the product IN USE in a real-world context relevant to ${targetCountry}.
+- CINEMATIC LIGHTING: Golden hour warmth or dramatic indoor mood. Shallow depth of field — product razor-sharp, background beautifully blurred with bokeh.
+- The scene tells a STORY — "this is what your life looks like with this product."
+- Color grading: warm tones with ${hex} accent highlights. Premium lifestyle photography.
+
+▸ COMPARISON TABLE (40%-80%):
+- Clean side-by-side comparison layout:
+  * LEFT COLUMN "${productName}": Well-lit product shot, 4-5 rows with ✓ checkmarks in ${hex} circles. Each row: a short advantage text + checkmark. The column has a subtle ${hex} glow/border indicating "winner."
+  * RIGHT COLUMN "Others": Dark silhouette of a generic competing product. Same rows but with ✗ marks in red/gray circles. Muted, less appealing.
+  * A section title above the comparison.
+
+▸ STATS STRIP (80%-100%):
+- A row of stats in glassmorphism pills: "${tc.stats?.userCount || '50,000+'}", "${tc.stats?.rating || '4.9★'}", "${tc.stats?.satisfactionRate || '98%'}".
+- Large bold numbers in ${hex} + small labels. Confidence-building strip.
+
+${typoHeader}
+- Comparison title: "${tc.comparison?.title || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 5: OFFER + CTA ──
+      `${vStitch}
+
+BLOCK 5 of 5 — OFFER + CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1884,13 +1997,15 @@ ${productRef}`,
 
 
     const selectedType = (lpType || 'simple') as string;
+
     let imagePrompts = selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: 9:16 — all tiers use 2K resolution
+    // Per-block Kie.ai config
+    const isAdvanced = selectedType === 'advanced';
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '2K' }));
+      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: isAdvanced ? '4K' : '2K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
@@ -2468,22 +2583,28 @@ ${productRef}`,
       const sections = selectedType === 'simple'
         ? [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
-            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
-            { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+            { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '4', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+            { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ]
         : selectedType === 'detailed'
         ? [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
             { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-            { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-            { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            { id: '3', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+            { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '5', type: 'specs', content: { ...tc.specs, ...tc.guarantee, ...tc.stats } },
+            { id: '6', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ]
         : [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
             { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
             { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
-            { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-            { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            { id: '4', type: 'lifestyle', content: { ...tc.comparison, ...tc.stats } },
+            { id: '5', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '6', type: 'specs', content: { ...tc.specs, ...tc.guarantee } },
+            { id: '7', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ];
 
       if (projectId) {
@@ -2543,22 +2664,28 @@ ${productRef}`,
         const preSections = selectedType === 'simple'
           ? [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
-              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
-              { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+              { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '4', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+              { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ]
           : selectedType === 'detailed'
           ? [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
               { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-              { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-              { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+              { id: '3', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+              { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '5', type: 'specs', content: { ...tc.specs, ...tc.guarantee, ...tc.stats } },
+              { id: '6', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ]
           : [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
               { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
               { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
-              { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-              { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+              { id: '4', type: 'lifestyle', content: { ...tc.comparison, ...tc.stats } },
+              { id: '5', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '6', type: 'specs', content: { ...tc.specs, ...tc.guarantee } },
+              { id: '7', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ];
 
         const existingTc = await storageClient.from('projects').select('text_content').eq('id', projectId).single();

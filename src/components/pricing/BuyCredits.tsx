@@ -1,14 +1,16 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { AlertTriangle, Loader2, FolderKanban } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
+import { openDodoCheckout } from '@/lib/dodo-sdk';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
 
-const PROJECTS_PER_DOLLAR = 1;
+const CREDITS_PER_DOLLAR = 5;
 const MIN_AMOUNT = 1;
 const PRESETS = [5, 10, 25];
 
@@ -18,9 +20,24 @@ export function BuyCredits() {
   const navigate = useNavigate();
   const [amount, setAmount] = useState('');
   const [loading, setLoading] = useState(false);
+  const [gateway, setGateway] = useState<'whop' | 'dodo'>('whop');
+  const [dodoProductId, setDodoProductId] = useState('');
+
+  useEffect(() => {
+    supabase
+      .from('app_settings')
+      .select('key, value')
+      .in('key', ['credit_topup_gateway', 'credit_topup_dodo_product_id'])
+      .then(({ data }) => {
+        data?.forEach((s: any) => {
+          if (s.key === 'credit_topup_gateway') setGateway(s.value === 'dodo' ? 'dodo' : 'whop');
+          if (s.key === 'credit_topup_dodo_product_id') setDodoProductId(s.value || '');
+        });
+      });
+  }, []);
 
   const dollars = parseFloat(amount) || 0;
-  const projects = Math.floor(dollars * PROJECTS_PER_DOLLAR);
+  const credits = Math.floor(dollars * CREDITS_PER_DOLLAR);
   const isValid = dollars >= MIN_AMOUNT;
 
   const handleBuy = async () => {
@@ -32,13 +49,44 @@ export function BuyCredits() {
 
     setLoading(true);
     try {
-      navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(projects)}`);
+      if (gateway === 'dodo') {
+        if (!dodoProductId) {
+          toast.error(lang === 'ar' ? 'بوابة الدفع غير مكتملة الإعداد' : 'Payment gateway not fully configured. Please set the Product ID in admin settings.');
+          return;
+        }
+        // Use DodoPayments overlay checkout
+        const { data, error } = await supabase.functions.invoke('create-dodo-checkout', {
+          body: {
+            productId: dodoProductId,
+            planId: 'credits',
+            yearly: false,
+            creditAmount: dollars,
+            creditProjects: credits,
+            lang,
+          },
+        });
+
+        if (error || !data?.ok) {
+          toast.error(data?.error || 'Failed to create checkout');
+          return;
+        }
+
+        const checkoutUrl = data?.data?.url;
+        if (!checkoutUrl) {
+          toast.error(lang === 'ar' ? 'لم يتم إنشاء رابط الدفع' : 'No checkout URL returned');
+          return;
+        }
+
+        openDodoCheckout(checkoutUrl);
+      } else {
+        navigate(`/checkout/whop/credits?amount=${encodeURIComponent(dollars)}&projects=${encodeURIComponent(credits)}`);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const unitLabel = lang === 'ar' ? 'مشاريع' : 'projects';
+  const unitLabel = lang === 'ar' ? 'رصيد AI' : 'AI credits';
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6">
@@ -61,13 +109,13 @@ export function BuyCredits() {
           {/* Header */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 mb-3">
-              <FolderKanban className="w-6 h-6 text-primary" />
+              <Sparkles className="w-6 h-6 text-primary" />
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-              {lang === 'ar' ? 'شراء مشاريع إضافية' : 'Buy Extra Projects'}
+              {lang === 'ar' ? 'شراء رصيد AI إضافي' : 'Buy Extra AI Credits'}
             </h2>
             <p className="text-sm text-muted-foreground mt-1.5 max-w-sm mx-auto">
-              {lang === 'ar' ? 'أضف مشاريع إضافية لرصيدك بدون اشتراك' : 'Add extra projects to your balance without a subscription'}
+              {lang === 'ar' ? 'أضف رصيد AI إضافي بدون اشتراك' : 'Add extra AI credits to your balance without a subscription'}
             </p>
           </div>
 
@@ -103,13 +151,13 @@ export function BuyCredits() {
               />
             </div>
             <div className="flex items-center gap-1.5 px-5 h-12 rounded-xl bg-primary/10 border border-primary/20 text-primary font-extrabold text-xl min-w-[110px] justify-center">
-              <FolderKanban className="w-4 h-4" />
-              {projects}
+              <Sparkles className="w-4 h-4" />
+              {credits}
             </div>
           </div>
 
           <p className="text-[11px] text-muted-foreground text-center mb-5">
-            {lang === 'ar' ? `مشروع واحد لكل دولار` : `1 project per $1`}
+            {lang === 'ar' ? `5 أرصدة AI لكل دولار` : `5 AI credits per $1`}
           </p>
 
           <Button
@@ -121,12 +169,12 @@ export function BuyCredits() {
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin mr-2" />
             ) : (
-              <FolderKanban className="w-4 h-4 mr-2" />
+              <Sparkles className="w-4 h-4 mr-2" />
             )}
             {loading
               ? (lang === 'ar' ? 'جاري المعالجة...' : 'Processing...')
               : isValid
-                ? `${lang === 'ar' ? 'شراء' : 'Buy'} ${projects} ${unitLabel} — $${dollars.toFixed(2)}`
+                ? `${lang === 'ar' ? 'شراء' : 'Buy'} ${credits} ${unitLabel} — $${dollars.toFixed(2)}`
                 : (lang === 'ar' ? 'أدخل المبلغ' : 'Enter amount')}
           </Button>
         </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Loader2, Crown, Star, Zap, Gift, FolderKanban } from 'lucide-react';
+import { Check, Loader2, Crown, Star, Zap, Sparkles } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/hooks/useAuth';
 import { motion } from 'framer-motion';
@@ -33,16 +33,21 @@ interface PricingCardProps {
   isMobile?: boolean;
   isCurrentPlan: boolean;
   hasAnyPlan: boolean;
+  userPlanSortOrder: number;
   isYearly: boolean;
   hasStripe: boolean;
   hasPaddle: boolean;
   hasWhop: boolean;
+  hasFastSpring?: boolean;
+  hasDodo?: boolean;
   checkoutLoading: string | null;
   paddleReady: boolean;
   whatsappNumber: string;
   userEmail: string;
   onStripeCheckout: (plan: PricingPlan) => void;
   onPaddleCheckout: (plan: PricingPlan) => void;
+  onFastSpringCheckout?: (plan: PricingPlan) => void;
+  onDodoCheckout?: (plan: PricingPlan) => void;
   isLast: boolean;
 }
 
@@ -57,32 +62,46 @@ const FEATURE_AR: Record<string, string> = {
   'All LP types unlocked': 'جميع أنواع صفحات الهبوط مفتوحة',
   'All LP types available': 'جميع أنواع صفحات الهبوط متاحة',
   'All export formats (WebP, PNG, JPEG)': 'جميع صيغ التصدير (WebP, PNG, JPEG)',
-  'AI edits at 1 project per change': 'تعديلات الذكاء الاصطناعي بمشروع واحد لكل تغيير',
-  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي بمشروع واحد لكل تغيير',
+  'AI edits at 1 AI credit per change': 'تعديلات الذكاء الاصطناعي برصيد AI واحد لكل تغيير',
+  'AI edits at 1 credit per change': 'تعديلات الذكاء الاصطناعي برصيد AI واحد لكل تغيير',
+  'AI edits at 1 project per change': 'تعديلات الذكاء الاصطناعي برصيد AI واحد لكل تغيير',
   'One-click Publishing': 'نشر بنقرة واحدة',
   'One-click to Publish online': 'نشر أونلاين بنقرة واحدة',
   'Order Management & CSV export': 'إدارة الطلبات وتصدير CSV',
   'Support available': 'دعم فني متاح',
   'Support': 'دعم فني',
-  'Up to 3 Projects + 1 FREE Welcome Project': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
-  'Up to 15 Projects + 1 FREE Welcome Project': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
-  'Up to 30 Projects + 1 FREE Welcome Project': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
-  'Up to 80 Projects + 1 FREE Welcome Project': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
-  '3 Projects + 1 FREE Welcome Project': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
-  '15 Projects + 1 FREE Welcome Project': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
-  '30 Projects + 1 FREE Welcome Project': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
-  '80 Projects + 1 FREE Welcome Project': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
-  '15 Credits + 1 FREE Welcome LP': 'حتى 3 مشاريع + مشروع ترحيبي مجاني',
-  '80 Credits + 1 FREE Welcome LP': 'حتى 15 مشروع + مشروع ترحيبي مجاني',
-  '160 Credits + 1 FREE Welcome LP': 'حتى 30 مشروع + مشروع ترحيبي مجاني',
-  '400 Credits + 1 FREE Welcome LP': 'حتى 80 مشروع + مشروع ترحيبي مجاني',
+  'Up to 15 AI Credits + 5 FREE Welcome Credits': '15 رصيد AI',
+  'Up to 80 AI Credits + 5 FREE Welcome Credits': '80 رصيد AI',
+  'Up to 160 AI Credits + 5 FREE Welcome Credits': '160 رصيد AI',
+  'Up to 400 AI Credits + 5 FREE Welcome Credits': '400 رصيد AI',
+  'Up to 15 AI Credits': '15 رصيد AI',
+  'Up to 80 AI Credits': '80 رصيد AI',
+  'Up to 160 AI Credits': '160 رصيد AI',
+  'Up to 400 AI Credits': '400 رصيد AI',
+  '15 AI Credits': '15 رصيد AI',
+  '80 AI Credits': '80 رصيد AI',
+  '160 AI Credits': '160 رصيد AI',
+  '400 AI Credits': '400 رصيد AI',
+  'Up to 3 Projects + 1 FREE Welcome Project': '15 رصيد AI',
+  'Up to 15 Projects + 1 FREE Welcome Project': '80 رصيد AI',
+  'Up to 30 Projects + 1 FREE Welcome Project': '160 رصيد AI',
+  'Up to 80 Projects + 1 FREE Welcome Project': '400 رصيد AI',
+  '3 Projects + 1 FREE Welcome Project': '15 رصيد AI',
+  '15 Projects + 1 FREE Welcome Project': '80 رصيد AI',
+  '30 Projects + 1 FREE Welcome Project': '160 رصيد AI',
+  '80 Projects + 1 FREE Welcome Project': '400 رصيد AI',
+  '15 Credits + 1 FREE Welcome LP': '15 رصيد AI',
+  '80 Credits + 1 FREE Welcome LP': '80 رصيد AI',
+  '160 Credits + 1 FREE Welcome LP': '160 رصيد AI',
+  '400 Credits + 1 FREE Welcome LP': '400 رصيد AI',
   'Facebook & TikTok Pixels available (beta)': 'بكسلات Facebook و TikTok متاحة (تجريبي)',
   'FB/TikTok/Snap Pixel integration (beta)': 'تكامل بكسلات FB/TikTok/Snap (تجريبي)',
   'FB/TikTok/Snap Pixel integration': 'تكامل بكسلات FB/TikTok/Snap',
   'Priority AI Queue — 1.5x faster generation': 'أولوية في الذكاء الاصطناعي — إنشاء أسرع 1.5×',
   'Premium Direct Support': 'دعم مباشر متميّز',
-  'Largest project bundle for massive scaling': 'أكبر حزمة مشاريع للتوسع الضخم',
-  'Largest credit bundle for massive scaling': 'أكبر حزمة مشاريع للتوسع الضخم',
+  'Largest AI credit bundle for massive scaling': 'أكبر حزمة رصيد AI للتوسع الضخم',
+  'Largest project bundle for massive scaling': 'أكبر حزمة رصيد AI للتوسع الضخم',
+  'Largest credit bundle for massive scaling': 'أكبر حزمة رصيد AI للتوسع الضخم',
   'VIP Priority — Fastest AI generation': 'أولوية VIP — أسرع إنشاء بالذكاء الاصطناعي',
   'Dedicated premium support': 'دعم متميّز مخصص',
   'Simple LPs unlocked': 'صفحات هبوط بسيطة مفتوحة',
@@ -95,8 +114,9 @@ const FEATURE_AR: Record<string, string> = {
   'All advanced features, pixels & exports': 'جميع المزايا المتقدمة والبكسلات والتصدير',
   'AI image generation': 'توليد صور بالذكاء الاصطناعي',
   'Download as Png / Jpeg / Webp': 'تحميل بصيغة Png / Jpeg / Webp',
-  'AI editing (1 project/edit)': 'تعديل بالذكاء الاصطناعي (مشروع واحد/تعديل)',
-  'AI editing (1 credit/edit)': 'تعديل بالذكاء الاصطناعي (مشروع واحد/تعديل)',
+  'AI editing (1 AI credit/edit)': 'تعديل بالذكاء الاصطناعي (رصيد AI واحد/تعديل)',
+  'AI editing (1 credit/edit)': 'تعديل بالذكاء الاصطناعي (رصيد AI واحد/تعديل)',
+  'AI editing (1 project/edit)': 'تعديل بالذكاء الاصطناعي (رصيد AI واحد/تعديل)',
   'Publish landing pages (Beta)': 'نشر صفحات الهبوط (تجريبي)',
   'Check & export orders': 'عرض وتصدير الطلبات',
   'Tracking pixels': 'بكسلات التتبع',
@@ -120,7 +140,7 @@ function buildWhatsAppUrl(number: string, planName: string, totalPrice: number, 
   const madPrice = MAD_PRICES[planName.toLowerCase()] ?? totalPrice;
   const emailPart = email ? ` My email: ${email}` : '';
   return `https://wa.me/${number}?text=${encodeURIComponent(
-    `Hi! I'd like to purchase the *${planName}* plan (Up to ${quota} projects for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
+    `Hi! I'd like to purchase the *${planName}* plan (Up to ${quota} AI credits for ${madPrice} MAD/month). Please send me payment details.${emailPart}`
   )}`;
 }
 
@@ -141,10 +161,10 @@ const TIER_BORDER: Record<string, string> = {
 
 export function PricingCard({
   plan, index, isActive = false, isMobile = false,
-  isCurrentPlan, hasAnyPlan, isYearly,
-  hasStripe, hasPaddle, hasWhop,
+  isCurrentPlan, hasAnyPlan, userPlanSortOrder, isYearly,
+  hasStripe, hasPaddle, hasWhop, hasFastSpring = false, hasDodo = false,
   checkoutLoading, paddleReady, whatsappNumber, userEmail,
-  onStripeCheckout, onPaddleCheckout, isLast,
+  onStripeCheckout, onPaddleCheckout, onFastSpringCheckout, onDodoCheckout, isLast,
 }: PricingCardProps) {
   const { t, lang } = useLanguage();
   const { profile } = useAuth();
@@ -152,17 +172,28 @@ export function PricingCard({
   const [mobileExpanded, setMobileExpanded] = useState(false);
 
   const FEATURE_NORMALIZED: Record<string, string> = {
-    '10 Credits + 1 FREE Welcome LP': 'Up to 3 Projects + 1 FREE Welcome Project',
-    '15 Credits + 1 FREE Welcome LP': 'Up to 3 Projects + 1 FREE Welcome Project',
-    '65 Credits + 1 FREE Welcome LP': 'Up to 15 Projects + 1 FREE Welcome Project',
-    '80 Credits + 1 FREE Welcome LP': 'Up to 15 Projects + 1 FREE Welcome Project',
-    '150 Credits + 1 FREE Welcome LP': 'Up to 30 Projects + 1 FREE Welcome Project',
-    '160 Credits + 1 FREE Welcome LP': 'Up to 30 Projects + 1 FREE Welcome Project',
-    '400 Credits + 1 FREE Welcome LP': 'Up to 80 Projects + 1 FREE Welcome Project',
-    '450 Credits + 1 FREE Welcome LP': 'Up to 80 Projects + 1 FREE Welcome Project',
-    'AI edits at 1 credit per change': 'AI edits at 1 project per change',
-    'AI editing (1 credit/edit)': 'AI editing (1 project/edit)',
-    'Largest credit bundle for massive scaling': 'Largest project bundle for massive scaling',
+    '10 Credits + 1 FREE Welcome LP': '15 AI Credits',
+    '15 Credits + 1 FREE Welcome LP': '15 AI Credits',
+    '65 Credits + 1 FREE Welcome LP': '80 AI Credits',
+    '80 Credits + 1 FREE Welcome LP': '80 AI Credits',
+    '150 Credits + 1 FREE Welcome LP': '160 AI Credits',
+    '160 Credits + 1 FREE Welcome LP': '160 AI Credits',
+    '400 Credits + 1 FREE Welcome LP': '400 AI Credits',
+    '450 Credits + 1 FREE Welcome LP': '400 AI Credits',
+    'Up to 3 Projects + 1 FREE Welcome Project': '15 AI Credits',
+    'Up to 15 Projects + 1 FREE Welcome Project': '80 AI Credits',
+    'Up to 30 Projects + 1 FREE Welcome Project': '160 AI Credits',
+    'Up to 80 Projects + 1 FREE Welcome Project': '400 AI Credits',
+    'Up to 15 AI Credits': '15 AI Credits',
+    'Up to 80 AI Credits': '80 AI Credits',
+    'Up to 160 AI Credits': '160 AI Credits',
+    'Up to 400 AI Credits': '400 AI Credits',
+    'AI edits at 1 credit per change': 'AI edits at 1 AI credit per change',
+    'AI edits at 1 project per change': 'AI edits at 1 AI credit per change',
+    'AI editing (1 credit/edit)': 'AI editing (1 AI credit/edit)',
+    'AI editing (1 project/edit)': 'AI editing (1 AI credit/edit)',
+    'Largest credit bundle for massive scaling': 'Largest AI credit bundle for massive scaling',
+    'Largest project bundle for massive scaling': 'Largest AI credit bundle for massive scaling',
   };
 
   const hasAnyPayment = hasStripe || hasPaddle || hasWhop;
@@ -188,37 +219,44 @@ export function PricingCard({
   const priceInt = String(displayPrice.toFixed(2)).split('.')[0];
   const priceDec = String(displayPrice.toFixed(2)).split('.')[1];
 
+  const planSortOrder = plan.sort_order ?? 0;
+  const isDowngrade = hasAnyPlan && userPlanSortOrder > 0 && planSortOrder < userPlanSortOrder;
   const btnLabel = isCurrentPlan
-    ? t('pricing.subscribed')
-    : hasAnyPlan ? t('pricing.upgrade') : t('pricing.subscribe');
+    ? (lang === 'ar' ? 'مشترك ✓' : 'Subscribed ✓')
+    : isDowngrade
+      ? (lang === 'ar' ? 'تخفيض' : 'Downgrade')
+      : hasAnyPlan
+        ? (lang === 'ar' ? 'ترقية' : 'Upgrade')
+        : (lang === 'ar' ? 'اشترك الآن' : 'Subscribe');
 
   // Descriptions
   const getDesc = () => {
     const k = plan.name.toLowerCase();
-    // Projects model descriptions
     if (lang === 'ar') {
       if (k === 'starter' || k === 'tester' || k === 'quick_start')
-        return `حتى ${quota} مشاريع شهرياً.\nمثالي لاختبار المنتجات.`;
+        return `حتى ${quota} رصيد AI شهرياً.\nمثالي لاختبار المنتجات.`;
       if (k === 'seller' || k === 'solo_seller')
-        return `حتى ${quota} مشروع شهرياً.\nمصمم للبائعين المتنامين.`;
+        return `حتى ${quota} رصيد AI شهرياً.\nمصمم للبائعين المتنامين.`;
       if (k === 'growth' || k === 'pro' || k === 'growth_master')
-        return `حتى ${quota} مشروع شهرياً.\nللبائعين المحترفين.`;
-      return `حتى ${quota} مشروع شهرياً.\nللوكالات وكبار البائعين.`;
+        return `حتى ${quota} رصيد AI شهرياً.\nللبائعين المحترفين.`;
+      return `حتى ${quota} رصيد AI شهرياً.\nللوكالات وكبار البائعين.`;
     }
     if (k === 'starter' || k === 'tester' || k === 'quick_start')
-      return `Up to ${quota} projects/month.\nPerfect for testing products.`;
+      return `Up to ${quota} AI credits/month.\nPerfect for testing products.`;
     if (k === 'seller' || k === 'solo_seller')
-      return `Up to ${quota} projects/month.\nBuilt for growing sellers.`;
+      return `Up to ${quota} AI credits/month.\nBuilt for growing sellers.`;
     if (k === 'growth' || k === 'pro' || k === 'growth_master')
-      return `Up to ${quota} projects/month.\nFor professional sellers scaling up.`;
-    return `Up to ${quota} projects/month.\nFor agencies and high-volume sellers.`;
+      return `Up to ${quota} AI credits/month.\nFor professional sellers scaling up.`;
+    return `Up to ${quota} AI credits/month.\nFor agencies and high-volume sellers.`;
   };
 
-  const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop') => {
+  const handleCheckout = (gateway: 'stripe' | 'paddle' | 'whop' | 'fastspring' | 'dodo') => {
     fireAddToCart(plan.name, plan.price_mad);
     setTimeout(() => {
       if (gateway === 'stripe') onStripeCheckout(plan);
       else if (gateway === 'paddle') onPaddleCheckout(plan);
+      else if (gateway === 'fastspring') onFastSpringCheckout?.(plan);
+      else if (gateway === 'dodo') onDodoCheckout?.(plan);
       else navigate(`/checkout/whop/${plan.id}?billing=${isYearly ? 'yearly' : 'monthly'}`);
     }, 300);
   };
@@ -229,9 +267,11 @@ export function PricingCard({
 
     const btnClass = isCurrentPlan
       ? `${baseClasses} bg-primary/15 text-primary border-2 border-primary/30 cursor-default`
-      : isSeller
-        ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
-        : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
+      : isDowngrade
+        ? `${baseClasses} bg-muted text-muted-foreground hover:bg-muted/80 border border-border shadow-sm`
+        : isSeller
+          ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
+          : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
 
     if (hasStripe) {
       return (
@@ -254,6 +294,23 @@ export function PricingCard({
     if (hasWhop) {
       return (
         <button onClick={() => handleCheckout('whop')} className={btnClass}>
+          <Zap className="w-4 h-4" />
+          {btnLabel}
+        </button>
+      );
+    }
+    if (hasFastSpring) {
+      return (
+        <button onClick={() => handleCheckout('fastspring')} disabled={isCurrentPlan} className={btnClass}>
+          <Zap className="w-4 h-4" />
+          {btnLabel}
+        </button>
+      );
+    }
+    if (hasDodo) {
+      return (
+        <button onClick={() => handleCheckout('dodo')} disabled={checkoutLoading === plan.id || isCurrentPlan} className={btnClass}>
+          {checkoutLoading === plan.id && <Loader2 className="w-4 h-4 animate-spin" />}
           <Zap className="w-4 h-4" />
           {btnLabel}
         </button>
@@ -304,8 +361,8 @@ export function PricingCard({
         {/* Top badge: projects */}
         <div className="flex justify-center -mt-1 mb-2">
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary/15 border border-primary/30 text-[11px] font-bold text-primary">
-            <FolderKanban className="w-3 h-3" />
-            {lang === 'ar' ? `حتى ${quota} مشروع` : `Up to ${quota} projects`}
+            <Sparkles className="w-3 h-3" />
+            {lang === 'ar' ? `حتى ${quota} رصيد AI` : `Up to ${quota} AI credits`}
           </span>
         </div>
 
@@ -329,10 +386,7 @@ export function PricingCard({
         {/* Projects count pill */}
         <div className="flex flex-col items-center gap-1.5 mb-3 sm:mb-4">
           <span className="inline-flex items-center justify-center gap-1.5 px-5 py-2 rounded-full bg-primary/10 border border-primary/20 text-sm sm:text-base font-extrabold text-primary whitespace-nowrap">
-            🚀 {quota} {lang === 'ar' ? 'مشاريع' : 'Projects'}
-            <span className="inline-flex items-center gap-1 text-amber-500">
-              + 1 <Gift className="w-4 h-4" />
-            </span>
+            🚀 {lang === 'ar' ? `حتى ${Math.floor(quota / 3)} مشروع` : `Up to ${Math.floor(quota / 3)} Projects`}
           </span>
         </div>
 
@@ -372,7 +426,7 @@ export function PricingCard({
         {/* Cancel note for current plan */}
         {isCurrentPlan && (
           <p className="text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
-            {t('pricing.cancelNote')} <a href="mailto:Customer@CreaX.live" className="text-primary hover:underline">Customer@CreaX.live</a>
+            {t('pricing.cancelNote')} <a href="mailto:support@creax.io" className="text-primary hover:underline">support@creax.io</a>
           </p>
         )}
 

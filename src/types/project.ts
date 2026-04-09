@@ -164,9 +164,9 @@ export interface AdIntakeFormData {
 }
 
 export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
-  { value: 'simple', label: 'Simple', description: 'Clean & effective — 4 rich blocks with all essentials, straight to the point.', blocks: 4, credits: 5 },
-  { value: 'detailed', label: 'Detailed', description: '5 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 5, credits: 8 },
-  { value: 'advanced', label: 'Advanced', description: '6 premium blocks — the complete package with every detail and maximum impact.', blocks: 6, credits: 10 },
+  { value: 'simple', label: 'Simple', description: 'Clean & effective — 5 rich blocks with all essentials, straight to the point.', blocks: 5, credits: 5 },
+  { value: 'detailed', label: 'Detailed', description: '6 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 6, credits: 8 },
+  { value: 'advanced', label: 'Advanced', description: '7 premium 4K blocks — the complete package with every detail and maximum impact.', blocks: 7, credits: 10 },
 ];
 
 export interface IntakeFormData {

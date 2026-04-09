@@ -53,12 +53,12 @@ export default function RefundPolicy() {
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
-            {ar ? '4. حصة المشاريع' : '4. Project Quota'}
+            {ar ? '4. رصيد AI' : '4. AI Credits'}
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'بمجرد استخدام حصة المشاريع لإنشاء محتوى (صفحات هبوط، صور إعلانية، فيديوهات)، فإنها غير قابلة للاسترداد.'
-              : 'Once your project quota is used for generations (landing pages, ad images, videos), it is non-refundable.'}
+              ? 'بمجرد استخدام رصيد AI لإنشاء محتوى (صفحات هبوط، صور إعلانية، فيديوهات)، فإنه غير قابل للاسترداد.'
+              : 'Once your AI credits are used for generations (landing pages, ad images, videos), they are non-refundable.'}
           </p>
         </div>
       </main>
