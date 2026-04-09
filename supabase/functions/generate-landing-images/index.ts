@@ -1180,8 +1180,6 @@ VISUAL REFERENCE: The attached product photo is the ONLY source of truth for app
     const accentSplashHex = mixColor('#0a0a0c', hex, 0.25); // nebula/splash accent
 
     const vStitchAspect = '6:19';
-    const isSimpleProModel = false;
-    const vStitchAspect = '6:19';
     const vStitch = `You are an elite advertising art director at a top-tier agency (Wieden+Kennedy / AKQA level). You're creating ONE ultra-tall (${vStitchAspect} ratio) image block for a premium e-commerce landing page that looks like it cost $50,000 to produce.
 
 OUTPUT REQUIREMENTS:
@@ -1888,8 +1886,9 @@ ${productRef}`,
         : simplePrompts;
 
     // Per-block Kie.ai config
+    const isAdvanced = selectedType === 'advanced';
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '2K' }));
+      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: isAdvanced ? '4K' : '2K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
