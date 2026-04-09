@@ -635,14 +635,17 @@ Deno.serve(async (req) => {
         .eq("id", projectId).single();
       const clipPipeline = (clipProj?.text_content as any)?.ugc_v3_pipeline || {};
       const clipIntake = (clipProj?.text_content as any)?.intake_inputs || {};
-      const extensionsNeeded = clipPipeline.extensionsNeeded ?? 0;
+      // Fallback: recompute from videoLength if not stored in pipeline (e.g. race on first callback)
+      const extensionsNeeded = clipPipeline.extensionsNeeded
+        ?? Math.max(0, Math.ceil(((clipIntake.videoLength || 8) - 8) / 8));
       const extensionsDone = clipPipeline.extensionsDone ?? 0;
       const originalTaskId = clipPipeline.originalTaskId || clipPipeline.taskIds?.[0];
       const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
         `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
 
+      console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
+
       if (extensionsNeeded > 0) {
-        // Dispatch first extension — include extTaskId in callback URL for polling fallback
         const extTaskId = await dispatchVeo3Extend({
           taskId: originalTaskId,
           prompt: veo3Prompt,
@@ -656,6 +659,11 @@ Deno.serve(async (req) => {
             ...freshText2,
             ugc_v3_pipeline: {
               ...clipPipeline,
+              // Always persist these so veo_extend_done can rely on them
+              targetDuration: clipPipeline.targetDuration || clipIntake.videoLength || 8,
+              extensionsNeeded,
+              extensionsDone: 0,
+              originalTaskId: clipPipeline.originalTaskId || clipPipeline.taskIds?.[0],
               extendTaskIds: [extTaskId],
               step_state: { ...clipPipeline.step_state, veo_extend_1: { status: "running", taskId: extTaskId } },
             },
@@ -716,7 +724,8 @@ Deno.serve(async (req) => {
         (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
       const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
 
-      console.log(`[UGC-V3] Extension ${extensionIndex} callback: state=${kieState}`);
+      console.log(`[UGC-V3] veo_extend_done: extensionIndex=${extensionIndex} state=${kieState} isSuccess=${isSuccess} isFailure=${isFailure}`);
+      console.log(`[UGC-V3] veo_extend_done raw body: ${JSON.stringify(body).substring(0, 500)}`);
 
       if (!isSuccess && !isFailure) {
         return json({ ok: true, state: kieState });
@@ -794,25 +803,33 @@ Deno.serve(async (req) => {
       }
 
       // All extensions done — download and store the final video
-      let videoUrl = extractVideoUrl(body);
+      const finalExtTaskId = extendTaskIds[extensionIndex - 1];
+      console.log(`[UGC-V3] Final extension done. taskId=${finalExtTaskId} body.data.state=${body?.data?.state}`);
+      console.log(`[UGC-V3] Extension callback body sample: ${JSON.stringify(body).substring(0, 400)}`);
 
-      // Fallback: poll recordInfo if callback didn't include the URL
-      if (!videoUrl) {
-        const finalExtTaskId = extendTaskIds[extensionIndex - 1];
-        console.warn(`[UGC-V3] No video URL in extension callback — polling recordInfo for taskId=${finalExtTaskId}`);
-        if (finalExtTaskId) {
-          for (let i = 0; i < 20 && !videoUrl; i++) {
-            await new Promise(r => setTimeout(r, 5_000));
-            try {
-              const pr = await fetch(`${KIE_BASE}/api/v1/jobs/recordInfo?taskId=${finalExtTaskId}`, {
-                headers: { Authorization: `Bearer ${KIE_API_KEY}` },
-              });
-              if (pr.ok) {
-                const pd = await pr.json();
+      let videoUrl = extractVideoUrl(body);
+      console.log(`[UGC-V3] extractVideoUrl from callback: ${videoUrl?.substring(0, 80) ?? "null"}`);
+
+      // Fallback: poll the Veo-specific record endpoint (recordInfo returns source video for extend tasks)
+      if (!videoUrl && finalExtTaskId) {
+        console.warn(`[UGC-V3] No URL in callback — polling /veo/record for taskId=${finalExtTaskId}`);
+        for (let i = 0; i < 24 && !videoUrl; i++) {
+          await new Promise(r => setTimeout(r, 5_000));
+          try {
+            // Try Veo-specific record endpoint first
+            const pr = await fetch(`${KIE_BASE}/api/v1/veo/record?taskId=${finalExtTaskId}`, {
+              headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+            });
+            if (pr.ok) {
+              const pd = await pr.json();
+              console.log(`[UGC-V3] /veo/record poll ${i + 1}: state=${pd?.data?.state} sample=${JSON.stringify(pd).substring(0, 200)}`);
+              const state = pd?.data?.state || pd?.data?.status;
+              if (["fail", "failed", "error"].includes(state)) break;
+              if (state === "success" || state === "completed") {
                 videoUrl = extractVideoUrl(pd) || extractVideoUrl({ data: pd?.data });
               }
-            } catch (_) { /* continue polling */ }
-          }
+            }
+          } catch (_) { /* continue polling */ }
         }
       }
 
