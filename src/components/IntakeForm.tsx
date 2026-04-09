@@ -7,6 +7,7 @@ import { ArrowRight, Sparkles, Globe, DollarSign, Link2, Loader2, CheckCircle2, 
 import { canSelectLPType, isBasic as isBasicPlan } from '@/lib/plan-utils';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { ColorHarmonyPicker } from './ColorHarmonyPicker';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
@@ -28,6 +29,8 @@ interface IntakeFormProps {
 
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false, pricingModel = 'credits', userQuota = 0 }: IntakeFormProps) {
   const { t, lang } = useLanguage();
+  const { profile: authProfile } = useAuth();
+  const isAdmin = authProfile?.is_admin === true;
   const { flow: onboardingFlow } = useOnboardingFlow();
   const isProjectsModel = pricingModel === 'projects';
   const [step, setStep] = useState(0);
@@ -534,7 +537,7 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">{t('intake.lpStyle')}</label>
                 <div className="grid grid-cols-3 gap-2">
-                  {LP_TYPES.map((lpType) => {
+                  {LP_TYPES.filter(lp => !lp.adminOnly || isAdmin).map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
                     const isGuest = userPlan === 'free' && userCredits === 0 && onboardingFlow !== 'watermark';
                     const isLockedByAuth = lpType.value !== 'simple' && isGuest;
