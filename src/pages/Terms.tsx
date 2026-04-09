@@ -44,8 +44,8 @@ export default function Terms() {
           </h2>
           <p className="text-muted-foreground">
             {ar
-              ? 'تتم معالجة جميع المدفوعات بواسطة Paddle. بالاشتراك، فإنك توافق على تقديم معلومات دفع صالحة.'
-              : 'All payments are processed by Paddle. By subscribing, you agree to provide valid payment information.'}
+              ? 'تتم معالجة جميع المدفوعات بواسطة DodoPayments. بالاشتراك، فإنك توافق على تقديم معلومات دفع صالحة. يعتمد نظام الفوترة على رصيد AI يُجدد شهرياً أو سنوياً حسب خطتك.'
+              : 'All payments are processed by DodoPayments. By subscribing, you agree to provide valid payment information. Our billing system is based on AI credits that renew monthly or yearly depending on your plan.'}
           </p>
 
           <h2 className="text-xl font-semibold text-foreground mt-8 mb-3">
