@@ -536,8 +536,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
               {/* Landing Page Type */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-foreground">{t('intake.lpStyle')}</label>
-                <div className={`grid gap-2 ${isAdmin ? 'grid-cols-4' : 'grid-cols-3'}`}>
-                  {LP_TYPES.filter(lp => !lp.adminOnly || isAdmin).map((lpType) => {
+                <div className="grid grid-cols-3 gap-2">
+                  {LP_TYPES.map((lpType) => {
                     const effectiveCredits = onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits;
                     const isGuest = userPlan === 'free' && userCredits === 0 && onboardingFlow !== 'watermark';
                     const isLockedByAuth = lpType.value !== 'simple' && isGuest;
