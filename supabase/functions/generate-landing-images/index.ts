@@ -1532,7 +1532,7 @@ ${typoHeader}
 ${productRef}`,
 
       // ── BLOCK 7: OFFER STACK + FINAL CTA ──
-      \`${vStitch}
+      `${vStitch}
 
 BLOCK 7 of 7 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
@@ -1760,7 +1760,7 @@ ${typoHeader}
 ${productRef}`,
 
       // ── BLOCK 6: OFFER + CTA ──
-      \`${vStitch}
+      `${vStitch}
 
 BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
@@ -1944,7 +1944,7 @@ ${typoHeader}
 ${productRef}`,
 
       // ── BLOCK 5: OFFER + CTA ──
-      \`${vStitch}
+      `${vStitch}
 
 BLOCK 5 of 5 — OFFER + CTA CLIMAX for "${productName}"
 
