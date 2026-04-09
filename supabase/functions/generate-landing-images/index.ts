@@ -1884,13 +1884,144 @@ ${productRef}`,
 
 
     const selectedType = (lpType || 'simple') as string;
+
+    // ══════════════════════════════════════════════
+    //  TEST LP — 3 BLOCKS (1:8 4K, internal testing)
+    // ══════════════════════════════════════════════
+    const testPrompts = [
+      // ── BLOCK 1: HERO + FEATURES ──
+      `${vStitch}
+
+BLOCK 1 of 3 — CINEMATIC HERO + FEATURES for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ HERO (top 40%):
+- HEADLINE: MASSIVE at the top — movie title card energy. Bold, tight spacing, text shadow for depth.
+- FLOATING BADGES at top corners: "${tc.stats?.trendingBadge || ''}" pill badge on one side, "${tc.stats?.topRatedBadge || ''}" on the other.
+- PRODUCT: Levitating above a glossy obsidian reflective surface with mirror reflection fading below.
+- DRAMATIC LIGHTING: Powerful ${hex} backlight aura behind product. Volumetric god-rays through smoke. Three-point cinematic lighting. Floating ember particles.
+- 2 MACRO DETAIL INSETS: small floating rounded frames showing extreme close-ups of product details.
+- PRICE: Glassmorphism badge near product — frosted glass, thin border, ${hex} bold text with glow.
+${compareToPrice ? `- Original price: shown with bold red diagonal strikethrough nearby.` : ''}
+
+▸ STATS STRIP (40%-48%):
+- Horizontal strip with 3 STATS COUNTERS in glassmorphism pills:
+  * "${tc.stats?.userCount || '50,000+'}" + "${tc.stats?.userCountLabel || ''}"
+  * "${tc.stats?.rating || '4.9★'}" + "${tc.stats?.ratingLabel || ''}"
+  * "${tc.stats?.satisfactionRate || '98%'}" + "${tc.stats?.satisfactionLabel || ''}"
+
+▸ FEATURES (48%-72%):
+- Features title: bold, clean.
+- 4 FEATURE CARDS in 2×2 grid: glassmorphism rectangles, ${hex} icon circles, bold title ONLY per card.
+
+▸ BEFORE/AFTER (72%-100%):
+- Dramatic horizontal split: LEFT desaturated "Before" + RIGHT vibrant ${hex}-tinted "After" with product visible.
+- Diagonal gradient divider with ${hex} glow edge.${offerPrompt}${variantsPrompt}
+
+${typoHeader}
+- Headline: "${tc.hero?.headline || ''}"
+- Subtitle: "${tc.hero?.subtitle || ''}"
+- Price: "${price} ${localizedCurrency}"${compareToPrice ? `\n- Original price (strikethrough): "${compareToPrice} ${localizedCurrency}"` : ''}
+- Product label: "${productTextLabel || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+- Trending badge: "${tc.stats?.trendingBadge || ''}"
+- Features title: "${tc.features?.title || ''}"
+- Feature 1: "${tc.features?.f1 || ''}"
+- Feature 2: "${tc.features?.f2 || ''}"
+- Feature 3: "${tc.features?.f3 || ''}"
+- Feature 4: "${tc.features?.f4 || ''}"
+- Before label: "${tc.beforeAfter?.beforeLabel || ''}"
+- After label: "${tc.beforeAfter?.afterLabel || ''}"
+- Problem: "${tc.beforeAfter?.problemLine || ''}"
+- Solution: "${tc.beforeAfter?.solutionLine || ''}"
+${productRef}`,
+
+      // ── BLOCK 2: REVIEWS + USAGE + TRUST ──
+      `${vStitch}
+
+BLOCK 2 of 3 — REVIEWS + USAGE + TRUST for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ REVIEWS (top 35%):
+- Reviews section title: bold.
+- 3 REVIEW CARDS with slight rotation and overlap:
+  * Each: frosted glassmorphism, circular avatar with ${hex} border, name, 5 GOLD ★ stars.
+  * ${isRTL ? 'Ultra-short review chip below stars.' : 'Short quote in lighter weight text.'}
+  * Center card slightly larger.
+
+▸ USAGE GUIDE (35%-65%):
+- Usage title with numbered-list icon in ${hex} circle.
+- 3 steps vertically: LARGE circled number in ${hex}, bold title ONLY. Photorealistic vignettes.
+
+▸ SHIPPING & TRUST (65%-100%):
+- SHIPPING CARD: Glassmorphism card. Delivery truck icon in ${hex}, shipping title, delivery time.${deliveryPrompt}
+- 3 TRUST BADGES: glassmorphism cards, ${hex} icon circles, bold titles.
+
+${typoHeader}
+${socialProofTypography}
+- Usage guide title: "${tc.howToUse?.title || ''}"
+- Step 1: "${tc.howToUse?.step1 || ''}"
+- Step 2: "${tc.howToUse?.step2 || ''}"
+- Step 3: "${tc.howToUse?.step3 || ''}"
+- Shipping title: "${tc.shipping?.title || ''}"
+- Delivery: "${delivery || tc.shipping?.line1 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+${productRef}`,
+
+      // ── BLOCK 3: OFFER + CTA ──
+      `${vStitch}
+
+BLOCK 3 of 3 — OFFER + CTA CLIMAX for "${productName}"
+
+SCENE COMPOSITION (top to bottom):
+
+▸ GLAMOUR PRODUCT + VALUE (top 35%):
+- Product at PEAK DRAMA: intensified ${hex} backlight aura, god-rays, energy particles.
+- 3 bonus cards with ${hex} checkmarks.
+
+▸ PRICE SHOWDOWN (35%-65%):
+- ORIGINAL PRICE: Large with thick DIAGONAL RED strikethrough.
+- FINAL PRICE: 3-4x BIGGER, BOLD ${hex} with strong glow.
+- SAVINGS BADGE: gold/green. URGENCY BADGE: dark, pulsing dot.
+
+▸ MEGA CTA (65%-100%):
+- CTA headline: BOLD, fills width.
+- MASSIVE pill button in solid ${hex}, white bold text — the LARGEST element.
+- Below: 3 micro-trust-badges in glassmorphism pills.
+- Final urgency text.${offerPrompt}${variantsPrompt}
+
+${typoHeader}
+- Offer headline: "${tc.offerStack?.headline || ''}"
+- Bonus 1: "${tc.offerStack?.bonus1 || ''}"
+- Bonus 2: "${tc.offerStack?.bonus2 || ''}"
+- Bonus 3: "${tc.offerStack?.bonus3 || ''}"
+- Original price (strikethrough): "${compareToPrice || tc.offerStack?.originalPrice || fakeOriginal + ' ' + localizedCurrency}${compareToPrice ? ' ' + localizedCurrency : ''}"
+- Final price: "${tc.offerStack?.finalPrice || price + ' ' + localizedCurrency}"
+- Savings: "${tc.offerStack?.savings || ''}"
+- Limited stock: "${tc.offerStack?.limitedStock || ''}"
+- CTA headline: "${tc.cta?.headline || ''}"
+- Urgency: "${tc.cta?.urgency || ''}"
+- Button text: "${tc.cta?.buttonText || ''}"
+${productRef}`,
+    ];
+
     let imagePrompts = selectedType === 'advanced' ? advancedPrompts
         : selectedType === 'detailed' ? detailedPrompts
+        : selectedType === 'test' ? testPrompts
         : simplePrompts;
 
-    // Per-block Kie.ai config: 9:16 — all tiers use 2K resolution
+    // Per-block Kie.ai config
     const kieBlockConfigs: { aspect_ratio: string; resolution: string }[] =
-      imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '2K' }));
+      selectedType === 'test'
+        ? imagePrompts.map(() => ({ aspect_ratio: '1:8', resolution: '4K' }))
+        : imagePrompts.map(() => ({ aspect_ratio: '9:16', resolution: '2K' }));
 
     const stripLeakySceneLabels = (prompt: string): string => {
       return prompt
