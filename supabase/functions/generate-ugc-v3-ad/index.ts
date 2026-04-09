@@ -301,12 +301,15 @@ async function dispatchVeo3Generate(args: {
   }
 
   console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip, type=${payload.generationType}`);
+  console.log(payload);
 
   const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  console.log(r);
+
 
   if (!r.ok) {
     const errText = await r.text();
