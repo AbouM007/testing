@@ -92,7 +92,9 @@ Deno.serve(async (req) => {
       force_language: forceLanguage,
       payment_link: true,
       minimal_address: true,
-      show_order_details: false,
+      flags: {
+        show_order_details: false,
+      },
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
       cancel_url: `${origin}/pricing`,
