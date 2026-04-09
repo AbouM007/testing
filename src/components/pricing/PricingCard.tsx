@@ -161,7 +161,7 @@ const TIER_BORDER: Record<string, string> = {
 
 export function PricingCard({
   plan, index, isActive = false, isMobile = false,
-  isCurrentPlan, hasAnyPlan, isYearly,
+  isCurrentPlan, hasAnyPlan, userPlanSortOrder, isYearly,
   hasStripe, hasPaddle, hasWhop, hasFastSpring = false, hasDodo = false,
   checkoutLoading, paddleReady, whatsappNumber, userEmail,
   onStripeCheckout, onPaddleCheckout, onFastSpringCheckout, onDodoCheckout, isLast,
