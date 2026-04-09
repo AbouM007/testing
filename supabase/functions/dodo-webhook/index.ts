@@ -142,6 +142,28 @@ Deno.serve(async (req) => {
   }
 });
 
+async function cancelDodoSubscription(subscriptionId: string) {
+  const apiKey = Deno.env.get("DODO_PAYMENTS_API_KEY");
+  const mode = Deno.env.get("DODO_PAYMENTS_MODE") || "test";
+  const baseUrl = mode === "live"
+    ? "https://api.dodopayments.com"
+    : "https://test.dodopayments.com";
+
+  try {
+    const res = await fetch(`${baseUrl}/subscriptions/${subscriptionId}`, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ status: "cancelled" }),
+    });
+    console.log(`[DodoPay] Cancel subscription ${subscriptionId}: ${res.status}`);
+  } catch (err) {
+    console.error(`[DodoPay] Failed to cancel subscription ${subscriptionId}:`, (err as Error).message);
+  }
+}
+
 async function handlePaymentSuccess(supabase: any, payload: any, eventType: string) {
   const data = payload.data || payload;
   const productId = data.product_id || data.productId 
@@ -166,7 +188,6 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
       return;
     }
 
-    // Idempotency check
     const idempotencyKey = `dodo:credit:${paymentId}`;
     const { data: existing } = await supabase
       .from("credit_transactions")
@@ -205,15 +226,37 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
   }
 
   const isYearly = plan.dodo_product_id_yearly === productId;
-
-  // Idempotency check
-  // For subscription.renewed that fires immediately after subscription.active
-  // (same subscription), skip it — the .active already granted credits.
-  // For genuine monthly renewals, no recent .active exists so it proceeds.
   const subId = data.subscription_id || paymentId;
 
+  // --- Handle plan upgrade: cancel old subscription ---
+  if (eventType === "subscription.active") {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("dodo_subscription_id")
+      .eq("id", userId)
+      .maybeSingle();
+
+    const oldSubId = profile?.dodo_subscription_id;
+    if (oldSubId && oldSubId !== subId) {
+      console.log(`[DodoPay] User ${userId} upgrading: cancelling old subscription ${oldSubId}`);
+      await cancelDodoSubscription(oldSubId);
+    }
+  }
+
+  // --- Dedup: skip subscription.renewed if .active just fired ---
   if (eventType === "subscription.renewed") {
-    // Check if subscription.active already granted credits in the last 5 minutes
+    // Only process if this is the user's active subscription
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("dodo_subscription_id")
+      .eq("id", userId)
+      .maybeSingle();
+
+    if (profile?.dodo_subscription_id && profile.dodo_subscription_id !== subId) {
+      console.log(`[DodoPay] Ignoring renewal for old subscription ${subId}, active is ${profile.dodo_subscription_id}`);
+      return;
+    }
+
     const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     const { data: recentActive } = await supabase
       .from("credit_transactions")
@@ -224,8 +267,7 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
       .limit(1);
 
     if (recentActive && recentActive.length > 0) {
-      console.log(`[DodoPay] Skipping subscription.renewed — subscription.active already granted credits for ${subId}`);
-      // Still update last_credit_refresh for the profile
+      console.log(`[DodoPay] Skipping subscription.renewed — .active already granted for ${subId}`);
       await supabase
         .from("profiles")
         .update({ last_credit_refresh: new Date().toISOString() })
@@ -234,8 +276,7 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
     }
   }
 
-  // Use payment_id for uniqueness so each renewal cycle gets its own key.
-  // Fall back to subscription_id for backwards compat.
+  // Idempotency key per billing cycle
   const cyclePaymentId = data.payment_id || data.id || paymentId;
   const idempotencyKey = `dodo:sub:${subId}:${cyclePaymentId}:${productId}`;
   const { data: existing } = await supabase
@@ -250,7 +291,7 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
     return;
   }
 
-  // Grant AI credits (stored as quota_projects)
+  // Grant AI credits
   const quota = plan.quota_projects || 0;
   if (quota > 0) {
     await supabase.rpc("add_project_quota", {
@@ -261,17 +302,18 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
     });
   }
 
-  // Update user plan + billing period + last_credit_refresh
+  // Update profile: plan, billing, active subscription
   await supabase
     .from("profiles")
     .update({
       plan: plan.name,
       billing_period: isYearly ? "yearly" : "monthly",
       last_credit_refresh: new Date().toISOString(),
+      dodo_subscription_id: subId,
     })
     .eq("id", userId);
 
-  console.log(`[DodoPay] Granted ${quota} AI credits to ${userId}, plan=${plan.name}, event=${eventType}`);
+  console.log(`[DodoPay] Granted ${quota} AI credits to ${userId}, plan=${plan.name}, sub=${subId}`);
 }
 
 async function handleSubscriptionEnd(supabase: any, payload: any) {
