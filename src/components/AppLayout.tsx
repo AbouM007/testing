@@ -4,7 +4,7 @@ import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
-import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban } from 'lucide-react';
+import { LogOut, User, Settings, HelpCircle, Coins, FolderKanban, Plus } from 'lucide-react';
 import { ProjectQuotaBadge } from '@/components/ProjectQuotaBadge';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
