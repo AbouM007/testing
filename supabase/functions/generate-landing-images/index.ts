@@ -1717,10 +1717,52 @@ ${typoHeader}
 - Trust 3: "${tc.guarantee?.line3 || ''}"
 ${productRef}`,
 
-      // ── BLOCK 5: OFFER + CTA ──
+      // ── BLOCK 5: SPECS + BRAND PROMISE ──
       `${vStitch}
 
-BLOCK 5 of 5 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 5 of 6 — SPECS & BRAND PROMISE for "${productName}"
+
+This block adds technical credibility and reinforces the brand promise before the final CTA.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ TECHNICAL SPECIFICATIONS (top 45%):
+- Section title: "${tc.specs?.title || ''}" — bold, clean, with a small 📐 3D icon.
+- 3 SPEC CARDS arranged vertically:
+  * Each card: glassmorphism rectangle with thin ${hex} border, rounded corners.
+  * LEFT: a small solid ${hex} circle with a relevant white line icon.
+  * RIGHT: Bold spec text ONLY — short and factual.
+  * Cards have subtle inner glow and elevation shadow.
+- A SMALL PRODUCT SHOT floating beside the specs — showing the product from a technical angle.
+
+▸ BRAND PROMISE (45%-75%):
+- A large premium glassmorphism card centered:
+  * "${tc.guarantee?.title || ''}" as headline.
+  * 3 promise points with ${hex} checkmark icons: "${tc.guarantee?.line1 || ''}", "${tc.guarantee?.line2 || ''}", "${tc.guarantee?.line3 || ''}".
+  * A subtle ${hex} glow border around the card.
+
+▸ STATS & TRUST (75%-100%):
+- A row of stats in glassmorphism pills: "${tc.stats?.userCount || '50,000+'}", "${tc.stats?.rating || '4.9★'}", "${tc.stats?.satisfactionRate || '98%'}".
+- Large bold numbers in ${hex} + small labels. Trust micro-badges at the bottom edge.
+
+${typoHeader}
+- Specs title: "${tc.specs?.title || ''}"
+- Spec 1: "${tc.specs?.s1 || ''}"
+- Spec 2: "${tc.specs?.s2 || ''}"
+- Spec 3: "${tc.specs?.s3 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+- User count: "${tc.stats?.userCount || '50,000+'} ${tc.stats?.userCountLabel || ''}"
+- Rating: "${tc.stats?.rating || '4.9★'} ${tc.stats?.ratingLabel || ''}"
+- Satisfaction: "${tc.stats?.satisfactionRate || '98%'} ${tc.stats?.satisfactionLabel || ''}"
+${productRef}`,
+
+      // ── BLOCK 6: OFFER + CTA ──
+      \`${vStitch}
+
+BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
