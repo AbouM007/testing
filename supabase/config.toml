@@ -37,5 +37,16 @@ project_id = "yhcyzmdyevqcjmgvnvxz"
     verify_jwt = false
   [functions.kie-lp-webhook]
     verify_jwt = false
-  [functions.fastspring-webhook]
+
+  [functions.generate-ugc-v2-ad]
     verify_jwt = false
+  [functions.generate-ugc-v3-ad]
+    verify_jwt = false
+  [functions.ugc-script-v3]
+    verify_jwt = false
+  [functions.heygen-webhook]
+    verify_jwt = false
+  [functions.merge-video-scenes]
+    verify_jwt = false
+  [functions.generate-hg-video-ad]
+

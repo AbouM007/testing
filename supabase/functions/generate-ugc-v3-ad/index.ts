@@ -1,3 +1,5 @@
+
+
 // @ts-nocheck — Deno & EdgeRuntime globals are resolved at runtime by the Deno compiler
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -986,3 +988,4 @@ Deno.serve(async (req) => {
     return json({ error: "UGC V3 video generation failed. Please try again." }, 500);
   }
 });
+
