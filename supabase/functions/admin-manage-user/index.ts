@@ -128,29 +128,55 @@ async function handleUpdate(
   authHeader: string,
 ) {
   const requestedPlan = typeof body.plan === 'string' ? body.plan.trim().toLowerCase() : undefined;
+  const normalizedType = typeof body.type === 'string' && body.type.trim()
+    ? body.type.trim()
+    : 'admin_adjustment';
   const parsedCreditsDelta =
     typeof body.creditsDelta === 'number'
       ? body.creditsDelta
       : body.creditsDelta === undefined
         ? undefined
         : Number(body.creditsDelta);
-
-  const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
   const parsedQuotaDelta =
     typeof body.quotaDelta === 'number'
       ? body.quotaDelta
       : body.quotaDelta === undefined
         ? undefined
         : Number(body.quotaDelta);
-  const hasQuotaUpdate = Number.isFinite(parsedQuotaDelta) && parsedQuotaDelta !== 0;
+
+  const legacyPlanGrantQuotaDelta =
+    normalizedType === 'plan_purchase' &&
+    !!requestedPlan &&
+    !Number.isFinite(parsedQuotaDelta) &&
+    Number.isFinite(parsedCreditsDelta) &&
+    parsedCreditsDelta !== 0
+      ? parsedCreditsDelta
+      : undefined;
+
+  const effectiveQuotaDelta =
+    Number.isFinite(parsedQuotaDelta) && parsedQuotaDelta !== 0
+      ? parsedQuotaDelta
+      : legacyPlanGrantQuotaDelta;
+  const hasQuotaUpdate = Number.isFinite(effectiveQuotaDelta) && effectiveQuotaDelta !== 0;
+
+  const effectiveCreditsDelta =
+    normalizedType === 'plan_purchase' && !!requestedPlan && hasQuotaUpdate
+      ? undefined
+      : parsedCreditsDelta;
+  const hasCreditsUpdate = Number.isFinite(effectiveCreditsDelta) && effectiveCreditsDelta !== 0;
+   
   const hasPlanUpdate = !!requestedPlan;
   const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true;
   if (!hasCreditsUpdate && !hasQuotaUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
     return json({ error: 'Missing update payload' }, 400);
   }
 
-  if (hasCreditsUpdate && !Number.isInteger(parsedCreditsDelta)) {
+  if (hasCreditsUpdate && !Number.isInteger(effectiveCreditsDelta)) {
     return json({ error: 'Credits adjustment must be a whole number' }, 400);
+  }
+
+  if (hasQuotaUpdate && !Number.isInteger(effectiveQuotaDelta)) {
+    return json({ error: 'Quota adjustment must be a whole number' }, 400);
   }
 
   if (requestedPlan && !ALLOWED_PLANS.includes(requestedPlan as AllowedPlan)) {
@@ -169,7 +195,7 @@ async function handleUpdate(
 
   const currentCredits = Number(targetUser.credits ?? 0);
   const nextCredits = hasCreditsUpdate
-    ? Math.max(0, currentCredits + (parsedCreditsDelta as number))
+    ? Math.max(0, currentCredits + (effectiveCreditsDelta as number))
     : currentCredits;
   const appliedCreditsDelta = nextCredits - currentCredits;
   const normalizedPlan = requestedPlan as AllowedPlan | undefined;
@@ -226,14 +252,14 @@ async function handleUpdate(
   }
 
   // Handle project quota adjustment
-  if (hasQuotaUpdate && parsedQuotaDelta) {
+  if (hasQuotaUpdate && effectiveQuotaDelta) {
     const { error: quotaError } = await adminClient.rpc('add_project_quota', {
       p_user_id: userId,
-      p_amount: parsedQuotaDelta,
-      p_type: typeof body.type === 'string' && body.type.trim() ? body.type.trim() : 'admin_adjustment',
+      p_amount: effectiveQuotaDelta,
+      p_type: normalizedType,
       p_description: typeof body.description === 'string' && body.description.trim()
         ? body.description.trim()
-        : `Admin adjusted project quota by ${parsedQuotaDelta}`,
+        : `Admin adjusted project quota by ${effectiveQuotaDelta}`,
       p_performed_by: requester.id,
     });
     if (quotaError) throw quotaError;
