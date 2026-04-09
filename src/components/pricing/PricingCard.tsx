@@ -33,7 +33,7 @@ interface PricingCardProps {
   isMobile?: boolean;
   isCurrentPlan: boolean;
   hasAnyPlan: boolean;
-  isYearly: boolean;
+  userPlanSortOrder: number;
   hasStripe: boolean;
   hasPaddle: boolean;
   hasWhop: boolean;
