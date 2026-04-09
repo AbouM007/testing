@@ -426,7 +426,7 @@ export function PricingCard({
         {/* Cancel note for current plan */}
         {isCurrentPlan && (
           <p className="text-[11px] text-muted-foreground text-center mb-3 sm:mb-4">
-            {t('pricing.cancelNote')} <a href="mailto:Customer@CreaX.live" className="text-primary hover:underline">Customer@CreaX.live</a>
+            {t('pricing.cancelNote')} <a href="mailto:support@creax.io" className="text-primary hover:underline">support@creax.io</a>
           </p>
         )}
 
