@@ -219,9 +219,15 @@ export function PricingCard({
   const priceInt = String(displayPrice.toFixed(2)).split('.')[0];
   const priceDec = String(displayPrice.toFixed(2)).split('.')[1];
 
+  const planSortOrder = plan.sort_order ?? 0;
+  const isDowngrade = hasAnyPlan && userPlanSortOrder > 0 && planSortOrder < userPlanSortOrder;
   const btnLabel = isCurrentPlan
-    ? t('pricing.subscribed')
-    : hasAnyPlan ? t('pricing.upgrade') : t('pricing.subscribe');
+    ? (lang === 'ar' ? 'مشترك ✓' : 'Subscribed ✓')
+    : isDowngrade
+      ? (lang === 'ar' ? 'تخفيض' : 'Downgrade')
+      : hasAnyPlan
+        ? (lang === 'ar' ? 'ترقية' : 'Upgrade')
+        : (lang === 'ar' ? 'اشترك الآن' : 'Subscribe');
 
   // Descriptions
   const getDesc = () => {
