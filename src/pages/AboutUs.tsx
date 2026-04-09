@@ -55,7 +55,7 @@ export default function AboutUs() {
 
           <div className="mt-8 p-4 rounded-lg border border-border bg-muted/30">
             <p className="text-sm text-muted-foreground font-semibold">BLDI LLC</p>
-            <p className="text-xs text-muted-foreground/70">4979 DURSTON RD, BOZEMAN, MT 59718</p>
+            <p className="text-xs text-muted-foreground/70">104 CALLECITA PL, SANTA FE, NM 87501</p>
           </div>
         </div>
       </main>
