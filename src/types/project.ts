@@ -34,7 +34,7 @@ export interface Project {
   updatedAt: string;
 }
 
-export type LandingPageType = 'simple' | 'detailed' | 'advanced' | 'test';
+export type LandingPageType = 'simple' | 'detailed' | 'advanced';
 
 export type AdImageSize = '1:1' | '3:4' | '4:5' | '9:16';
 
@@ -163,11 +163,10 @@ export interface AdIntakeFormData {
   specialRequest?: string;
 }
 
-export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number; adminOnly?: boolean }[] = [
+export const LP_TYPES: { value: LandingPageType; label: string; description: string; blocks: number; credits: number }[] = [
   { value: 'simple', label: 'Simple', description: 'Clean & effective — 4 rich blocks with all essentials, straight to the point.', blocks: 4, credits: 5 },
   { value: 'detailed', label: 'Detailed', description: '5 detailed blocks with comparisons, testimonials, specs & trust signals.', blocks: 5, credits: 8 },
   { value: 'advanced', label: 'Advanced', description: '6 premium blocks — the complete package with every detail and maximum impact.', blocks: 6, credits: 10 },
-  { value: 'test', label: 'Test LP', description: '3 ultra-tall 4K blocks (1:8 ratio) — internal testing only.', blocks: 3, credits: 2, adminOnly: true },
 ];
 
 export interface IntakeFormData {
