@@ -208,12 +208,13 @@ export default function AdminUsers() {
         setSavingPlanId(null);
         return;
       }
+      const quotaToGrant = 'quota_projects' in plan && plan.quota_projects > 0 ? plan.quota_projects : plan.credits;
       await updateUser({
         userId: grantPlanDialog.user.id,
         plan: selectedPlan,
-        creditsDelta: plan.credits > 0 ? plan.credits : 0,
+        quotaDelta: plan.id === 'free' ? 0 : quotaToGrant,
         type: plan.id === 'free' ? 'admin_adjustment' : 'plan_purchase',
-        description: plan.id === 'free' ? 'Downgraded to Free plan' : `${plan.name} plan — ${plan.credits} credits`,
+        description: plan.id === 'free' ? 'Downgraded to Free plan' : `${plan.name} plan — ${quotaToGrant} credits`,
       });
       toast.success(plan.id === 'free' ? 'Downgraded to Free plan' : `${plan.name} granted successfully`);
       setGrantPlanDialog({ open: false, user: null });
