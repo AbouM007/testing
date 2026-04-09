@@ -301,6 +301,7 @@ async function dispatchVeo3Generate(args: {
   }
 
   console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip, type=${payload.generationType}`);
+  console.log(payload);
 
   const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
     method: "POST",
