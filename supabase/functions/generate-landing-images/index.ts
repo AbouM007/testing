@@ -84,13 +84,11 @@ Deno.serve(async (req) => {
     const mood = styleSeed?.mood || 'premium';
     const lightingStyle = styleSeed?.lightingStyle || 'studio';
     const cameraAngle = styleSeed?.cameraAngle || 'hero';
-    // Support both legacy single hex string and new array format
     const rawHex = styleSeed?.hex;
     const hexArray: string[] = Array.isArray(rawHex) ? rawHex : (rawHex ? [rawHex] : []);
     const hex = hexArray[0] || '#7C3AED';
     const accentColors = hexArray.slice(1);
     console.log(`Brand colors: hex=${hex}, accentColors=[${accentColors.join(', ')}], rawHex=${JSON.stringify(rawHex)}, hexArray=[${hexArray.join(', ')}]`);
-    if (useKieAi) console.log(`🧪 TEST LP MODE: Using Kie.ai Nano Banana 2 for image generation`);
     const colorPalettePrompt = hexArray.length === 0
       ? '\nCOLOR PALETTE: Choose the best color palette for this product — the AI has full creative freedom.'
       : hexArray.length === 1
