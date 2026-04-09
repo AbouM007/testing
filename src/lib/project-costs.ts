@@ -4,7 +4,7 @@
  */
 
 export type ProjectType =
-  | 'simple_lp' | 'detailed_lp' | 'advanced_lp'
+  | 'simple_lp' | 'detailed_lp' | 'advanced_lp' | 'test_lp'
   | 'ad_image'
   | 'video_10' | 'video_15' | 'video_20' | 'video_30' | 'video_40' | 'video_45' | 'video_50' | 'video_60'
   | 'ai_edit';
@@ -14,6 +14,7 @@ export const PROJECT_COSTS: Record<ProjectType, number> = {
   simple_lp: 5,
   detailed_lp: 8,
   advanced_lp: 10,
+  test_lp: 2,
   ad_image: 3,
   video_10: 10,
   video_15: 15,
@@ -30,6 +31,7 @@ export const PROJECT_COSTS: Record<ProjectType, number> = {
 export function getLpProjectCost(lpType?: string): number {
   if (lpType === 'advanced') return PROJECT_COSTS.advanced_lp;
   if (lpType === 'detailed') return PROJECT_COSTS.detailed_lp;
+  if (lpType === 'test') return PROJECT_COSTS.test_lp;
   return PROJECT_COSTS.simple_lp;
 }
 
