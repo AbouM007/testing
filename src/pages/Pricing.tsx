@@ -72,11 +72,39 @@ export default function Pricing() {
   }, [profile?.is_admin]);
 
 
-  const isCurrentPlan = (plan: PricingPlan) => profile?.plan?.toLowerCase() === plan.name.toLowerCase();
+  // Map profile plan names to pricing_plans names for comparison
+  const PLAN_NAME_MAP: Record<string, string[]> = {
+    'starter': ['starter', 'tester', 'quick_start'],
+    'seller': ['seller', 'solo_seller'],
+    'growth': ['growth', 'pro', 'growth_master'],
+    'agency elite': ['agency', 'agency_elite', 'agency elite', 'expert', 'team', 'studio'],
+  };
+
+  const isCurrentPlan = (plan: PricingPlan) => {
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    const planName = plan.name.toLowerCase().trim();
+    // Direct match
+    if (userPlan === planName) return true;
+    // Check if user's plan is an alias for this pricing plan
+    const aliases = PLAN_NAME_MAP[planName];
+    return aliases ? aliases.includes(userPlan) : false;
+  };
+
+  const getUserPlanSortOrder = (): number => {
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    if (!userPlan || userPlan === 'free') return 0;
+    for (const plan of plans) {
+      const planName = plan.name.toLowerCase().trim();
+      if (userPlan === planName) return plan.sort_order ?? 0;
+      const aliases = PLAN_NAME_MAP[planName];
+      if (aliases?.includes(userPlan)) return plan.sort_order ?? 0;
+    }
+    return 0;
+  };
+
   const hasAnyPlan = () => {
-    if (!profile?.plan) return false;
-    const p = profile.plan.toLowerCase();
-    return p !== 'starter' && p !== 'free' && p !== '';
+    const userPlan = (profile?.plan || '').toLowerCase().trim();
+    return !!userPlan && userPlan !== 'free';
   };
 
   const handleStripeCheckout = async (plan: PricingPlan) => {
