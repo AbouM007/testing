@@ -128,29 +128,55 @@ async function handleUpdate(
   authHeader: string,
 ) {
   const requestedPlan = typeof body.plan === 'string' ? body.plan.trim().toLowerCase() : undefined;
+  const normalizedType = typeof body.type === 'string' && body.type.trim()
+    ? body.type.trim()
+    : 'admin_adjustment';
   const parsedCreditsDelta =
     typeof body.creditsDelta === 'number'
       ? body.creditsDelta
       : body.creditsDelta === undefined
         ? undefined
         : Number(body.creditsDelta);
-
-  const hasCreditsUpdate = Number.isFinite(parsedCreditsDelta) && parsedCreditsDelta !== 0;
   const parsedQuotaDelta =
     typeof body.quotaDelta === 'number'
       ? body.quotaDelta
       : body.quotaDelta === undefined
         ? undefined
         : Number(body.quotaDelta);
-  const hasQuotaUpdate = Number.isFinite(parsedQuotaDelta) && parsedQuotaDelta !== 0;
+
+  const legacyPlanGrantQuotaDelta =
+    normalizedType === 'plan_purchase' &&
+    !!requestedPlan &&
+    !Number.isFinite(parsedQuotaDelta) &&
+    Number.isFinite(parsedCreditsDelta) &&
+    parsedCreditsDelta !== 0
+      ? parsedCreditsDelta
+      : undefined;
+
+  const effectiveQuotaDelta =
+    Number.isFinite(parsedQuotaDelta) && parsedQuotaDelta !== 0
+      ? parsedQuotaDelta
+      : legacyPlanGrantQuotaDelta;
+  const hasQuotaUpdate = Number.isFinite(effectiveQuotaDelta) && effectiveQuotaDelta !== 0;
+
+  const effectiveCreditsDelta =
+    normalizedType === 'plan_purchase' && !!requestedPlan && hasQuotaUpdate
+      ? undefined
+      : parsedCreditsDelta;
+  const hasCreditsUpdate = Number.isFinite(effectiveCreditsDelta) && effectiveCreditsDelta !== 0;
+   
   const hasPlanUpdate = !!requestedPlan;
   const shouldTriggerPendingGeneration = body.triggerPendingGeneration === true;
   if (!hasCreditsUpdate && !hasQuotaUpdate && !hasPlanUpdate && !shouldTriggerPendingGeneration) {
     return json({ error: 'Missing update payload' }, 400);
   }
 
-  if (hasCreditsUpdate && !Number.isInteger(parsedCreditsDelta)) {
+  if (hasCreditsUpdate && !Number.isInteger(effectiveCreditsDelta)) {
     return json({ error: 'Credits adjustment must be a whole number' }, 400);
+  }
+
+  if (hasQuotaUpdate && !Number.isInteger(effectiveQuotaDelta)) {
+    return json({ error: 'Quota adjustment must be a whole number' }, 400);
   }
 
   if (requestedPlan && !ALLOWED_PLANS.includes(requestedPlan as AllowedPlan)) {
