@@ -19,4 +19,5 @@ export interface PricingPlan {
   dodo_product_id: string | null;
   dodo_product_id_yearly: string | null;
   admin_only: boolean;
+  sort_order?: number | null;
 }

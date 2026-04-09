@@ -33,6 +33,7 @@ interface PricingCardProps {
   isMobile?: boolean;
   isCurrentPlan: boolean;
   hasAnyPlan: boolean;
+  userPlanSortOrder: number;
   isYearly: boolean;
   hasStripe: boolean;
   hasPaddle: boolean;
@@ -160,7 +161,7 @@ const TIER_BORDER: Record<string, string> = {
 
 export function PricingCard({
   plan, index, isActive = false, isMobile = false,
-  isCurrentPlan, hasAnyPlan, isYearly,
+  isCurrentPlan, hasAnyPlan, userPlanSortOrder, isYearly,
   hasStripe, hasPaddle, hasWhop, hasFastSpring = false, hasDodo = false,
   checkoutLoading, paddleReady, whatsappNumber, userEmail,
   onStripeCheckout, onPaddleCheckout, onFastSpringCheckout, onDodoCheckout, isLast,
@@ -218,9 +219,15 @@ export function PricingCard({
   const priceInt = String(displayPrice.toFixed(2)).split('.')[0];
   const priceDec = String(displayPrice.toFixed(2)).split('.')[1];
 
+  const planSortOrder = plan.sort_order ?? 0;
+  const isDowngrade = hasAnyPlan && userPlanSortOrder > 0 && planSortOrder < userPlanSortOrder;
   const btnLabel = isCurrentPlan
-    ? t('pricing.subscribed')
-    : hasAnyPlan ? t('pricing.upgrade') : t('pricing.subscribe');
+    ? (lang === 'ar' ? 'مشترك ✓' : 'Subscribed ✓')
+    : isDowngrade
+      ? (lang === 'ar' ? 'تخفيض' : 'Downgrade')
+      : hasAnyPlan
+        ? (lang === 'ar' ? 'ترقية' : 'Upgrade')
+        : (lang === 'ar' ? 'اشترك الآن' : 'Subscribe');
 
   // Descriptions
   const getDesc = () => {
@@ -260,9 +267,11 @@ export function PricingCard({
 
     const btnClass = isCurrentPlan
       ? `${baseClasses} bg-primary/15 text-primary border-2 border-primary/30 cursor-default`
-      : isSeller
-        ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
-        : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
+      : isDowngrade
+        ? `${baseClasses} bg-muted text-muted-foreground hover:bg-muted/80 border border-border shadow-sm`
+        : isSeller
+          ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
+          : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
 
     if (hasStripe) {
       return (
