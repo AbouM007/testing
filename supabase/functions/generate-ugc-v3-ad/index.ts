@@ -288,10 +288,10 @@ async function dispatchVeo3Generate(args: {
 
   // FIRST_AND_LAST_FRAMES_2_VIDEO only supports veo3_fast; TEXT_2_VIDEO uses the full veo3 model
   const generationType = args.productImageUrl ? "FIRST_AND_LAST_FRAMES_2_VIDEO" : "TEXT_2_VIDEO";
-  const model = args.productImageUrl ? "veo3_fast" : VEO_MODEL;
+
 
   const payload: any = {
-    model,
+    model: VEO_MODEL,
     prompt: args.prompt,
     aspect_ratio: kieAspect,
     generationType,
