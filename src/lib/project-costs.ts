@@ -57,9 +57,9 @@ export function getProjectCostForFlow(flow: string | null, intakeInputs?: any): 
 
 /** Fair usage table data for display */
 export const FAIR_USAGE_TABLE = [
-  { type: 'Simple Landing Page', type_ar: 'صفحة هبوط بسيطة', cost: 5 },
-  { type: 'Detailed Landing Page', type_ar: 'صفحة هبوط مفصّلة', cost: 8 },
-  { type: 'Advanced Landing Page', type_ar: 'صفحة هبوط متقدمة', cost: 10 },
+  { type: 'Simple Landing Page (5 blocks)', type_ar: 'صفحة هبوط بسيطة (5 صور)', cost: 5 },
+  { type: 'Detailed Landing Page (6 blocks)', type_ar: 'صفحة هبوط مفصّلة (6 صور)', cost: 8 },
+  { type: 'Advanced Landing Page (7 blocks, 4K)', type_ar: 'صفحة هبوط متقدمة (7 صور، 4K)', cost: 10 },
   { type: 'Ad Image', type_ar: 'صورة إعلانية', cost: 3 },
   { type: '15s Video Ad', type_ar: 'فيديو إعلاني 15 ثانية', cost: 15 },
   { type: '30s Video Ad', type_ar: 'فيديو إعلاني 30 ثانية', cost: 30 },
