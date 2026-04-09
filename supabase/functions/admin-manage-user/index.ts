@@ -252,14 +252,14 @@ async function handleUpdate(
   }
 
   // Handle project quota adjustment
-  if (hasQuotaUpdate && parsedQuotaDelta) {
+  if (hasQuotaUpdate && effectiveQuotaDelta) {
     const { error: quotaError } = await adminClient.rpc('add_project_quota', {
       p_user_id: userId,
-      p_amount: parsedQuotaDelta,
-      p_type: typeof body.type === 'string' && body.type.trim() ? body.type.trim() : 'admin_adjustment',
+      p_amount: effectiveQuotaDelta,
+      p_type: normalizedType,
       p_description: typeof body.description === 'string' && body.description.trim()
         ? body.description.trim()
-        : `Admin adjusted project quota by ${parsedQuotaDelta}`,
+        : `Admin adjusted project quota by ${effectiveQuotaDelta}`,
       p_performed_by: requester.id,
     });
     if (quotaError) throw quotaError;
