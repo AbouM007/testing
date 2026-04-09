@@ -19,8 +19,8 @@ const json = (body: unknown, status = 200) =>
 
 const KIE_BASE = "https://api.kie.ai";
 const VEO_MODEL = "veo3_lite";
-/** Locked to 8 seconds — other durations are not available yet */
-const VEO_CLIP_DURATION_S = 8;
+/** Initial clip is always 8 s; longer durations use extend */
+const VEO_INITIAL_CLIP_S = 8;
 
 /* ═══════════════════════════════════════════════════════════
    HELPERS — Dialect / Language
@@ -274,7 +274,7 @@ async function generateProductImage(args: {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VEO 3 — Generate clip (8 seconds, locked)
+   VEO 3 — Generate initial 8-second clip
 ═══════════════════════════════════════════════════════════ */
 
 async function dispatchVeo3Generate(args: {
@@ -299,7 +299,7 @@ async function dispatchVeo3Generate(args: {
     payload.imageUrls = [args.productImageUrl, args.productImageUrl];
   }
 
-  console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip`);
+  console.log(`[UGC-V3-Veo] Generating ${VEO_INITIAL_CLIP_S}s initial clip`);
 
   const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
     method: "POST",
@@ -319,6 +319,44 @@ async function dispatchVeo3Generate(args: {
 
   console.log(`[UGC-V3-Veo] Clip task: ${taskId}`);
   return taskId;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VEO 3 — Extend clip (+8 seconds)
+═══════════════════════════════════════════════════════════ */
+
+async function dispatchVeo3Extend(args: {
+  taskId: string;
+  prompt: string;
+  callBackUrl: string;
+  kieApiKey: string;
+}): Promise<string> {
+  const payload = {
+    taskId: args.taskId,
+    prompt: args.prompt,
+    model: "lite",
+    callBackUrl: args.callBackUrl,
+  };
+
+  console.log(`[UGC-V3-Extend] Extending taskId=${args.taskId}`);
+
+  const r = await fetch(`${KIE_BASE}/api/v1/veo/extend`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  if (!r.ok) {
+    const errText = await r.text();
+    throw new Error(`Veo3 extend failed [${r.status}]: ${errText.substring(0, 300)}`);
+  }
+
+  const data = await r.json();
+  const extendTaskId = data?.data?.taskId;
+  if (!extendTaskId) throw new Error(`Veo3 extend: no taskId in response: ${JSON.stringify(data).substring(0, 200)}`);
+
+  console.log(`[UGC-V3-Extend] Extension task: ${extendTaskId}`);
+  return extendTaskId;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -399,8 +437,8 @@ Deno.serve(async (req) => {
       const rawDialect = body.dialect || intakeInputs.dialect;
       const rawLanguage = body.language || project.language;
       const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
-      // Duration is locked to 8 seconds
-      const videoLength = VEO_CLIP_DURATION_S;
+      const requestedLength = parseInt(body.videoLength || intakeInputs.videoLength || "8", 10);
+      const videoLength = [8, 16, 24].includes(requestedLength) ? requestedLength : 8;
       const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
       const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
       const productImageUrl = body.productImageUrl || project.image_url || null;
@@ -492,7 +530,9 @@ Deno.serve(async (req) => {
 
       const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
 
-      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): ${VEO_CLIP_DURATION_S}s (locked), hasImg=${!!finalImageUrl}`);
+      const targetDuration = freshIntake.videoLength || 8;
+      const extensionsNeeded = Math.max(0, Math.floor((targetDuration - 8) / 8));
+      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, hasImg=${!!finalImageUrl}`);
 
       const taskId = await dispatchVeo3Generate({
         prompt: veo3Prompt,
@@ -518,6 +558,11 @@ Deno.serve(async (req) => {
             ...freshPipeline,
             totalClips: 1,
             taskIds: [taskId],
+            originalTaskId: taskId,
+            targetDuration,
+            extensionsNeeded,
+            extensionsDone: 0,
+            extendTaskIds: [],
             clips: [{ status: "pending" }],
             step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
           },
@@ -564,9 +609,12 @@ Deno.serve(async (req) => {
           .select("user_id, text_content")
           .eq("id", projectId).single();
         if (proj) {
+          const refundAmount = (proj.text_content as any)?.ugc_v3_pipeline?.targetDuration
+            || (proj.text_content as any)?.intake_inputs?.videoLength
+            || VEO_INITIAL_CLIP_S;
           await sb.rpc("add_credits", {
             p_user_id: proj.user_id,
-            p_amount: VEO_CLIP_DURATION_S,
+            p_amount: refundAmount,
             p_type: "refund",
             p_description: `UGC V3 clip failed — refund`,
           });
@@ -579,14 +627,58 @@ Deno.serve(async (req) => {
         return json({ ok: true, status: "failed" });
       }
 
-      // SUCCESS — download and store the clip
+      // SUCCESS — check if we need to extend or can finalize
+      const { data: clipProj } = await sb.from("projects")
+        .select("text_content")
+        .eq("id", projectId).single();
+      const clipPipeline = (clipProj?.text_content as any)?.ugc_v3_pipeline || {};
+      const clipIntake = (clipProj?.text_content as any)?.intake_inputs || {};
+      const extensionsNeeded = clipPipeline.extensionsNeeded ?? 0;
+      const extensionsDone = clipPipeline.extensionsDone ?? 0;
+      const originalTaskId = clipPipeline.originalTaskId || clipPipeline.taskIds?.[0];
+      const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
+        `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
+
+      if (extensionsNeeded > 0) {
+        // Dispatch first extension
+        const extCallBackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=1`;
+        const extTaskId = await dispatchVeo3Extend({
+          taskId: originalTaskId,
+          prompt: veo3Prompt,
+          callBackUrl: extCallBackUrl,
+          kieApiKey: KIE_API_KEY,
+        });
+
+        const freshText2 = clipProj?.text_content as any || {};
+        await sb.from("projects").update({
+          text_content: {
+            ...freshText2,
+            ugc_v3_pipeline: {
+              ...clipPipeline,
+              extendTaskIds: [extTaskId],
+              step_state: { ...clipPipeline.step_state, veo_extend_1: { status: "running", taskId: extTaskId } },
+            },
+          },
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        await sb.from("generation_costs").insert({
+          project_id: projectId, model: VEO_MODEL,
+          call_type: "kie_veo3_extend", block_index: 1, cost_usd: 0.10,
+        });
+
+        console.log(`[UGC-V3] Extension 1 dispatched ✅ extTaskId=${extTaskId}`);
+        return json({ ok: true, status: "extending", extensionIndex: 1, extTaskId });
+      }
+
+      // No extensions needed — finalize 8s video
       const videoUrl = extractVideoUrl(body);
       if (!videoUrl) {
         console.error(`[UGC-V3] Clip success but no video URL in payload`);
         return json({ ok: false, error: "no video URL" });
       }
 
-      console.log(`[UGC-V3] Clip done: ${videoUrl.substring(0, 80)}...`);
+      console.log(`[UGC-V3] Clip done (8s final): ${videoUrl.substring(0, 80)}...`);
 
       const storagePath = `video-ads/${projectId}/ugc-v3-final.mp4`;
       const videoResp = await fetch(videoUrl);
@@ -613,6 +705,136 @@ Deno.serve(async (req) => {
       return json({ ok: true, publicClipUrl });
     }
 
+    /* ══════════════════════════════════════════════════════════
+       WEBHOOK — VEO EXTEND DONE (called by KIE after each extension)
+    ══════════════════════════════════════════════════════════ */
+    if (currentStep === "veo_extend_done") {
+      const extensionIndex = parseInt(url.searchParams.get("extensionIndex") || "1", 10);
+      const kieState = body?.data?.state || body?.state;
+      const isSuccess = kieState === "success" || kieState === "completed" ||
+        (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
+      const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
+
+      console.log(`[UGC-V3] Extension ${extensionIndex} callback: state=${kieState}`);
+
+      if (!isSuccess && !isFailure) {
+        return json({ ok: true, state: kieState });
+      }
+
+      if (isFailure) {
+        const failMsg = body?.data?.failMsg || body?.data?.errorMsg || "unknown error";
+        console.error(`[UGC-V3] Extension ${extensionIndex} failed: ${failMsg}`);
+
+        const { data: proj } = await sb.from("projects")
+          .select("user_id, text_content")
+          .eq("id", projectId).single();
+        if (proj) {
+          const tc = (proj.text_content || {}) as any;
+          const targetDuration = tc.ugc_v3_pipeline?.targetDuration || 8;
+          await sb.rpc("add_credits", {
+            p_user_id: proj.user_id,
+            p_amount: targetDuration,
+            p_type: "refund",
+            p_description: `UGC V3 extension ${extensionIndex} failed — refund`,
+          });
+          tc.failureReason = `Veo3 extension ${extensionIndex} failed: ${failMsg}`;
+          await sb.from("projects").update({
+            status: "failed", text_content: tc, updated_at: new Date().toISOString(),
+          }).eq("id", projectId);
+        }
+        return json({ ok: true, status: "failed" });
+      }
+
+      // SUCCESS — check if another extension is needed
+      const { data: extProj } = await sb.from("projects")
+        .select("text_content, generated_images")
+        .eq("id", projectId).single();
+      const extPipeline = (extProj?.text_content as any)?.ugc_v3_pipeline || {};
+      const extIntake = (extProj?.text_content as any)?.intake_inputs || {};
+      const extensionsNeeded = extPipeline.extensionsNeeded ?? 0;
+      const extendTaskIds: string[] = extPipeline.extendTaskIds || [];
+      const veo3Prompt = extIntake.selectedScript?.veo3Prompt ||
+        `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
+
+      if (extensionIndex < extensionsNeeded) {
+        // Dispatch next extension using the task ID from this extension
+        const prevExtTaskId = extendTaskIds[extensionIndex - 1];
+        const nextIndex = extensionIndex + 1;
+        const extCallBackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=${nextIndex}`;
+        const nextExtTaskId = await dispatchVeo3Extend({
+          taskId: prevExtTaskId,
+          prompt: veo3Prompt,
+          callBackUrl: extCallBackUrl,
+          kieApiKey: KIE_API_KEY,
+        });
+
+        const freshText3 = extProj?.text_content as any || {};
+        extendTaskIds.push(nextExtTaskId);
+        await sb.from("projects").update({
+          text_content: {
+            ...freshText3,
+            ugc_v3_pipeline: {
+              ...extPipeline,
+              extendTaskIds,
+              extensionsDone: extensionIndex,
+              step_state: { ...extPipeline.step_state, [`veo_extend_${nextIndex}`]: { status: "running", taskId: nextExtTaskId } },
+            },
+          },
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        await sb.from("generation_costs").insert({
+          project_id: projectId, model: VEO_MODEL,
+          call_type: "kie_veo3_extend", block_index: nextIndex, cost_usd: 0.10,
+        });
+
+        console.log(`[UGC-V3] Extension ${nextIndex} dispatched ✅ extTaskId=${nextExtTaskId}`);
+        return json({ ok: true, status: "extending", extensionIndex: nextIndex, extTaskId: nextExtTaskId });
+      }
+
+      // All extensions done — download and store the final video
+      const videoUrl = extractVideoUrl(body);
+      if (!videoUrl) {
+        console.error(`[UGC-V3] Extension ${extensionIndex} success but no video URL`);
+        return json({ ok: false, error: "no video URL" });
+      }
+
+      const targetDuration = extPipeline.targetDuration || 8;
+      console.log(`[UGC-V3] Extension ${extensionIndex}/${extensionsNeeded} done → ${targetDuration}s final: ${videoUrl.substring(0, 80)}...`);
+
+      const storagePath = `video-ads/${projectId}/ugc-v3-final.mp4`;
+      const videoResp = await fetch(videoUrl);
+      if (!videoResp.ok) throw new Error(`Failed to download extended clip: HTTP ${videoResp.status}`);
+      const videoBytes = new Uint8Array(await videoResp.arrayBuffer());
+      await sb.storage.from("landing-images").upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
+      const { data: storedUrlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
+      const publicClipUrl = storedUrlData.publicUrl;
+
+      console.log(`[UGC-V3] Extended clip stored ✅`);
+
+      const imgs = ((extProj?.generated_images as any[]) || []);
+      if (imgs.length > 0) imgs[0].videoUrl = publicClipUrl;
+      else imgs.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
+
+      const freshText4 = extProj?.text_content as any || {};
+      await sb.from("projects").update({
+        status: "ready",
+        generated_images: imgs,
+        text_content: {
+          ...freshText4,
+          ugc_v3_pipeline: {
+            ...extPipeline,
+            extensionsDone: extensionIndex,
+            step_state: { ...extPipeline.step_state, [`veo_extend_${extensionIndex}`]: { status: "completed" } },
+          },
+        },
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      console.log(`[UGC-V3] Project READY ✅ (${targetDuration}s)`);
+      return json({ ok: true, publicClipUrl });
+    }
+
     return json({ error: `Unknown step: ${currentStep}` }, 400);
 
   } catch (err) {
@@ -626,11 +848,14 @@ Deno.serve(async (req) => {
           .eq("id", projectId).single();
 
         if (proj && proj.status !== "failed") {
+          const refundAmount = (proj.text_content as any)?.ugc_v3_pipeline?.targetDuration
+            || (proj.text_content as any)?.intake_inputs?.videoLength
+            || VEO_INITIAL_CLIP_S;
           await sb2.rpc("add_credits", {
             p_user_id: proj.user_id,
-            p_amount: VEO_CLIP_DURATION_S,
+            p_amount: refundAmount,
             p_type: "refund",
-            p_description: `UGC V3 pipeline failed — refund (${VEO_CLIP_DURATION_S}s)`,
+            p_description: `UGC V3 pipeline failed — refund (${refundAmount}s)`,
           });
           const tc = (proj.text_content || {}) as any;
           tc.failureReason = `UGC V3 pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
