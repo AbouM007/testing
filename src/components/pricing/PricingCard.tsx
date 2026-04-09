@@ -267,9 +267,11 @@ export function PricingCard({
 
     const btnClass = isCurrentPlan
       ? `${baseClasses} bg-primary/15 text-primary border-2 border-primary/30 cursor-default`
-      : isSeller
-        ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
-        : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
+      : isDowngrade
+        ? `${baseClasses} bg-muted text-muted-foreground hover:bg-muted/80 border border-border shadow-sm`
+        : isSeller
+          ? `${baseClasses} bg-emerald-500 text-white hover:bg-emerald-600 shadow-md`
+          : `${baseClasses} bg-primary text-primary-foreground hover:bg-primary/90 shadow-md`;
 
     if (hasStripe) {
       return (
