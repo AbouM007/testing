@@ -207,11 +207,37 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
   const isYearly = plan.dodo_product_id_yearly === productId;
 
   // Idempotency check
-  // Use subscription ID + product ID as idempotency key (without event type)
-  // so that subscription.active and subscription.renewed for the same cycle
-  // don't double-grant credits.
+  // For subscription.renewed that fires immediately after subscription.active
+  // (same subscription), skip it — the .active already granted credits.
+  // For genuine monthly renewals, no recent .active exists so it proceeds.
   const subId = data.subscription_id || paymentId;
-  const idempotencyKey = `dodo:sub:${subId}:${productId}`;
+
+  if (eventType === "subscription.renewed") {
+    // Check if subscription.active already granted credits in the last 5 minutes
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    const { data: recentActive } = await supabase
+      .from("credit_transactions")
+      .select("id")
+      .eq("user_id", userId)
+      .like("description", `dodo:sub:${subId}:%`)
+      .gte("created_at", fiveMinAgo)
+      .limit(1);
+
+    if (recentActive && recentActive.length > 0) {
+      console.log(`[DodoPay] Skipping subscription.renewed — subscription.active already granted credits for ${subId}`);
+      // Still update last_credit_refresh for the profile
+      await supabase
+        .from("profiles")
+        .update({ last_credit_refresh: new Date().toISOString() })
+        .eq("id", userId);
+      return;
+    }
+  }
+
+  // Use payment_id for uniqueness so each renewal cycle gets its own key.
+  // Fall back to subscription_id for backwards compat.
+  const cyclePaymentId = data.payment_id || data.id || paymentId;
+  const idempotencyKey = `dodo:sub:${subId}:${cyclePaymentId}:${productId}`;
   const { data: existing } = await supabase
     .from("credit_transactions")
     .select("id")
