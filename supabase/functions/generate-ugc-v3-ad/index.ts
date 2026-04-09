@@ -286,15 +286,11 @@ async function dispatchVeo3Generate(args: {
 }): Promise<string> {
   const kieAspect = args.aspectRatio === "16:9" ? "16:9" : "9:16";
 
-  // FIRST_AND_LAST_FRAMES_2_VIDEO only supports veo3_fast; TEXT_2_VIDEO uses the full veo3 model
-  const generationType = args.productImageUrl ? "FIRST_AND_LAST_FRAMES_2_VIDEO" : "TEXT_2_VIDEO";
-
-
   const payload: any = {
     model: "veo3_lite",
     prompt: args.prompt,
     aspect_ratio: kieAspect,
-    generationType,
+    generationType: "FIRST_AND_LAST_FRAMES_2_VIDEO",
     callBackUrl: args.callBackUrl,
   };
 
