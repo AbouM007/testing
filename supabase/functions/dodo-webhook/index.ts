@@ -207,7 +207,11 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
   const isYearly = plan.dodo_product_id_yearly === productId;
 
   // Idempotency check
-  const idempotencyKey = `dodo:${eventType}:${paymentId}:${productId}`;
+  // Use subscription ID + product ID as idempotency key (without event type)
+  // so that subscription.active and subscription.renewed for the same cycle
+  // don't double-grant credits.
+  const subId = data.subscription_id || paymentId;
+  const idempotencyKey = `dodo:sub:${subId}:${productId}`;
   const { data: existing } = await supabase
     .from("credit_transactions")
     .select("id")
