@@ -498,6 +498,7 @@ export type Database = {
           created_at: string
           credits: number
           custom_commission_rate: number | null
+          dodo_subscription_id: string | null
           email: string | null
           full_name: string | null
           generation_block_reason: string | null
@@ -527,6 +528,7 @@ export type Database = {
           created_at?: string
           credits?: number
           custom_commission_rate?: number | null
+          dodo_subscription_id?: string | null
           email?: string | null
           full_name?: string | null
           generation_block_reason?: string | null
@@ -556,6 +558,7 @@ export type Database = {
           created_at?: string
           credits?: number
           custom_commission_rate?: number | null
+          dodo_subscription_id?: string | null
           email?: string | null
           full_name?: string | null
           generation_block_reason?: string | null
