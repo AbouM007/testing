@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
       force_language: forceLanguage,
       payment_link: true,
       minimal_address: true,
-      flags: {
+      feature_flags: {
         show_order_details: false,
       },
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
