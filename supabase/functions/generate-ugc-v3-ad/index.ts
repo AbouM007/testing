@@ -291,7 +291,7 @@ async function dispatchVeo3Generate(args: {
 
 
   const payload: any = {
-    model: VEO_MODEL,
+    model: "veo3_lite",
     prompt: args.prompt,
     aspect_ratio: kieAspect,
     generationType,
