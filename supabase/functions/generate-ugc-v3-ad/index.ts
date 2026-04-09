@@ -286,29 +286,30 @@ async function dispatchVeo3Generate(args: {
 }): Promise<string> {
   const kieAspect = args.aspectRatio === "16:9" ? "16:9" : "9:16";
 
+  // FIRST_AND_LAST_FRAMES_2_VIDEO only supports veo3_fast; TEXT_2_VIDEO uses the full veo3 model
+  const generationType = args.productImageUrl ? "FIRST_AND_LAST_FRAMES_2_VIDEO" : "TEXT_2_VIDEO";
+  const model = args.productImageUrl ? "veo3_fast" : VEO_MODEL;
+
   const payload: any = {
-    model: VEO_MODEL,
+    model,
     prompt: args.prompt,
     aspect_ratio: kieAspect,
+    generationType,
     callBackUrl: args.callBackUrl,
   };
 
   if (args.productImageUrl) {
-    payload.imageUrls = [args.productImageUrl];
-    payload.generationType = "REFERENCE_2_VIDEO";
-  } else {
-    payload.generationType = "TEXT_2_VIDEO";
+    // Use the product image as both first and last frame
+    payload.imageUrls = [args.productImageUrl, args.productImageUrl];
   }
 
-  console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip, type=${payload.generationType}`);
-  console.log(payload);
+  console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip, type=${generationType}, model=${model}`);
 
   const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
     method: "POST",
     headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
-  console.log(r);
 
 
   if (!r.ok) {
