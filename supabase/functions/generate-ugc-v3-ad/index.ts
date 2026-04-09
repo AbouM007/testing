@@ -307,6 +307,8 @@ async function dispatchVeo3Generate(args: {
     headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  console.log(r);
+
 
   if (!r.ok) {
     const errText = await r.text();
