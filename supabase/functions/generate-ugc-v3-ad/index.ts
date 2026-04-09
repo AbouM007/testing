@@ -438,7 +438,8 @@ Deno.serve(async (req) => {
       const rawLanguage = body.language || project.language;
       const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
       const requestedLength = parseInt(body.videoLength || intakeInputs.videoLength || "8", 10);
-      const videoLength = [8, 16, 24].includes(requestedLength) ? requestedLength : 8;
+      // Accept any positive duration; extensions are dispatched in 8s increments
+      const videoLength = requestedLength > 0 ? requestedLength : 8;
       const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
       const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
       const productImageUrl = body.productImageUrl || project.image_url || null;
@@ -531,7 +532,8 @@ Deno.serve(async (req) => {
       const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
 
       const targetDuration = freshIntake.videoLength || 8;
-      const extensionsNeeded = Math.max(0, Math.floor((targetDuration - 8) / 8));
+      // Each extension adds ~8s; ceil ensures we reach at least the requested duration
+      const extensionsNeeded = Math.max(0, Math.ceil((targetDuration - 8) / 8));
       console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, hasImg=${!!finalImageUrl}`);
 
       const taskId = await dispatchVeo3Generate({
