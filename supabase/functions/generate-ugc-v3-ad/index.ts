@@ -642,12 +642,11 @@ Deno.serve(async (req) => {
         `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
 
       if (extensionsNeeded > 0) {
-        // Dispatch first extension
-        const extCallBackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=1`;
+        // Dispatch first extension — include extTaskId in callback URL for polling fallback
         const extTaskId = await dispatchVeo3Extend({
           taskId: originalTaskId,
           prompt: veo3Prompt,
-          callBackUrl: extCallBackUrl,
+          callBackUrl: `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=1`,
           kieApiKey: KIE_API_KEY,
         });
 
@@ -762,7 +761,7 @@ Deno.serve(async (req) => {
         // Dispatch next extension using the task ID from this extension
         const prevExtTaskId = extendTaskIds[extensionIndex - 1];
         const nextIndex = extensionIndex + 1;
-        const extCallBackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=${nextIndex}`;
+        const extCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=${nextIndex}`;
         const nextExtTaskId = await dispatchVeo3Extend({
           taskId: prevExtTaskId,
           prompt: veo3Prompt,
@@ -795,9 +794,30 @@ Deno.serve(async (req) => {
       }
 
       // All extensions done — download and store the final video
-      const videoUrl = extractVideoUrl(body);
+      let videoUrl = extractVideoUrl(body);
+
+      // Fallback: poll recordInfo if callback didn't include the URL
       if (!videoUrl) {
-        console.error(`[UGC-V3] Extension ${extensionIndex} success but no video URL`);
+        const finalExtTaskId = extendTaskIds[extensionIndex - 1];
+        console.warn(`[UGC-V3] No video URL in extension callback — polling recordInfo for taskId=${finalExtTaskId}`);
+        if (finalExtTaskId) {
+          for (let i = 0; i < 20 && !videoUrl; i++) {
+            await new Promise(r => setTimeout(r, 5_000));
+            try {
+              const pr = await fetch(`${KIE_BASE}/api/v1/jobs/recordInfo?taskId=${finalExtTaskId}`, {
+                headers: { Authorization: `Bearer ${KIE_API_KEY}` },
+              });
+              if (pr.ok) {
+                const pd = await pr.json();
+                videoUrl = extractVideoUrl(pd) || extractVideoUrl({ data: pd?.data });
+              }
+            } catch (_) { /* continue polling */ }
+          }
+        }
+      }
+
+      if (!videoUrl) {
+        console.error(`[UGC-V3] Extension ${extensionIndex}: could not obtain video URL after polling`);
         return json({ ok: false, error: "no video URL" });
       }
 
