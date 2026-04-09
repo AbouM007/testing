@@ -2583,22 +2583,28 @@ ${productRef}`,
       const sections = selectedType === 'simple'
         ? [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
-            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
-            { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+            { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+            { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '4', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+            { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ]
         : selectedType === 'detailed'
         ? [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
             { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-            { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-            { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            { id: '3', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+            { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '5', type: 'specs', content: { ...tc.specs, ...tc.guarantee, ...tc.stats } },
+            { id: '6', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ]
         : [
             { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
             { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
             { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
-            { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-            { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+            { id: '4', type: 'lifestyle', content: { ...tc.comparison, ...tc.stats } },
+            { id: '5', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+            { id: '6', type: 'specs', content: { ...tc.specs, ...tc.guarantee } },
+            { id: '7', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
           ];
 
       if (projectId) {
@@ -2658,22 +2664,28 @@ ${productRef}`,
         const preSections = selectedType === 'simple'
           ? [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features, ...tc.featureZoom } },
-              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof, ...tc.howToUse } },
-              { id: '3', type: 'cta', content: { ...tc.shipping, ...tc.guarantee, ...tc.offerStack, ...tc.cta } },
+              { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
+              { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '4', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+              { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ]
           : selectedType === 'detailed'
           ? [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.features } },
               { id: '2', type: 'beforeAfter', content: { ...tc.beforeAfter, ...tc.socialProof } },
-              { id: '3', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-              { id: '4', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+              { id: '3', type: 'comparison', content: { ...tc.comparison, ...tc.stats } },
+              { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '5', type: 'specs', content: { ...tc.specs, ...tc.guarantee, ...tc.stats } },
+              { id: '6', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ]
           : [
               { id: '1', type: 'hero', content: { ...tc.hero, ...tc.featureZoom } },
               { id: '2', type: 'features', content: { ...tc.features, ...tc.beforeAfter } },
               { id: '3', type: 'socialProof', content: { ...tc.socialProof } },
-              { id: '4', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
-              { id: '5', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
+              { id: '4', type: 'lifestyle', content: { ...tc.comparison, ...tc.stats } },
+              { id: '5', type: 'shipping', content: { ...tc.howToUse, ...tc.shipping, ...tc.guarantee } },
+              { id: '6', type: 'specs', content: { ...tc.specs, ...tc.guarantee } },
+              { id: '7', type: 'cta', content: { ...tc.offerStack, ...tc.cta } },
             ];
 
         const existingTc = await storageClient.from('projects').select('text_content').eq('id', projectId).single();
