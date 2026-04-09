@@ -1270,7 +1270,7 @@ CONTINUITY REMINDER: This block is part of ONE seamless design. Background gradi
       // ── BLOCK 1: HERO — Cinematic Product Reveal ──
       `${vStitch}
 
-BLOCK 1 of 6 — CINEMATIC HERO REVEAL for "${productName}"
+BLOCK 1 of 7 — CINEMATIC HERO REVEAL for "${productName}"
 
 Think: Apple product launch × Nike campaign × luxury perfume ad. This first impression must make jaws drop.
 
@@ -1325,7 +1325,7 @@ ${productRef}`,
       // ── BLOCK 2: FEATURES + BEFORE/AFTER ──
       `${vStitch}
 
-BLOCK 2 of 6 — PRODUCT DEEP DIVE for "${productName}"
+BLOCK 2 of 7 — PRODUCT DEEP DIVE for "${productName}"
 
 This block is like opening a luxury product's editorial spread in a high-end magazine. Every detail matters.
 
@@ -1370,7 +1370,7 @@ ${productRef}`,
       // ── BLOCK 3: SOCIAL PROOF — Trust & Reviews ──
       `${vStitch}
 
-BLOCK 3 of 6 — SOCIAL PROOF & CREDIBILITY for "${productName}"
+BLOCK 3 of 7 — SOCIAL PROOF & CREDIBILITY for "${productName}"
 
 This block makes the viewer think: "Everyone loves this — I need it too." Build overwhelming social proof.
 
@@ -1412,7 +1412,7 @@ ${productRef}`,
       // ── BLOCK 4: BRAND STORY + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 4 of 6 — BRAND STORY & LIFESTYLE for "${productName}"
+BLOCK 4 of 7 — BRAND STORY & LIFESTYLE for "${productName}"
 
 This block tells the brand's story and shows the product in real-life aspirational scenarios. It bridges credibility with desire.
 
@@ -1446,7 +1446,7 @@ ${productRef}`,
       // ── BLOCK 5: HOW TO USE + TRUST SIGNALS ──
       `${vStitch}
 
-BLOCK 5 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 5 of 7 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 This block eliminates every remaining objection. "It's easy, it ships to me, and I'm fully protected."
 
@@ -1491,7 +1491,50 @@ ${productRef}`,
       // ── BLOCK 5: OFFER STACK + FINAL CTA ──
       `${vStitch}
 
-BLOCK 6 of 6 — FINAL OFFER & CTA CLIMAX for "${productName}"
+BLOCK 6 of 7 — SPECS & FAQ for "${productName}"
+
+This block adds technical depth and addresses remaining questions. It bridges trust with the final CTA.
+
+SCENE COMPOSITION (top to bottom):
+
+▸ TECHNICAL SPECIFICATIONS (top 45%):
+- Section title: "${tc.specs?.title || ''}" — bold, clean, with a small 📐 3D icon.
+- 3 SPEC CARDS arranged vertically:
+  * Each card: glassmorphism rectangle with thin ${hex} border, rounded corners.
+  * LEFT: a small solid ${hex} circle with a relevant white line icon.
+  * RIGHT: Bold spec text ONLY — short and factual.
+  * Cards have subtle inner glow and elevation shadow.
+- A SMALL PRODUCT SHOT floating beside the specs — showing the product from a technical angle (top-down or macro detail).
+
+▸ FAQ / COMMON QUESTIONS (45%-75%):
+- Section title: bold, centered.
+- 3 FAQ ITEMS arranged as expandable-style cards (but static image):
+  * Each: a frosted glassmorphism card with a question mark icon in ${hex} circle on the left.
+  * Bold question text. Below: a thin answer line in lighter weight.
+  * Cards stacked vertically with slight spacing.
+
+▸ BRAND PROMISE (75%-100%):
+- A large premium glassmorphism card centered:
+  * "${tc.guarantee?.title || ''}" as headline.
+  * 3 promise points with ${hex} checkmark icons.
+  * A subtle ${hex} glow border around the card.
+- Trust micro-badges at the very bottom edge.
+
+${typoHeader}
+- Specs title: "${tc.specs?.title || ''}"
+- Spec 1: "${tc.specs?.s1 || ''}"
+- Spec 2: "${tc.specs?.s2 || ''}"
+- Spec 3: "${tc.specs?.s3 || ''}"
+- Guarantee title: "${tc.guarantee?.title || ''}"
+- Trust 1: "${tc.guarantee?.line1 || ''}"
+- Trust 2: "${tc.guarantee?.line2 || ''}"
+- Trust 3: "${tc.guarantee?.line3 || ''}"
+${productRef}`,
+
+      // ── BLOCK 7: OFFER STACK + FINAL CTA ──
+      \`${vStitch}
+
+BLOCK 7 of 7 — FINAL OFFER & CTA CLIMAX for "${productName}"
 
 This is the CRESCENDO. Everything has built to this moment. The viewer must feel COMPELLED to act NOW. Maximum drama, maximum urgency, maximum desire.
 
