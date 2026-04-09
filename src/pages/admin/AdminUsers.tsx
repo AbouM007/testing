@@ -147,6 +147,7 @@ export default function AdminUsers() {
   const updateUser = async (payload: {
     userId: string;
     creditsDelta?: number;
+    quotaDelta?: number;
     plan?: string;
     type?: string;
     description?: string;
