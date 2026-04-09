@@ -176,6 +176,7 @@ export default function Pricing() {
       isMobile,
       isCurrentPlan: isCurrentPlan(plan),
       hasAnyPlan: hasAnyPlan(),
+      userPlanSortOrder: getUserPlanSortOrder(),
       isYearly,
       hasStripe: !!stripeKey && stripeEnabled && !!stripePriceId,
       hasPaddle: paddleEnabled && !!paddleClientToken && !!paddlePriceId,
