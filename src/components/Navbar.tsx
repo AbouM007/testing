@@ -52,6 +52,13 @@ export function Navbar() {
           {user && profile && (
             <div className="flex items-center gap-1 ms-2">
               <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
+              <Link
+                to="/new"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>{lang === 'ar' ? 'مشروع جديد' : 'New Project'}</span>
+              </Link>
               {isAdmin && (
                 <Link
                   to="/admin"
