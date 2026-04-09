@@ -18,8 +18,8 @@ const json = (body: unknown, status = 200) =>
 ═══════════════════════════════════════════════════════════ */
 
 const KIE_BASE = "https://api.kie.ai";
-const VEO_MODEL = "veo3_lite";
-/** Each Veo 3 clip is ~8 seconds */
+const VEO_MODEL = "veo3";
+/** Locked to 8 seconds — other durations are not available yet */
 const VEO_CLIP_DURATION_S = 8;
 
 /* ═══════════════════════════════════════════════════════════
@@ -78,11 +78,6 @@ function resolveDialect(targetCountry?: string, dialect?: string, language?: str
   if (country && COUNTRY_DIALECT_MAP[country]) return COUNTRY_DIALECT_MAP[country];
   if (language) return { language, dialect: undefined };
   return { language: "English", dialect: "American English" };
-}
-
-/** How many Veo 3 clips are needed for the target video length */
-function getTotalClips(videoLength: number): number {
-  return Math.max(1, Math.ceil(videoLength / VEO_CLIP_DURATION_S));
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -279,7 +274,7 @@ async function generateProductImage(args: {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VEO 3 — Generate initial clip
+   VEO 3 — Generate clip (8 seconds, locked)
 ═══════════════════════════════════════════════════════════ */
 
 async function dispatchVeo3Generate(args: {
@@ -305,7 +300,7 @@ async function dispatchVeo3Generate(args: {
     payload.generationType = "TEXT_2_VIDEO";
   }
 
-  console.log(`[UGC-V3-Veo] Generating initial clip, type=${payload.generationType}`);
+  console.log(`[UGC-V3-Veo] Generating ${VEO_CLIP_DURATION_S}s clip, type=${payload.generationType}`);
 
   const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
     method: "POST",
@@ -322,45 +317,7 @@ async function dispatchVeo3Generate(args: {
   const taskId = data?.data?.taskId;
   if (!taskId) throw new Error(`Veo3 generate: no taskId in response: ${JSON.stringify(data).substring(0, 200)}`);
 
-  console.log(`[UGC-V3-Veo] Initial clip task: ${taskId}`);
-  return taskId;
-}
-
-/* ═══════════════════════════════════════════════════════════
-   VEO 3 — Extend clip
-═══════════════════════════════════════════════════════════ */
-
-async function dispatchVeo3Extend(args: {
-  previousTaskId: string;
-  prompt: string;
-  callBackUrl: string;
-  kieApiKey: string;
-}): Promise<string> {
-  const payload = {
-    taskId: args.previousTaskId,
-    prompt: args.prompt,
-    model: "lite",
-    callBackUrl: args.callBackUrl,
-  };
-
-  console.log(`[UGC-V3-Veo] Extending from task: ${args.previousTaskId}`);
-
-  const r = await fetch(`${KIE_BASE}/api/v1/veo/extend`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-  if (!r.ok) {
-    const errText = await r.text();
-    throw new Error(`Veo3 extend failed [${r.status}]: ${errText.substring(0, 300)}`);
-  }
-
-  const data = await r.json();
-  const taskId = data?.data?.taskId;
-  if (!taskId) throw new Error(`Veo3 extend: no taskId in response: ${JSON.stringify(data).substring(0, 200)}`);
-
-  console.log(`[UGC-V3-Veo] Extend task: ${taskId}`);
+  console.log(`[UGC-V3-Veo] Clip task: ${taskId}`);
   return taskId;
 }
 
@@ -383,20 +340,6 @@ function extractVideoUrl(payload: any): string | null {
     } catch (_) { /* ignore */ }
   }
   return payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
-}
-
-/** Fallback extend prompt when script doesn't provide one */
-function buildFallbackExtendPrompt(
-  productName: string,
-  clipIndex: number,
-  presenterGender: string,
-  ageRange: string,
-  targetCountry: string,
-): string {
-  const g = (presenterGender || "female").toLowerCase() === "female" ? "woman" : "man";
-  return clipIndex % 2 === 0
-    ? `A ${g} from ${targetCountry}, age ${ageRange}, continues presenting "${productName}" to camera with natural enthusiasm. UGC creator style, handheld selfie shot, warm lighting.`
-    : `Close-up product shot of "${productName}" — detailed view highlighting texture, packaging, and quality. Clean background, cinematic lighting, smooth camera movement.`;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -426,7 +369,7 @@ Deno.serve(async (req) => {
 
     if (!projectId) return json({ error: "Missing projectId" }, 400);
 
-    // Fire-and-forget helper (same pattern as V2)
+    // Fire-and-forget helper
     const fireStep = (step: string) => {
       console.log(`[UGC-V3] Chaining → ${step}`);
       fetch(`${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad`, {
@@ -438,7 +381,6 @@ Deno.serve(async (req) => {
 
     /* ══════════════════════════════════════════════════════════
        STEP 1 — PRODUCT IMAGE (Nano Banana 2)
-       Same structure as UGC V2 product_image step
     ══════════════════════════════════════════════════════════ */
     if (currentStep === "product_image") {
       const { data: project, error: projErr } = await sb
@@ -457,7 +399,8 @@ Deno.serve(async (req) => {
       const rawDialect = body.dialect || intakeInputs.dialect;
       const rawLanguage = body.language || project.language;
       const videoSize = body.videoSize || intakeInputs.videoSize || "9:16";
-      const videoLength = Number(body.videoLength || intakeInputs.videoLength || 30);
+      // Duration is locked to 8 seconds
+      const videoLength = VEO_CLIP_DURATION_S;
       const presenterGender = body.presenterGender || intakeInputs.presenterGender || "female";
       const ageRange = body.ageRange || intakeInputs.ageRange || "25-35";
       const productImageUrl = body.productImageUrl || project.image_url || null;
@@ -465,39 +408,6 @@ Deno.serve(async (req) => {
       const showCaptions = body.showCaptions ?? intakeInputs.showCaptions ?? true;
       const videoType = body.videoType || intakeInputs.videoType || "ugc";
       const resolved = resolveDialect(targetCountry, rawDialect, rawLanguage);
-
-      // 10s → HeyGen routing
-      if (videoLength === 10) {
-        console.log(`[UGC-V3] 10s video — routing to HeyGen`);
-        await sb.from("projects").update({
-          text_content: {
-            ...textContent,
-            intake_inputs: {
-              ...intakeInputs,
-              productName, description, targetCountry,
-              dialect: resolved.dialect, language: resolved.language,
-              videoType, videoSize, videoLength, presenterGender, ageRange,
-              showCaptions, selectedScript: script, productImageUrl,
-            },
-          },
-          status: "generating",
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
-          method: "POST",
-          headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            projectId, step: "timeline",
-            productName, description, targetCountry,
-            dialect: resolved.dialect, language: resolved.language,
-            videoSize, videoLength, presenterGender, ageRange,
-            script, productImageUrl, showCaptions, videoType,
-          }),
-        }).catch(err => console.error("[UGC-V3] HeyGen route error:", err));
-
-        return json({ success: true, step: "heygen_routed", projectId });
-      }
 
       // Persist intake inputs
       const updatedTextContent = {
@@ -510,7 +420,7 @@ Deno.serve(async (req) => {
           showCaptions, selectedScript: script, productImageUrl,
         },
         ugc_v3_pipeline: {
-          totalClips: getTotalClips(videoLength),
+          totalClips: 1,
           clips: [],
           taskIds: [],
           step_state: { product_image: { status: "running" } },
@@ -522,7 +432,7 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[UGC-V3] Step 1/2 (ProductImg): ${productName}, ${videoLength}s, ${getTotalClips(videoLength)} clips`);
+      console.log(`[UGC-V3] Step 1/2 (ProductImg): ${productName}, ${videoLength}s (locked)`);
 
       // Generate product image with Nano Banana 2
       const aspectRatio = videoSize === "16:9" ? "16:9" : "9:16";
@@ -556,7 +466,7 @@ Deno.serve(async (req) => {
     }
 
     /* ══════════════════════════════════════════════════════════
-       STEP 2 — VEO 3 INITIAL GENERATION
+       STEP 2 — VEO 3 GENERATION (8 seconds, locked)
     ══════════════════════════════════════════════════════════ */
     if (currentStep === "veo_generate") {
       const { data: fresh } = await sb.from("projects")
@@ -572,19 +482,17 @@ Deno.serve(async (req) => {
       const description = freshIntake.description || fresh.description || "";
       const targetCountry = freshIntake.targetCountry || fresh.target_country;
       const videoSize = freshIntake.videoSize || "9:16";
-      const videoLength = Number(freshIntake.videoLength || 30);
       const presenterGender = freshIntake.presenterGender || "female";
       const ageRange = freshIntake.ageRange || "25-35";
       const script = freshIntake.selectedScript;
-      const totalClips = freshPipeline.totalClips || getTotalClips(videoLength);
       const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
 
       const veo3Prompt = script?.veo3Prompt ||
         `A ${presenterGender === "male" ? "man" : "woman"} from ${targetCountry}, age ${ageRange}, holds "${productName}" (${description.substring(0, 80)}) up to the camera with an enthusiastic genuine smile. UGC creator selfie style, natural warm lighting.`;
 
-      const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done&clipIndex=0&totalClips=${totalClips}`;
+      const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
 
-      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): ${videoLength}s, ${totalClips} clips, hasImg=${!!finalImageUrl}`);
+      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): ${VEO_CLIP_DURATION_S}s (locked), hasImg=${!!finalImageUrl}`);
 
       const taskId = await dispatchVeo3Generate({
         prompt: veo3Prompt,
@@ -596,27 +504,26 @@ Deno.serve(async (req) => {
 
       veoDispatched = true;
 
-      // Initialize generated_images slots and store pipeline state
-      const imageSlots = Array.from({ length: totalClips }, (_, i) => ({
+      const imageSlots = [{
         url: finalImageUrl || "",
         videoUrl: null,
         type: "video_scene",
-        sceneIndex: i,
-      }));
+        sceneIndex: 0,
+      }];
 
       await sb.from("projects").update({
         text_content: {
           ...freshText,
           ugc_v3_pipeline: {
             ...freshPipeline,
-            totalClips,
+            totalClips: 1,
             taskIds: [taskId],
-            clips: Array.from({ length: totalClips }, () => ({ status: "pending" })),
+            clips: [{ status: "pending" }],
             step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
           },
           pipeline: {
             pipelineModel: "veo3_ugc_v3",
-            totalScenes: totalClips,
+            totalScenes: 1,
             aspectRatio: videoSize,
           },
         },
@@ -629,23 +536,20 @@ Deno.serve(async (req) => {
         call_type: "kie_veo3_generate", block_index: 0, cost_usd: 0.10,
       });
 
-      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): Dispatched ✅ taskId=${taskId}, totalClips=${totalClips} — waiting for KIE callback`);
-      return json({ success: true, step: "veo_generate", projectId, taskId, totalClips });
+      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): Dispatched ✅ taskId=${taskId} — waiting for KIE callback`);
+      return json({ success: true, step: "veo_generate", projectId, taskId });
     }
 
     /* ══════════════════════════════════════════════════════════
        WEBHOOK — VEO CLIP DONE (called by KIE when clip completes)
     ══════════════════════════════════════════════════════════ */
     if (currentStep === "veo_clip_done") {
-      const clipIndex = parseInt(url.searchParams.get("clipIndex") || "0", 10);
-      const totalClips = parseInt(url.searchParams.get("totalClips") || "1", 10);
-
       const kieState = body?.data?.state || body?.state;
       const isSuccess = kieState === "success" || kieState === "completed" ||
         (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
       const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
 
-      console.log(`[UGC-V3] Clip ${clipIndex + 1}/${totalClips} callback: state=${kieState}`);
+      console.log(`[UGC-V3] Clip callback: state=${kieState}`);
 
       if (!isSuccess && !isFailure) {
         // Still processing — KIE will call again
@@ -654,21 +558,20 @@ Deno.serve(async (req) => {
 
       if (isFailure) {
         const failMsg = body?.data?.failMsg || body?.data?.errorMsg || "unknown error";
-        console.error(`[UGC-V3] Clip ${clipIndex + 1}/${totalClips} failed: ${failMsg}`);
+        console.error(`[UGC-V3] Clip failed: ${failMsg}`);
 
         const { data: proj } = await sb.from("projects")
           .select("user_id, text_content")
           .eq("id", projectId).single();
         if (proj) {
-          const videoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 30;
           await sb.rpc("add_credits", {
             p_user_id: proj.user_id,
-            p_amount: videoLength,
+            p_amount: VEO_CLIP_DURATION_S,
             p_type: "refund",
-            p_description: `UGC V3 clip ${clipIndex + 1}/${totalClips} failed — refund`,
+            p_description: `UGC V3 clip failed — refund`,
           });
           const tc = (proj.text_content || {}) as any;
-          tc.failureReason = `Veo3 clip ${clipIndex + 1} failed: ${failMsg}`;
+          tc.failureReason = `Veo3 clip failed: ${failMsg}`;
           await sb.from("projects").update({
             status: "failed", text_content: tc, updated_at: new Date().toISOString(),
           }).eq("id", projectId);
@@ -679,121 +582,35 @@ Deno.serve(async (req) => {
       // SUCCESS — download and store the clip
       const videoUrl = extractVideoUrl(body);
       if (!videoUrl) {
-        console.error(`[UGC-V3] Clip ${clipIndex + 1} success but no video URL in payload`);
+        console.error(`[UGC-V3] Clip success but no video URL in payload`);
         return json({ ok: false, error: "no video URL" });
       }
 
-      console.log(`[UGC-V3] Clip ${clipIndex + 1}/${totalClips} done: ${videoUrl.substring(0, 80)}...`);
+      console.log(`[UGC-V3] Clip done: ${videoUrl.substring(0, 80)}...`);
 
-      const storagePath = totalClips > 1
-        ? `video-ads/${projectId}/ugc-v3-clip-${clipIndex}.mp4`
-        : `video-ads/${projectId}/ugc-v3-final.mp4`;
-
+      const storagePath = `video-ads/${projectId}/ugc-v3-final.mp4`;
       const videoResp = await fetch(videoUrl);
-      if (!videoResp.ok) throw new Error(`Failed to download clip ${clipIndex}: HTTP ${videoResp.status}`);
+      if (!videoResp.ok) throw new Error(`Failed to download clip: HTTP ${videoResp.status}`);
       const videoBytes = new Uint8Array(await videoResp.arrayBuffer());
       await sb.storage.from("landing-images").upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
       const { data: storedUrlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
       const publicClipUrl = storedUrlData.publicUrl;
 
-      console.log(`[UGC-V3] Clip ${clipIndex + 1} stored ✅`);
+      console.log(`[UGC-V3] Clip stored ✅`);
 
-      // Update generated_images slot
-      if (totalClips > 1) {
-        const { error: rpcErr } = await sb.rpc("update_scene_video_url", {
-          p_project_id: projectId,
-          p_scene_index: clipIndex,
-          p_video_url: publicClipUrl,
-        });
-        if (rpcErr) {
-          console.warn("[UGC-V3] RPC fallback:", rpcErr.message);
-          const { data: p2 } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-          const imgs = ((p2?.generated_images as any[]) || []);
-          if (imgs[clipIndex]) imgs[clipIndex].videoUrl = publicClipUrl;
-          await sb.from("projects").update({ generated_images: imgs, updated_at: new Date().toISOString() }).eq("id", projectId);
-        }
-      }
+      const { data: p } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
+      const imgs = ((p?.generated_images as any[]) || []);
+      if (imgs.length > 0) imgs[0].videoUrl = publicClipUrl;
+      else imgs.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
 
-      // Get fresh pipeline state and current taskId
-      const { data: pfresh } = await sb.from("projects").select("text_content").eq("id", projectId).single();
-      const pfreshText = (pfresh?.text_content || {}) as any;
-      const pfreshPipeline = pfreshText.ugc_v3_pipeline || {};
-      const taskIds: string[] = pfreshPipeline.taskIds || [];
-      const currentTaskId = taskIds[clipIndex] || body?.data?.taskId || body?.taskId || "";
+      await sb.from("projects").update({
+        status: "ready",
+        generated_images: imgs,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
 
-      await sb.from("generation_costs").insert({
-        project_id: projectId, model: VEO_MODEL,
-        call_type: clipIndex === 0 ? "kie_veo3_generate" : "kie_veo3_extend",
-        block_index: clipIndex, cost_usd: 0.10,
-      });
-
-      const nextClipIndex = clipIndex + 1;
-
-      if (nextClipIndex < totalClips) {
-        // More clips needed — extend
-        const freshIntake = pfreshText.intake_inputs || {};
-        const productName = freshIntake.productName || "";
-        const targetCountry = freshIntake.targetCountry || "";
-        const presenterGender = freshIntake.presenterGender || "female";
-        const ageRange = freshIntake.ageRange || "25-35";
-        const script = freshIntake.selectedScript;
-
-        const extendPrompt = script?.veo3ExtendPrompts?.[clipIndex] ||
-          buildFallbackExtendPrompt(productName, nextClipIndex, presenterGender, ageRange, targetCountry);
-
-        const nextCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done&clipIndex=${nextClipIndex}&totalClips=${totalClips}`;
-
-        const extendTaskId = await dispatchVeo3Extend({
-          previousTaskId: currentTaskId,
-          prompt: extendPrompt,
-          callBackUrl: nextCallBackUrl,
-          kieApiKey: KIE_API_KEY,
-        });
-
-        taskIds[nextClipIndex] = extendTaskId;
-        await sb.from("projects").update({
-          text_content: {
-            ...pfreshText,
-            ugc_v3_pipeline: { ...pfreshPipeline, taskIds },
-          },
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        console.log(`[UGC-V3] Extend clip ${nextClipIndex + 1}/${totalClips} dispatched ✅ taskId=${extendTaskId}`);
-      } else {
-        // All clips done
-        if (totalClips === 1) {
-          const { data: p3 } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-          const imgs3 = ((p3?.generated_images as any[]) || []);
-          if (imgs3.length > 0) imgs3[0].videoUrl = publicClipUrl;
-          else imgs3.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
-          await sb.from("projects").update({
-            status: "ready",
-            generated_images: imgs3,
-            updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
-          console.log(`[UGC-V3] Single clip done — project READY ✅`);
-        } else {
-          // Multiple clips — trigger merge
-          await sb.from("projects").update({ status: "merging", updated_at: new Date().toISOString() }).eq("id", projectId);
-          EdgeRuntime.waitUntil(
-            fetch(`${SUPABASE_URL}/functions/v1/merge-video-scenes`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` },
-              body: JSON.stringify({ projectId }),
-            }).then(async r => {
-              console.log(`[UGC-V3] Merge triggered [${r.status}]`);
-            }).catch(async err => {
-              console.error("[UGC-V3] Merge error:", err);
-              // Fall back to ready state with last clip
-              await sb.from("projects").update({ status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
-            })
-          );
-          console.log(`[UGC-V3] All ${totalClips} clips done — merge triggered ✅`);
-        }
-      }
-
-      return json({ ok: true, clipIndex, totalClips, publicClipUrl });
+      console.log(`[UGC-V3] Project READY ✅`);
+      return json({ ok: true, publicClipUrl });
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);
@@ -809,12 +626,11 @@ Deno.serve(async (req) => {
           .eq("id", projectId).single();
 
         if (proj && proj.status !== "failed") {
-          const videoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 30;
           await sb2.rpc("add_credits", {
             p_user_id: proj.user_id,
-            p_amount: videoLength,
+            p_amount: VEO_CLIP_DURATION_S,
             p_type: "refund",
-            p_description: `UGC V3 pipeline failed — refund (${videoLength}s)`,
+            p_description: `UGC V3 pipeline failed — refund (${VEO_CLIP_DURATION_S}s)`,
           });
           const tc = (proj.text_content || {}) as any;
           tc.failureReason = `UGC V3 pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
