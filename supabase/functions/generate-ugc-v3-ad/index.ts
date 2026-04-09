@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 ═══════════════════════════════════════════════════════════ */
 
 const KIE_BASE = "https://api.kie.ai";
-const VEO_MODEL = "veo3";
+const VEO_MODEL = "veo3_lite";
 /** Locked to 8 seconds — other durations are not available yet */
 const VEO_CLIP_DURATION_S = 8;
 
