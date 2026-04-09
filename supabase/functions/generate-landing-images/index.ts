@@ -1621,7 +1621,7 @@ ${productRef}`,
       // ── BLOCK 2: BEFORE/AFTER + REVIEWS ──
       `${vStitch}
 
-BLOCK 2 of 5 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
+BLOCK 2 of 6 — TRANSFORMATION + SOCIAL PROOF for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1652,7 +1652,7 @@ ${productRef}`,
       // ── BLOCK 3: COMPARISON + LIFESTYLE ──
       `${vStitch}
 
-BLOCK 3 of 5 — COMPARISON & LIFESTYLE for "${productName}"
+BLOCK 3 of 6 — COMPARISON & LIFESTYLE for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
@@ -1682,7 +1682,7 @@ ${productRef}`,
       // ── BLOCK 4: HOW TO USE + SHIPPING + TRUST ──
       `${vStitch}
 
-BLOCK 4 of 5 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
+BLOCK 4 of 6 — USAGE GUIDE + SHIPPING + TRUST for "${productName}"
 
 SCENE COMPOSITION (top to bottom):
 
