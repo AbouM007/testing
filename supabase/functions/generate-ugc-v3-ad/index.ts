@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 ═══════════════════════════════════════════════════════════ */
 
 const KIE_BASE = "https://api.kie.ai";
-const VEO_MODEL = "veo3_lite";
+const VEO_MODEL = "lite";
 /** Each Veo 3 clip is ~8 seconds */
 const VEO_CLIP_DURATION_S = 8;
 
@@ -90,19 +90,24 @@ function getTotalClips(videoLength: number): number {
 ═══════════════════════════════════════════════════════════ */
 
 function detectProductSize(productName: string, description: string): "small" | "large" {
-  const large = /\b(sofa|couch|chair|table|desk|bed|refrigerator|fridge|washing machine|dishwasher|oven|stove|grill|bbq|treadmill|bike|bicycle|scooter|stroller|crib|cabinet|wardrobe|bookshelf|shelf|shelving|tv stand|monitor stand)\b/i;
+  const large =
+    /\b(sofa|couch|chair|table|desk|bed|refrigerator|fridge|washing machine|dishwasher|oven|stove|grill|bbq|treadmill|bike|bicycle|scooter|stroller|crib|cabinet|wardrobe|bookshelf|shelf|shelving|tv stand|monitor stand)\b/i;
   return large.test(`${productName} ${description}`) ? "large" : "small";
 }
 
 function detectProductCategory(productName: string, description: string): string {
   const text = `${productName} ${description}`.toLowerCase();
-  if (/skincare|cream|serum|moisturizer|lotion|sunscreen|toner|essence|cleanser|face wash|mask|eye cream/.test(text)) return "skincare";
-  if (/makeup|lipstick|foundation|concealer|mascara|eyeliner|blush|highlighter|powder|eyeshadow/.test(text)) return "makeup";
+  if (/skincare|cream|serum|moisturizer|lotion|sunscreen|toner|essence|cleanser|face wash|mask|eye cream/.test(text))
+    return "skincare";
+  if (/makeup|lipstick|foundation|concealer|mascara|eyeliner|blush|highlighter|powder|eyeshadow/.test(text))
+    return "makeup";
   if (/perfume|fragrance|cologne|deodorant/.test(text)) return "fragrance";
   if (/supplement|vitamin|protein|collagen|capsule|pill|powder|health/.test(text)) return "supplement";
-  if (/phone|smartphone|tablet|earphone|headphone|earbud|smartwatch|charger|cable|power bank/.test(text)) return "tech_small";
+  if (/phone|smartphone|tablet|earphone|headphone|earbud|smartwatch|charger|cable|power bank/.test(text))
+    return "tech_small";
   if (/laptop|computer|monitor|tv|television/.test(text)) return "tech_large";
-  if (/clothing|shirt|dress|pants|jeans|jacket|coat|hoodie|sweater|shoes|sneakers|boots|bag|handbag|watch/.test(text)) return "fashion";
+  if (/clothing|shirt|dress|pants|jeans|jacket|coat|hoodie|sweater|shoes|sneakers|boots|bag|handbag|watch/.test(text))
+    return "fashion";
   if (/food|snack|drink|beverage|coffee|tea|juice|chocolate|candy|cookie/.test(text)) return "food";
   if (/kitchen|cookware|pan|pot|knife|blender|coffee machine|toaster/.test(text)) return "kitchen";
   if (/fitness|gym|workout|yoga|sports|equipment/.test(text)) return "fitness";
@@ -134,21 +139,36 @@ function getProductEnvironment(productName: string, description: string): string
 }
 
 const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
-  "Moroccan Darija": { ethnicity: "Moroccan, light-to-medium brown skin, dark hair and eyes", clothing: "modern casual clothing" },
+  "Moroccan Darija": {
+    ethnicity: "Moroccan, light-to-medium brown skin, dark hair and eyes",
+    clothing: "modern casual clothing",
+  },
   "Algerian Arabic": { ethnicity: "Algerian, olive to brown skin, dark hair", clothing: "modern casual clothing" },
-  "Tunisian Arabic": { ethnicity: "Tunisian, Mediterranean olive skin, dark features", clothing: "modern casual clothing" },
-  "Egyptian Arabic": { ethnicity: "Egyptian, olive to brown skin, dark hair and eyes", clothing: "modern casual clothing" },
+  "Tunisian Arabic": {
+    ethnicity: "Tunisian, Mediterranean olive skin, dark features",
+    clothing: "modern casual clothing",
+  },
+  "Egyptian Arabic": {
+    ethnicity: "Egyptian, olive to brown skin, dark hair and eyes",
+    clothing: "modern casual clothing",
+  },
   "Saudi Arabic": { ethnicity: "Saudi, olive/brown skin, dark hair", clothing: "modern casual clothing" },
   "Gulf Arabic": { ethnicity: "Gulf Arab, olive skin, dark hair and eyes", clothing: "modern casual clothing" },
   "Levantine Arabic": { ethnicity: "Levantine Arab, olive skin, dark hair", clothing: "modern casual clothing" },
   "American English": { ethnicity: "American, diverse appearance", clothing: "modern casual clothing" },
   "British English": { ethnicity: "British, fair skin, light features", clothing: "modern casual clothing" },
   "Metropolitan French": { ethnicity: "French European, fair/light skin", clothing: "modern casual Parisian style" },
-  "Castilian Spanish": { ethnicity: "Spanish European, fair/olive skin, dark hair", clothing: "modern casual clothing" },
-  "Mexican Spanish": { ethnicity: "Mexican, brown/tan skin, dark hair, Latin American features", clothing: "modern casual clothing" },
+  "Castilian Spanish": {
+    ethnicity: "Spanish European, fair/olive skin, dark hair",
+    clothing: "modern casual clothing",
+  },
+  "Mexican Spanish": {
+    ethnicity: "Mexican, brown/tan skin, dark hair, Latin American features",
+    clothing: "modern casual clothing",
+  },
   "Brazilian Portuguese": { ethnicity: "Brazilian, diverse tan appearance", clothing: "modern casual clothing" },
   "Standard German": { ethnicity: "German, fair skin, light features", clothing: "modern casual clothing" },
-  "Turkish": { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
+  Turkish: { ethnicity: "Turkish, olive skin, dark hair, dark eyes", clothing: "modern casual clothing" },
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -234,7 +254,7 @@ async function generateProductImage(args: {
       }
 
       for (let i = 0; i < POLLS; i++) {
-        await new Promise(r => setTimeout(r, POLL_MS));
+        await new Promise((r) => setTimeout(r, POLL_MS));
         try {
           const pr = await fetch(`${KIE_BASE}/api/v1/jobs/recordInfo?taskId=${currentTaskId}`, {
             headers: { Authorization: `Bearer ${args.kieApiKey}` },
@@ -244,7 +264,10 @@ async function generateProductImage(args: {
           const state = pd?.data?.state || pd?.data?.status;
 
           if (["waiting", "processing", "running", "queued"].includes(state)) continue;
-          if (["fail", "failed", "error"].includes(state)) { currentTaskId = null; break; }
+          if (["fail", "failed", "error"].includes(state)) {
+            currentTaskId = null;
+            break;
+          }
           if (state === "success" || state === "completed") {
             let imageUrl: string | null = null;
             const rjStr = pd?.data?.resultJson;
@@ -252,7 +275,9 @@ async function generateProductImage(args: {
               try {
                 const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
                 imageUrl = rj?.resultUrls?.[0] || rj?.url || null;
-              } catch (_) { /* ignore */ }
+              } catch (_) {
+                /* ignore */
+              }
             }
             if (!imageUrl) imageUrl = pd?.data?.resultUrl || pd?.data?.imageUrl || pd?.data?.url || null;
             if (imageUrl) {
@@ -260,26 +285,32 @@ async function generateProductImage(args: {
               if (imgResp.ok) {
                 const bytes = new Uint8Array(await imgResp.arrayBuffer());
                 const storagePath = `video-ads/${args.projectId}/ugc-v3-product.png`;
-                await args.sb.storage.from("landing-images").upload(storagePath, bytes, { contentType: "image/png", upsert: true });
+                await args.sb.storage
+                  .from("landing-images")
+                  .upload(storagePath, bytes, { contentType: "image/png", upsert: true });
                 const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
                 await args.sb.from("generation_costs").insert({
-                  project_id: args.projectId, model: "nano-banana-2",
-                  call_type: "kie_nano_banana_product_image", block_index: 0, cost_usd: 0.04,
+                  project_id: args.projectId,
+                  model: "nano-banana-2",
+                  call_type: "kie_nano_banana_product_image",
+                  block_index: 0,
+                  cost_usd: 0.04,
                 });
                 console.log(`[UGC-V3-ProductImg] Stored ✅`);
                 return urlData.publicUrl as string;
               }
             }
-            currentTaskId = null; break;
+            currentTaskId = null;
+            break;
           }
         } catch (pollErr) {
           console.warn(`[UGC-V3-ProductImg] Poll error:`, pollErr);
         }
       }
-      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+      if (attempt < MAX_RETRIES) await new Promise((r) => setTimeout(r, attempt * 3_000));
     } catch (err) {
       console.warn(`[UGC-V3-ProductImg] Error attempt ${attempt}:`, err);
-      if (attempt < MAX_RETRIES) await new Promise(r => setTimeout(r, attempt * 3_000));
+      if (attempt < MAX_RETRIES) await new Promise((r) => setTimeout(r, attempt * 3_000));
     }
   }
 
@@ -395,7 +426,9 @@ function extractVideoUrl(payload: any): string | null {
       const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
       const url = rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
       if (url) return url;
-    } catch (_) { /* ignore */ }
+    } catch (_) {
+      /* ignore */
+    }
   }
   return payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
 }
@@ -462,7 +495,7 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({ projectId, step }),
-      }).catch(err => console.error(`[UGC-V3] Chain ${step} error:`, err));
+      }).catch((err) => console.error(`[UGC-V3] Chain ${step} error:`, err));
     };
 
     /* ══════════════════════════════════════════════════════════
@@ -489,20 +522,32 @@ Deno.serve(async (req) => {
       if (videoLength === 10) {
         console.log(`[UGC-V3] 10s video — routing to HeyGen`);
         // Persist intake inputs so HeyGen steps can read from DB as fallback
-        await sb.from("projects").update({
-          text_content: {
-            ...textContent,
-            intake_inputs: {
-              ...intakeInputs,
-              productName, description, targetCountry,
-              dialect: resolved.dialect, language: resolved.language,
-              videoType, videoSize, videoLength, presenterGender, ageRange,
-              showCaptions, selectedScript: script, productImageUrl,
+        await sb
+          .from("projects")
+          .update({
+            text_content: {
+              ...textContent,
+              intake_inputs: {
+                ...intakeInputs,
+                productName,
+                description,
+                targetCountry,
+                dialect: resolved.dialect,
+                language: resolved.language,
+                videoType,
+                videoSize,
+                videoLength,
+                presenterGender,
+                ageRange,
+                showCaptions,
+                selectedScript: script,
+                productImageUrl,
+              },
             },
-          },
-          status: "generating",
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
+            status: "generating",
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", projectId);
 
         fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
           method: "POST",
@@ -527,7 +572,7 @@ Deno.serve(async (req) => {
             showCaptions,
             videoType,
           }),
-        }).catch(err => console.error("[UGC-V3] HeyGen route error:", err));
+        }).catch((err) => console.error("[UGC-V3] HeyGen route error:", err));
 
         return json({ success: true, step: "heygen_routed", projectId });
       }
@@ -537,10 +582,19 @@ Deno.serve(async (req) => {
         ...textContent,
         intake_inputs: {
           ...intakeInputs,
-          productName, description, targetCountry,
-          dialect: resolved.dialect, language: resolved.language,
-          videoType, videoSize, videoLength, presenterGender, ageRange,
-          showCaptions, selectedScript: script, productImageUrl,
+          productName,
+          description,
+          targetCountry,
+          dialect: resolved.dialect,
+          language: resolved.language,
+          videoType,
+          videoSize,
+          videoLength,
+          presenterGender,
+          ageRange,
+          showCaptions,
+          selectedScript: script,
+          productImageUrl,
         },
         ugc_v3_pipeline: {
           ...ugcPipeline,
@@ -550,7 +604,8 @@ Deno.serve(async (req) => {
           step_state: { product_image: { status: "running" } },
         },
       };
-      await sb.from("projects")
+      await sb
+        .from("projects")
         .update({ text_content: updatedTextContent, status: "generating", updated_at: new Date().toISOString() })
         .eq("id", projectId);
 
@@ -559,26 +614,37 @@ Deno.serve(async (req) => {
       // Generate product image with Nano Banana 2
       const aspectRatio = videoSize === "16:9" ? "16:9" : "9:16";
       const generatedImageUrl = await generateProductImage({
-        projectId, productName, description, presenterGender, ageRange,
-        dialect: resolved.dialect, targetCountry, aspectRatio, productImageUrl,
-        sb, kieApiKey: KIE_API_KEY,
+        projectId,
+        productName,
+        description,
+        presenterGender,
+        ageRange,
+        dialect: resolved.dialect,
+        targetCountry,
+        aspectRatio,
+        productImageUrl,
+        sb,
+        kieApiKey: KIE_API_KEY,
       });
 
       const finalImageUrl = generatedImageUrl || productImageUrl;
 
-      await sb.from("projects").update({
-        text_content: {
-          ...updatedTextContent,
-          ugc_v3_pipeline: {
-            ...updatedTextContent.ugc_v3_pipeline,
-            generatedImageUrl,
-            productImageUrl,
-            finalImageUrl,
-            step_state: { product_image: { status: "completed", usedGenerated: !!generatedImageUrl } },
+      await sb
+        .from("projects")
+        .update({
+          text_content: {
+            ...updatedTextContent,
+            ugc_v3_pipeline: {
+              ...updatedTextContent.ugc_v3_pipeline,
+              generatedImageUrl,
+              productImageUrl,
+              finalImageUrl,
+              step_state: { product_image: { status: "completed", usedGenerated: !!generatedImageUrl } },
+            },
           },
-        },
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", projectId);
 
       console.log(`[UGC-V3] Step 1 (ProductImg): Done ✅ usedGenerated=${!!generatedImageUrl}`);
       fireStep("veo_generate");
@@ -603,40 +669,47 @@ Deno.serve(async (req) => {
       const ageRange = freshIntake.ageRange || "25-35";
       const script = freshIntake.selectedScript;
       const totalClips = freshPipeline.totalClips || getTotalClips(videoLength);
-      const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
+      const finalImageUrl =
+        freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
 
       // Use veo3Prompt from script if available, else build a generic one
-      const veo3Prompt = script?.veo3Prompt ||
+      const veo3Prompt =
+        script?.veo3Prompt ||
         `A ${(presenterGender || "female").toLowerCase() === "female" ? "woman" : "man"} from ${targetCountry}, age ${ageRange}, holds "${productName}" (${description.substring(0, 80)}) up to the camera with an enthusiastic genuine smile. UGC creator selfie style, natural warm lighting, ${videoSize} aspect ratio.`;
 
       // Callback URL for initial clip (clipIndex=0)
       const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done&clipIndex=0&totalClips=${totalClips}`;
 
       const taskId = await dispatchVeo3Generate({
-        projectId, prompt: veo3Prompt,
+        projectId,
+        prompt: veo3Prompt,
         aspectRatio: videoSize,
         productImageUrl: finalImageUrl,
-        callBackUrl, kieApiKey: KIE_API_KEY,
+        callBackUrl,
+        kieApiKey: KIE_API_KEY,
       });
 
-      await sb.from("projects").update({
-        text_content: {
-          ...freshText,
-          ugc_v3_pipeline: {
-            ...freshPipeline,
-            totalClips,
-            clips: Array.from({ length: totalClips }, () => ({ status: "pending" })),
-            taskIds: [taskId],
-            step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
+      await sb
+        .from("projects")
+        .update({
+          text_content: {
+            ...freshText,
+            ugc_v3_pipeline: {
+              ...freshPipeline,
+              totalClips,
+              clips: Array.from({ length: totalClips }, () => ({ status: "pending" })),
+              taskIds: [taskId],
+              step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
+            },
+            pipeline: {
+              pipelineModel: "veo3_ugc_v3",
+              totalScenes: totalClips,
+              aspectRatio: videoSize,
+            },
           },
-          pipeline: {
-            pipelineModel: "veo3_ugc_v3",
-            totalScenes: totalClips,
-            aspectRatio: videoSize,
-          },
-        },
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", projectId);
 
       // Also initialize generated_images slots for merge compatibility
       const imageSlots = Array.from({ length: totalClips }, (_, i) => ({
@@ -648,9 +721,11 @@ Deno.serve(async (req) => {
       await sb.from("projects").update({ generated_images: imageSlots }).eq("id", projectId);
 
       await sb.from("generation_costs").insert({
-        project_id: projectId, model: VEO_MODEL,
-        call_type: "kie_veo3_generate", block_index: 0,
-        cost_usd: 0.10,
+        project_id: projectId,
+        model: VEO_MODEL,
+        call_type: "kie_veo3_generate",
+        block_index: 0,
+        cost_usd: 0.1,
       });
 
       console.log(`[UGC-V3] Step 2 (VeoGenerate): Dispatched ✅ taskId=${taskId}, totalClips=${totalClips}`);
@@ -667,7 +742,9 @@ Deno.serve(async (req) => {
 
       // Check for failure in the KIE payload
       const kieState = body?.data?.state || body?.state;
-      const isSuccess = kieState === "success" || kieState === "completed" ||
+      const isSuccess =
+        kieState === "success" ||
+        kieState === "completed" ||
         (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
       const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
 
@@ -681,9 +758,7 @@ Deno.serve(async (req) => {
         console.error(`[UGC-V3] Clip ${clipIndex} failed: ${failMsg}`);
 
         // Mark project failed and refund
-        const { data: proj } = await sb.from("projects")
-          .select("user_id, text_content")
-          .eq("id", projectId).single();
+        const { data: proj } = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
         if (proj) {
           const videoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 30;
           await sb.rpc("add_credits", {
@@ -694,9 +769,13 @@ Deno.serve(async (req) => {
           });
           const tc = (proj.text_content || {}) as any;
           tc.failureReason = `Veo 3 clip ${clipIndex + 1} failed: ${failMsg}`;
-          await sb.from("projects").update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() }).eq("id", projectId);
+          await sb
+            .from("projects")
+            .update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() })
+            .eq("id", projectId);
           await sb.from("generation_failures").insert({
-            project_id: projectId, user_id: proj.user_id,
+            project_id: projectId,
+            user_id: proj.user_id,
             error_summary: `UGC V3 Veo clip ${clipIndex + 1}/${totalClips} failed: ${failMsg}`,
           });
         }
@@ -713,14 +792,17 @@ Deno.serve(async (req) => {
       console.log(`[UGC-V3] Clip ${clipIndex + 1}/${totalClips} done, URL: ${videoUrl.substring(0, 80)}...`);
 
       // Download and store clip
-      const storagePath = totalClips > 1
-        ? `video-ads/${projectId}/ugc-v3-clip-${clipIndex}.mp4`
-        : `video-ads/${projectId}/ugc-v3-final.mp4`;
+      const storagePath =
+        totalClips > 1
+          ? `video-ads/${projectId}/ugc-v3-clip-${clipIndex}.mp4`
+          : `video-ads/${projectId}/ugc-v3-final.mp4`;
 
       const videoResp = await fetch(videoUrl);
       if (!videoResp.ok) throw new Error(`Failed to download clip ${clipIndex}: ${videoResp.status}`);
       const videoBytes = new Uint8Array(await videoResp.arrayBuffer());
-      await sb.storage.from("landing-images").upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
+      await sb.storage
+        .from("landing-images")
+        .upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
       const { data: storedUrlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
       const publicClipUrl = storedUrlData.publicUrl;
 
@@ -736,10 +818,19 @@ Deno.serve(async (req) => {
         if (rpcErr) {
           // Fallback to read-modify-write
           console.warn("[UGC-V3] RPC fallback:", rpcErr.message);
-          const { data: p2 } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
-          const imgs = ((p2?.generated_images as any[]) || []);
-          if (imgs[clipIndex]) { imgs[clipIndex].videoUrl = publicClipUrl; }
-          await sb.from("projects").update({ generated_images: imgs, updated_at: new Date().toISOString() }).eq("id", projectId);
+          const { data: p2 } = await sb
+            .from("projects")
+            .select("generated_images, text_content")
+            .eq("id", projectId)
+            .single();
+          const imgs = (p2?.generated_images as any[]) || [];
+          if (imgs[clipIndex]) {
+            imgs[clipIndex].videoUrl = publicClipUrl;
+          }
+          await sb
+            .from("projects")
+            .update({ generated_images: imgs, updated_at: new Date().toISOString() })
+            .eq("id", projectId);
         }
       }
 
@@ -751,9 +842,11 @@ Deno.serve(async (req) => {
       const currentTaskId = taskIds[clipIndex] || body?.data?.taskId || body?.taskId || "";
 
       await sb.from("generation_costs").insert({
-        project_id: projectId, model: VEO_MODEL,
+        project_id: projectId,
+        model: VEO_MODEL,
         call_type: clipIndex === 0 ? "kie_veo3_generate" : "kie_veo3_extend",
-        block_index: clipIndex, cost_usd: 0.10,
+        block_index: clipIndex,
+        cost_usd: 0.1,
       });
 
       const nextClipIndex = clipIndex + 1;
@@ -768,7 +861,8 @@ Deno.serve(async (req) => {
         const ageRange = freshIntake.ageRange || "25-35";
         const script = freshIntake.selectedScript;
 
-        const extendPrompt = script?.veo3ExtendPrompts?.[clipIndex] ||
+        const extendPrompt =
+          script?.veo3ExtendPrompts?.[clipIndex] ||
           buildFallbackExtendPrompt(productName, nextClipIndex, presenterGender, ageRange, targetCountry);
 
         const nextCallBackUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done&clipIndex=${nextClipIndex}&totalClips=${totalClips}`;
@@ -782,35 +876,48 @@ Deno.serve(async (req) => {
 
         // Store the new taskId
         taskIds[nextClipIndex] = extendTaskId;
-        await sb.from("projects").update({
-          text_content: {
-            ...pfreshText,
-            ugc_v3_pipeline: {
-              ...pfreshPipeline,
-              taskIds,
+        await sb
+          .from("projects")
+          .update({
+            text_content: {
+              ...pfreshText,
+              ugc_v3_pipeline: {
+                ...pfreshPipeline,
+                taskIds,
+              },
             },
-          },
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", projectId);
 
         console.log(`[UGC-V3] Extend dispatched for clip ${nextClipIndex + 1}/${totalClips} ✅ taskId=${extendTaskId}`);
       } else {
         // ── All clips done ──
         if (totalClips === 1) {
           // Single clip — no merge needed
-          const { data: p3 } = await sb.from("projects").select("generated_images, text_content").eq("id", projectId).single();
-          const imgs3 = ((p3?.generated_images as any[]) || []);
+          const { data: p3 } = await sb
+            .from("projects")
+            .select("generated_images, text_content")
+            .eq("id", projectId)
+            .single();
+          const imgs3 = (p3?.generated_images as any[]) || [];
           if (imgs3.length > 0) imgs3[0].videoUrl = publicClipUrl;
           else imgs3.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
-          await sb.from("projects").update({
-            status: "ready",
-            generated_images: imgs3,
-            updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
+          await sb
+            .from("projects")
+            .update({
+              status: "ready",
+              generated_images: imgs3,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", projectId);
           console.log(`[UGC-V3] Single clip done — project READY ✅`);
         } else {
           // Multiple clips — trigger merge
-          await sb.from("projects").update({ status: "merging", updated_at: new Date().toISOString() }).eq("id", projectId);
+          await sb
+            .from("projects")
+            .update({ status: "merging", updated_at: new Date().toISOString() })
+            .eq("id", projectId);
           const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
           const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
           EdgeRuntime.waitUntil(
@@ -818,13 +925,18 @@ Deno.serve(async (req) => {
               method: "POST",
               headers: { "Content-Type": "application/json", Authorization: `Bearer ${supabaseServiceKey}` },
               body: JSON.stringify({ projectId }),
-            }).then(async r => {
-              const t = await r.text();
-              console.log(`[UGC-V3] Merge triggered [${r.status}]: ${t.substring(0, 200)}`);
-            }).catch(async err => {
-              console.error("[UGC-V3] Merge failed:", err);
-              await sb.from("projects").update({ status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
             })
+              .then(async (r) => {
+                const t = await r.text();
+                console.log(`[UGC-V3] Merge triggered [${r.status}]: ${t.substring(0, 200)}`);
+              })
+              .catch(async (err) => {
+                console.error("[UGC-V3] Merge failed:", err);
+                await sb
+                  .from("projects")
+                  .update({ status: "ready", updated_at: new Date().toISOString() })
+                  .eq("id", projectId);
+              }),
           );
           console.log(`[UGC-V3] All ${totalClips} clips done — merge triggered ✅`);
         }
@@ -834,16 +946,17 @@ Deno.serve(async (req) => {
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);
-
   } catch (err) {
     console.error(`[UGC-V3] Error:`, err);
 
     try {
       if (projectId) {
         const sb2 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-        const { data: proj } = await sb2.from("projects")
+        const { data: proj } = await sb2
+          .from("projects")
           .select("user_id, text_content, status")
-          .eq("id", projectId).single();
+          .eq("id", projectId)
+          .single();
 
         if (proj && proj.status !== "failed") {
           const videoLength = (proj.text_content as any)?.intake_inputs?.videoLength || 30;
@@ -855,9 +968,13 @@ Deno.serve(async (req) => {
           });
           const tc = (proj.text_content || {}) as any;
           tc.failureReason = `UGC V3 pipeline failed: ${err instanceof Error ? err.message : String(err)}`;
-          await sb2.from("projects").update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() }).eq("id", projectId);
+          await sb2
+            .from("projects")
+            .update({ status: "failed", text_content: tc, updated_at: new Date().toISOString() })
+            .eq("id", projectId);
           await sb2.from("generation_failures").insert({
-            project_id: projectId, user_id: proj.user_id,
+            project_id: projectId,
+            user_id: proj.user_id,
             error_summary: `UGC V3: ${err instanceof Error ? err.message : String(err)}`,
           });
         }
