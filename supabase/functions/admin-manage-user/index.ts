@@ -195,7 +195,7 @@ async function handleUpdate(
 
   const currentCredits = Number(targetUser.credits ?? 0);
   const nextCredits = hasCreditsUpdate
-    ? Math.max(0, currentCredits + (parsedCreditsDelta as number))
+    ? Math.max(0, currentCredits + (effectiveCreditsDelta as number))
     : currentCredits;
   const appliedCreditsDelta = nextCredits - currentCredits;
   const normalizedPlan = requestedPlan as AllowedPlan | undefined;
