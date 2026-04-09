@@ -39,6 +39,16 @@ export default function AppLayout() {
               {user && profile && (
                 <ProjectQuotaBadge quota={profile.quota_projects ?? 0} plan={profile.plan} />
               )}
+              {user && (
+                <Link
+                  to="/new"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-colors"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">{isRTL ? 'مشروع جديد' : 'New Project'}</span>
+                  <span className="sm:hidden">{isRTL ? 'جديد' : 'New'}</span>
+                </Link>
+              )}
               {user && profile && (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
