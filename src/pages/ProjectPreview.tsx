@@ -446,7 +446,7 @@ export default function ProjectPreview() {
                   {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   {t('preview.download')}
                 </button>
-                {showFormatMenu && !downloadVersionIndex && downloadVersionIndex !== 0 && (
+                {showFormatMenu && downloadVersionIndex === null && (
                   <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
                     {userFormats.map(fmt => {
                       const info = FORMAT_INFO[fmt];
