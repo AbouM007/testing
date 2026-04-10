@@ -2618,7 +2618,7 @@ ${productRef}`,
         const updateData: any = {
           sections,
           generated_images: generatedImages,
-          text_content: { ...tc, intake_inputs: existingIntake },
+          text_content: { ...tc, intake_inputs: existingIntake, block_prompts: imagePrompts },
           is_non_latin: isRTL,
           status: 'ready',
           updated_at: new Date().toISOString(),
@@ -2693,7 +2693,7 @@ ${productRef}`,
 
         await storageClient.from('projects').update({
           sections: preSections,
-          text_content: { ...tc, intake_inputs: existingIntake, kie_tasks: {} },
+          text_content: { ...tc, intake_inputs: existingIntake, kie_tasks: {}, block_prompts: imagePrompts },
           is_non_latin: isRTL,
         }).eq('id', projectId);
         console.log(`[KieLP] Pre-saved text content and sections for recovery`);

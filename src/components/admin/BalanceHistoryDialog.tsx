@@ -30,7 +30,7 @@ interface BalanceHistoryDialogProps {
 const TYPE_LABELS: Record<string, string> = {
   usage: 'LP Generation',
   project_usage: 'AI Credit Usage',
-  edit_usage: 'Image Edit',
+  edit_usage: 'Block Regeneration',
   admin_adjustment: 'Admin Adjustment',
   admin_gift: 'Gift',
   first_lp_bonus: 'Welcome Gift',

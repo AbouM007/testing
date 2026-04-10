@@ -60,7 +60,7 @@ function callTypeLabel(type: string): string {
   switch (type) {
     case 'text': return '📝 Text Generation';
     case 'image': return '🖼️ Image Generation';
-    case 'edit': return '✏️ Image Edit';
+    case 'edit': case 'regenerate': return '🔄 Block Regeneration';
     case 'url_extract': return '🔗 URL Extraction';
     case 'scrape': return '🌐 Web Scrape';
     case 'proofread': return '✅ Proofreading';

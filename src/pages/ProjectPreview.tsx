@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, Pencil, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { BlockVersionPicker } from '@/components/BlockVersionPicker';
@@ -369,7 +369,7 @@ export default function ProjectPreview() {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                {editMode ? <><Check className="w-3.5 h-3.5" /> {t('preview.done')}</> : <><Pencil className="w-3.5 h-3.5" /> {t('preview.edit')}</>}
+                {editMode ? <><Check className="w-3.5 h-3.5" /> {t('preview.done')}</> : <><RefreshCw className="w-3.5 h-3.5" /> {t('preview.edit')}</>}
               </button>
 
               <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
@@ -561,7 +561,7 @@ export default function ProjectPreview() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Pencil className="w-4 h-4 text-primary" />
+              <RefreshCw className="w-4 h-4 text-primary" />
               {t('preview.editBlock', { label: BLOCK_LABELS[editDialog.blockIndex] || '' })}
             </DialogTitle>
             <DialogDescription>{t('preview.editDesc')}</DialogDescription>
