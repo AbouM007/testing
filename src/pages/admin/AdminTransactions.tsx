@@ -93,15 +93,17 @@ export default function AdminTransactions() {
 
   useEffect(() => { load(); }, [load]);
 
-  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'paddle' | 'whop' | 'manual' => {
+  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'paddle' | 'whop' | 'dodo' | 'fastspring' | 'manual' => {
     if (tx.performed_by) return 'manual';
     const desc = (tx.description || '').toLowerCase();
 
+    if (desc.includes('dodo') || desc.startsWith('dodo:')) return 'dodo';
     if (desc.includes('whop')) return 'whop';
     if (desc.includes('paddle')) return 'paddle';
+    if (desc.includes('fastspring')) return 'fastspring';
     if (desc.includes('stripe')) return 'stripe';
-    if (tx.type === 'plan_purchase' || tx.type === 'purchase') return 'stripe';
 
+    // Check profile for subscription IDs to infer method
     return 'manual';
   };
 
