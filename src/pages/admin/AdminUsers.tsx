@@ -101,11 +101,11 @@ export default function AdminUsers() {
 
   // Merge equivalent plan names into canonical groups
   const PLAN_GROUPS: Record<string, string[]> = {
-    free: ['free'],
-    starter: ['starter', 'quick_start', 'tester'],
-    seller: ['seller', 'solo_seller'],
-    growth: ['growth', 'growth_master', 'pro'],
-    agency: ['agency', 'agency_elite', 'expert'],
+    free: ['free', 'Free'],
+    starter: ['starter', 'Starter', 'quick_start', 'tester'],
+    seller: ['seller', 'Seller', 'solo_seller'],
+    growth: ['growth', 'Growth', 'growth_master', 'pro'],
+    agency: ['agency', 'Agency', 'agency_elite', 'expert'],
   };
 
   const PLAN_GROUP_LABELS: Record<string, string> = {
