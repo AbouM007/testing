@@ -137,7 +137,8 @@ export default function AdminUsers() {
       base = base.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
     }
     if (planFilter && planFilter !== 'all') {
-      base = base.eq('plan', planFilter);
+      const slugs = PLAN_GROUPS[planFilter] || [planFilter];
+      base = base.in('plan', slugs);
     }
     if (dateFrom) {
       base = base.gte('created_at', dateFrom.toISOString());
@@ -464,9 +465,9 @@ export default function AdminUsers() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Plans</SelectItem>
-              {allPlans.map(p => (
-                <SelectItem key={p} value={p}>
-                  {p.charAt(0).toUpperCase() + p.slice(1)}
+              {allPlanGroups.map(g => (
+                <SelectItem key={g} value={g}>
+                  {PLAN_GROUP_LABELS[g] || g.charAt(0).toUpperCase() + g.slice(1)}
                 </SelectItem>
               ))}
             </SelectContent>
