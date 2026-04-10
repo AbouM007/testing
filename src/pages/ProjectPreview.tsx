@@ -50,6 +50,8 @@ export default function ProjectPreview() {
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
   const [downloadVersionIndex, setDownloadVersionIndex] = useState<number | null>(null);
+  const [formatSizes, setFormatSizes] = useState<Record<string, number> | null>(null);
+  const [computingSizes, setComputingSizes] = useState(false);
   
   const previewRef = useRef<HTMLDivElement>(null);
 
