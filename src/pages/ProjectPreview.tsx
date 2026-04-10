@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, Layers, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
-import { BlockVersionPicker } from '@/components/BlockVersionPicker';
+import { LpVersionPicker, type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -23,7 +23,7 @@ export default function ProjectPreview() {
   const { user, profile, refreshProfile } = useAuth();
   const { isAdmin } = useAdminCheck();
   const { flow } = useOnboardingFlow();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
@@ -46,8 +46,10 @@ export default function ProjectPreview() {
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
   const [editInstruction, setEditInstruction] = useState('');
   const [localImages, setLocalImages] = useState<string[]>([]);
-  const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
-  const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
+  // LP Version system
+  const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
+  const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
+  const [versionPickerOpen, setVersionPickerOpen] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
@@ -70,7 +72,20 @@ export default function ProjectPreview() {
       if (data) {
         setDbProject(data);
         setPublished(data.status === 'published');
-        setLocalImages((data.generated_images as string[]) || []);
+        const imgs = (data.generated_images as string[]) || [];
+        setLocalImages(imgs);
+        // Initialize LP versions from stored data or create Version 0
+        const storedVersions = (data.text_content as any)?.lp_versions;
+        if (Array.isArray(storedVersions) && storedVersions.length > 0) {
+          setLpVersions(storedVersions);
+          setCurrentVersionIndex(storedVersions.length - 1);
+          // Show the latest version's images
+          setLocalImages(storedVersions[storedVersions.length - 1].images || imgs);
+        } else if (imgs.length > 0) {
+          const v0: LpVersion = { images: [...imgs], label: 'Version 0', createdAt: data.created_at };
+          setLpVersions([v0]);
+          setCurrentVersionIndex(0);
+        }
       }
       setLoading(false);
     };
@@ -85,7 +100,13 @@ export default function ProjectPreview() {
 
   useEffect(() => {
     if (stateData?.generatedImages?.length && localImages.length === 0) {
-      setLocalImages(stateData.generatedImages);
+      const imgs = stateData.generatedImages;
+      setLocalImages(imgs);
+      if (lpVersions.length === 0) {
+        const v0: LpVersion = { images: [...imgs], label: 'Version 0', createdAt: new Date().toISOString() };
+        setLpVersions([v0]);
+        setCurrentVersionIndex(0);
+      }
     }
   }, [stateData]);
 
@@ -215,18 +236,31 @@ export default function ProjectPreview() {
       await refreshProfile();
       const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      setBlockHistory(prev => {
-        const existing = prev[blockIndex] || [imageUrl];
-        return { ...prev, [blockIndex]: [...existing, freshUrl] };
-      });
-
+      // Create new LP version
       const newImages = [...localImages];
       newImages[blockIndex] = freshUrl;
+
+      const newVersion: LpVersion = {
+        images: newImages.map(url => url.split('?')[0]),
+        label: `Version ${lpVersions.length}`,
+        createdAt: new Date().toISOString(),
+      };
+
+      const updatedVersions = [...lpVersions, newVersion];
+      setLpVersions(updatedVersions);
+      setCurrentVersionIndex(updatedVersions.length - 1);
       setLocalImages(newImages);
 
       if (id) {
         await supabase.from('projects')
-          .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
+          .update({
+            generated_images: newImages.map((url) => url.split('?')[0]),
+            text_content: {
+              ...(dbProject?.text_content || {}),
+              lp_versions: updatedVersions.map(v => ({ ...v, images: v.images.map(u => u.split('?')[0]) })),
+            },
+            updated_at: new Date().toISOString(),
+          })
           .eq('id', id);
       }
 
@@ -239,18 +273,17 @@ export default function ProjectPreview() {
     }
   };
 
-  const handleVersionSelect = async (imageUrl: string) => {
-    const { blockIndex } = versionPicker;
-    setVersionPicker({ open: false, blockIndex: -1 });
-    const newImages = [...localImages];
-    newImages[blockIndex] = imageUrl;
-    setLocalImages(newImages);
+  const handleVersionSelect = async (versionIndex: number) => {
+    const version = lpVersions[versionIndex];
+    if (!version) return;
+    setCurrentVersionIndex(versionIndex);
+    setLocalImages(version.images);
     if (id) {
       await supabase.from('projects')
-        .update({ generated_images: newImages.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
+        .update({ generated_images: version.images.map((url) => url.split('?')[0]), updated_at: new Date().toISOString() })
         .eq('id', id);
     }
-    toast.success(t('preview.versionApplied', { index: String(blockIndex + 1) }));
+    toast.success(lang === 'ar' ? `تم التبديل إلى ${version.label}` : `Switched to ${version.label}`);
   };
 
   const handleDownload = useCallback(async (format: 'png' | 'jpeg' | 'webp') => {
@@ -444,22 +477,16 @@ export default function ProjectPreview() {
             </div>
           </div>
 
-          {editMode && Object.keys(blockHistory).length > 0 && (
-            <div className="flex items-center gap-1 mt-2 overflow-x-auto">
-              {Object.entries(blockHistory).map(([idx, versions]) => (
-                versions.length > 1 && (
-                  <button
-                    key={idx}
-                    onClick={() => setVersionPicker({ open: true, blockIndex: Number(idx) })}
-                    className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors shrink-0"
-                    title={`${BLOCK_LABELS[Number(idx)]} — ${versions.length} versions`}
-                  >
-                    <History className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{BLOCK_LABELS[Number(idx)]}</span>
-                    <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{versions.length}</span>
-                  </button>
-                )
-              ))}
+          {lpVersions.length > 1 && (
+            <div className="flex items-center gap-2 mt-2">
+              <button
+                onClick={() => setVersionPickerOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>{lpVersions[currentVersionIndex]?.label || 'Version 0'}</span>
+                <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{lpVersions.length}</span>
+              </button>
             </div>
           )}
         </div>
@@ -594,15 +621,13 @@ export default function ProjectPreview() {
         </DialogContent>
       </Dialog>
 
-      {versionPicker.blockIndex >= 0 && (
-        <BlockVersionPicker
-          open={versionPicker.open}
-          onClose={() => setVersionPicker({ open: false, blockIndex: -1 })}
-          versions={blockHistory[versionPicker.blockIndex] || []}
-          blockLabel={BLOCK_LABELS[versionPicker.blockIndex] || `Block ${versionPicker.blockIndex + 1}`}
-          onSelect={handleVersionSelect}
-        />
-      )}
+      <LpVersionPicker
+        open={versionPickerOpen}
+        onClose={() => setVersionPickerOpen(false)}
+        versions={lpVersions}
+        currentIndex={currentVersionIndex}
+        onSelect={handleVersionSelect}
+      />
     </div>
   );
 }
