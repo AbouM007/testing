@@ -52,8 +52,8 @@ serve(async (req) => {
 
     const storageClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-    // Deduct credit BEFORE generating — fail fast if insufficient
-    const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_edit_credit', { p_user_id: userId, p_project_id: projectId || null });
+    // Deduct 1 AI credit (quota_projects) BEFORE generating — fail fast if insufficient
+    const { data: creditOk, error: creditErr } = await storageClient.rpc('deduct_project_quota', { p_user_id: userId, p_amount: 1, p_project_id: projectId || null, p_description: 'Block regeneration (1 AI credit)' });
     if (creditErr) {
       console.error('Credit deduction error:', creditErr);
       return new Response(JSON.stringify({ error: 'Unable to verify credits. Please try again.' }), {

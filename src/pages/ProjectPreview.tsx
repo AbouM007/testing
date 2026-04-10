@@ -24,7 +24,7 @@ export default function ProjectPreview() {
   const { isAdmin } = useAdminCheck();
   const { flow } = useOnboardingFlow();
   const { t, lang } = useLanguage();
-  const canEdit = !!profile && profile.credits >= 1;
+  const canEdit = !!profile && (profile.quota_projects ?? 0) >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
   // Download should always be allowed if the project is already generated (user paid for it)
@@ -205,7 +205,7 @@ export default function ProjectPreview() {
 
   const handleSubmitEdit = async () => {
     if (!editInstruction.trim()) return;
-    if (!profile || profile.credits < 1) { toast.error(t('preview.editImageNeedCredit')); return; }
+    if (!profile || (profile.quota_projects ?? 0) < 1) { toast.error(t('preview.editImageNeedCredit')); return; }
     const { blockIndex, imageUrl } = editDialog;
     setEditDialog(prev => ({ ...prev, open: false }));
     setEditingBlock(blockIndex);
