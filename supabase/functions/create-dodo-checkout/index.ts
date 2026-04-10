@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
       minimal_address: true,
       feature_flags: {
         show_order_details: false,
+        allow_phone_number_collection: false,
       },
       allowed_payment_method_types: ["credit", "debit", "apple_pay", "google_pay"],
       return_url: `${origin}/pricing?payment=success&provider=dodo`,
