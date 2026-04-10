@@ -477,18 +477,6 @@ export default function ProjectPreview() {
             </div>
           </div>
 
-          {lpVersions.length > 1 && (
-            <div className="flex items-center gap-2 mt-2">
-              <button
-                onClick={() => setVersionPickerOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>{lpVersions[currentVersionIndex]?.label || 'Version 0'}</span>
-                <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{lpVersions.length}</span>
-              </button>
-            </div>
-          )}
         </div>
         )}
 
