@@ -117,7 +117,7 @@ export default function AdminAffiliate() {
 
     const clicks = (clicksRes.data as any[]) || [];
     const referrals = (referralsRes.data as any[]) || [];
-
+    setAllReferrals(referrals);
     setTotalClicks(clicks.length);
     setTotalSignups(referrals.length);
 
