@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +7,17 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent } from 'lucide-react';
+import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+
+interface ReferredUserDetail {
+  id: string;
+  email: string;
+  full_name: string;
+  plan: string;
+  created_at: string;
+  totalPaid: number;
+  commissions: { amount: number; status: string; date: string; description: string | null }[];
+}
 
 interface AffiliateProfile {
   id: string;
@@ -75,6 +85,10 @@ export default function AdminAffiliate() {
   const [affiliateStats, setAffiliateStats] = useState<AffiliateStats[]>([]);
   const [editingRates, setEditingRates] = useState<Record<string, string>>({});
   const [savingRate, setSavingRate] = useState<string | null>(null);
+  const [expandedAffiliate, setExpandedAffiliate] = useState<string | null>(null);
+  const [referredDetails, setReferredDetails] = useState<Record<string, ReferredUserDetail[]>>({});
+  const [loadingDetails, setLoadingDetails] = useState<string | null>(null);
+  const [allReferrals, setAllReferrals] = useState<{ referrer_id: string; referred_user_id: string }[]>([]);
 
   // Global stats
   const [totalClicks, setTotalClicks] = useState(0);
@@ -103,7 +117,7 @@ export default function AdminAffiliate() {
 
     const clicks = (clicksRes.data as any[]) || [];
     const referrals = (referralsRes.data as any[]) || [];
-
+    setAllReferrals(referrals);
     setTotalClicks(clicks.length);
     setTotalSignups(referrals.length);
 
@@ -256,6 +270,54 @@ export default function AdminAffiliate() {
     else { toast.success(`Payout of $${payout.total_commission.toFixed(2)} marked as paid`); loadData(); }
   }
 
+  async function toggleAffiliateDetails(referrerId: string) {
+    if (expandedAffiliate === referrerId) {
+      setExpandedAffiliate(null);
+      return;
+    }
+    setExpandedAffiliate(referrerId);
+    if (referredDetails[referrerId]) return; // already loaded
+
+    setLoadingDetails(referrerId);
+    const referredUserIds = allReferrals.filter(r => r.referrer_id === referrerId).map(r => r.referred_user_id);
+    if (referredUserIds.length === 0) {
+      setReferredDetails(prev => ({ ...prev, [referrerId]: [] }));
+      setLoadingDetails(null);
+      return;
+    }
+
+    const [profilesRes, commissionsRes] = await Promise.all([
+      supabase.from('profiles').select('id, email, full_name, plan, created_at').in('id', referredUserIds),
+      supabase.from('affiliate_commissions').select('referred_user_id, transaction_amount, commission_amount, status, created_at, transaction_description').eq('referrer_id', referrerId),
+    ]);
+
+    const commsMap: Record<string, ReferredUserDetail['commissions']> = {};
+    const totalPaidMap: Record<string, number> = {};
+    (commissionsRes.data || []).forEach((c: any) => {
+      if (!commsMap[c.referred_user_id]) commsMap[c.referred_user_id] = [];
+      commsMap[c.referred_user_id].push({
+        amount: c.commission_amount,
+        status: c.status,
+        date: c.created_at,
+        description: c.transaction_description,
+      });
+      totalPaidMap[c.referred_user_id] = (totalPaidMap[c.referred_user_id] || 0) + c.transaction_amount;
+    });
+
+    const details: ReferredUserDetail[] = (profilesRes.data || []).map((p: any) => ({
+      id: p.id,
+      email: p.email || '',
+      full_name: p.full_name || '',
+      plan: p.plan || 'free',
+      created_at: p.created_at,
+      totalPaid: totalPaidMap[p.id] || 0,
+      commissions: commsMap[p.id] || [],
+    }));
+
+    setReferredDetails(prev => ({ ...prev, [referrerId]: details }));
+    setLoadingDetails(null);
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
@@ -318,7 +380,8 @@ export default function AdminAffiliate() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-muted-foreground">
-                    <th className="text-left py-2 px-2">#</th>
+                     <th className="text-left py-2 px-2 w-8"></th>
+                     <th className="text-left py-2 px-2">#</th>
                     <th className="text-left py-2 px-2">Affiliate</th>
                     <th className="text-left py-2 px-2">Code</th>
                     <th className="text-right py-2 px-2">Clicks</th>
@@ -346,66 +409,136 @@ export default function AdminAffiliate() {
                       : `${commissionRate}% (default)`;
 
                     return (
-                      <tr key={s.referrer_id} className="border-b border-border/30">
-                        <td className="py-2 px-2 text-muted-foreground">{i + 1}</td>
-                        <td className="py-2 px-2">
-                          <div className="text-foreground font-medium text-xs">{p?.full_name || '—'}</div>
-                          <div className="text-[11px] text-muted-foreground">{p?.email || s.referrer_id.slice(0, 8)}</div>
-                        </td>
-                        <td className="py-2 px-2">
-                          <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">{p?.referral_code || '—'}</code>
-                        </td>
-                        <td className="py-2 px-2 text-right text-foreground">{s.clicks}</td>
-                        <td className="py-2 px-2 text-right text-foreground">{s.signups}</td>
-                        <td className="py-2 px-2 text-right text-foreground">{s.activeSubscribers}</td>
-                        <td className="py-2 px-2 text-right text-foreground font-medium">${s.totalSalesGenerated.toFixed(2)}</td>
-                        <td className="py-2 px-2 text-right text-primary font-medium">${s.totalEarned.toFixed(2)}</td>
-                        <td className="py-2 px-2 text-right text-amber-500 font-medium">${s.pendingAmount.toFixed(2)}</td>
-                        <td className="py-2 px-2">
-                          {p?.payout_method ? (
-                            <div>
-                              <Badge variant="outline" className="capitalize text-[10px]">{p.payout_method}</Badge>
-                              <div className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[120px]">{p.payout_account}</div>
-                            </div>
-                          ) : (
-                            <span className="text-[10px] text-destructive">Not set</span>
-                          )}
-                        </td>
-                        <td className="py-2 px-2">
-                          {isEditing ? (
-                            <div className="flex items-center gap-1">
-                              <Input
-                                type="number"
-                                min="0"
-                                max="100"
-                                value={editVal}
-                                onChange={(e) => setEditingRates(prev => ({ ...prev, [s.referrer_id]: e.target.value }))}
-                                className="w-16 h-7 text-xs"
-                                placeholder="def"
-                              />
-                              <Button
-                                size="icon"
-                                variant="ghost"
-                                className="h-7 w-7"
-                                disabled={savingRate === s.referrer_id}
-                                onClick={() => saveCustomRate(s.referrer_id)}
+                      <React.Fragment key={s.referrer_id}>
+                        <tr className="border-b border-border/30 cursor-pointer hover:bg-muted/30" onClick={() => toggleAffiliateDetails(s.referrer_id)}>
+                          <td className="py-2 px-2">
+                            {loadingDetails === s.referrer_id ? (
+                              <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                            ) : expandedAffiliate === s.referrer_id ? (
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </td>
+                          <td className="py-2 px-2 text-muted-foreground">{i + 1}</td>
+                          <td className="py-2 px-2">
+                            <div className="text-foreground font-medium text-xs">{p?.full_name || '—'}</div>
+                            <div className="text-[11px] text-muted-foreground">{p?.email || s.referrer_id.slice(0, 8)}</div>
+                          </td>
+                          <td className="py-2 px-2">
+                            <code className="text-xs bg-muted/50 px-1.5 py-0.5 rounded">{p?.referral_code || '—'}</code>
+                          </td>
+                          <td className="py-2 px-2 text-right text-foreground">{s.clicks}</td>
+                          <td className="py-2 px-2 text-right text-foreground">{s.signups}</td>
+                          <td className="py-2 px-2 text-right text-foreground">{s.activeSubscribers}</td>
+                          <td className="py-2 px-2 text-right text-foreground font-medium">${s.totalSalesGenerated.toFixed(2)}</td>
+                          <td className="py-2 px-2 text-right text-primary font-medium">${s.totalEarned.toFixed(2)}</td>
+                          <td className="py-2 px-2 text-right text-amber-500 font-medium">${s.pendingAmount.toFixed(2)}</td>
+                          <td className="py-2 px-2" onClick={e => e.stopPropagation()}>
+                            {p?.payout_method ? (
+                              <div>
+                                <Badge variant="outline" className="capitalize text-[10px]">{p.payout_method}</Badge>
+                                <div className="text-[10px] text-muted-foreground mt-0.5 truncate max-w-[120px]">{p.payout_account}</div>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] text-destructive">Not set</span>
+                            )}
+                          </td>
+                          <td className="py-2 px-2" onClick={e => e.stopPropagation()}>
+                            {isEditing ? (
+                              <div className="flex items-center gap-1">
+                                <Input
+                                  type="number"
+                                  min="0"
+                                  max="100"
+                                  value={editVal}
+                                  onChange={(e) => setEditingRates(prev => ({ ...prev, [s.referrer_id]: e.target.value }))}
+                                  className="w-16 h-7 text-xs"
+                                  placeholder="def"
+                                />
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-7 w-7"
+                                  disabled={savingRate === s.referrer_id}
+                                  onClick={() => saveCustomRate(s.referrer_id)}
+                                >
+                                  <Save className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            ) : (
+                              <button
+                                className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
+                                onClick={() => setEditingRates(prev => ({
+                                  ...prev,
+                                  [s.referrer_id]: currentCustomRate !== null && currentCustomRate !== undefined ? String(currentCustomRate) : ''
+                                }))}
                               >
-                                <Save className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          ) : (
-                            <button
-                              className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer whitespace-nowrap"
-                              onClick={() => setEditingRates(prev => ({
-                                ...prev,
-                                [s.referrer_id]: currentCustomRate !== null && currentCustomRate !== undefined ? String(currentCustomRate) : ''
-                              }))}
-                            >
-                              {displayRate}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
+                                {displayRate}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                        {expandedAffiliate === s.referrer_id && (
+                          <tr>
+                            <td colSpan={12} className="p-0">
+                              <div className="bg-muted/20 border-y border-border/50 px-6 py-4">
+                                <h4 className="text-sm font-semibold text-foreground mb-3">Referred Users ({referredDetails[s.referrer_id]?.length || 0})</h4>
+                                {!referredDetails[s.referrer_id] ? (
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground py-2">
+                                    <Loader2 className="h-4 w-4 animate-spin" /> Loading details...
+                                  </div>
+                                ) : referredDetails[s.referrer_id].length === 0 ? (
+                                  <p className="text-sm text-muted-foreground">No referred users yet.</p>
+                                ) : (
+                                  <table className="w-full text-xs">
+                                    <thead>
+                                      <tr className="border-b border-border/40 text-muted-foreground">
+                                        <th className="text-left py-1.5 px-2">Email</th>
+                                        <th className="text-left py-1.5 px-2">Name</th>
+                                        <th className="text-left py-1.5 px-2">Plan</th>
+                                        <th className="text-left py-1.5 px-2">Joined</th>
+                                        <th className="text-right py-1.5 px-2">Total Paid</th>
+                                        <th className="text-right py-1.5 px-2">Commissions</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {referredDetails[s.referrer_id].map(user => (
+                                        <tr key={user.id} className="border-b border-border/20">
+                                          <td className="py-1.5 px-2 text-foreground">{user.email}</td>
+                                          <td className="py-1.5 px-2 text-foreground">{user.full_name || '—'}</td>
+                                          <td className="py-1.5 px-2">
+                                            <Badge variant={user.plan !== 'free' ? 'default' : 'secondary'} className="text-[10px]">
+                                              {user.plan}
+                                            </Badge>
+                                          </td>
+                                          <td className="py-1.5 px-2 text-muted-foreground">{new Date(user.created_at).toLocaleDateString()}</td>
+                                          <td className="py-1.5 px-2 text-right text-foreground font-medium">${user.totalPaid.toFixed(2)}</td>
+                                          <td className="py-1.5 px-2 text-right">
+                                            {user.commissions.length > 0 ? (
+                                              <div className="space-y-0.5">
+                                                {user.commissions.map((c, ci) => (
+                                                  <div key={ci} className="flex items-center justify-end gap-1.5">
+                                                    <span className="text-muted-foreground">{c.description || '—'}</span>
+                                                    <span className="text-primary font-medium">${c.amount.toFixed(2)}</span>
+                                                    <Badge variant={c.status === 'paid' ? 'default' : 'secondary'} className="text-[9px] px-1">{c.status}</Badge>
+                                                  </div>
+                                                ))}
+                                              </div>
+                                            ) : (
+                                              <span className="text-muted-foreground">—</span>
+                                            )}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
                     );
                   })}
                 </tbody>
