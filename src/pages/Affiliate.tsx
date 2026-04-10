@@ -45,10 +45,17 @@ export default function Affiliate() {
   const [payoutMethod, setPayoutMethod] = useState('');
   const [payoutAccount, setPayoutAccount] = useState('');
   const [savingPayout, setSavingPayout] = useState(false);
+  const [editingCode, setEditingCode] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [savingCode, setSavingCode] = useState(false);
 
   const [linkLang, setLinkLang] = useState<'en' | 'ar'>('en');
-  const referralCode = profile?.referral_code || '';
+  const [referralCode, setReferralCode] = useState(profile?.referral_code || '');
   const referralLink = `https://creax.io/?ref=${referralCode}&lang=${linkLang}`;
+
+  useEffect(() => {
+    if (profile?.referral_code) setReferralCode(profile.referral_code);
+  }, [profile?.referral_code]);
 
   useEffect(() => {
     if (!user) return;
