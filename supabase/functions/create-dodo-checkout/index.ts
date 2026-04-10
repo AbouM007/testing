@@ -93,6 +93,7 @@ Deno.serve(async (req) => {
       },
       force_language: forceLanguage,
       payment_link: true,
+      minimal_address: true,
       feature_flags: {
         show_order_details: false,
         allow_phone_number_collection: false,
