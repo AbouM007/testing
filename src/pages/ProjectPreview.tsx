@@ -12,7 +12,7 @@ import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, prepareDownloadWindow, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -307,7 +307,6 @@ export default function ProjectPreview() {
 
     const toastId = 'lp-download';
     const safeName = (project?.name || 'landing-page').replace(/[^a-z0-9-_]+/gi, '-').replace(/-+/g, '-').replace(/(^-|-$)/g, '');
-    const pendingWindow = prepareDownloadWindow();
 
     setDownloading(true);
     toast.loading(t('preview.preparingDownload') || 'Preparing download...', { id: toastId });
@@ -319,18 +318,15 @@ export default function ProjectPreview() {
         format: format as DownloadFormat,
       });
 
-      const delivery = await triggerBlobDownload(blob, `${safeName}.${exportedFormat}`, { pendingWindow });
+      const delivery = await triggerBlobDownload(blob, `${safeName}.${exportedFormat}`);
 
-      if (delivery === 'opened') {
-        toast.success('Opened in a new tab — save it from there on your phone.', { id: toastId });
-      } else if (delivery === 'shared') {
+      if (delivery === 'shared') {
         toast.success('Share sheet opened — save the file to your device.', { id: toastId });
       } else {
         toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }), { id: toastId });
       }
     } catch (err) {
       console.error('Download failed:', err);
-      if (pendingWindow && !pendingWindow.closed) pendingWindow.close();
       toast.error(t('preview.downloadFailed') || 'Download failed. Please try again.', { id: toastId });
     } finally {
       setDownloading(false);

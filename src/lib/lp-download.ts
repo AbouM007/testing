@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export type DownloadFormat = 'png' | 'jpeg' | 'webp';
-export type BlobDeliveryResult = 'downloaded' | 'shared' | 'opened';
+export type BlobDeliveryResult = 'downloaded' | 'shared';
 
 const MAX_CANVAS_EDGE = 16384;
 const MAX_CANVAS_AREA = 268_000_000;
@@ -202,20 +202,7 @@ export async function exportLandingPageImage({
 }
 
 export function prepareDownloadWindow() {
-  if (typeof window === 'undefined') return null;
-  const shouldOpenHelperWindow = isEmbeddedPreview() || isLikelyMobileDevice();
-  if (!shouldOpenHelperWindow) return null;
-
-  try {
-    const popup = window.open('', '_blank');
-    if (popup) {
-      popup.document.write('<!doctype html><title>Preparing download</title><body style="font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;padding:24px">Preparing your file…</body>');
-      popup.document.close();
-    }
-    return popup;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export async function triggerBlobDownload(
