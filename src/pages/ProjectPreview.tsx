@@ -49,6 +49,7 @@ export default function ProjectPreview() {
   // LP Version system
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
+  const [downloadVersionIndex, setDownloadVersionIndex] = useState<number | null>(null);
   
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -584,28 +585,106 @@ export default function ProjectPreview() {
                     showWatermark={shouldShowWatermarkUi}
                   />
                 </div>
-                {/* Select / active indicator */}
-                {vIdx === currentVersionIndex ? (
-                  <span className="text-xs text-primary font-medium flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" /> {lang === 'ar' ? 'محدد للتحميل' : 'Selected for download'}
-                  </span>
-                ) : (
+                {/* Per-version action buttons */}
+                <div className="flex items-center gap-2">
+                  {/* Download button for this version */}
+                  <div className="relative">
+                    <button
+                      onClick={() => {
+                        // Temporarily switch images to this version for download
+                        setLocalImages(v.images);
+                        setShowFormatMenu(showFormatMenu === false ? true : false);
+                        setDownloadVersionIndex(vIdx);
+                      }}
+                      disabled={downloading}
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                    >
+                      {downloading && downloadVersionIndex === vIdx ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                      {lang === 'ar' ? 'تحميل' : 'Download'}
+                    </button>
+                    {showFormatMenu && downloadVersionIndex === vIdx && (
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
+                        {userFormats.map(fmt => (
+                          <button
+                            key={fmt}
+                            onClick={() => {
+                              setShowFormatMenu(false);
+                              // Use this version's images for download
+                              const prevImages = localImages;
+                              setLocalImages(v.images);
+                              handleDownload(fmt).finally(() => {
+                                // Restore current version images after download
+                                if (lpVersions[currentVersionIndex]) {
+                                  setLocalImages(lpVersions[currentVersionIndex].images);
+                                }
+                              });
+                            }}
+                            className="block w-full px-4 py-2 text-xs font-medium text-popover-foreground hover:bg-accent transition-colors text-left"
+                          >
+                            {fmt.toUpperCase()}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {/* Publish button for this version */}
                   <button
                     onClick={async () => {
+                      if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
+                      // Switch to this version first
                       setCurrentVersionIndex(vIdx);
                       setLocalImages(v.images);
-                      if (id) {
-                        await supabase.from('projects')
-                          .update({ generated_images: v.images.map(u => u.split('?')[0]), updated_at: new Date().toISOString() })
+                      setPublishing(true);
+                      try {
+                        const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
+                        const slug = baseSlug || id!.slice(0, 8);
+                        const { error } = await supabase.from('projects')
+                          .update({ status: 'published', slug, generated_images: v.images.map(u => u.split('?')[0]), updated_at: new Date().toISOString() })
                           .eq('id', id);
+                        if (error) throw error;
+                        setPublished(true);
+                        setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
+                        toast.success(lang === 'ar' ? `تم نشر ${v.label}` : `${v.label} published!`);
+                      } catch {
+                        toast.error(t('preview.publishFailed'));
+                      } finally {
+                        setPublishing(false);
                       }
-                      toast.success(lang === 'ar' ? `تم التبديل إلى ${v.label}` : `Switched to ${v.label}`);
                     }}
-                    className="px-4 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                    disabled={publishing}
+                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground'
+                        : published && vIdx === currentVersionIndex ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                    }`}
                   >
-                    {lang === 'ar' ? 'اختر هذا الإصدار' : 'Select this version'}
+                    {publishing ? <Loader2 className="w-3 h-3 animate-spin" />
+                      : published && vIdx === currentVersionIndex ? <><Globe className="w-3 h-3" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
+                      : <><Share2 className="w-3 h-3" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
                   </button>
-                )}
+                  {/* Select version */}
+                  {vIdx === currentVersionIndex ? (
+                    <span className="text-xs text-primary font-medium flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" />
+                    </span>
+                  ) : (
+                    <button
+                      onClick={async () => {
+                        setCurrentVersionIndex(vIdx);
+                        setLocalImages(v.images);
+                        if (id) {
+                          await supabase.from('projects')
+                            .update({ generated_images: v.images.map(u => u.split('?')[0]), updated_at: new Date().toISOString() })
+                            .eq('id', id);
+                        }
+                        toast.success(lang === 'ar' ? `تم التبديل إلى ${v.label}` : `Switched to ${v.label}`);
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                    >
+                      {lang === 'ar' ? 'اختر' : 'Select'}
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
