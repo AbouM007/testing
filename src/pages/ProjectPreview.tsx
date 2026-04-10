@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, History, ImageIcon, Video } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, Layers, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
-import { BlockVersionPicker } from '@/components/BlockVersionPicker';
+import { LpVersionPicker, type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -23,7 +23,7 @@ export default function ProjectPreview() {
   const { user, profile, refreshProfile } = useAuth();
   const { isAdmin } = useAdminCheck();
   const { flow } = useOnboardingFlow();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const canEdit = !!profile && profile.credits >= 1;
   const userPlan = profile?.plan || 'free';
   const userCredits = profile?.credits ?? 0;
@@ -46,8 +46,10 @@ export default function ProjectPreview() {
   const [editDialog, setEditDialog] = useState<{ open: boolean; blockIndex: number; imageUrl: string }>({ open: false, blockIndex: 0, imageUrl: '' });
   const [editInstruction, setEditInstruction] = useState('');
   const [localImages, setLocalImages] = useState<string[]>([]);
-  const [blockHistory, setBlockHistory] = useState<Record<number, string[]>>({});
-  const [versionPicker, setVersionPicker] = useState<{ open: boolean; blockIndex: number }>({ open: false, blockIndex: -1 });
+  // LP Version system
+  const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
+  const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
+  const [versionPickerOpen, setVersionPickerOpen] = useState(false);
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
