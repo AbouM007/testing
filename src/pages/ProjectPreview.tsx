@@ -607,24 +607,32 @@ export default function ProjectPreview() {
                       {lang === 'ar' ? 'تحميل' : 'Download'}
                     </button>
                     {showFormatMenu && downloadVersionIndex === vIdx && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[100px]">
-                        {userFormats.map(fmt => (
-                          <button
-                            key={fmt}
-                            onClick={() => {
-                              setShowFormatMenu(false);
-                              setLocalImages(v.images);
-                              handleDownload(fmt).finally(() => {
-                                if (lpVersions[currentVersionIndex]) {
-                                  setLocalImages(lpVersions[currentVersionIndex].images);
-                                }
-                              });
-                            }}
-                            className="block w-full px-4 py-2.5 text-sm font-medium text-popover-foreground hover:bg-accent transition-colors text-center"
-                          >
-                            {fmt.toUpperCase()}
-                          </button>
-                        ))}
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
+                        {userFormats.map(fmt => {
+                          const info = FORMAT_INFO[fmt];
+                          const blockCount = v.images.filter(Boolean).length || 5;
+                          return (
+                            <button
+                              key={fmt}
+                              onClick={() => {
+                                setShowFormatMenu(false);
+                                setLocalImages(v.images);
+                                handleDownload(fmt).finally(() => {
+                                  if (lpVersions[currentVersionIndex]) {
+                                    setLocalImages(lpVersions[currentVersionIndex].images);
+                                  }
+                                });
+                              }}
+                              className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                            >
+                              <div className="flex flex-col items-start">
+                                <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
+                                <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
+                              </div>
+                              <span className="text-[11px] text-muted-foreground ml-3">{estimateSize(fmt, blockCount)}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </div>
