@@ -169,8 +169,14 @@ export default function AdminAffiliate() {
     if (referredUserIds.length > 0) {
       const { data: referredProfiles } = await supabase
         .from('profiles')
-        .select('id, plan')
+        .select('id, plan, email, full_name')
         .in('id', referredUserIds);
+      // Store referred profiles for search
+      const refProfMap: Record<string, { email: string; full_name: string }> = {};
+      (referredProfiles || []).forEach((p: any) => {
+        refProfMap[p.id] = { email: p.email || '', full_name: p.full_name || '' };
+      });
+      setAllReferredProfiles(refProfMap);
       const activeSet = new Set((referredProfiles || []).filter((p: any) => p.plan && p.plan !== 'free').map((p: any) => p.id));
       referrals.forEach(r => {
         if (activeSet.has(r.referred_user_id)) {
