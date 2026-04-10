@@ -11,6 +11,10 @@ interface InvoiceData {
 }
 
 export function generateInvoicePdf(data: InvoiceData) {
+  // Clean up raw internal descriptions (e.g. dodo idempotency keys)
+  const cleanDescription = data.description && /^dodo[::]/.test(data.description)
+    ? `${data.item} subscription via DodoPayments`
+    : data.description;
   const invoiceNumber = `INV-${data.id.slice(0, 8).toUpperCase()}`;
   const dateStr = new Date(data.date).toLocaleDateString('en-US', {
     year: 'numeric', month: 'long', day: 'numeric',
@@ -85,7 +89,7 @@ export function generateInvoicePdf(data: InvoiceData) {
     <tbody>
       <tr>
         <td><strong>${data.item}</strong></td>
-        <td>${data.description || '—'}</td>
+        <td>${cleanDescription || '—'}</td>
         <td style="text-align: right; font-weight: 600; color: #16a34a;">+${data.credits}</td>
         <td style="text-align: right; font-weight: 600;">${data.paidAmount}</td>
       </tr>
