@@ -446,7 +446,9 @@ export default function ProjectPreview() {
                   onClick={() => {
                     if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
                     setDownloadVersionIndex(null);
-                    setShowFormatMenu(!showFormatMenu);
+                    const opening = !showFormatMenu;
+                    setShowFormatMenu(opening);
+                    if (opening) computeFormatSizes(localImages);
                   }}
                   disabled={downloading || planIsFree}
                   className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
@@ -461,16 +463,20 @@ export default function ProjectPreview() {
                   <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
                     {userFormats.map(fmt => {
                       const info = FORMAT_INFO[fmt];
+                      const size = formatSizes?.[fmt];
                       return (
                         <button
                           key={fmt}
                           onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
-                          className="flex items-center w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
                         >
                           <div className="flex flex-col items-start">
                             <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
                             <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
                           </div>
+                          <span className="text-[11px] text-muted-foreground ml-3 tabular-nums">
+                            {computingSizes ? '…' : size ? formatBytes(size) : ''}
+                          </span>
                         </button>
                       );
                     })}
