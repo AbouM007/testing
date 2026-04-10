@@ -583,7 +583,7 @@ export default function ProjectPreview() {
                       ? 'w-[300px] sm:w-[360px] rounded-[2rem] border-4'
                       : 'w-[500px] sm:w-[600px] rounded-xl border'
                   } ${vIdx === currentVersionIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/50'}`}
-                  style={{ maxHeight: '70vh' }}
+                  style={{ maxHeight: '85vh' }}
                 >
                   <LandingPagePreview
                     sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
