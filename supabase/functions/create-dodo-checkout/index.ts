@@ -88,6 +88,7 @@ Deno.serve(async (req) => {
       product_cart: [{ product_id: productId, quantity: isCreditPurchase ? Math.max(1, Math.round(creditAmount)) : 1 }],
       customer: {
         email: user.email || "",
+        name: userName || undefined,
       },
       force_language: forceLanguage,
       payment_link: true,
