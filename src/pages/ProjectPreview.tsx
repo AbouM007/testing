@@ -564,6 +564,63 @@ export default function ProjectPreview() {
               </div>
             )}
           </div>
+        ) : lpVersions.length > 1 ? (
+        <div className="py-6 px-2">
+          {/* Horizontal scroll of all LP versions side by side */}
+          <div className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 px-2" style={{ scrollbarWidth: 'thin' }}>
+            {lpVersions.map((v, vIdx) => (
+              <div key={vIdx} className="snap-center shrink-0 flex flex-col items-center gap-3">
+                {/* Version label */}
+                <div className={`text-sm font-semibold px-4 py-1.5 rounded-full ${
+                  vIdx === currentVersionIndex ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+                }`}>
+                  {v.label} {vIdx === 0 ? `(${lang === 'ar' ? 'الأصلي' : 'Original'})` : ''}
+                </div>
+                {/* Full LP preview */}
+                <div
+                  className={`bg-card shadow-2xl overflow-x-hidden overflow-y-auto transition-all duration-300 ${
+                    viewMode === 'mobile'
+                      ? 'w-[300px] sm:w-[360px] rounded-[2rem] border-4'
+                      : 'w-[500px] sm:w-[600px] rounded-xl border'
+                  } ${vIdx === currentVersionIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/50'}`}
+                  style={{ maxHeight: '70vh' }}
+                >
+                  <LandingPagePreview
+                    sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
+                    generatedImages={v.images} language={project.language || 'English'}
+                    price={project.price} currency={project.currency} projectId={project.id}
+                    editMode={vIdx === currentVersionIndex && editMode}
+                    onEditBlock={vIdx === currentVersionIndex ? handleEditBlock : undefined}
+                    editingBlock={vIdx === currentVersionIndex ? editingBlock : null}
+                    showWatermark={shouldShowWatermarkUi}
+                  />
+                </div>
+                {/* Select / active indicator */}
+                {vIdx === currentVersionIndex ? (
+                  <span className="text-xs text-primary font-medium flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> {lang === 'ar' ? 'محدد للتحميل' : 'Selected for download'}
+                  </span>
+                ) : (
+                  <button
+                    onClick={async () => {
+                      setCurrentVersionIndex(vIdx);
+                      setLocalImages(v.images);
+                      if (id) {
+                        await supabase.from('projects')
+                          .update({ generated_images: v.images.map(u => u.split('?')[0]), updated_at: new Date().toISOString() })
+                          .eq('id', id);
+                      }
+                      toast.success(lang === 'ar' ? `تم التبديل إلى ${v.label}` : `Switched to ${v.label}`);
+                    }}
+                    className="px-4 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                  >
+                    {lang === 'ar' ? 'اختر هذا الإصدار' : 'Select this version'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
         ) : (
         <div className="flex justify-center py-10 px-4">
           <div
