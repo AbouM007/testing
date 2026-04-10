@@ -666,13 +666,6 @@ export default function ProjectPreview() {
         </DialogContent>
       </Dialog>
 
-      <LpVersionPicker
-        open={versionPickerOpen}
-        onClose={() => setVersionPickerOpen(false)}
-        versions={lpVersions}
-        currentIndex={currentVersionIndex}
-        onSelect={handleVersionSelect}
-      />
     </div>
   );
 }
