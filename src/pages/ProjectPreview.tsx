@@ -12,7 +12,7 @@ import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, estimateFormatSizes, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -50,6 +50,8 @@ export default function ProjectPreview() {
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
   const [downloadVersionIndex, setDownloadVersionIndex] = useState<number | null>(null);
+  const [formatSizes, setFormatSizes] = useState<Record<string, number> | null>(null);
+  const [computingSizes, setComputingSizes] = useState(false);
   
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -63,6 +65,27 @@ export default function ProjectPreview() {
     jpeg: { label: 'JPEG', desc: 'Good quality, smaller file', descAr: 'جودة جيدة، حجم أصغر' },
     png: { label: 'PNG', desc: 'Lossless, largest file', descAr: 'بدون ضغط، أكبر حجم' },
   };
+
+  const formatBytes = (bytes: number) => {
+    if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+    if (bytes > 0) return `${Math.round(bytes / 1000)} KB`;
+    return '';
+  };
+
+  const computeFormatSizes = useCallback(async (images: string[]) => {
+    const urls = images.filter(Boolean).map((img) => (typeof img === 'string' ? img : (img as any)?.url)).filter(Boolean) as string[];
+    if (!urls.length) return;
+    setComputingSizes(true);
+    setFormatSizes(null);
+    try {
+      const sizes = await estimateFormatSizes(urls, id);
+      setFormatSizes(sizes);
+    } catch (err) {
+      console.error('Size estimation failed:', err);
+    } finally {
+      setComputingSizes(false);
+    }
+  }, [id]);
 
   // Refresh profile on mount and when window regains focus (e.g. returning from Stripe)
   useEffect(() => {
@@ -423,7 +446,9 @@ export default function ProjectPreview() {
                   onClick={() => {
                     if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
                     setDownloadVersionIndex(null);
-                    setShowFormatMenu(!showFormatMenu);
+                    const opening = !showFormatMenu;
+                    setShowFormatMenu(opening);
+                    if (opening) computeFormatSizes(localImages);
                   }}
                   disabled={downloading || planIsFree}
                   className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
@@ -438,16 +463,20 @@ export default function ProjectPreview() {
                   <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
                     {userFormats.map(fmt => {
                       const info = FORMAT_INFO[fmt];
+                      const size = formatSizes?.[fmt];
                       return (
                         <button
                           key={fmt}
                           onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
-                          className="flex items-center w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
                         >
                           <div className="flex flex-col items-start">
                             <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
                             <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
                           </div>
+                          <span className="text-[11px] text-muted-foreground ml-3 tabular-nums">
+                            {computingSizes ? '…' : size ? formatBytes(size) : ''}
+                          </span>
                         </button>
                       );
                     })}
@@ -583,8 +612,10 @@ export default function ProjectPreview() {
                     <button
                       onClick={() => {
                         setLocalImages(v.images);
-                        setShowFormatMenu(!(showFormatMenu && downloadVersionIndex === vIdx));
+                        const opening = !(showFormatMenu && downloadVersionIndex === vIdx);
+                        setShowFormatMenu(opening);
                         setDownloadVersionIndex(vIdx);
+                        if (opening) computeFormatSizes(v.images);
                       }}
                       disabled={downloading}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all shadow-sm border border-border hover:shadow-md"
@@ -596,7 +627,7 @@ export default function ProjectPreview() {
                       <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
                         {userFormats.map(fmt => {
                           const info = FORMAT_INFO[fmt];
-                          const blockCount = v.images.filter(Boolean).length || 5;
+                          const size = formatSizes?.[fmt];
                           return (
                             <button
                               key={fmt}
@@ -609,12 +640,15 @@ export default function ProjectPreview() {
                                   }
                                 });
                               }}
-                              className="flex items-center w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                              className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
                             >
                               <div className="flex flex-col items-start">
                                 <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
                                 <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
                               </div>
+                              <span className="text-[11px] text-muted-foreground ml-3 tabular-nums">
+                                {computingSizes ? '…' : size ? formatBytes(size) : ''}
+                              </span>
                             </button>
                           );
                         })}
