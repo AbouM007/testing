@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Copy, MousePointerClick, UserPlus, Gift, Users, DollarSign, Wallet, Check, Save } from 'lucide-react';
+import { Copy, MousePointerClick, UserPlus, Gift, Users, DollarSign, Wallet, Check, Save, Pencil, X, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -45,10 +45,17 @@ export default function Affiliate() {
   const [payoutMethod, setPayoutMethod] = useState('');
   const [payoutAccount, setPayoutAccount] = useState('');
   const [savingPayout, setSavingPayout] = useState(false);
+  const [editingCode, setEditingCode] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [savingCode, setSavingCode] = useState(false);
 
   const [linkLang, setLinkLang] = useState<'en' | 'ar'>('en');
-  const referralCode = profile?.referral_code || '';
+  const [referralCode, setReferralCode] = useState(profile?.referral_code || '');
   const referralLink = `https://creax.io/?ref=${referralCode}&lang=${linkLang}`;
+
+  useEffect(() => {
+    if (profile?.referral_code) setReferralCode(profile.referral_code);
+  }, [profile?.referral_code]);
 
   useEffect(() => {
     if (!user) return;
@@ -96,6 +103,31 @@ export default function Affiliate() {
     if (error) toast.error('Failed to save');
     else toast.success('Payout details saved!');
     setSavingPayout(false);
+  }
+
+  async function saveReferralCode() {
+    const code = newCode.trim().toLowerCase();
+    if (code.length < 3 || code.length > 20) {
+      toast.error('Code must be 3–20 characters');
+      return;
+    }
+    if (!/^[a-z0-9_-]+$/.test(code)) {
+      toast.error('Only letters, numbers, hyphens and underscores allowed');
+      return;
+    }
+    setSavingCode(true);
+    const { data: success } = await supabase.rpc('update_referral_code', {
+      p_user_id: user!.id,
+      p_new_code: code,
+    } as any);
+    if (success) {
+      setReferralCode(code);
+      setEditingCode(false);
+      toast.success('Referral code updated!');
+    } else {
+      toast.error('This code is already taken or invalid');
+    }
+    setSavingCode(false);
   }
 
   // Total earned = only paid commissions
@@ -150,6 +182,36 @@ export default function Affiliate() {
                 {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
               </Button>
             </div>
+
+            {/* Editable referral code */}
+            <div className="flex items-center gap-2 mb-3">
+              <span className="text-xs text-muted-foreground">Code:</span>
+              {editingCode ? (
+                <>
+                  <Input
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ''))}
+                    placeholder="your-code"
+                    className="h-7 text-xs w-36"
+                    maxLength={20}
+                  />
+                  <Button size="icon" variant="outline" className="h-7 w-7" onClick={saveReferralCode} disabled={savingCode}>
+                    {savingCode ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                  </Button>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingCode(false)}>
+                    <X className="h-3 w-3" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <code className="text-xs font-mono text-foreground bg-muted/50 px-2 py-1 rounded">{referralCode}</code>
+                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setNewCode(referralCode); setEditingCode(true); }}>
+                    <Pencil className="h-3 w-3" />
+                  </Button>
+                </>
+              )}
+            </div>
+
             <div className="flex items-center gap-2">
               <span className="text-xs text-muted-foreground">Link language:</span>
               <Button

@@ -938,6 +938,10 @@ export type Database = {
         Args: { p_block_index: number; p_project_id: string; p_task_id: string }
         Returns: undefined
       }
+      update_referral_code: {
+        Args: { p_new_code: string; p_user_id: string }
+        Returns: boolean
+      }
       update_scene_video_url: {
         Args: {
           p_project_id: string
