@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useParams, useLocation, useSearchParams, Link } from 'react-router-dom';
 import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } from '@/lib/plan-utils';
-import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, Layers, ImageIcon, Video } from 'lucide-react';
+import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
-import { LpVersionPicker, type LpVersion } from '@/components/LpVersionPicker';
+import { type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -49,7 +49,7 @@ export default function ProjectPreview() {
   // LP Version system
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
-  const [versionPickerOpen, setVersionPickerOpen] = useState(false);
+  
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
@@ -477,18 +477,6 @@ export default function ProjectPreview() {
             </div>
           </div>
 
-          {lpVersions.length > 1 && (
-            <div className="flex items-center gap-2 mt-2">
-              <button
-                onClick={() => setVersionPickerOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
-              >
-                <Layers className="w-3.5 h-3.5" />
-                <span>{lpVersions[currentVersionIndex]?.label || 'Version 0'}</span>
-                <span className="text-[10px] bg-primary/20 text-primary px-1.5 rounded-full">{lpVersions.length}</span>
-              </button>
-            </div>
-          )}
         </div>
         )}
 
@@ -678,13 +666,6 @@ export default function ProjectPreview() {
         </DialogContent>
       </Dialog>
 
-      <LpVersionPicker
-        open={versionPickerOpen}
-        onClose={() => setVersionPickerOpen(false)}
-        versions={lpVersions}
-        currentIndex={currentVersionIndex}
-        onSelect={handleVersionSelect}
-      />
     </div>
   );
 }
