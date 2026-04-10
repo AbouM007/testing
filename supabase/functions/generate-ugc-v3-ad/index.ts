@@ -366,18 +366,19 @@ async function dispatchVeo3Extend(args: {
 function extractVideoUrl(payload: any): string | null {
   const info = payload?.data?.info;
   if (info) {
-    const url = info?.resultUrls?.[0] || info?.result_urls?.[0];
+    // fullResultUrls contains the full stitched video (e.g. 30s); resultUrls is just the last clip segment
+    const url = info?.fullResultUrls?.[0] || info?.resultUrls?.[0] || info?.result_urls?.[0];
     if (url) return url;
   }
   const rjStr = payload?.data?.resultJson || payload?.resultJson;
   if (rjStr) {
     try {
       const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
-      const url = rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
+      const url = rj?.fullResultUrls?.[0] || rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
       if (url) return url;
     } catch (_) { /* ignore */ }
   }
-  return payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
+  return payload?.data?.fullResultUrl || payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
 }
 
 /* ═══════════════════════════════════════════════════════════
