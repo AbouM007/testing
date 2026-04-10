@@ -99,14 +99,36 @@ export default function AdminUsers() {
   const [exportColumns, setExportColumns] = useState<string[]>(['full_name', 'email', 'plan', 'created_at']);
   const [exporting, setExporting] = useState(false);
 
-  // Collect unique plans from loaded data for filter dropdown
-  const [allPlans, setAllPlans] = useState<string[]>([]);
+  // Merge equivalent plan names into canonical groups
+  const PLAN_GROUPS: Record<string, string[]> = {
+    free: ['free'],
+    starter: ['starter', 'quick_start', 'tester'],
+    seller: ['seller', 'solo_seller'],
+    growth: ['growth', 'growth_master', 'pro'],
+    agency: ['agency', 'agency_elite', 'expert'],
+  };
+
+  const PLAN_GROUP_LABELS: Record<string, string> = {
+    free: 'Free',
+    starter: 'Starter',
+    seller: 'Seller',
+    growth: 'Growth',
+    agency: 'Agency Elite',
+  };
+
+  // Collect unique plan groups present in DB
+  const [allPlanGroups, setAllPlanGroups] = useState<string[]>([]);
 
   const fetchAllPlans = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('plan');
     if (data) {
-      const unique = [...new Set(data.map(d => d.plan || 'free'))].sort();
-      setAllPlans(unique);
+      const rawPlans = new Set(data.map(d => d.plan || 'free'));
+      const groups = new Set<string>();
+      rawPlans.forEach(p => {
+        const group = Object.entries(PLAN_GROUPS).find(([, slugs]) => slugs.includes(p));
+        groups.add(group ? group[0] : p);
+      });
+      setAllPlanGroups([...groups].sort());
     }
   }, []);
 
