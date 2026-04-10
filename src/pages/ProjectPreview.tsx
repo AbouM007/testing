@@ -236,8 +236,9 @@ export default function ProjectPreview() {
       await refreshProfile();
       const freshUrl = `${data.imageUrl}${data.imageUrl.includes('?') ? '&' : '?'}v=${Date.now()}`;
 
-      // Create new LP version
-      const newImages = [...localImages];
+      // Create new LP version — snapshot from current version's stored images, not localImages
+      const currentVersionImages = lpVersions[currentVersionIndex]?.images || localImages;
+      const newImages = [...currentVersionImages];
       newImages[blockIndex] = freshUrl;
 
       const newVersion: LpVersion = {
