@@ -446,17 +446,25 @@ export default function ProjectPreview() {
                   {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                   {t('preview.download')}
                 </button>
-                {showFormatMenu && (
-                  <div className="absolute top-full right-0 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
-                    {userFormats.map(fmt => (
-                      <button
-                        key={fmt}
-                        onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
-                        className="block w-full px-4 py-2 text-xs font-medium text-popover-foreground hover:bg-accent transition-colors text-left"
-                      >
-                        {fmt.toUpperCase()}
-                      </button>
-                    ))}
+                {showFormatMenu && !downloadVersionIndex && downloadVersionIndex !== 0 && (
+                  <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
+                    {userFormats.map(fmt => {
+                      const info = FORMAT_INFO[fmt];
+                      const blockCount = localImages.filter(Boolean).length || 5;
+                      return (
+                        <button
+                          key={fmt}
+                          onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
+                          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                        >
+                          <div className="flex flex-col items-start">
+                            <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
+                            <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
+                          </div>
+                          <span className="text-[11px] text-muted-foreground ml-3">{estimateSize(fmt, blockCount)}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
