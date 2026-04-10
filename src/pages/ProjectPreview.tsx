@@ -369,7 +369,7 @@ export default function ProjectPreview() {
                     : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 }`}
               >
-                {editMode ? <><Check className="w-3.5 h-3.5" /> {t('preview.done')}</> : <><Pencil className="w-3.5 h-3.5" /> {t('preview.edit')}</>}
+                {editMode ? <><Check className="w-3.5 h-3.5" /> {t('preview.done')}</> : <><RefreshCw className="w-3.5 h-3.5" /> {t('preview.edit')}</>}
               </button>
 
               <div className="flex items-center bg-secondary rounded-lg p-0.5 gap-0.5">
