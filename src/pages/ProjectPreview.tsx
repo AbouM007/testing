@@ -30,7 +30,7 @@ export default function ProjectPreview() {
   // Download should always be allowed if the project is already generated (user paid for it)
   // Only block if user has no plan AND no credits AND project isn't generated yet
   const planIsFree = false; // Never block downloads — user already paid credits to generate
-  const userFormats: ('png' | 'jpeg' | 'webp')[] = ['png', 'jpeg', 'webp']; // Always allow all formats — user already paid to generate
+  const userFormats: ('png' | 'jpeg' | 'webp')[] = ['webp', 'png', 'jpeg']; // Always allow all formats — user already paid to generate
   const canUserPublish = canPublish(userPlan, userCredits);
   const location = useLocation();
   const [searchParams] = useSearchParams();
