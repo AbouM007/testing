@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { StyleSeed, getPrimaryHex } from '@/types/project';
 import { OrderForm } from './OrderForm';
 import { getTranslations } from '@/lib/translations';
-import { Loader2, ShoppingBag, Pencil } from 'lucide-react';
+import { Loader2, ShoppingBag, RefreshCw } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -308,9 +308,9 @@ export function LandingPagePreview({
                   >
                     <div className="flex flex-col items-center gap-2 text-white">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: hex }}>
-                        <Pencil className="w-5 h-5" />
+                        <RefreshCw className="w-5 h-5" />
                       </div>
-                      <span className="font-medium text-sm">{lang === 'ar' ? `تعديل ${BLOCK_LABELS[i]}` : `Edit ${BLOCK_LABELS[i]}`}</span>
+                      <span className="font-medium text-sm">{lang === 'ar' ? `إعادة إنشاء ${BLOCK_LABELS[i]}` : `Regenerate ${BLOCK_LABELS[i]}`}</span>
                     </div>
                   </div>
                 )}
@@ -321,7 +321,7 @@ export function LandingPagePreview({
                   >
                     <div className="flex flex-col items-center gap-3 text-white">
                       <Loader2 className="w-8 h-8 animate-spin" style={{ color: hex }} />
-                      <span className="font-medium text-sm">{lang === 'ar' ? 'جارٍ تطبيق التعديلات…' : 'Applying edits…'}</span>
+                      <span className="font-medium text-sm">{lang === 'ar' ? 'جارٍ إعادة الإنشاء…' : 'Regenerating…'}</span>
                     </div>
                   </div>
                 )}
