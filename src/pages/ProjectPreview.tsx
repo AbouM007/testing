@@ -566,60 +566,38 @@ export default function ProjectPreview() {
                 }`}>
                   {v.label} {vIdx === 0 ? `(${lang === 'ar' ? 'الأصلي' : 'Original'})` : ''}
                 </div>
-                {/* Full LP preview */}
-                <div
-                  className={`bg-card shadow-2xl overflow-x-hidden overflow-y-auto transition-all duration-300 ${
-                    viewMode === 'mobile'
-                      ? 'w-[300px] sm:w-[360px] rounded-[2rem] border-4'
-                      : 'w-[500px] sm:w-[600px] rounded-xl border'
-                  } ${vIdx === currentVersionIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/50'}`}
-                  style={{ maxHeight: '85vh' }}
-                >
-                  <LandingPagePreview
-                    sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
-                    generatedImages={v.images} language={project.language || 'English'}
-                    price={project.price} currency={project.currency} projectId={project.id}
-                    editMode={vIdx === currentVersionIndex && editMode}
-                    onEditBlock={vIdx === currentVersionIndex ? handleEditBlock : undefined}
-                    editingBlock={vIdx === currentVersionIndex ? editingBlock : null}
-                    showWatermark={shouldShowWatermarkUi}
-                  />
-                </div>
-                {/* Per-version action buttons */}
-                <div className="flex items-center gap-2">
-                  {/* Download button for this version */}
+
+                {/* Action buttons — prominent, above the preview */}
+                <div className="flex items-center gap-2 w-full justify-center">
+                  {/* Download */}
                   <div className="relative">
                     <button
                       onClick={() => {
-                        // Temporarily switch images to this version for download
                         setLocalImages(v.images);
-                        setShowFormatMenu(showFormatMenu === false ? true : false);
+                        setShowFormatMenu(!(showFormatMenu && downloadVersionIndex === vIdx));
                         setDownloadVersionIndex(vIdx);
                       }}
                       disabled={downloading}
-                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all shadow-sm border border-border hover:shadow-md"
                     >
-                      {downloading && downloadVersionIndex === vIdx ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+                      {downloading && downloadVersionIndex === vIdx ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                       {lang === 'ar' ? 'تحميل' : 'Download'}
                     </button>
                     {showFormatMenu && downloadVersionIndex === vIdx && (
-                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 bg-popover border border-border rounded-lg shadow-lg z-50 overflow-hidden">
+                      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[100px]">
                         {userFormats.map(fmt => (
                           <button
                             key={fmt}
                             onClick={() => {
                               setShowFormatMenu(false);
-                              // Use this version's images for download
-                              const prevImages = localImages;
                               setLocalImages(v.images);
                               handleDownload(fmt).finally(() => {
-                                // Restore current version images after download
                                 if (lpVersions[currentVersionIndex]) {
                                   setLocalImages(lpVersions[currentVersionIndex].images);
                                 }
                               });
                             }}
-                            className="block w-full px-4 py-2 text-xs font-medium text-popover-foreground hover:bg-accent transition-colors text-left"
+                            className="block w-full px-4 py-2.5 text-sm font-medium text-popover-foreground hover:bg-accent transition-colors text-center"
                           >
                             {fmt.toUpperCase()}
                           </button>
@@ -627,11 +605,11 @@ export default function ProjectPreview() {
                       </div>
                     )}
                   </div>
-                  {/* Publish button for this version */}
+
+                  {/* Publish */}
                   <button
                     onClick={async () => {
                       if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
-                      // Switch to this version first
                       setCurrentVersionIndex(vIdx);
                       setLocalImages(v.images);
                       setPublishing(true);
@@ -652,22 +630,19 @@ export default function ProjectPreview() {
                       }
                     }}
                     disabled={publishing}
-                    className={`flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground'
-                        : published && vIdx === currentVersionIndex ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow-md ${
+                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground border border-border'
+                        : published && vIdx === currentVersionIndex ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20'
                     }`}
                   >
-                    {publishing ? <Loader2 className="w-3 h-3 animate-spin" />
-                      : published && vIdx === currentVersionIndex ? <><Globe className="w-3 h-3" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
-                      : <><Share2 className="w-3 h-3" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
+                    {publishing ? <Loader2 className="w-4 h-4 animate-spin" />
+                      : published && vIdx === currentVersionIndex ? <><Globe className="w-4 h-4" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
+                      : <><Share2 className="w-4 h-4" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
                   </button>
-                  {/* Select version */}
-                  {vIdx === currentVersionIndex ? (
-                    <span className="text-xs text-primary font-medium flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" />
-                    </span>
-                  ) : (
+
+                  {/* Select / Active */}
+                  {vIdx !== currentVersionIndex ? (
                     <button
                       onClick={async () => {
                         setCurrentVersionIndex(vIdx);
@@ -679,11 +654,35 @@ export default function ProjectPreview() {
                         }
                         toast.success(lang === 'ar' ? `تم التبديل إلى ${v.label}` : `Switched to ${v.label}`);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-medium hover:bg-secondary/80 transition-colors"
+                      className="px-3 py-2 rounded-xl bg-accent/50 text-accent-foreground text-sm font-medium hover:bg-accent transition-colors border border-border"
                     >
                       {lang === 'ar' ? 'اختر' : 'Select'}
                     </button>
+                  ) : (
+                    <span className="flex items-center gap-1 text-xs text-primary font-semibold px-2">
+                      <Check className="w-4 h-4" /> {lang === 'ar' ? 'محدد' : 'Active'}
+                    </span>
                   )}
+                </div>
+
+                {/* Full LP preview */}
+                <div
+                  className={`bg-card shadow-2xl overflow-x-hidden overflow-y-auto transition-all duration-300 ${
+                    viewMode === 'mobile'
+                      ? 'w-[300px] sm:w-[360px] rounded-[2rem] border-4'
+                      : 'w-[500px] sm:w-[600px] rounded-xl border'
+                  } ${vIdx === currentVersionIndex ? 'border-primary ring-2 ring-primary/30' : 'border-border hover:border-primary/50'}`}
+                  style={{ maxHeight: '85vh' }}
+                >
+                  <LandingPagePreview
+                    sections={project.sections} styleSeed={project.styleSeed} productName={project.name}
+                    generatedImages={v.images} language={project.language || 'English'}
+                    price={project.price} currency={project.currency} projectId={project.id}
+                    editMode={vIdx === currentVersionIndex && editMode}
+                    onEditBlock={vIdx === currentVersionIndex ? handleEditBlock : undefined}
+                    editingBlock={vIdx === currentVersionIndex ? editingBlock : null}
+                    showWatermark={shouldShowWatermarkUi}
+                  />
                 </div>
               </div>
             ))}
