@@ -115,17 +115,22 @@ export default function AdminTransactions() {
   };
 
   const getPlanName = (tx: TransactionRow): string => {
-    const desc = (tx.description || '').toLowerCase();
+    const desc = (tx.description || '');
+    const descLower = desc.toLowerCase();
     // Check for top-up pattern first
-    const topUpMatch = desc.match(/whop top-up/);
+    const topUpMatch = descLower.match(/whop top-up/);
     if (topUpMatch) return 'Credit Top-up';
+    // Resolve dodo product IDs from description
+    for (const [productId, planName] of Object.entries(dodoProductMap)) {
+      if (desc.includes(productId)) return `${planName} plan`;
+    }
     // Match against actual plan names from DB
     for (const [planName] of Object.entries(planPrices)) {
-      if (desc.includes(planName)) return planName.charAt(0).toUpperCase() + planName.slice(1);
+      if (descLower.includes(planName)) return planName.charAt(0).toUpperCase() + planName.slice(1);
     }
     // Fallback legacy names
     for (const plan of ['expert', 'pro', 'starter', 'tester', 'seller', 'growth', 'agency']) {
-      if (desc.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
+      if (descLower.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
     }
     return tx.description || '—';
   };
