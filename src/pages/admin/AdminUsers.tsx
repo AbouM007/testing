@@ -101,11 +101,11 @@ export default function AdminUsers() {
 
   // Merge equivalent plan names into canonical groups
   const PLAN_GROUPS: Record<string, string[]> = {
-    free: ['free'],
-    starter: ['starter', 'quick_start', 'tester'],
-    seller: ['seller', 'solo_seller'],
-    growth: ['growth', 'growth_master', 'pro'],
-    agency: ['agency', 'agency_elite', 'expert'],
+    free: ['free', 'Free'],
+    starter: ['starter', 'Starter', 'quick_start', 'tester'],
+    seller: ['seller', 'Seller', 'solo_seller'],
+    growth: ['growth', 'Growth', 'growth_master', 'pro'],
+    agency: ['agency', 'Agency', 'agency_elite', 'expert'],
   };
 
   const PLAN_GROUP_LABELS: Record<string, string> = {
@@ -122,7 +122,7 @@ export default function AdminUsers() {
   const fetchAllPlans = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('plan');
     if (data) {
-      const rawPlans = new Set(data.map(d => d.plan || 'free'));
+      const rawPlans = new Set(data.map(d => (d.plan || 'free').toLowerCase()));
       const groups = new Set<string>();
       rawPlans.forEach(p => {
         const group = Object.entries(PLAN_GROUPS).find(([, slugs]) => slugs.includes(p));
