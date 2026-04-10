@@ -116,6 +116,62 @@ async function getProjectImageUrl(projectId: string, blockIndex: number, fallbac
   }
 }
 
+async function buildStitchedCanvas(
+  imageUrls: string[],
+  projectId?: string,
+): Promise<{ canvas: HTMLCanvasElement; cleanupFns: Array<() => void> }> {
+  const cleanupFns: Array<() => void> = [];
+
+  const loadedImages = await Promise.all(
+    imageUrls.map(async (url, index) => {
+      const sourceUrl = projectId && projectId !== 'preview' && projectId !== 'new'
+        ? await getProjectImageUrl(projectId, index, url)
+        : url;
+
+      const asset = await fetchImageAsElement(sourceUrl);
+      cleanupFns.push(asset.cleanup);
+
+      if (sourceUrl !== url) {
+        cleanupFns.push(() => URL.revokeObjectURL(sourceUrl));
+      }
+
+      return asset.image;
+    })
+  );
+
+  const sourceWidth = Math.max(...loadedImages.map((img) => img.naturalWidth || img.width));
+  const sourceHeight = loadedImages.reduce(
+    (sum, img) => sum + ((img.naturalHeight || img.height) * (sourceWidth / (img.naturalWidth || img.width))),
+    0
+  );
+
+  const baseScale = Math.min(
+    1,
+    MAX_CANVAS_EDGE / sourceWidth,
+    MAX_CANVAS_EDGE / sourceHeight,
+    Math.sqrt(MAX_CANVAS_AREA / (sourceWidth * sourceHeight))
+  );
+
+  const scale = baseScale;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.floor(sourceWidth * scale));
+  canvas.height = Math.max(1, Math.floor(sourceHeight * scale));
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas context failed');
+
+  let y = 0;
+  for (const img of loadedImages) {
+    const imgWidth = img.naturalWidth || img.width;
+    const imgHeight = img.naturalHeight || img.height;
+    const scaledHeight = imgHeight * (canvas.width / imgWidth);
+    ctx.drawImage(img, 0, y, canvas.width, scaledHeight);
+    y += scaledHeight;
+  }
+
+  return { canvas, cleanupFns };
+}
+
 export async function exportLandingPageImage({
   imageUrls,
   projectId,
@@ -125,77 +181,56 @@ export async function exportLandingPageImage({
   projectId?: string;
   format: DownloadFormat;
 }) {
-  const cleanupFns: Array<() => void> = [];
+  const { canvas, cleanupFns } = await buildStitchedCanvas(imageUrls, projectId);
 
   try {
-    const loadedImages = await Promise.all(
-      imageUrls.map(async (url, index) => {
-        const sourceUrl = projectId && projectId !== 'preview' && projectId !== 'new'
-          ? await getProjectImageUrl(projectId, index, url)
-          : url;
-
-        const asset = await fetchImageAsElement(sourceUrl);
-        cleanupFns.push(asset.cleanup);
-
-        if (sourceUrl !== url) {
-          cleanupFns.push(() => URL.revokeObjectURL(sourceUrl));
-        }
-
-        return asset.image;
-      })
-    );
-
-    const sourceWidth = Math.max(...loadedImages.map((img) => img.naturalWidth || img.width));
-    const sourceHeight = loadedImages.reduce(
-      (sum, img) => sum + ((img.naturalHeight || img.height) * (sourceWidth / (img.naturalWidth || img.width))),
-      0
-    );
-
-    const baseScale = Math.min(
-      1,
-      MAX_CANVAS_EDGE / sourceWidth,
-      MAX_CANVAS_EDGE / sourceHeight,
-      Math.sqrt(MAX_CANVAS_AREA / (sourceWidth * sourceHeight))
-    );
-
-    const exportAttempts = [baseScale, baseScale * 0.8, baseScale * 0.65].filter(
-      (value, index, arr) => value > 0 && arr.indexOf(value) === index
-    );
     const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
 
     let exportedBlob: Blob | null = null;
     let exportedFormat: DownloadFormat = format;
 
-    for (const scale of exportAttempts) {
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.floor(sourceWidth * scale));
-      canvas.height = Math.max(1, Math.floor(sourceHeight * scale));
+    exportedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), mimeType, 0.95));
 
-      const ctx = canvas.getContext('2d');
-      if (!ctx) continue;
-
-      let y = 0;
-      for (const img of loadedImages) {
-        const imgWidth = img.naturalWidth || img.width;
-        const imgHeight = img.naturalHeight || img.height;
-        const scaledHeight = imgHeight * (canvas.width / imgWidth);
-        ctx.drawImage(img, 0, y, canvas.width, scaledHeight);
-        y += scaledHeight;
-      }
-
-      exportedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), mimeType, 0.95));
-      if (exportedBlob) break;
-
+    if (!exportedBlob) {
       exportedBlob = await new Promise<Blob | null>((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));
-      if (exportedBlob) {
-        exportedFormat = 'png';
-        break;
-      }
+      exportedFormat = 'png';
     }
 
     if (!exportedBlob) throw new Error('Canvas export failed');
 
     return { blob: exportedBlob, format: exportedFormat };
+  } finally {
+    cleanupFns.forEach((cleanup) => cleanup());
+  }
+}
+
+/** Pre-compute file sizes for all 3 formats by stitching canvas once */
+export async function estimateFormatSizes(
+  imageUrls: string[],
+  projectId?: string,
+): Promise<Record<DownloadFormat, number>> {
+  const { canvas, cleanupFns } = await buildStitchedCanvas(imageUrls, projectId);
+
+  try {
+    const formats: DownloadFormat[] = ['webp', 'jpeg', 'png'];
+    const mimes: Record<DownloadFormat, string> = {
+      webp: 'image/webp',
+      jpeg: 'image/jpeg',
+      png: 'image/png',
+    };
+
+    const sizes: Record<string, number> = { webp: 0, jpeg: 0, png: 0 };
+
+    await Promise.all(
+      formats.map(async (fmt) => {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob((b) => resolve(b), mimes[fmt], 0.95)
+        );
+        sizes[fmt] = blob?.size || 0;
+      })
+    );
+
+    return sizes as Record<DownloadFormat, number>;
   } finally {
     cleanupFns.forEach((cleanup) => cleanup());
   }
