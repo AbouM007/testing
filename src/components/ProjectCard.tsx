@@ -97,7 +97,6 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
   };
 
   const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
-    const pendingWindow = prepareDownloadWindow();
     setDownloadingFormat(true);
     try {
       const { data } = await supabase.from('projects').select('generated_images').eq('id', project.id).single();
@@ -110,17 +109,14 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
         format: format as DownloadFormat,
       });
 
-      const delivery = await triggerBlobDownload(blob, `${project.name}.${exportedFormat}`, { pendingWindow });
-      if (delivery === 'opened') {
-        toast.success('Opened in a new tab — save it from there on your phone.');
-      } else if (delivery === 'shared') {
+      const delivery = await triggerBlobDownload(blob, `${project.name}.${exportedFormat}`);
+      if (delivery === 'shared') {
         toast.success('Share sheet opened — save the file to your device.');
       } else {
         toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }));
       }
     } catch (err) {
       console.error('Download failed:', err);
-      if (pendingWindow && !pendingWindow.closed) pendingWindow.close();
       toast.error(t('preview.downloadFailed'));
     } finally {
       setDownloadingFormat(false);
