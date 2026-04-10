@@ -39,6 +39,7 @@ export default function AdminTransactions() {
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileMap>({});
   const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
+  const [dodoProductMap, setDodoProductMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -60,16 +61,22 @@ export default function AdminTransactions() {
       .order('created_at', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-    const plansQ = supabase.from('pricing_plans').select('name, price_mad');
+    const plansQ = supabase.from('pricing_plans').select('name, price_mad, dodo_product_id, dodo_product_id_yearly');
 
     const [countRes, dataRes, plansRes] = await Promise.all([countQ, dataQ, plansQ]);
     const txs = (dataRes.data || []) as TransactionRow[];
     setTotal(countRes.count || 0);
 
-    // Build plan price map
+    // Build plan price map + dodo product→plan map
     const priceMap: Record<string, number> = {};
-    (plansRes.data || []).forEach((p: any) => { priceMap[p.name.toLowerCase()] = p.price_mad; });
+    const dodoMap: Record<string, string> = {};
+    (plansRes.data || []).forEach((p: any) => {
+      priceMap[p.name.toLowerCase()] = p.price_mad;
+      if (p.dodo_product_id) dodoMap[p.dodo_product_id] = p.name;
+      if (p.dodo_product_id_yearly) dodoMap[p.dodo_product_id_yearly] = p.name;
+    });
     setPlanPrices(priceMap);
+    setDodoProductMap(dodoMap);
 
     // Fetch profiles for user_ids and performed_by
     const allIds = [...new Set([
@@ -93,30 +100,37 @@ export default function AdminTransactions() {
 
   useEffect(() => { load(); }, [load]);
 
-  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'paddle' | 'whop' | 'manual' => {
+  const getPaymentMethod = (tx: TransactionRow): 'stripe' | 'paddle' | 'whop' | 'dodo' | 'fastspring' | 'manual' => {
     if (tx.performed_by) return 'manual';
     const desc = (tx.description || '').toLowerCase();
 
+    if (desc.includes('dodo') || desc.startsWith('dodo:')) return 'dodo';
     if (desc.includes('whop')) return 'whop';
     if (desc.includes('paddle')) return 'paddle';
+    if (desc.includes('fastspring')) return 'fastspring';
     if (desc.includes('stripe')) return 'stripe';
-    if (tx.type === 'plan_purchase' || tx.type === 'purchase') return 'stripe';
 
+    // Check profile for subscription IDs to infer method
     return 'manual';
   };
 
   const getPlanName = (tx: TransactionRow): string => {
-    const desc = (tx.description || '').toLowerCase();
+    const desc = (tx.description || '');
+    const descLower = desc.toLowerCase();
     // Check for top-up pattern first
-    const topUpMatch = desc.match(/whop top-up/);
+    const topUpMatch = descLower.match(/whop top-up/);
     if (topUpMatch) return 'Credit Top-up';
+    // Resolve dodo product IDs from description
+    for (const [productId, planName] of Object.entries(dodoProductMap)) {
+      if (desc.includes(productId)) return `${planName} plan`;
+    }
     // Match against actual plan names from DB
     for (const [planName] of Object.entries(planPrices)) {
-      if (desc.includes(planName)) return planName.charAt(0).toUpperCase() + planName.slice(1);
+      if (descLower.includes(planName)) return planName.charAt(0).toUpperCase() + planName.slice(1);
     }
     // Fallback legacy names
     for (const plan of ['expert', 'pro', 'starter', 'tester', 'seller', 'growth', 'agency']) {
-      if (desc.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
+      if (descLower.includes(plan)) return plan.charAt(0).toUpperCase() + plan.slice(1);
     }
     return tx.description || '—';
   };
@@ -126,6 +140,13 @@ export default function AdminTransactions() {
     // Check for top-up with explicit $ amount
     const dollarMatch = desc.match(/\$(\d+(?:\.\d+)?)/);
     if (dollarMatch) return `$${dollarMatch[1]}`;
+    // Resolve dodo product IDs to plan prices
+    for (const [productId, planName] of Object.entries(dodoProductMap)) {
+      if (desc.includes(productId)) {
+        const price = planPrices[planName.toLowerCase()];
+        if (price) return `$${price}`;
+      }
+    }
     // Match against plan prices from DB
     const descLower = desc.toLowerCase();
     for (const [planName, price] of Object.entries(planPrices)) {
@@ -228,7 +249,7 @@ export default function AdminTransactions() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={method === 'manual' ? 'secondary' : 'default'} className="text-[11px]">
-                        {method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
+                        {method === 'dodo' ? '🔵 Dodo' : method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : method === 'fastspring' ? '🟠 FastSpring' : '✋ Manual'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-foreground whitespace-nowrap">
@@ -252,7 +273,7 @@ export default function AdminTransactions() {
                           userName: user?.full_name || '—',
                           item: getPlanName(tx),
                           credits: tx.amount,
-                          method: method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : 'Manual',
+                          method: method === 'dodo' ? 'DodoPayments' : method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : method === 'fastspring' ? 'FastSpring' : 'Manual',
                           description: tx.description || '',
                           paidAmount: getPaidAmount(tx),
                         })}

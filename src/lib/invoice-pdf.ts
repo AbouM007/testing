@@ -39,6 +39,10 @@ export function generateInvoicePdf(data: InvoiceData) {
   .total-row td { font-weight: 700; border-top: 2px solid #7c3aed; border-bottom: none; font-size: 15px; }
   .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
   .badge-stripe { background: #e8def8; color: #7c3aed; }
+  .badge-dodo { background: #dbeafe; color: #2563eb; }
+  .badge-whop { background: #f3e8ff; color: #9333ea; }
+  .badge-paddle { background: #dcfce7; color: #16a34a; }
+  .badge-fastspring { background: #ffedd5; color: #ea580c; }
   .badge-manual { background: #f0f0f0; color: #666; }
   .footer { margin-top: 48px; padding-top: 24px; border-top: 1px solid #eee; text-align: center; color: #aaa; font-size: 12px; }
 </style>
@@ -64,7 +68,7 @@ export function generateInvoicePdf(data: InvoiceData) {
     </div>
     <div class="meta-block">
       <h4>Payment Details</h4>
-      <p>Method: <span class="badge ${data.method === 'Stripe' ? 'badge-stripe' : 'badge-manual'}">${data.method}</span></p>
+      <p>Method: <span class="badge ${data.method === 'Stripe' ? 'badge-stripe' : data.method === 'DodoPayments' ? 'badge-dodo' : data.method === 'Whop' ? 'badge-whop' : data.method === 'Paddle' ? 'badge-paddle' : data.method === 'FastSpring' ? 'badge-fastspring' : 'badge-manual'}">${data.method}</span></p>
       <p>Status: <span style="color: #16a34a; font-weight: 600;">Paid</span></p>
     </div>
   </div>
