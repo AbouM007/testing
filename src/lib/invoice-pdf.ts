@@ -89,7 +89,7 @@ export function generateInvoicePdf(data: InvoiceData) {
     <tbody>
       <tr>
         <td><strong>${data.item}</strong></td>
-        <td>${data.description || '—'}</td>
+        <td>${cleanDescription || '—'}</td>
         <td style="text-align: right; font-weight: 600; color: #16a34a;">+${data.credits}</td>
         <td style="text-align: right; font-weight: 600;">${data.paidAmount}</td>
       </tr>
