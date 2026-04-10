@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { Search, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users, FolderPlus } from 'lucide-react';
+import { Search, Crown, Loader2, History, Trash2, ShieldCheck, Mail, Users, FolderPlus, Filter, Download, CalendarIcon, X } from 'lucide-react';
 import BalanceHistoryDialog from '@/components/admin/BalanceHistoryDialog';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import AdminPagination from '@/components/admin/AdminPagination';
@@ -11,6 +11,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Calendar } from '@/components/ui/calendar';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface Profile {
   id: string;
@@ -53,6 +60,16 @@ const PLAN_COLORS: Record<string, string> = {
   expert: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400',
 };
 
+const EXPORT_COLUMNS = [
+  { key: 'full_name', label: 'Name' },
+  { key: 'email', label: 'Email' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'quota_projects', label: 'AI Credits' },
+  { key: 'created_at', label: 'Join Date' },
+  { key: 'payout_method', label: 'Payout Method' },
+  { key: 'payout_account', label: 'Payout Account' },
+] as const;
+
 const PAGE_SIZE = 25;
 
 export default function AdminUsers() {
@@ -72,18 +89,53 @@ export default function AdminUsers() {
   const [deleting, setDeleting] = useState(false);
   const [authMap, setAuthMap] = useState<Record<string, AuthInfo>>({});
 
+  // Filters
+  const [planFilter, setPlanFilter] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState<Date | undefined>();
+  const [dateTo, setDateTo] = useState<Date | undefined>();
+
+  // Export
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportColumns, setExportColumns] = useState<string[]>(['full_name', 'email', 'plan', 'created_at']);
+  const [exporting, setExporting] = useState(false);
+
+  // Collect unique plans from loaded data for filter dropdown
+  const [allPlans, setAllPlans] = useState<string[]>([]);
+
+  const fetchAllPlans = useCallback(async () => {
+    const { data } = await supabase.from('profiles').select('plan');
+    if (data) {
+      const unique = [...new Set(data.map(d => d.plan || 'free'))].sort();
+      setAllPlans(unique);
+    }
+  }, []);
+
+  const buildQuery = useCallback((base: any) => {
+    if (search) {
+      base = base.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+    }
+    if (planFilter && planFilter !== 'all') {
+      base = base.eq('plan', planFilter);
+    }
+    if (dateFrom) {
+      base = base.gte('created_at', dateFrom.toISOString());
+    }
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      base = base.lte('created_at', end.toISOString());
+    }
+    return base;
+  }, [search, planFilter, dateFrom, dateTo]);
+
   const fetchUsers = useCallback(async () => {
     setLoading(true);
 
-    // Get total count
     let countQuery = supabase.from('profiles').select('id', { count: 'exact', head: true });
-    if (search) {
-      countQuery = countQuery.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
-    }
+    countQuery = buildQuery(countQuery);
     const { count } = await countQuery;
     setTotalCount(count || 0);
 
-    // Paginated fetch
     const from = (page - 1) * PAGE_SIZE;
     let query = supabase
       .from('profiles')
@@ -91,10 +143,7 @@ export default function AdminUsers() {
       .order('created_at', { ascending: false })
       .range(from, from + PAGE_SIZE - 1);
 
-    if (search) {
-      query = query.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
-    }
-
+    query = buildQuery(query);
     const { data, error } = await query;
 
     if (error) {
@@ -105,7 +154,7 @@ export default function AdminUsers() {
     }
 
     setLoading(false);
-  }, [page, search]);
+  }, [page, buildQuery]);
 
   const fetchAuthMap = async () => {
     try {
@@ -123,6 +172,7 @@ export default function AdminUsers() {
   useEffect(() => {
     fetchUsers();
     fetchAuthMap();
+    fetchAllPlans();
 
     supabase
       .from('pricing_plans')
@@ -134,15 +184,85 @@ export default function AdminUsers() {
       });
   }, []);
 
-  // Re-fetch when page changes
   useEffect(() => { fetchUsers(); }, [page]);
 
-  // Debounced search
   useEffect(() => {
     setPage(1);
     const timeout = setTimeout(() => fetchUsers(), 300);
     return () => clearTimeout(timeout);
   }, [search]);
+
+  // Re-fetch when filters change
+  useEffect(() => {
+    setPage(1);
+    fetchUsers();
+  }, [planFilter, dateFrom, dateTo]);
+
+  const hasActiveFilters = planFilter !== 'all' || !!dateFrom || !!dateTo;
+
+  const clearFilters = () => {
+    setPlanFilter('all');
+    setDateFrom(undefined);
+    setDateTo(undefined);
+  };
+
+  // Export logic
+  const handleExport = async () => {
+    if (exportColumns.length === 0) {
+      toast.error('Select at least one column');
+      return;
+    }
+    setExporting(true);
+    try {
+      // Fetch ALL matching users (not just current page)
+      let allData: Profile[] = [];
+      let fetchPage = 0;
+      const batchSize = 500;
+      while (true) {
+        let q = supabase.from('profiles').select('*').order('created_at', { ascending: false }).range(fetchPage * batchSize, (fetchPage + 1) * batchSize - 1);
+        q = buildQuery(q);
+        const { data } = await q;
+        if (!data || data.length === 0) break;
+        allData = allData.concat(data as Profile[]);
+        if (data.length < batchSize) break;
+        fetchPage++;
+      }
+
+      const colDefs = EXPORT_COLUMNS.filter(c => exportColumns.includes(c.key));
+      const header = colDefs.map(c => c.label).join(',');
+      const rows = allData.map(u => {
+        return colDefs.map(c => {
+          let val = (u as any)[c.key];
+          if (c.key === 'created_at') val = val ? format(new Date(val), 'yyyy-MM-dd') : '';
+          if (c.key === 'plan') val = (val || 'free').charAt(0).toUpperCase() + (val || 'free').slice(1);
+          val = val ?? '';
+          // Escape CSV
+          const str = String(val);
+          return str.includes(',') || str.includes('"') || str.includes('\n') ? `"${str.replace(/"/g, '""')}"` : str;
+        }).join(',');
+      });
+
+      const csv = [header, ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `users_export_${format(new Date(), 'yyyy-MM-dd')}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      toast.success(`Exported ${allData.length} users`);
+      setExportOpen(false);
+    } catch {
+      toast.error('Export failed');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const toggleExportColumn = (key: string) => {
+    setExportColumns(prev => prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]);
+  };
 
   const updateUser = async (payload: {
     userId: string;
@@ -158,7 +278,6 @@ export default function AdminUsers() {
     if (data?.error) throw new Error(data.error);
     return data;
   };
-
 
   const handleAddProjects = async () => {
     if (!projectDialog.user || !projectAmount) return;
@@ -302,14 +421,73 @@ export default function AdminUsers() {
         count={totalCount}
       />
 
-      <div className="relative mb-4 max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Search by email or name..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="pl-9"
-        />
+      {/* Search + Filters + Export Row */}
+      <div className="flex flex-wrap items-end gap-3 mb-4">
+        {/* Search */}
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            placeholder="Search by email or name..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+
+        {/* Plan Filter */}
+        <div className="w-40">
+          <Select value={planFilter} onValueChange={setPlanFilter}>
+            <SelectTrigger className="h-10 text-sm">
+              <SelectValue placeholder="All Plans" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Plans</SelectItem>
+              {allPlans.map(p => (
+                <SelectItem key={p} value={p}>
+                  {p.charAt(0).toUpperCase() + p.slice(1)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Date From */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className={cn("h-10 text-sm gap-2 font-normal", !dateFrom && "text-muted-foreground")}>
+              <CalendarIcon className="w-4 h-4" />
+              {dateFrom ? format(dateFrom, 'MMM dd, yyyy') : 'From'}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar mode="single" selected={dateFrom} onSelect={setDateFrom} initialFocus className="p-3 pointer-events-auto" />
+          </PopoverContent>
+        </Popover>
+
+        {/* Date To */}
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className={cn("h-10 text-sm gap-2 font-normal", !dateTo && "text-muted-foreground")}>
+              <CalendarIcon className="w-4 h-4" />
+              {dateTo ? format(dateTo, 'MMM dd, yyyy') : 'To'}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar mode="single" selected={dateTo} onSelect={setDateTo} initialFocus className="p-3 pointer-events-auto" />
+          </PopoverContent>
+        </Popover>
+
+        {/* Clear Filters */}
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters} className="h-10 text-xs gap-1 text-muted-foreground">
+            <X className="w-3.5 h-3.5" /> Clear
+          </Button>
+        )}
+
+        {/* Export Button */}
+        <Button variant="outline" size="sm" onClick={() => setExportOpen(true)} className="h-10 gap-2 ms-auto">
+          <Download className="w-4 h-4" /> Export
+        </Button>
       </div>
 
       <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -417,6 +595,51 @@ export default function AdminUsers() {
         />
       </div>
 
+      {/* Export Dialog */}
+      <Dialog open={exportOpen} onOpenChange={setExportOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Export Users</DialogTitle>
+            <DialogDescription>
+              {hasActiveFilters
+                ? `Exporting ${totalCount} filtered users`
+                : `Exporting all ${totalCount} users`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 pt-2">
+            <p className="text-sm font-medium text-foreground">Select columns to export:</p>
+            <div className="space-y-2">
+              {EXPORT_COLUMNS.map(col => (
+                <label key={col.key} className="flex items-center gap-3 cursor-pointer">
+                  <Checkbox
+                    checked={exportColumns.includes(col.key)}
+                    onCheckedChange={() => toggleExportColumn(col.key)}
+                  />
+                  <span className="text-sm">{col.label}</span>
+                </label>
+              ))}
+            </div>
+
+            {hasActiveFilters && (
+              <div className="rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground space-y-1">
+                <p className="font-medium text-foreground text-xs">Active filters:</p>
+                {planFilter !== 'all' && <p>Plan: {planFilter.charAt(0).toUpperCase() + planFilter.slice(1)}</p>}
+                {dateFrom && <p>From: {format(dateFrom, 'MMM dd, yyyy')}</p>}
+                {dateTo && <p>To: {format(dateTo, 'MMM dd, yyyy')}</p>}
+              </div>
+            )}
+
+            <Button onClick={handleExport} disabled={exporting || exportColumns.length === 0} className="w-full">
+              {exporting ? (
+                <span className="inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Exporting...</span>
+              ) : (
+                <span className="inline-flex items-center gap-2"><Download className="w-4 h-4" /> Download CSV</span>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       {/* Grant Plan Dialog */}
       <Dialog open={grantPlanDialog.open} onOpenChange={(open) => setGrantPlanDialog({ open, user: open ? grantPlanDialog.user : null })}>
         <DialogContent className="max-w-sm">
@@ -432,7 +655,6 @@ export default function AdminUsers() {
               {' · '}{(grantPlanDialog.user as any)?.quota_projects ?? 0} AI credits
             </p>
             <div className="grid grid-cols-2 gap-2">
-              {/* Free plan option */}
               <button
                 onClick={() => handleGrantPlan({ id: 'free', name: 'Free', credits: 0, price_mad: 0 })}
                 disabled={!!savingPlanId}
