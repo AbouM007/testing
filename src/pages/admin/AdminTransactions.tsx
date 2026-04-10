@@ -60,7 +60,7 @@ export default function AdminTransactions() {
       .order('created_at', { ascending: false })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-    const plansQ = supabase.from('pricing_plans').select('name, price_mad');
+    const plansQ = supabase.from('pricing_plans').select('name, price_mad, dodo_product_id, dodo_product_id_yearly');
 
     const [countRes, dataRes, plansRes] = await Promise.all([countQ, dataQ, plansQ]);
     const txs = (dataRes.data || []) as TransactionRow[];
