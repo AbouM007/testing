@@ -66,6 +66,27 @@ export default function ProjectPreview() {
     png: { label: 'PNG', desc: 'Lossless, largest file', descAr: 'بدون ضغط، أكبر حجم' },
   };
 
+  const formatBytes = (bytes: number) => {
+    if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
+    if (bytes > 0) return `${Math.round(bytes / 1000)} KB`;
+    return '';
+  };
+
+  const computeFormatSizes = useCallback(async (images: string[]) => {
+    const urls = images.filter(Boolean).map((img) => (typeof img === 'string' ? img : (img as any)?.url)).filter(Boolean) as string[];
+    if (!urls.length) return;
+    setComputingSizes(true);
+    setFormatSizes(null);
+    try {
+      const sizes = await estimateFormatSizes(urls, id);
+      setFormatSizes(sizes);
+    } catch (err) {
+      console.error('Size estimation failed:', err);
+    } finally {
+      setComputingSizes(false);
+    }
+  }, [id]);
+
   // Refresh profile on mount and when window regains focus (e.g. returning from Stripe)
   useEffect(() => {
     refreshProfile();
