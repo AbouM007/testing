@@ -82,12 +82,14 @@ Deno.serve(async (req) => {
     }
 
     const origin = req.headers.get("origin") || "https://pagez.lovable.app";
+    const userName = user.user_metadata?.full_name || user.user_metadata?.name || "";
 
     // Use Checkout Sessions API (recommended by DodoPayments docs)
     const checkoutPayload = {
       product_cart: [{ product_id: productId, quantity: isCreditPurchase ? Math.max(1, Math.round(creditAmount)) : 1 }],
       customer: {
         email: user.email || "",
+        name: userName || undefined,
       },
       force_language: forceLanguage,
       payment_link: true,
@@ -151,11 +153,14 @@ Deno.serve(async (req) => {
 
     // Append disable flags to hide pre-filled fields
     const sep = checkoutUrl.includes("?") ? "&" : "?";
-    const userName = user.user_metadata?.full_name || user.user_metadata?.name || "";
+    const sep = checkoutUrl.includes("?") ? "&" : "?";
     const params = new URLSearchParams();
     if (user.email) {
       params.set("email", user.email);
       params.set("disableEmail", "true");
+    }
+    if (userName) {
+      params.set("name", userName);
     }
     checkoutUrl = `${checkoutUrl}${sep}${params.toString()}`;
 
