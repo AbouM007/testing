@@ -642,7 +642,8 @@ export default function AdminAffiliate() {
                 </tbody>
               </table>
             </div>
-          )}
+            );
+          })()}
         </CardContent>
       </Card>
 
