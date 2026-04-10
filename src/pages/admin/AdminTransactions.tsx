@@ -140,6 +140,13 @@ export default function AdminTransactions() {
     // Check for top-up with explicit $ amount
     const dollarMatch = desc.match(/\$(\d+(?:\.\d+)?)/);
     if (dollarMatch) return `$${dollarMatch[1]}`;
+    // Resolve dodo product IDs to plan prices
+    for (const [productId, planName] of Object.entries(dodoProductMap)) {
+      if (desc.includes(productId)) {
+        const price = planPrices[planName.toLowerCase()];
+        if (price) return `$${price}`;
+      }
+    }
     // Match against plan prices from DB
     const descLower = desc.toLowerCase();
     for (const [planName, price] of Object.entries(planPrices)) {
