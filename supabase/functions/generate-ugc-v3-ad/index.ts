@@ -527,8 +527,19 @@ Deno.serve(async (req) => {
       const script = freshIntake.selectedScript;
       const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
 
+      const genderLabel = presenterGender === "male" ? "man" : "woman";
+      const dialectLabel = resolved.dialect ? ` speaking ${resolved.dialect}` : "";
       const veo3Prompt = script?.veo3Prompt ||
-        `A ${presenterGender === "male" ? "man" : "woman"} from ${targetCountry}, age ${ageRange}, holds "${productName}" (${description.substring(0, 80)}) up to the camera with an enthusiastic genuine smile. UGC creator selfie style, natural warm lighting.`;
+        [
+          `Authentic UGC vertical video. A ${genderLabel} from ${targetCountry}${dialectLabel}, age ${ageRange}, films a casual social-media review of "${productName}" (${description.substring(0, 80)}).`,
+          `A-Roll: The ${genderLabel} speaks directly to camera in a natural conversational tone — no intro restart, no repeated greeting, one continuous uninterrupted flow from beginning to end.`,
+          `B-Roll: Smooth cuts to close-up shots of "${productName}" showing its exact shape, colors, packaging, logo, and branding; usage demonstrations; lifestyle scenes. Transitions are seamless — the video feels like a single natural clip.`,
+          `Product interaction: The ${genderLabel} holds, uses, and demonstrates "${productName}" realistically and confidently.`,
+          `CRITICAL — Product integrity: The product "${productName}" must appear EXACTLY as provided. Do NOT alter its shape, design, colors, text, logo, or any visual detail in any way.`,
+          `Lip sync: Avatar lip movements are perfectly synchronized with the spoken audio at all times.`,
+          `Language & tone: Deliver the content strictly in ${resolved.language}${resolved.dialect ? ` (${resolved.dialect} accent and expressions)` : ""}, matching the region's cultural context.`,
+          `Style: Authentic UGC creator content (TikTok / Instagram Reels style). Natural warm lighting, casual tone, real-feeling — NOT a polished studio ad.`,
+        ].join(" ");
 
       const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
 
@@ -641,8 +652,15 @@ Deno.serve(async (req) => {
         ?? Math.max(0, Math.ceil(((clipIntake.videoLength || 8) - 8) / 8));
       const extensionsDone = clipPipeline.extensionsDone ?? 0;
       const originalTaskId = clipPipeline.originalTaskId || clipPipeline.taskIds?.[0];
+      const clipProductName = clipIntake.productName || "";
+      const clipDialect = clipIntake.dialect ? ` (${clipIntake.dialect})` : "";
       const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
-        `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
+        [
+          `Continue the UGC video seamlessly — same presenter, same product "${clipProductName}" with its design, colors, logo, and branding completely unchanged.`,
+          `Alternate naturally between A-Roll (presenter speaking to camera) and B-Roll (product close-ups, usage demos, lifestyle scenes). No new intro, no repeated greeting — one continuous natural flow.`,
+          `CRITICAL: Do NOT alter the product shape, design, colors, text, or logo in any way. Lip movements stay perfectly synced with audio.`,
+          `Language${clipDialect}: keep the same dialect, accent, and cultural tone throughout. Authentic UGC style, natural lighting.`,
+        ].join(" ");
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
 
@@ -764,8 +782,15 @@ Deno.serve(async (req) => {
       const extIntake = (extProj?.text_content as any)?.intake_inputs || {};
       const extensionsNeeded = extPipeline.extensionsNeeded ?? 0;
       const extendTaskIds: string[] = extPipeline.extendTaskIds || [];
+      const extProductName = extIntake.productName || "";
+      const extDialect = extIntake.dialect ? ` (${extIntake.dialect})` : "";
       const veo3Prompt = extIntake.selectedScript?.veo3Prompt ||
-        `Continue the UGC creator video naturally, keeping the same presenter and product visible.`;
+        [
+          `Continue the UGC video seamlessly — same presenter, same product "${extProductName}" with its design, colors, logo, and branding completely unchanged.`,
+          `Alternate naturally between A-Roll (presenter speaking to camera) and B-Roll (product close-ups, usage demos, lifestyle scenes). No new intro, no repeated greeting — one continuous natural flow.`,
+          `CRITICAL: Do NOT alter the product shape, design, colors, text, or logo in any way. Lip movements stay perfectly synced with audio.`,
+          `Language${extDialect}: keep the same dialect, accent, and cultural tone throughout. Authentic UGC style, natural lighting.`,
+        ].join(" ");
 
       if (extensionIndex < extensionsNeeded) {
         // Dispatch next extension using the task ID from this extension
