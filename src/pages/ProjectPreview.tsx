@@ -435,6 +435,7 @@ export default function ProjectPreview() {
                 <button
                   onClick={() => {
                     if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
+                    setDownloadVersionIndex(null);
                     setShowFormatMenu(!showFormatMenu);
                   }}
                   disabled={downloading || planIsFree}
