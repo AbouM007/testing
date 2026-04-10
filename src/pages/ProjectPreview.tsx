@@ -100,7 +100,13 @@ export default function ProjectPreview() {
 
   useEffect(() => {
     if (stateData?.generatedImages?.length && localImages.length === 0) {
-      setLocalImages(stateData.generatedImages);
+      const imgs = stateData.generatedImages;
+      setLocalImages(imgs);
+      if (lpVersions.length === 0) {
+        const v0: LpVersion = { images: [...imgs], label: 'Version 0', createdAt: new Date().toISOString() };
+        setLpVersions([v0]);
+        setCurrentVersionIndex(0);
+      }
     }
   }, [stateData]);
 
