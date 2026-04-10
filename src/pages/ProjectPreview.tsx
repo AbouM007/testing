@@ -205,7 +205,7 @@ export default function ProjectPreview() {
 
   const handleSubmitEdit = async () => {
     if (!editInstruction.trim()) return;
-    if (!profile || profile.credits < 1) { toast.error(t('preview.editImageNeedCredit')); return; }
+    if (!profile || (profile.quota_projects ?? 0) < 1) { toast.error(t('preview.editImageNeedCredit')); return; }
     const { blockIndex, imageUrl } = editDialog;
     setEditDialog(prev => ({ ...prev, open: false }));
     setEditingBlock(blockIndex);
