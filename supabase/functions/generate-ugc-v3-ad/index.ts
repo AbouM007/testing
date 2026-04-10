@@ -528,7 +528,9 @@ Deno.serve(async (req) => {
       const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
 
       const genderLabel = presenterGender === "male" ? "man" : "woman";
-      const dialectLabel = resolved.dialect ? ` speaking ${resolved.dialect}` : "";
+      const veoDialect = freshIntake.dialect || "";
+      const veoLanguage = freshIntake.language || "English";
+      const dialectLabel = veoDialect ? ` speaking ${veoDialect}` : "";
       const veo3Prompt = script?.veo3Prompt ||
         [
           `Authentic UGC vertical video. A ${genderLabel} from ${targetCountry}${dialectLabel}, age ${ageRange}, films a casual social-media review of "${productName}" (${description.substring(0, 80)}).`,
@@ -537,7 +539,7 @@ Deno.serve(async (req) => {
           `Product interaction: The ${genderLabel} holds, uses, and demonstrates "${productName}" realistically and confidently.`,
           `CRITICAL — Product integrity: The product "${productName}" must appear EXACTLY as provided. Do NOT alter its shape, design, colors, text, logo, or any visual detail in any way.`,
           `Lip sync: Avatar lip movements are perfectly synchronized with the spoken audio at all times.`,
-          `Language & tone: Deliver the content strictly in ${resolved.language}${resolved.dialect ? ` (${resolved.dialect} accent and expressions)` : ""}, matching the region's cultural context.`,
+          `Language & tone: Deliver the content strictly in ${veoLanguage}${veoDialect ? ` (${veoDialect} accent and expressions)` : ""}, matching the region's cultural context.`,
           `Style: Authentic UGC creator content (TikTok / Instagram Reels style). Natural warm lighting, casual tone, real-feeling — NOT a polished studio ad.`,
         ].join(" ");
 
