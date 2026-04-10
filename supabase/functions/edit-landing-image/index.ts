@@ -25,8 +25,8 @@ serve(async (req) => {
 
     const { imageUrl, editInstruction, blockIndex, projectId, sectionContent, language, productImageUrl } = await req.json();
 
-    if (!imageUrl || !editInstruction) {
-      throw new Error('imageUrl and editInstruction are required');
+    if (!editInstruction) {
+      throw new Error('editInstruction is required');
     }
 
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
@@ -62,32 +62,32 @@ serve(async (req) => {
       });
     }
     if (!creditOk) {
-      return new Response(JSON.stringify({ error: 'Not enough credits. Each edit costs 1 credit.' }), {
+      return new Response(JSON.stringify({ error: 'Not enough credits. Each regeneration costs 1 credit.' }), {
         status: 402,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
+    // Fetch original block prompt from project
+    let originalPrompt = '';
+    if (projectId && blockIndex != null) {
+      const { data: proj } = await storageClient
+        .from('projects')
+        .select('text_content, brand_color, image_url')
+        .eq('id', projectId)
+        .single();
+      const blockPrompts = proj?.text_content?.block_prompts;
+      if (Array.isArray(blockPrompts) && blockPrompts[blockIndex]) {
+        originalPrompt = blockPrompts[blockIndex];
+      }
+    }
 
     const aiHeaders = {
       Authorization: `Bearer ${LOVABLE_API_KEY}`,
       'Content-Type': 'application/json',
     };
-    // Build text preservation instructions from section content
-    let textPreservation = '';
-    if (sectionContent && typeof sectionContent === 'object') {
-      const textEntries = Object.entries(sectionContent)
-        .filter(([_, v]) => typeof v === 'string' && (v as string).trim())
-        .map(([k, v]) => `  ${k}: "${v}"`)
-        .join('\n');
-      if (textEntries) {
-        textPreservation = `\n\nCRITICAL — EXACT TEXT TO PRESERVE (copy character-by-character, do NOT transliterate or invent new text):\n${textEntries}`;
-      }
-    }
 
-    const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
-
-    // Language-aware font enforcement for edits
+    // Language-aware font enforcement
     const langLower = (language || '').toLowerCase();
     const isEditRTL = langLower.includes('arabic') || langLower.includes('darija');
     let fontEnforcement = '';
@@ -104,47 +104,78 @@ serve(async (req) => {
     }
 
     const hasProductImage = productImageUrl && typeof productImageUrl === 'string' && productImageUrl.startsWith('http');
-    console.log('Edit request:', { blockIndex, hasProductImage, productImageUrl: hasProductImage ? productImageUrl : 'none', editInstruction });
+    console.log('Regenerate request:', { blockIndex, hasProductImage, hasOriginalPrompt: !!originalPrompt, editInstruction });
 
-    const productRef = hasProductImage
-      ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY:
-IMAGE #1 below is the REAL product photo. This is the ONLY product that exists.
-IMAGE #2 is the current landing page block to edit.
-The product in your output MUST be IDENTICAL to IMAGE #1 — same shape, same color, same materials, same details.
-Do NOT generate a different product. Do NOT change the product's appearance. The product is sacred — copy it exactly from IMAGE #1.`
-      : '';
+    // Build regeneration prompt: original prompt + user modifications
+    let regeneratePrompt: string;
 
-    const prompt = `You are editing a landing-page image block.
+    if (originalPrompt) {
+      // Re-run original prompt with user's modifications appended
+      regeneratePrompt = `${originalPrompt}
+
+=== USER MODIFICATIONS ===
+Apply the following changes to the block described above:
+${editInstruction}
+=== END MODIFICATIONS ===
+${fontEnforcement}
+
+IMPORTANT: Generate a FRESH new image based on the original prompt above, but incorporating the user's modifications. The output must reflect ALL the requested changes while maintaining the same brand style, aspect ratio (9:16), and overall design language.
+TEXT QUALITY: Every visible word must be a real word in the target language. No placeholder text, no prompt fragments, no garbled characters. If you cannot render text cleanly, OMIT it.`;
+    } else {
+      // Fallback: no stored prompt, use edit-style approach with current image
+      let textPreservation = '';
+      if (sectionContent && typeof sectionContent === 'object') {
+        const textEntries = Object.entries(sectionContent)
+          .filter(([_, v]) => typeof v === 'string' && (v as string).trim())
+          .map(([k, v]) => `  ${k}: "${v}"`)
+          .join('\n');
+        if (textEntries) {
+          textPreservation = `\n\nCRITICAL — EXACT TEXT TO PRESERVE (copy character-by-character):\n${textEntries}`;
+        }
+      }
+
+      const langNote = language ? `\nThe text language is: ${language}. All text in the image MUST remain in this exact language with correct spelling.` : '';
+      const productRef = hasProductImage
+        ? `\n\n⚠️ CRITICAL — PRODUCT IDENTITY:
+IMAGE #1 below is the REAL product photo. The product in your output MUST be IDENTICAL to IMAGE #1.
+IMAGE #2 is the current landing page block to regenerate.`
+        : '';
+
+      regeneratePrompt = `You are regenerating a landing-page image block.
 ${productRef}
 
-=== USER'S EDIT INSTRUCTION ===
+=== USER'S MODIFICATIONS ===
 ${editInstruction}
-=== END INSTRUCTION ===
+=== END MODIFICATIONS ===
 ${langNote}${fontEnforcement}${textPreservation}
 
 Rules:
-1. APPLY the edit instruction above. The output MUST visibly reflect the requested change.
-2. ${hasProductImage ? 'The product in the output MUST be the EXACT same product as shown in IMAGE #1 (the product photo). Same shape, color, size, and every detail. This is NON-NEGOTIABLE.' : 'Keep the product appearance consistent.'}
+1. APPLY the modifications above. The output MUST visibly reflect the requested changes.
+2. ${hasProductImage ? 'The product MUST be the EXACT same product as shown in IMAGE #1.' : 'Keep the product appearance consistent.'}
 3. Keep same 9:16 aspect ratio and overall brand style/colors.
-4. For text: copy character-by-character from "EXACT TEXT TO PRESERVE" above. For Arabic, reproduce every letter exactly.
-5. If the instruction asks to change text, use the NEW text from the instruction.
-6. Keep seamless dark edges (#0a0a0a) at top and bottom.
-7. TEXT QUALITY: Every visible word must be a real word in the target language. No placeholder text, no prompt fragments, no garbled characters. If you cannot render text cleanly, OMIT it.
-8. Return one high-quality edited image.
-
-Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
-
-    // Put product image FIRST so the model treats it as the primary reference
-    const messageContent: any[] = [];
-    if (hasProductImage) {
-      messageContent.push({ type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (use this exact product):' });
-      messageContent.push({ type: 'image_url', image_url: { url: productImageUrl } });
-      messageContent.push({ type: 'text', text: '🖼️ IMAGE #2 — CURRENT LANDING PAGE BLOCK (edit this):' });
+4. TEXT QUALITY: Every visible word must be a real word in the target language. No placeholder text, no prompt fragments, no garbled characters.
+5. Return one high-quality regenerated image.`;
     }
-    messageContent.push({ type: 'text', text: hasProductImage ? '' : prompt });
-    messageContent.push({ type: 'image_url', image_url: { url: imageUrl } });
-    if (hasProductImage) {
-      messageContent.push({ type: 'text', text: prompt });
+
+    // Build content array
+    const messageContent: any[] = [];
+
+    if (originalPrompt) {
+      // Fresh generation from prompt — optionally include product image as reference
+      if (hasProductImage) {
+        messageContent.push({ type: 'text', text: '📸 PRODUCT REFERENCE PHOTO — use this exact product:' });
+        messageContent.push({ type: 'image_url', image_url: { url: productImageUrl } });
+      }
+      messageContent.push({ type: 'text', text: regeneratePrompt });
+    } else {
+      // Fallback: edit-style with current image
+      if (hasProductImage) {
+        messageContent.push({ type: 'text', text: '📸 IMAGE #1 — REAL PRODUCT PHOTO (use this exact product):' });
+        messageContent.push({ type: 'image_url', image_url: { url: productImageUrl } });
+        messageContent.push({ type: 'text', text: '🖼️ IMAGE #2 — CURRENT BLOCK (regenerate this):' });
+      }
+      messageContent.push({ type: 'image_url', image_url: { url: imageUrl } });
+      messageContent.push({ type: 'text', text: regeneratePrompt });
     }
 
     const controller = new AbortController();
@@ -155,7 +186,7 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
       headers: aiHeaders,
       signal: controller.signal,
       body: JSON.stringify({
-        model: 'google/gemini-3-pro-image-preview',
+        model: 'google/gemini-3.1-flash-image-preview',
         messages: [{
           role: 'user',
           content: messageContent,
@@ -168,7 +199,7 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
     if (!res.ok) {
       const errText = await res.text().catch(() => '');
-      console.error('AI edit error:', res.status, errText.slice(0, 300));
+      console.error('AI regenerate error:', res.status, errText.slice(0, 300));
       
       if (res.status === 429) {
         return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again in a moment.' }), {
@@ -187,27 +218,26 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
     const data = JSON.parse(await res.text());
 
-    // Log edit cost with full usage data
+    // Log regeneration cost
     if (projectId) {
       const usage = data?.usage || {};
       const inputT = usage.prompt_tokens || 0;
       const outputT = usage.completion_tokens || 0;
-      // Gemini 3 Pro Image: $1.25/1M input, $5.00/1M output + $0.0315/image
       const tokenCost = (inputT / 1_000_000) * 1.25 + (outputT / 1_000_000) * 5.00;
       const costUsd = tokenCost + 0.0315;
       const resHeaders: Record<string, string> = {};
       res.headers.forEach((v: string, k: string) => { resHeaders[k] = v; });
       storageClient.from('generation_costs').insert({
         project_id: projectId,
-        call_type: 'edit',
-        model: 'google/gemini-3-pro-image-preview',
+        call_type: 'regenerate',
+        model: 'google/gemini-3.1-flash-image-preview',
         block_index: blockIndex ?? null,
         input_tokens: inputT,
         output_tokens: outputT,
         raw_usage: usage,
         cost_usd: costUsd,
         response_headers: resHeaders,
-      }).then(({ error }: any) => { if (error) console.error('Edit cost log error:', error); });
+      }).then(({ error }: any) => { if (error) console.error('Regenerate cost log error:', error); });
     }
 
     // Extract image URL from response
@@ -222,13 +252,6 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
 
     if (!newImageUrl) {
       throw new Error('No image returned from AI');
-    }
-
-    if (newImageUrl === imageUrl) {
-      return new Response(JSON.stringify({ error: 'Edit did not produce a visible change. Try a more specific instruction.' }), {
-        status: 422,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
     }
 
     // Upload to storage if it's a data URL
@@ -252,13 +275,11 @@ Do NOT return the same image unchanged. MAKE THE CHANGE VISIBLE.`;
       }
     }
 
-    // Credit already deducted before generation
-
     return new Response(JSON.stringify({ imageUrl: newImageUrl }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
-    console.error('Edit image error:', error);
+    console.error('Regenerate image error:', error);
     return new Response(JSON.stringify({ error: (error as Error).message }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
