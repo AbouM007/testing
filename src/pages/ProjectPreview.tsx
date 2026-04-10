@@ -612,8 +612,10 @@ export default function ProjectPreview() {
                     <button
                       onClick={() => {
                         setLocalImages(v.images);
-                        setShowFormatMenu(!(showFormatMenu && downloadVersionIndex === vIdx));
+                        const opening = !(showFormatMenu && downloadVersionIndex === vIdx);
+                        setShowFormatMenu(opening);
                         setDownloadVersionIndex(vIdx);
+                        if (opening) computeFormatSizes(v.images);
                       }}
                       disabled={downloading}
                       className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all shadow-sm border border-border hover:shadow-md"
