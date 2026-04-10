@@ -58,19 +58,10 @@ export default function ProjectPreview() {
     t('block.guarantee'), t('block.howToUse'), t('block.shipping'), t('block.offerStack'), t('block.finalCta'),
   ];
 
-  const FORMAT_INFO: Record<string, { label: string; desc: string; descAr: string; sizeMult: number }> = {
-    webp: { label: 'WEBP', desc: 'Best quality / size', descAr: 'أفضل جودة / حجم', sizeMult: 0.4 },
-    jpeg: { label: 'JPEG', desc: 'Good quality, small', descAr: 'جودة جيدة، حجم صغير', sizeMult: 0.6 },
-    png: { label: 'PNG', desc: 'Highest quality, large', descAr: 'أعلى جودة، حجم كبير', sizeMult: 1.0 },
-  };
-
-  // Estimate file size based on block count and format
-  const estimateSize = (fmt: string, blockCount: number) => {
-    const avgBlockBytes = 350_000; // ~350KB avg per block in PNG
-    const mult = FORMAT_INFO[fmt]?.sizeMult || 1;
-    const totalBytes = avgBlockBytes * blockCount * mult;
-    if (totalBytes >= 1_000_000) return `~${(totalBytes / 1_000_000).toFixed(1)} MB`;
-    return `~${Math.round(totalBytes / 1000)} KB`;
+  const FORMAT_INFO: Record<string, { label: string; desc: string; descAr: string }> = {
+    webp: { label: 'WEBP', desc: 'Best quality / size ratio', descAr: 'أفضل نسبة جودة / حجم' },
+    jpeg: { label: 'JPEG', desc: 'Good quality, smaller file', descAr: 'جودة جيدة، حجم أصغر' },
+    png: { label: 'PNG', desc: 'Lossless, largest file', descAr: 'بدون ضغط، أكبر حجم' },
   };
 
   // Refresh profile on mount and when window regains focus (e.g. returning from Stripe)
@@ -451,18 +442,16 @@ export default function ProjectPreview() {
                   <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
                     {userFormats.map(fmt => {
                       const info = FORMAT_INFO[fmt];
-                      const blockCount = localImages.filter(Boolean).length || 5;
                       return (
                         <button
                           key={fmt}
                           onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
-                          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                          className="flex items-center w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
                         >
                           <div className="flex flex-col items-start">
                             <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
                             <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
                           </div>
-                          <span className="text-[11px] text-muted-foreground ml-3">{estimateSize(fmt, blockCount)}</span>
                         </button>
                       );
                     })}
@@ -624,13 +613,12 @@ export default function ProjectPreview() {
                                   }
                                 });
                               }}
-                              className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                              className="flex items-center w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
                             >
                               <div className="flex flex-col items-start">
                                 <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
                                 <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
                               </div>
-                              <span className="text-[11px] text-muted-foreground ml-3">{estimateSize(fmt, blockCount)}</span>
                             </button>
                           );
                         })}

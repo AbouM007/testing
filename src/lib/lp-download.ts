@@ -224,32 +224,37 @@ export async function triggerBlobDownload(
   options?: { pendingWindow?: Window | null }
 ): Promise<BlobDeliveryResult> {
   const downloadUrl = URL.createObjectURL(blob);
-  const mimeType = blob.type || 'application/octet-stream';
   const pendingWindow = options?.pendingWindow ?? null;
-  const usingHelperWindow = !!pendingWindow && !pendingWindow.closed;
+
+  // Always close any pending helper window — we handle download inline now
+  if (pendingWindow && !pendingWindow.closed) {
+    try { pendingWindow.close(); } catch { /* ignore */ }
+  }
 
   const nav = navigator as Navigator & {
     canShare?: (data?: ShareData) => boolean;
     share?: (data?: ShareData) => Promise<void>;
   };
 
+  // Try Web Share API on mobile (for native "Save to Photos" etc.)
   try {
+    const mimeType = blob.type || 'application/octet-stream';
     const file = new File([blob], filename, { type: mimeType });
 
     if (nav.share && nav.canShare?.({ files: [file] })) {
       try {
         await nav.share({ files: [file], title: filename });
-        if (usingHelperWindow && pendingWindow) pendingWindow.close();
         window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
         return 'shared';
       } catch {
-        // fall through to other delivery methods
+        // User cancelled or share failed — fall through to blob download
       }
     }
   } catch {
     // File constructor/share may fail on older browsers
   }
 
+  // Blob-based download — works cross-origin, no redirect
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = filename;
@@ -257,16 +262,10 @@ export async function triggerBlobDownload(
   document.body.appendChild(link);
   link.click();
 
-  if (usingHelperWindow && pendingWindow) {
-    writePendingDownloadWindow(pendingWindow, downloadUrl, filename, mimeType);
-  }
-
   window.setTimeout(() => {
     if (link.parentNode) link.parentNode.removeChild(link);
-    if (!usingHelperWindow) {
-      URL.revokeObjectURL(downloadUrl);
-    }
+    URL.revokeObjectURL(downloadUrl);
   }, 3000);
 
-  return usingHelperWindow ? 'opened' : 'downloaded';
+  return 'downloaded';
 }
