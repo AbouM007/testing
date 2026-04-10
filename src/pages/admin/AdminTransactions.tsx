@@ -230,7 +230,7 @@ export default function AdminTransactions() {
                     </TableCell>
                     <TableCell>
                       <Badge variant={method === 'manual' ? 'secondary' : 'default'} className="text-[11px]">
-                        {method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : '✋ Manual'}
+                        {method === 'dodo' ? '🔵 Dodo' : method === 'whop' ? '🟣 Whop' : method === 'paddle' ? '🟢 Paddle' : method === 'stripe' ? '💳 Stripe' : method === 'fastspring' ? '🟠 FastSpring' : '✋ Manual'}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-foreground whitespace-nowrap">
@@ -254,7 +254,7 @@ export default function AdminTransactions() {
                           userName: user?.full_name || '—',
                           item: getPlanName(tx),
                           credits: tx.amount,
-                          method: method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : 'Manual',
+                          method: method === 'dodo' ? 'DodoPayments' : method === 'whop' ? 'Whop' : method === 'paddle' ? 'Paddle' : method === 'stripe' ? 'Stripe' : method === 'fastspring' ? 'FastSpring' : 'Manual',
                           description: tx.description || '',
                           paidAmount: getPaidAmount(tx),
                         })}
