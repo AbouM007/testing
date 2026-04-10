@@ -122,7 +122,7 @@ export default function AdminUsers() {
   const fetchAllPlans = useCallback(async () => {
     const { data } = await supabase.from('profiles').select('plan');
     if (data) {
-      const rawPlans = new Set(data.map(d => d.plan || 'free'));
+      const rawPlans = new Set(data.map(d => (d.plan || 'free').toLowerCase()));
       const groups = new Set<string>();
       rawPlans.forEach(p => {
         const group = Object.entries(PLAN_GROUPS).find(([, slugs]) => slugs.includes(p));
