@@ -39,6 +39,7 @@ export default function AdminTransactions() {
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
   const [profiles, setProfiles] = useState<ProfileMap>({});
   const [planPrices, setPlanPrices] = useState<Record<string, number>>({});
+  const [dodoProductMap, setDodoProductMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -66,10 +67,16 @@ export default function AdminTransactions() {
     const txs = (dataRes.data || []) as TransactionRow[];
     setTotal(countRes.count || 0);
 
-    // Build plan price map
+    // Build plan price map + dodo product→plan map
     const priceMap: Record<string, number> = {};
-    (plansRes.data || []).forEach((p: any) => { priceMap[p.name.toLowerCase()] = p.price_mad; });
+    const dodoMap: Record<string, string> = {};
+    (plansRes.data || []).forEach((p: any) => {
+      priceMap[p.name.toLowerCase()] = p.price_mad;
+      if (p.dodo_product_id) dodoMap[p.dodo_product_id] = p.name;
+      if (p.dodo_product_id_yearly) dodoMap[p.dodo_product_id_yearly] = p.name;
+    });
     setPlanPrices(priceMap);
+    setDodoProductMap(dodoMap);
 
     // Fetch profiles for user_ids and performed_by
     const allIds = [...new Set([
