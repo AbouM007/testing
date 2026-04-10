@@ -4,7 +4,7 @@ import { isFree as isPlanFree, availableFormats, canPublish, isSoloSellerPlus } 
 import { ArrowLeft, Globe, Download, Share2, Smartphone, Monitor, RefreshCw, Check, Loader2, X, Layers, ImageIcon, Video } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
-import { LpVersionPicker, type LpVersion } from '@/components/LpVersionPicker';
+import { type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
@@ -49,7 +49,7 @@ export default function ProjectPreview() {
   // LP Version system
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
-  const [versionPickerOpen, setVersionPickerOpen] = useState(false);
+  
   const previewRef = useRef<HTMLDivElement>(null);
 
   const BLOCK_LABELS = [
