@@ -20,7 +20,6 @@ export function Navbar() {
   const links = [
     { to: '/', label: t('nav.home'), icon: Home },
     { to: '/dashboard', label: t('nav.projects'), icon: LayoutGrid },
-    { to: '/new', label: t('nav.new'), icon: Plus },
   ];
 
   return (
