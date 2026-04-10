@@ -7,7 +7,17 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent } from 'lucide-react';
+import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+
+interface ReferredUserDetail {
+  id: string;
+  email: string;
+  full_name: string;
+  plan: string;
+  created_at: string;
+  totalPaid: number;
+  commissions: { amount: number; status: string; date: string; description: string | null }[];
+}
 
 interface AffiliateProfile {
   id: string;
