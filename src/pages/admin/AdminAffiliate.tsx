@@ -93,8 +93,11 @@ export default function AdminAffiliate() {
   const [referredDetails, setReferredDetails] = useState<Record<string, ReferredUserDetail[]>>({});
   const [loadingDetails, setLoadingDetails] = useState<string | null>(null);
   const [allReferrals, setAllReferrals] = useState<{ referrer_id: string; referred_user_id: string }[]>([]);
+  const [affiliateSearch, setAffiliateSearch] = useState('');
+  const [affiliateDateFrom, setAffiliateDateFrom] = useState<Date | undefined>();
+  const [affiliateDateTo, setAffiliateDateTo] = useState<Date | undefined>();
+  const [allReferredProfiles, setAllReferredProfiles] = useState<Record<string, { email: string; full_name: string }>>({});
 
-  // Global stats
   const [totalClicks, setTotalClicks] = useState(0);
   const [totalSignups, setTotalSignups] = useState(0);
   const [totalCommissionsPaid, setTotalCommissionsPaid] = useState(0);
