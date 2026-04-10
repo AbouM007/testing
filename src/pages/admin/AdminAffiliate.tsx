@@ -270,6 +270,54 @@ export default function AdminAffiliate() {
     else { toast.success(`Payout of $${payout.total_commission.toFixed(2)} marked as paid`); loadData(); }
   }
 
+  async function toggleAffiliateDetails(referrerId: string) {
+    if (expandedAffiliate === referrerId) {
+      setExpandedAffiliate(null);
+      return;
+    }
+    setExpandedAffiliate(referrerId);
+    if (referredDetails[referrerId]) return; // already loaded
+
+    setLoadingDetails(referrerId);
+    const referredUserIds = allReferrals.filter(r => r.referrer_id === referrerId).map(r => r.referred_user_id);
+    if (referredUserIds.length === 0) {
+      setReferredDetails(prev => ({ ...prev, [referrerId]: [] }));
+      setLoadingDetails(null);
+      return;
+    }
+
+    const [profilesRes, commissionsRes] = await Promise.all([
+      supabase.from('profiles').select('id, email, full_name, plan, created_at').in('id', referredUserIds),
+      supabase.from('affiliate_commissions').select('referred_user_id, transaction_amount, commission_amount, status, created_at, transaction_description').eq('referrer_id', referrerId),
+    ]);
+
+    const commsMap: Record<string, ReferredUserDetail['commissions']> = {};
+    const totalPaidMap: Record<string, number> = {};
+    (commissionsRes.data || []).forEach((c: any) => {
+      if (!commsMap[c.referred_user_id]) commsMap[c.referred_user_id] = [];
+      commsMap[c.referred_user_id].push({
+        amount: c.commission_amount,
+        status: c.status,
+        date: c.created_at,
+        description: c.transaction_description,
+      });
+      totalPaidMap[c.referred_user_id] = (totalPaidMap[c.referred_user_id] || 0) + c.transaction_amount;
+    });
+
+    const details: ReferredUserDetail[] = (profilesRes.data || []).map((p: any) => ({
+      id: p.id,
+      email: p.email || '',
+      full_name: p.full_name || '',
+      plan: p.plan || 'free',
+      created_at: p.created_at,
+      totalPaid: totalPaidMap[p.id] || 0,
+      commissions: commsMap[p.id] || [],
+    }));
+
+    setReferredDetails(prev => ({ ...prev, [referrerId]: details }));
+    setLoadingDetails(null);
+  }
+
   if (loading) {
     return (
       <div className="space-y-6">
