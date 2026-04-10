@@ -7,7 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2, Search, CalendarIcon, X } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface ReferredUserDetail {
   id: string;
