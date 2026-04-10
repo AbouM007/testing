@@ -157,6 +157,9 @@ Deno.serve(async (req) => {
       params.set("email", user.email);
       params.set("disableEmail", "true");
     }
+    if (userName) {
+      params.set("name", userName);
+    }
     checkoutUrl = `${checkoutUrl}${sep}${params.toString()}`;
 
     return new Response(JSON.stringify({
