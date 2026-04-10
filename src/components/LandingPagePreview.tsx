@@ -243,6 +243,8 @@ export function LandingPagePreview({
           const isEditing = editingBlock === i;
 
           if (img) {
+            // Use direct public URL for non-watermark images (much faster loading)
+            const useDirectUrl = !showWatermark && img.startsWith('http');
             return (
               <div key={i}>
               <div
@@ -262,16 +264,14 @@ export function LandingPagePreview({
                     brandHex={hex}
                     cacheKey="free"
                   />
-                ) : projectId && projectId !== 'preview' ? (
-                  <ServerWatermarkedImage
-                    projectId={projectId}
-                    blockIndex={i}
-                    imageUrl={img}
+                ) : useDirectUrl ? (
+                  <img
+                    src={img}
                     alt={`${productName} block ${i + 1}`}
-                    isEditing={isEditing}
-                    lazy={i > 2}
-                    brandHex={hex}
-                    cacheKey="paid"
+                    className={`w-full ${isEditing ? 'opacity-50' : ''}`}
+                    style={{ display: 'block', width: '100%', verticalAlign: 'top' }}
+                    loading={i > 2 ? 'lazy' : 'eager'}
+                    decoding="async"
                   />
                 ) : (
                   <img

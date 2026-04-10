@@ -49,6 +49,7 @@ export default function ProjectPreview() {
   // LP Version system
   const [lpVersions, setLpVersions] = useState<LpVersion[]>([]);
   const [currentVersionIndex, setCurrentVersionIndex] = useState(0);
+  const [downloadVersionIndex, setDownloadVersionIndex] = useState<number | null>(null);
   
   const previewRef = useRef<HTMLDivElement>(null);
 
