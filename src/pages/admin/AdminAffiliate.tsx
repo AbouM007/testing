@@ -7,7 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
-import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { Save, CheckCircle, DollarSign, Users, Clock, MousePointerClick, UserPlus, TrendingUp, Crown, Percent, ChevronDown, ChevronRight, Loader2, Search, CalendarIcon, X } from 'lucide-react';
+import { format } from 'date-fns';
+import { cn } from '@/lib/utils';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface ReferredUserDetail {
   id: string;
@@ -89,8 +93,11 @@ export default function AdminAffiliate() {
   const [referredDetails, setReferredDetails] = useState<Record<string, ReferredUserDetail[]>>({});
   const [loadingDetails, setLoadingDetails] = useState<string | null>(null);
   const [allReferrals, setAllReferrals] = useState<{ referrer_id: string; referred_user_id: string }[]>([]);
+  const [affiliateSearch, setAffiliateSearch] = useState('');
+  const [affiliateDateFrom, setAffiliateDateFrom] = useState<Date | undefined>();
+  const [affiliateDateTo, setAffiliateDateTo] = useState<Date | undefined>();
+  const [allReferredProfiles, setAllReferredProfiles] = useState<Record<string, { email: string; full_name: string }>>({});
 
-  // Global stats
   const [totalClicks, setTotalClicks] = useState(0);
   const [totalSignups, setTotalSignups] = useState(0);
   const [totalCommissionsPaid, setTotalCommissionsPaid] = useState(0);
@@ -162,8 +169,14 @@ export default function AdminAffiliate() {
     if (referredUserIds.length > 0) {
       const { data: referredProfiles } = await supabase
         .from('profiles')
-        .select('id, plan')
+        .select('id, plan, email, full_name')
         .in('id', referredUserIds);
+      // Store referred profiles for search
+      const refProfMap: Record<string, { email: string; full_name: string }> = {};
+      (referredProfiles || []).forEach((p: any) => {
+        refProfMap[p.id] = { email: p.email || '', full_name: p.full_name || '' };
+      });
+      setAllReferredProfiles(refProfMap);
       const activeSet = new Set((referredProfiles || []).filter((p: any) => p.plan && p.plan !== 'free').map((p: any) => p.id));
       referrals.forEach(r => {
         if (activeSet.has(r.referred_user_id)) {
@@ -373,9 +386,94 @@ export default function AdminAffiliate() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {affiliateStats.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">No affiliates yet.</p>
-          ) : (
+          {/* Filters */}
+          <div className="flex flex-wrap items-end gap-3 mb-4">
+            <div className="relative max-w-xs flex-1 min-w-[200px]">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by email or name..."
+                value={affiliateSearch}
+                onChange={e => setAffiliateSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn("h-9 text-xs gap-1.5", affiliateDateFrom && "text-foreground")}>
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  {affiliateDateFrom ? format(affiliateDateFrom, 'MMM d, yyyy') : 'From date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={affiliateDateFrom} onSelect={setAffiliateDateFrom} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className={cn("h-9 text-xs gap-1.5", affiliateDateTo && "text-foreground")}>
+                  <CalendarIcon className="h-3.5 w-3.5" />
+                  {affiliateDateTo ? format(affiliateDateTo, 'MMM d, yyyy') : 'To date'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={affiliateDateTo} onSelect={setAffiliateDateTo} initialFocus className={cn("p-3 pointer-events-auto")} />
+              </PopoverContent>
+            </Popover>
+            {(affiliateSearch || affiliateDateFrom || affiliateDateTo) && (
+              <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={() => { setAffiliateSearch(''); setAffiliateDateFrom(undefined); setAffiliateDateTo(undefined); }}>
+                <X className="h-3.5 w-3.5 mr-1" /> Clear
+              </Button>
+            )}
+          </div>
+
+          {(() => {
+            // Filter affiliates
+            const q = affiliateSearch.toLowerCase().trim();
+            const filtered = affiliateStats.filter(s => {
+              const p = profiles[s.referrer_id];
+              // Date filter: check commissions created_at for this referrer
+              if (affiliateDateFrom || affiliateDateTo) {
+                const referrerComms = commissions.filter(c => c.referrer_id === s.referrer_id);
+                const hasMatchingDate = referrerComms.some(c => {
+                  const d = new Date(c.created_at);
+                  if (affiliateDateFrom && d < affiliateDateFrom) return false;
+                  if (affiliateDateTo) {
+                    const endOfDay = new Date(affiliateDateTo);
+                    endOfDay.setHours(23, 59, 59, 999);
+                    if (d > endOfDay) return false;
+                  }
+                  return true;
+                });
+                // Also check referral join dates
+                const referredIds = allReferrals.filter(r => r.referrer_id === s.referrer_id).map(r => r.referred_user_id);
+                const hasMatchingReferral = referredIds.some(rid => {
+                  const rp = allReferredProfiles[rid];
+                  return rp !== undefined; // if we have the profile it exists
+                });
+                if (!hasMatchingDate && referrerComms.length > 0) return false;
+              }
+              // Search filter
+              if (q) {
+                const affiliateMatch = (p?.email || '').toLowerCase().includes(q) ||
+                  (p?.full_name || '').toLowerCase().includes(q) ||
+                  (p?.referral_code || '').toLowerCase().includes(q);
+                if (affiliateMatch) return true;
+                // Search in referred users' emails/names
+                const referredIds = allReferrals.filter(r => r.referrer_id === s.referrer_id).map(r => r.referred_user_id);
+                const referredMatch = referredIds.some(rid => {
+                  const rp = allReferredProfiles[rid];
+                  return rp && ((rp.email || '').toLowerCase().includes(q) || (rp.full_name || '').toLowerCase().includes(q));
+                });
+                return referredMatch;
+              }
+              return true;
+            });
+
+            if (filtered.length === 0) return (
+              <p className="text-sm text-muted-foreground text-center py-4">No affiliates match the current filters.</p>
+            );
+
+            return (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -399,7 +497,7 @@ export default function AdminAffiliate() {
                   </tr>
                 </thead>
                 <tbody>
-                  {affiliateStats.map((s, i) => {
+                  {filtered.map((s, i) => {
                     const p = profiles[s.referrer_id];
                     const currentCustomRate = p?.custom_commission_rate;
                     const editVal = editingRates[s.referrer_id];
@@ -544,7 +642,8 @@ export default function AdminAffiliate() {
                 </tbody>
               </table>
             </div>
-          )}
+            );
+          })()}
         </CardContent>
       </Card>
 
