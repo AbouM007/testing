@@ -15,6 +15,7 @@ export default function PublicLanding() {
   const [notFound, setNotFound] = useState(false);
   const [ownerIsFree, setOwnerIsFree] = useState(false);
   const [versionImages, setVersionImages] = useState<string[] | null>(null);
+  const [versionIndex, setVersionIndex] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (!slug) return;
@@ -41,6 +42,7 @@ export default function PublicLanding() {
         const vIdx = parseInt(vParam, 10);
         const storedVersions = (data.text_content as any)?.lp_versions;
         if (Array.isArray(storedVersions) && storedVersions[vIdx]?.images) {
+          setVersionIndex(vIdx);
           setVersionImages(storedVersions[vIdx].images);
         }
       }
@@ -119,6 +121,7 @@ export default function PublicLanding() {
         currency={project.currency}
         projectId={project.id}
         showWatermark={shouldShowWatermarkUi}
+        versionIndex={versionIndex}
       />
     </>
   );

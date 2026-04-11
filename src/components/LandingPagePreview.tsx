@@ -50,7 +50,7 @@ function ImageLoadingSkeleton({ blockIndex, brandHex }: { blockIndex: number; br
   );
 }
 
-function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex, cacheKey }: {
+function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditing, lazy, brandHex, cacheKey, versionIndex }: {
   projectId: string;
   blockIndex: number;
   imageUrl: string;
@@ -59,6 +59,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
   lazy: boolean;
   brandHex?: string;
   cacheKey?: string;
+  versionIndex?: number;
 }) {
   const [blobUrl, setBlobUrl] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -97,8 +98,18 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
         const { data: { session } } = await supabase.auth.getSession();
         const baseUrl = import.meta.env.VITE_SUPABASE_URL || `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`;
         const cacheBust = `${cacheKey || 'default'}_${Date.now()}`;
+        const params = new URLSearchParams({
+          project_id: projectId,
+          block: String(blockIndex),
+          v: cacheBust,
+        });
+
+        if (typeof versionIndex === 'number') {
+          params.set('version', String(versionIndex));
+        }
+
         const res = await fetch(
-          `${baseUrl}/functions/v1/serve-image?project_id=${encodeURIComponent(projectId)}&block=${blockIndex}&v=${encodeURIComponent(cacheBust)}`,
+          `${baseUrl}/functions/v1/serve-image?${params.toString()}`,
           {
             headers: {
               Authorization: `Bearer ${session?.access_token || ''}`,
@@ -119,7 +130,7 @@ function ServerWatermarkedImage({ projectId, blockIndex, imageUrl, alt, isEditin
     };
     fetchImage();
     return () => { if (revoke) URL.revokeObjectURL(revoke); };
-  }, [projectId, blockIndex, shouldLoad, imageUrl, cacheKey]);
+  }, [projectId, blockIndex, shouldLoad, imageUrl, cacheKey, versionIndex]);
 
   const blockAll = (e: React.SyntheticEvent) => e.preventDefault();
 
@@ -170,6 +181,7 @@ interface LandingPagePreviewProps {
   onEditBlock?: (blockIndex: number, currentImageUrl: string) => void;
   editingBlock?: number | null;
   showWatermark?: boolean;
+  versionIndex?: number;
 }
 
 export function LandingPagePreview({
@@ -186,6 +198,7 @@ export function LandingPagePreview({
   onEditBlock,
   editingBlock,
   showWatermark = false,
+  versionIndex,
 }: LandingPagePreviewProps) {
   const hex = getPrimaryHex(styleSeed.hex);
   const pageT = getTranslations(language);
@@ -263,6 +276,7 @@ export function LandingPagePreview({
                     lazy={i > 2}
                     brandHex={hex}
                     cacheKey="free"
+                    versionIndex={versionIndex}
                   />
                 ) : useDirectUrl ? (
                   <img
