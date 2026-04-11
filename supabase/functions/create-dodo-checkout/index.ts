@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    const origin = req.headers.get("origin") || "https://pagez.lovable.app";
+    const origin = req.headers.get("origin") || "https://creax.io";
     const userName = user.user_metadata?.full_name || user.user_metadata?.name || "";
 
     // Use Checkout Sessions API (recommended by DodoPayments docs)
