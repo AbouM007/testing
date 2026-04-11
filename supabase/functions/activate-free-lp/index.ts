@@ -188,10 +188,12 @@ Deno.serve(async (req) => {
           : (afterProfile.credits ?? 0);
 
         if (remaining <= 10 && remaining >= 0) {
-          fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+          const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || '';
+          const emailRes = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              apikey: ANON_KEY,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -200,7 +202,8 @@ Deno.serve(async (req) => {
               idempotencyKey: `low-balance-${requester.id}-${project.id}`,
               templateData: { remainingCredits: remaining },
             }),
-          }).catch((err: unknown) => console.error('Low balance email error:', err));
+          });
+          if (!emailRes.ok) { const t = await emailRes.text().catch(() => ''); console.error('Low balance email error:', emailRes.status, t); }
         }
       }
     } catch (emailErr) {

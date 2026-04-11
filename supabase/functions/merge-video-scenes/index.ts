@@ -432,11 +432,13 @@ serve(async (req) => {
       if (proj2?.user_id) {
         const { data: op } = await sb.from("profiles").select("email").eq("id", proj2.user_id).single();
         if (op?.email) {
-          fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-transactional-email`, {
+          const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+          const er = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-transactional-email`, {
             method: "POST",
-            headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
+            headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, apikey: AK, "Content-Type": "application/json" },
             body: JSON.stringify({ templateName: "project-ready", recipientEmail: op.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: proj2.name || "Your project", projectId } }),
-          }).catch((e: unknown) => console.error("Project ready email error:", e));
+          });
+          if (!er.ok) { const t = await er.text().catch(() => ""); console.error("Project ready email error:", er.status, t); }
         }
       }
     } catch (_) {}

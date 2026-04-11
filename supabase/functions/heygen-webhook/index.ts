@@ -150,17 +150,19 @@ Deno.serve(async (req) => {
               if (ownerProfile?.email) {
                 const SU = Deno.env.get("SUPABASE_URL");
                 const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+                const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
                 if (SU && SK) {
-                  fetch(`${SU}/functions/v1/send-transactional-email`, {
+                  const er = await fetch(`${SU}/functions/v1/send-transactional-email`, {
                     method: "POST",
-                    headers: { Authorization: `Bearer ${SK}`, "Content-Type": "application/json" },
+                    headers: { Authorization: `Bearer ${SK}`, apikey: AK, "Content-Type": "application/json" },
                     body: JSON.stringify({
                       templateName: "project-ready",
                       recipientEmail: ownerProfile.email,
                       idempotencyKey: `project-ready-${projectId}`,
                       templateData: { projectName: project.name || "Your project", projectId },
                     }),
-                  }).catch((err: unknown) => console.error("Project ready email error:", err));
+                  });
+                  if (!er.ok) { const t = await er.text().catch(() => ""); console.error("Project ready email error:", er.status, t); }
                 }
               }
             }
