@@ -781,6 +781,7 @@ export default function ProjectPreview() {
                     onEditBlock={vIdx === currentVersionIndex ? handleEditBlock : undefined}
                     editingBlock={vIdx === currentVersionIndex ? editingBlock : null}
                     showWatermark={shouldShowWatermarkUi}
+                    versionIndex={vIdx}
                   />
                 </div>
               </div>
@@ -800,6 +801,7 @@ export default function ProjectPreview() {
               generatedImages={localImages} language={project.language || 'English'}
               price={project.price} currency={project.currency} projectId={project.id}
               editMode={editMode} onEditBlock={handleEditBlock} editingBlock={editingBlock} showWatermark={shouldShowWatermarkUi}
+              versionIndex={currentVersionIndex}
             />
           </div>
         </div>
