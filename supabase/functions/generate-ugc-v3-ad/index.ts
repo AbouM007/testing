@@ -1090,7 +1090,7 @@ Deno.serve(async (req) => {
         if (projOwner?.user_id) {
           const { data: ownerProfile } = await sb.from("profiles").select("email").eq("id", projOwner.user_id).single();
           if (ownerProfile?.email) {
-            const AK = Deno.env.get("SUPABASE_ANON_KEY") || "";
+            const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
             const er = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
               method: "POST",
               headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK, "Content-Type": "application/json" },
@@ -1305,7 +1305,7 @@ Deno.serve(async (req) => {
         if (projOwner2?.user_id) {
           const { data: ownerProfile2 } = await sb.from("profiles").select("email").eq("id", projOwner2.user_id).single();
           if (ownerProfile2?.email) {
-            const AK2 = Deno.env.get("SUPABASE_ANON_KEY") || "";
+            const AK2 = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
             const er2 = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
               method: "POST",
               headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK2, "Content-Type": "application/json" },

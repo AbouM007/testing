@@ -353,7 +353,7 @@ serve(async (req) => {
             if (ownerProfile?.email) {
               const SU = Deno.env.get("SUPABASE_URL")!;
               const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-              const AK = Deno.env.get("SUPABASE_ANON_KEY") || "";
+              const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
               const er = await fetch(`${SU}/functions/v1/send-transactional-email`, {
                 method: "POST",
                 headers: { Authorization: `Bearer ${SK}`, apikey: AK, "Content-Type": "application/json" },
