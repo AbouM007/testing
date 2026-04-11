@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 
 export type CreationType = 'ad' | 'video' | 'test_lp' | 'hg_video' | 'ugc_v2' | 'ugc_v3';
 
@@ -29,8 +30,7 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   const isLoggedIn = !!user;
   const isProjectsModel = profile?.pricing_model !== 'credits';
 
-  const ugcV2Enabled = import.meta.env.VITE_UGC_V2 !== 'false';
-  const ugcV3Enabled = import.meta.env.VITE_UGC_V3 !== 'false';
+  const { ugcV2Enabled, ugcV3Enabled } = useFeatureFlags();
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;

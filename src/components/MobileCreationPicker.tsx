@@ -4,6 +4,7 @@ import { CreationType } from '@/components/CreationTypeSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
+import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 
 const items = [
   {
@@ -88,8 +89,7 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
   const isLoggedIn = !!user;
   const isAdmin = profile?.is_admin === true;
 
-  const ugcV2Enabled = import.meta.env.VITE_UGC_V2 !== 'false';
-  const ugcV3Enabled = import.meta.env.VITE_UGC_V3 !== 'false';
+  const { ugcV2Enabled, ugcV3Enabled } = useFeatureFlags();
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
