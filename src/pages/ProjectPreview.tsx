@@ -606,7 +606,7 @@ export default function ProjectPreview() {
           {/* Horizontal scroll of all LP versions side by side */}
           <div className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 px-2" style={{ scrollbarWidth: 'thin' }}>
             {lpVersions.map((v, vIdx) => (
-              <div key={vIdx} className="snap-center shrink-0 flex flex-col items-center gap-3">
+              <div key={vIdx} className="snap-center shrink-0 flex flex-col items-center gap-2">
                 {/* Version label */}
                 <div className={`text-sm font-semibold px-4 py-1.5 rounded-full ${
                   vIdx === currentVersionIndex ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
@@ -614,8 +614,8 @@ export default function ProjectPreview() {
                   {v.label} {vIdx === 0 ? `(${lang === 'ar' ? 'الأصلي' : 'Original'})` : ''}
                 </div>
 
-                {/* Action buttons — prominent, above the preview */}
-                <div className="flex items-center gap-2 w-full justify-center">
+                {/* Action buttons row: Download | Publish | Select */}
+                <div className="flex items-center gap-2">
                   {/* Download */}
                   <div className="relative">
                     <button
@@ -627,9 +627,9 @@ export default function ProjectPreview() {
                         if (opening) computeFormatSizes(v.images);
                       }}
                       disabled={downloading}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-secondary text-secondary-foreground text-sm font-semibold hover:bg-secondary/80 transition-all shadow-sm border border-border hover:shadow-md"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-secondary text-secondary-foreground text-xs font-semibold hover:bg-secondary/80 transition-all border border-border"
                     >
-                      {downloading && downloadVersionIndex === vIdx ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                      {downloading && downloadVersionIndex === vIdx ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
                       {lang === 'ar' ? 'تحميل' : 'Download'}
                     </button>
                     {showFormatMenu && downloadVersionIndex === vIdx && (
@@ -666,72 +666,48 @@ export default function ProjectPreview() {
                   </div>
 
                   {/* Publish */}
-                  <div className="relative">
-                    <button
-                      onClick={async () => {
-                        if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
-                        if (publishedVersions.has(vIdx)) return; // already published
-                        setPublishing(true);
-                        try {
-                          const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
-                          const slug = baseSlug || id!.slice(0, 8);
-                          const newPublishedSet = new Set(publishedVersions);
-                          newPublishedSet.add(vIdx);
-                          const existingTextContent = (dbProject?.text_content as any) || {};
-                          const { error } = await supabase.from('projects')
-                            .update({
-                              status: 'published',
-                              slug,
-                              generated_images: v.images.map(u => u.split('?')[0]),
-                              text_content: { ...existingTextContent, published_versions: Array.from(newPublishedSet) },
-                              updated_at: new Date().toISOString(),
-                            })
-                            .eq('id', id);
-                          if (error) throw error;
-                          setPublished(true);
-                          setPublishedVersions(newPublishedSet);
-                          setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug, text_content: { ...(prev.text_content || {}), published_versions: Array.from(newPublishedSet) } } : prev);
-                          toast.success(lang === 'ar' ? `تم نشر ${v.label}` : `${v.label} published!`);
-                        } catch {
-                          toast.error(t('preview.publishFailed'));
-                        } finally {
-                          setPublishing(false);
-                        }
-                      }}
-                      disabled={publishing}
-                      className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow-md ${
-                        !canUserPublish ? 'bg-secondary/60 text-muted-foreground border border-border'
-                          : publishedVersions.has(vIdx) ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                          : 'bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20'
-                      }`}
-                    >
-                      {publishing ? <Loader2 className="w-4 h-4 animate-spin" />
-                        : publishedVersions.has(vIdx) ? <><Globe className="w-4 h-4" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
-                        : <><Share2 className="w-4 h-4" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
-                    </button>
-                    {/* Show version-specific link */}
-                    {publishedVersions.has(vIdx) && project.slug && (
-                      <div className="mt-2 flex flex-col items-center gap-1">
-                        <a
-                          href={`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-mono text-[11px] bg-primary/10 px-2 py-0.5 rounded text-primary hover:bg-primary/20 transition-colors truncate max-w-[220px]"
-                        >
-                          pagez.lovable.app/p/{project.slug}?v={vIdx}
-                        </a>
-                        <button
-                          onClick={async () => {
-                            await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`);
-                            toast.success(lang === 'ar' ? 'تم نسخ الرابط' : 'Link copied!');
-                          }}
-                          className="text-[10px] text-primary hover:underline"
-                        >
-                          {lang === 'ar' ? 'نسخ' : 'Copy link'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  <button
+                    onClick={async () => {
+                      if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
+                      if (publishedVersions.has(vIdx)) return;
+                      setPublishing(true);
+                      try {
+                        const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
+                        const slug = baseSlug || id!.slice(0, 8);
+                        const newPublishedSet = new Set(publishedVersions);
+                        newPublishedSet.add(vIdx);
+                        const existingTextContent = (dbProject?.text_content as any) || {};
+                        const { error } = await supabase.from('projects')
+                          .update({
+                            status: 'published',
+                            slug,
+                            generated_images: v.images.map(u => u.split('?')[0]),
+                            text_content: { ...existingTextContent, published_versions: Array.from(newPublishedSet) },
+                            updated_at: new Date().toISOString(),
+                          })
+                          .eq('id', id);
+                        if (error) throw error;
+                        setPublished(true);
+                        setPublishedVersions(newPublishedSet);
+                        setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug, text_content: { ...(prev.text_content || {}), published_versions: Array.from(newPublishedSet) } } : prev);
+                        toast.success(lang === 'ar' ? `تم نشر ${v.label}` : `${v.label} published!`);
+                      } catch {
+                        toast.error(t('preview.publishFailed'));
+                      } finally {
+                        setPublishing(false);
+                      }
+                    }}
+                    disabled={publishing}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground border border-border'
+                        : publishedVersions.has(vIdx) ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20'
+                    }`}
+                  >
+                    {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : publishedVersions.has(vIdx) ? <><Globe className="w-3.5 h-3.5" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
+                      : <><Share2 className="w-3.5 h-3.5" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
+                  </button>
 
                   {/* Select / Active */}
                   {vIdx !== currentVersionIndex ? (
@@ -746,16 +722,40 @@ export default function ProjectPreview() {
                         }
                         toast.success(lang === 'ar' ? `تم التبديل إلى ${v.label}` : `Switched to ${v.label}`);
                       }}
-                      className="px-3 py-2 rounded-xl bg-accent/50 text-accent-foreground text-sm font-medium hover:bg-accent transition-colors border border-border"
+                      className="px-3 py-1.5 rounded-lg bg-accent/50 text-accent-foreground text-xs font-medium hover:bg-accent transition-colors border border-border"
                     >
                       {lang === 'ar' ? 'اختر' : 'Select'}
                     </button>
                   ) : (
-                    <span className="flex items-center gap-1 text-xs text-primary font-semibold px-2">
-                      <Check className="w-4 h-4" /> {lang === 'ar' ? 'محدد' : 'Active'}
+                    <span className="flex items-center gap-1 text-xs text-primary font-semibold">
+                      <Check className="w-3.5 h-3.5" /> {lang === 'ar' ? 'محدد' : 'Active'}
                     </span>
                   )}
                 </div>
+
+                {/* Published link bar */}
+                {publishedVersions.has(vIdx) && project.slug && (
+                  <div className="flex items-center gap-1.5 bg-primary/5 border border-primary/20 rounded-lg px-3 py-1">
+                    <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <a
+                      href={`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-[10px] text-primary hover:underline truncate max-w-[180px]"
+                    >
+                      pagez.lovable.app/p/{project.slug}?v={vIdx}
+                    </a>
+                    <button
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`);
+                        toast.success(lang === 'ar' ? 'تم نسخ الرابط' : 'Link copied!');
+                      }}
+                      className="text-[10px] font-medium text-primary/70 hover:text-primary transition-colors"
+                    >
+                      {lang === 'ar' ? 'نسخ' : 'Copy'}
+                    </button>
+                  </div>
+                )}
 
                 {/* Full LP preview */}
                 <div
