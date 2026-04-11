@@ -307,18 +307,29 @@ ${languageRules}`;
     }
   }
 
-  // Fallback: if LLM failed, create dummy equal-split clips from description
+  // Fallback: if LLM failed, build language-aware placeholder clips
   if (!parsed?.clips?.length) {
-    console.warn("[UGC-V3-Script] LLM failed — using description-based fallback clips");
-    const fallbackScript = `${productName} — ${description.substring(0, 150)}`;
-    const chunkSize = Math.ceil(fallbackScript.length / totalClips);
+    console.warn("[UGC-V3-Script] LLM failed — using language-aware fallback clips");
+    // For Arabic targets keep the product name phonetically; for others use the description
+    const arabicFallbacks = arabic ? [
+      `هاد المنتوج بزاف مزيان — ${productName}`,
+      `جرب دابا وماغاديش تندم`,
+      `الجودة واضحة والنتيجة رائعة`,
+    ] : null;
     parsed = {
-      globalScript: fallbackScript,
+      globalScript: args.existingScript || productName,
       clips: Array.from({ length: totalClips }, (_, i) => ({
         clipIndex: i,
         startTime: i * 8,
         endTime: (i + 1) * 8,
-        scriptPart: fallbackScript.substring(i * chunkSize, (i + 1) * chunkSize).trim() || productName,
+        scriptPart: arabicFallbacks
+          ? (arabicFallbacks[i] || arabicFallbacks[arabicFallbacks.length - 1])
+          : (args.existingScript
+            ? args.existingScript.substring(
+                Math.floor(i * args.existingScript.length / totalClips),
+                Math.floor((i + 1) * args.existingScript.length / totalClips)
+              ).trim() || productName
+            : productName),
         bRollAction: i === 0 ? "close-up of product front face" : "product usage demonstration",
         mood: i === 0 ? "excited" : i === totalClips - 1 ? "persuasive" : "confident",
       })),
@@ -833,34 +844,34 @@ Deno.serve(async (req) => {
 
       const clip0 = clipScripts[0];
       const appearance = COUNTRY_ETHNICITY[veoDialect] || COUNTRY_ETHNICITY["American English"] || { ethnicity: `person from ${targetCountry}`, clothing: "modern casual clothing" };
-      const dialectLabel = veoDialect ? ` using ${veoDialect} dialect, accent, and expressions` : "";
+      const isArabic = isArabicLanguage(veoLanguage, veoDialect);
+      const langLine = veoDialect
+        ? `${veoLanguage} — ${veoDialect} dialect`
+        : veoLanguage;
 
       // ── Build the Veo3 prompt for the initial 8-second clip ──
       const veo3Prompt = script?.veo3Prompt ||
         [
-          // ── CLIP CONTEXT ─────────────────────────────────────────────
-          `[CLIP 1 OF ${totalClips}] Authentic UGC ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form video (TikTok / Instagram Reels style).`,
-          `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}, ${appearance.ethnicity}, wearing ${appearance.clothing}.`,
-          `Product: "${productName}" — ${description.substring(0, 80)}.`,
+          // ── LANGUAGE FIRST — Veo3 defaults to English if not forced upfront ──
+          `SPOKEN LANGUAGE: ${langLine}. The presenter speaks ONLY in ${langLine} throughout the entire video. NO English. NO other language.`,
+          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip0.scriptPart}"`,
+          isArabic ? `IMPORTANT: All speech is in Arabic script. The words above are already written in the correct ${veoDialect || "Arabic"} dialect — use them as-is.` : "",
 
-          // ── SPOKEN WORDS (exact script for this clip) ─────────────────
-          `SPOKEN WORDS FOR THIS CLIP — deliver EXACTLY these words in ${veoLanguage}${dialectLabel}: "${clip0.scriptPart}"`,
-          `Mood of this clip: ${clip0.mood}. Lip movements are perfectly synchronized with every spoken word.`,
+          // ── WHO ────────────────────────────────────────────────────────
+          `Authentic UGC ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form video clip 1 of ${totalClips}.`,
+          `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}, ${appearance.ethnicity}, wearing ${appearance.clothing}. Mood: ${clip0.mood}.`,
 
           // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `SCENE STRUCTURE:`,
-          `[A-ROLL 0-3s] Presenter looks directly into camera, medium chest-up selfie angle slightly below eye level, warm genuine smile, starts speaking the script above naturally — one clean take, no restart.`,
-          `[B-ROLL 3-6s] Smooth cinematic cut to extreme close-up of "${productName}" — ${clip0.bRollAction}. The product is IDENTICAL to the reference image.`,
-          `[A-ROLL 6-8s] Back to presenter finishing the spoken line, holding or gesturing toward the product.`,
+          `[A-ROLL 0-3s] Presenter looks directly into camera, medium chest-up selfie angle, warm genuine expression, speaks the dialogue above — one clean take, no restart.`,
+          `[B-ROLL 3-6s] Smooth cut to extreme close-up of "${productName}" — ${clip0.bRollAction}. Product IDENTICAL to reference image.`,
+          `[A-ROLL 6-8s] Back to presenter finishing the spoken line, gesturing toward the product.`,
 
           // ── PRODUCT INTEGRITY ────────────────────────────────────────
-          `PRODUCT INTEGRITY — ABSOLUTE NON-NEGOTIABLE:`,
-          `"${productName}" must appear IDENTICAL to the reference image in every frame. Same shape, same color palette, same packaging, same logo, same label text. Do NOT substitute a generic item. Do NOT simplify, alter, or redesign. Reproduce the reference image exactly.`,
+          `PRODUCT: "${productName}" must appear IDENTICAL to the reference image in every frame — same shape, color, packaging, logo, label text. Do NOT alter or substitute.`,
 
-          // ── PRESENTER & STYLE ────────────────────────────────────────
-          `Same presenter face, hair, skin tone, and clothing throughout this clip. Natural hand gestures, direct eye contact.`,
-          `VISUAL STYLE: Warm natural indoor lighting, soft shadows, shallow depth of field, slight handheld feel. Real-feeling UGC — NOT a polished studio ad. No text overlays, no watermarks.`,
-        ].join(" ");
+          // ── STYLE ────────────────────────────────────────────────────
+          `Warm natural indoor lighting, shallow depth of field, slight handheld feel. Authentic UGC TikTok/Reels — NOT a studio ad. No text overlays, no watermarks.`,
+        ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
 
@@ -980,27 +991,29 @@ Deno.serve(async (req) => {
       const clipScripts: ClipScript[] = clipPipeline.clipScripts || [];
       const clip1 = clipScripts[1] || { scriptPart: clipProductName, bRollAction: "close-up of product, new angle", mood: "confident" };
 
+      const clipIsArabic = isArabicLanguage(clipLanguage, clipDialect);
+      const clipLangLine = clipDialect ? `${clipLanguage} — ${clipDialect} dialect` : clipLanguage;
+
       const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
         [
-          // ── CONTINUATION ─────────────────────────────────────────────
-          `[CLIP 2 OF ${clipTotalClips}] CONTINUATION — same presenter, same product, same setting. Do NOT restart. Do NOT re-introduce. Seamless continuation of the previous clip.`,
-          `Same presenter: identical face, hair, skin tone, clothing throughout.`,
+          // ── LANGUAGE FIRST ────────────────────────────────────────────
+          `SPOKEN LANGUAGE: ${clipLangLine}. The presenter speaks ONLY in ${clipLangLine}. NO English. NO other language.`,
+          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip1.scriptPart}"`,
+          clipIsArabic ? `IMPORTANT: All speech is in Arabic script — ${clipDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
 
-          // ── SPOKEN WORDS (exact script for this clip) ─────────────────
-          `SPOKEN WORDS FOR THIS CLIP — deliver EXACTLY these words in ${clipLanguage}${clipDialectLabel}: "${clip1.scriptPart}"`,
-          `Mood: ${clip1.mood}. Lip movements are perfectly synchronized with every word.`,
+          // ── CONTINUATION ─────────────────────────────────────────────
+          `Continuation clip 2 of ${clipTotalClips} — same presenter, same product, same setting. Do NOT restart. Do NOT re-introduce.`,
+          `Same presenter: identical face, hair, skin tone, clothing. Mood: ${clip1.mood}.`,
 
           // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `SCENE STRUCTURE:`,
-          `[A-ROLL 0-3s] Presenter continues speaking to camera, building on what was said before — no re-introduction, no new hook. Medium chest-up angle, direct eye contact.`,
-          `[B-ROLL 3-6s] Fresh cinematic close-up of "${clipProductName}" — ${clip1.bRollAction}. Product IDENTICAL to reference image: same shape, color, packaging, logo, text.`,
+          `[A-ROLL 0-3s] Presenter continues speaking to camera, no new hook, medium chest-up angle, direct eye contact.`,
+          `[B-ROLL 3-6s] Fresh close-up of "${clipProductName}" — ${clip1.bRollAction}. Product IDENTICAL to reference image: same shape, color, packaging, logo.`,
           `[A-ROLL 6-8s] Presenter finishes the spoken line naturally.`,
 
           // ── PRODUCT INTEGRITY ────────────────────────────────────────
-          `PRODUCT INTEGRITY — ABSOLUTE: "${clipProductName}" must look EXACTLY like the reference image. Same shape, color, packaging, logo, label. No substitutions, no redesign.`,
-
+          `PRODUCT: "${clipProductName}" must look EXACTLY like the reference image in every frame. No substitutions, no redesign.`,
           `Authentic UGC TikTok/Reels style. Warm natural lighting. No text overlays, no watermarks.`,
-        ].join(" ");
+        ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
 
@@ -1130,23 +1143,34 @@ Deno.serve(async (req) => {
       // clipScripts index = extensionIndex (extension 1 → clip index 1, extension 2 → clip index 2, etc.)
       const extClipScripts: ClipScript[] = extPipeline.clipScripts || [];
 
+      const extIsArabic = isArabicLanguage(extLanguage, extDialect);
+      const extLangLine = extDialect ? `${extLanguage} — ${extDialect} dialect` : extLanguage;
+
       // Helper to build a prompt for a given clip index
       function buildExtPrompt(clipIdx: number): string {
         const extClip = extClipScripts[clipIdx] || {
           scriptPart: extProductName, bRollAction: "product close-up, fresh angle", mood: "confident",
         };
+        const isLast = clipIdx === extTotalClips - 1;
         return [
-          `[CLIP ${clipIdx + 1} OF ${extTotalClips}] CONTINUATION — same presenter, same product, same setting. Do NOT restart or re-introduce.`,
-          `Same presenter: identical face, hair, skin tone, clothing.`,
-          `SPOKEN WORDS FOR THIS CLIP — deliver EXACTLY these words in ${extLanguage}${extDialectLabel}: "${extClip.scriptPart}"`,
-          `Mood: ${extClip.mood}. Lip movements are perfectly synchronized with every spoken word.`,
-          `SCENE STRUCTURE:`,
-          `[A-ROLL 0-3s] Presenter continues speaking to camera. No new hook, no re-introduction. Medium chest-up angle, direct eye contact.`,
-          `[B-ROLL 3-6s] Fresh close-up of "${extProductName}" — ${extClip.bRollAction}. Product IDENTICAL to reference image: same shape, color, packaging, logo, label text.`,
-          `[A-ROLL 6-8s] Presenter finishes the line naturally${clipIdx === extTotalClips - 1 ? ", closing with a soft call-to-action" : ""}.`,
-          `PRODUCT INTEGRITY — ABSOLUTE: "${extProductName}" must look EXACTLY like the reference image in every frame. Same shape, color, packaging, logo, text. No substitutions, no redesign.`,
+          // ── LANGUAGE FIRST ──────────────────────────────────────────
+          `SPOKEN LANGUAGE: ${extLangLine}. The presenter speaks ONLY in ${extLangLine}. NO English. NO other language.`,
+          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${extClip.scriptPart}"`,
+          extIsArabic ? `IMPORTANT: All speech is in Arabic script — ${extDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
+
+          // ── CONTINUATION ────────────────────────────────────────────
+          `Continuation clip ${clipIdx + 1} of ${extTotalClips} — same presenter, same product, same setting. Do NOT restart or re-introduce.`,
+          `Same presenter: identical face, hair, skin tone, clothing. Mood: ${extClip.mood}.`,
+
+          // ── SCENE STRUCTURE ─────────────────────────────────────────
+          `[A-ROLL 0-3s] Presenter continues speaking to camera. No new hook, medium chest-up angle, direct eye contact.`,
+          `[B-ROLL 3-6s] Fresh close-up of "${extProductName}" — ${extClip.bRollAction}. Product IDENTICAL to reference image.`,
+          `[A-ROLL 6-8s] Presenter finishes the line naturally${isLast ? " with a soft call-to-action" : ""}.`,
+
+          // ── PRODUCT INTEGRITY ───────────────────────────────────────
+          `PRODUCT: "${extProductName}" must look EXACTLY like the reference image — same shape, color, packaging, logo, text. No substitutions.`,
           `Authentic UGC TikTok/Reels style. Warm natural lighting. No text overlays, no watermarks.`,
-        ].join(" ");
+        ].filter(Boolean).join(" ");
       }
 
       if (extensionIndex < extensionsNeeded) {
