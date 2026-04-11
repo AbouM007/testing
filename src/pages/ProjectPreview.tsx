@@ -457,78 +457,82 @@ export default function ProjectPreview() {
                 </button>
               </div>
 
-              <div className="relative">
-                <button
-                  onClick={() => {
-                    if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
-                    setDownloadVersionIndex(null);
-                    const opening = !showFormatMenu;
-                    setShowFormatMenu(opening);
-                    if (opening) computeFormatSizes(localImages);
-                  }}
-                  disabled={downloading || planIsFree}
-                  className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
-                    planIsFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
-                      : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
-                  }`}
-                >
-                  {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
-                  {t('preview.download')}
-                </button>
-                {showFormatMenu && downloadVersionIndex === null && (
-                  <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
-                    {userFormats.map(fmt => {
-                      const info = FORMAT_INFO[fmt];
-                      const size = formatSizes?.[fmt];
-                      return (
-                        <button
-                          key={fmt}
-                          onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
-                          className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
-                        >
-                          <div className="flex flex-col items-start">
-                            <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
-                            <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
-                          </div>
-                          <span className="text-[11px] text-muted-foreground ml-3 tabular-nums">
-                            {computingSizes ? '…' : size ? formatBytes(size) : ''}
-                          </span>
-                        </button>
-                      );
-                    })}
+              {lpVersions.length <= 1 && (
+                <>
+                  <div className="relative">
+                    <button
+                      onClick={() => {
+                        if (planIsFree) { toast.error(t('preview.downloadStarterToast')); return; }
+                        setDownloadVersionIndex(null);
+                        const opening = !showFormatMenu;
+                        setShowFormatMenu(opening);
+                        if (opening) computeFormatSizes(localImages);
+                      }}
+                      disabled={downloading || planIsFree}
+                      className={`flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg text-xs font-medium transition-colors ${
+                        planIsFree ? 'bg-secondary/50 text-muted-foreground cursor-not-allowed opacity-50'
+                          : 'bg-secondary text-secondary-foreground hover:bg-secondary/80'
+                      }`}
+                    >
+                      {downloading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                      {t('preview.download')}
+                    </button>
+                    {showFormatMenu && downloadVersionIndex === null && (
+                      <div className="absolute top-full right-0 mt-1.5 bg-popover border border-border rounded-xl shadow-xl z-50 overflow-hidden min-w-[200px]">
+                        {userFormats.map(fmt => {
+                          const info = FORMAT_INFO[fmt];
+                          const size = formatSizes?.[fmt];
+                          return (
+                            <button
+                              key={fmt}
+                              onClick={() => { setShowFormatMenu(false); handleDownload(fmt); }}
+                              className="flex items-center justify-between w-full px-4 py-2.5 text-sm text-popover-foreground hover:bg-accent transition-colors"
+                            >
+                              <div className="flex flex-col items-start">
+                                <span className="font-semibold">{info?.label || fmt.toUpperCase()}</span>
+                                <span className="text-[11px] text-muted-foreground">{lang === 'ar' ? info?.descAr : info?.desc}</span>
+                              </div>
+                              <span className="text-[11px] text-muted-foreground ml-3 tabular-nums">
+                                {computingSizes ? '…' : size ? formatBytes(size) : ''}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
 
-              <button
-                onClick={async () => {
-                  if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
-                  if (published) return;
-                  setPublishing(true);
-                  try {
-                    const slug = project.slug || await generateUniqueSlug();
-                    const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', id);
-                    if (error) throw error;
-                    setPublished(true);
-                    setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
-                    toast.success(t('preview.publishSuccess'));
-                  } catch {
-                    toast.error(t('preview.publishFailed'));
-                  } finally {
-                    setPublishing(false);
-                  }
-                }}
-                disabled={publishing}
-                className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
-                  !canUserPublish ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
-                    : published ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
-                    : 'bg-primary text-primary-foreground hover:bg-primary/90'
-                }`}
-              >
-                {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  : published ? <><Globe className="w-3.5 h-3.5" /> {t('preview.published')}</>
-                  : <><Share2 className="w-3.5 h-3.5" /> {t('preview.publish')}</>}
-              </button>
+                  <button
+                    onClick={async () => {
+                      if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
+                      if (published) return;
+                      setPublishing(true);
+                      try {
+                        const slug = project.slug || await generateUniqueSlug();
+                        const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', id);
+                        if (error) throw error;
+                        setPublished(true);
+                        setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
+                        toast.success(t('preview.publishSuccess'));
+                      } catch {
+                        toast.error(t('preview.publishFailed'));
+                      } finally {
+                        setPublishing(false);
+                      }
+                    }}
+                    disabled={publishing}
+                    className={`flex items-center gap-1 px-2 sm:px-4 py-1.5 sm:py-2 rounded-lg text-xs font-medium transition-all ${
+                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground hover:bg-secondary/80'
+                        : published ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                        : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                    }`}
+                  >
+                    {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : published ? <><Globe className="w-3.5 h-3.5" /> {t('preview.published')}</>
+                      : <><Share2 className="w-3.5 h-3.5" /> {t('preview.publish')}</>}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
