@@ -7,6 +7,7 @@ import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
+import { generateUniqueSlug } from '@/lib/generate-slug';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
@@ -500,8 +501,7 @@ export default function ProjectPreview() {
                   if (published) return;
                   setPublishing(true);
                   try {
-                    const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
-                    const slug = baseSlug || id!.slice(0, 8);
+                    const slug = project.slug || await generateUniqueSlug();
                     const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', id);
                     if (error) throw error;
                     setPublished(true);

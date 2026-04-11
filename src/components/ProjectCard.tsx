@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList } from 'lucide-react';
 import { canDownloadFormat, canPublish, canAccessCRM, availableFormats, planTierLabel } from '@/lib/plan-utils';
 import { supabase } from '@/integrations/supabase/client';
+import { generateUniqueSlug } from '@/lib/generate-slug';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -77,8 +78,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
   const handlePublish = async () => {
     setPublishing(true);
     try {
-      const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
-      const slug = baseSlug || project.id.slice(0, 8);
+      const slug = project.slug || await generateUniqueSlug();
       const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
       const url = buildPublishedProjectUrl(slug, { cacheBuster: Date.now() });
