@@ -170,6 +170,23 @@ async function tryRecoverKieProject(
   }).eq('id', project.user_id);
 
   console.log(`✅ [Recovery] Project ${project.id} recovered successfully!`);
+
+  // Send project-ready email
+  try {
+    const { data: ownerProfile } = await serviceClient.from("profiles").select("email").eq("id", project.user_id).single();
+    if (ownerProfile?.email) {
+      const SU = Deno.env.get("SUPABASE_URL")!;
+      const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const AK = Deno.env.get("SUPABASE_ANON_KEY") || "";
+      const er = await fetch(`${SU}/functions/v1/send-transactional-email`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${SK}`, apikey: AK, "Content-Type": "application/json" },
+        body: JSON.stringify({ templateName: "project-ready", recipientEmail: ownerProfile.email, idempotencyKey: `project-ready-${project.id}`, templateData: { projectName: project.name || "Your project", projectId: project.id } }),
+      });
+      if (!er.ok) { const t = await er.text().catch(() => ""); console.error("[Recovery] Project ready email error:", er.status, t); }
+    }
+  } catch (emailErr) { console.error("[Recovery] Failed to send project-ready email:", emailErr); }
+
   return true;
 }
 
