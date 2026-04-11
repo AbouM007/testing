@@ -64,7 +64,7 @@ export const FAIR_USAGE_TABLE = [
   { type: '15s Video Ad', type_ar: 'فيديو إعلاني 15 ثانية', cost: 15 },
   { type: '30s Video Ad', type_ar: 'فيديو إعلاني 30 ثانية', cost: 30 },
   { type: '45s Video Ad', type_ar: 'فيديو إعلاني 45 ثانية', cost: 40 },
-  { type: 'AI Image Edit', type_ar: 'تعديل صورة بالذكاء الاصطناعي', cost: 1 },
+  { type: 'Regenerate Block', type_ar: 'إعادة توليد بلوك', cost: 1 },
 ];
 
 /** Plan quota values (AI credits) */
