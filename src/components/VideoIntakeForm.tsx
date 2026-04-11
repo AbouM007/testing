@@ -207,7 +207,7 @@ interface VideoIntakeFormProps {
 
 export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, userCredits = 0, retryMode = false, isHgFlow = false, isUgcV2 = false, isUgcV3 = false, pricingModel = 'credits', userQuota = 0 }: VideoIntakeFormProps) {
   const { t, lang } = useLanguage();
-  const isProjectsModel = pricingModel === 'projects';
+  const isProjectsModel = false;
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -770,7 +770,7 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
 
               {(() => {
                 const displayCost = getVideoProjectCost(form.videoLength || 15);
-                const userBalance = isProjectsModel ? userQuota : userCredits;
+                const userBalance = userQuota;
                 const unitLabel = lang === 'ar' ? 'رصيد AI' : displayCost === 1 ? 'AI credit' : 'AI credits';
                 const insufficient = userBalance < displayCost;
                 const CostIcon = Sparkles;

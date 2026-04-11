@@ -25,7 +25,7 @@ interface AdImageIntakeFormProps {
 
 export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, retryMode = false, pricingModel = 'credits', userQuota = 0 }: AdImageIntakeFormProps) {
   const { t, lang } = useLanguage();
-  const isProjectsModel = pricingModel === 'projects';
+  const isProjectsModel = false;
   const [step, setStep] = useState(0);
   const [showManual, setShowManual] = useState(false);
   const [fetching, setFetching] = useState(false);
@@ -464,7 +464,7 @@ export function AdImageIntakeForm({ onSubmit, onChange, isGenerating = false, ge
 
               {(() => {
                 const displayCost = PROJECT_COSTS.ad_image;
-                const userBalance = isProjectsModel ? userQuota : userCredits;
+                const userBalance = userQuota;
                 const unitLabel = lang === 'ar' ? 'رصيد AI' : displayCost === 1 ? 'AI credit' : 'AI credits';
                 const insufficient = userBalance < displayCost;
                 const CostIcon = Sparkles;
