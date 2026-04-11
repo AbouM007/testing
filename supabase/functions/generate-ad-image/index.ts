@@ -363,8 +363,9 @@ LANGUAGE: ALL text is in ${language}${isArabic ? " — RTL layout, proper Arabic
 
     // Send project-ready email
     try {
-      const { data: ownerProfile } = await sb.from("profiles").select("email").eq("id", userId).single();
-      const { data: proj } = await sb.from("projects").select("name").eq("id", projectId).single();
+      const { data: projInfo } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+      const ownerId = projInfo?.user_id;
+      const { data: ownerProfile } = ownerId ? await sb.from("profiles").select("email").eq("id", ownerId).single() : { data: null };
       if (ownerProfile?.email) {
         const SU = Deno.env.get("SUPABASE_URL")!;
         const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
