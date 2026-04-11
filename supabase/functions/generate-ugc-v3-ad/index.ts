@@ -533,14 +533,36 @@ Deno.serve(async (req) => {
       const dialectLabel = veoDialect ? ` speaking ${veoDialect}` : "";
       const veo3Prompt = script?.veo3Prompt ||
         [
-          `Authentic UGC vertical video. A ${genderLabel} from ${targetCountry}${dialectLabel}, age ${ageRange}, films a casual social-media review of "${productName}" (${description.substring(0, 80)}).`,
-          `A-Roll: The ${genderLabel} speaks directly to camera in a natural conversational tone — no intro restart, no repeated greeting, one continuous uninterrupted flow from beginning to end.`,
-          `B-Roll: Smooth cuts to close-up shots of "${productName}" showing its exact shape, colors, packaging, logo, and branding; usage demonstrations; lifestyle scenes. Transitions are seamless — the video feels like a single natural clip.`,
-          `Product interaction: The ${genderLabel} holds, uses, and demonstrates "${productName}" realistically and confidently.`,
-          `CRITICAL — Product integrity: The product "${productName}" must appear EXACTLY as provided. Do NOT alter its shape, design, colors, text, logo, or any visual detail in any way.`,
-          `Lip sync: Avatar lip movements are perfectly synchronized with the spoken audio at all times.`,
-          `Language & tone: Deliver the content strictly in ${veoLanguage}${veoDialect ? ` (${veoDialect} accent and expressions)` : ""}, matching the region's cultural context.`,
-          `Style: Authentic UGC creator content (TikTok / Instagram Reels style). Natural warm lighting, casual tone, real-feeling — NOT a polished studio ad.`,
+          // ── WHO & CONTEXT ──────────────────────────────────────────────
+          `Authentic UGC vertical short-form video (TikTok / Instagram Reels style).`,
+          `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}${dialectLabel ? `, speaking ${veoDialect}` : ""}, ${(COUNTRY_ETHNICITY[veoDialect] || COUNTRY_ETHNICITY["American English"])?.ethnicity || "natural appearance"}, wearing modern casual clothing.`,
+          `Product being reviewed: "${productName}" — ${description.substring(0, 100)}.`,
+
+          // ── SCENE STRUCTURE (A-ROLL / B-ROLL) ─────────────────────────
+          `SCENE STRUCTURE — follow this exactly:`,
+          `[A-ROLL 0-3s] Presenter looks directly into the camera (medium chest-up selfie angle, slightly below eye level). Warm, genuine, confident smile. Starts speaking naturally about "${productName}" without any introduction restart or repeated greeting. One clean continuous take.`,
+          `[B-ROLL 3-5s] Seamless cinematic cut to an extreme close-up of the EXACT "${productName}" product — held in the presenter's hands, slowly turned to reveal the front face, label, and logo. The product is IDENTICAL to the reference image: same shape, same colors, same packaging, same text, same branding. No alterations whatsoever.`,
+          `[A-ROLL 5-7s] Cut back to the presenter continuing to speak naturally with genuine enthusiasm, holding or gesturing toward the product. The product visible in frame must still match the reference image exactly.`,
+          `[B-ROLL 7-8s] Final close-up detail shot: texture, usage moment, or key feature of "${productName}". Product remains pixel-perfect to the reference image.`,
+
+          // ── PRODUCT INTEGRITY (absolute, non-negotiable) ───────────────
+          `PRODUCT INTEGRITY — THIS IS THE MOST IMPORTANT RULE:`,
+          `The product "${productName}" must appear IDENTICAL to the reference image in every single frame it appears in.`,
+          `Do NOT change: the product shape, size proportions, color palette, packaging design, label layout, logo, any printed text, or any visual element.`,
+          `Do NOT invent a new product, do NOT substitute a generic item, do NOT simplify or stylize the design.`,
+          `If the reference image shows a specific bottle, box, tube, or package — reproduce it exactly with zero creative interpretation.`,
+
+          // ── PRESENTER RULES ────────────────────────────────────────────
+          `PRESENTER RULES:`,
+          `Lip movements are perfectly synchronized with the spoken audio at all times — zero drift.`,
+          `The same presenter appears consistently throughout — identical face, hair, skin tone, and clothing from start to finish. No sudden changes in appearance.`,
+          `Natural hand movements and eye contact. Conversational, not scripted-looking.`,
+
+          // ── LANGUAGE & CULTURE ─────────────────────────────────────────
+          `LANGUAGE: Deliver all spoken content strictly in ${veoLanguage}${veoDialect ? ` using ${veoDialect} dialect, accent, and colloquial expressions` : ""}. Cultural tone must match ${targetCountry} authentically.`,
+
+          // ── VISUAL STYLE ───────────────────────────────────────────────
+          `VISUAL STYLE: Warm natural indoor lighting, soft shadows, shallow depth of field. Handheld feel — slightly imperfect framing that reads as genuine, not polished. Real-feeling, NOT a studio advertisement. No text overlays, no watermarks, no artificial filters, no jarring transitions.`,
         ].join(" ");
 
       const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
@@ -658,10 +680,23 @@ Deno.serve(async (req) => {
       const clipDialect = clipIntake.dialect ? ` (${clipIntake.dialect})` : "";
       const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
         [
-          `Continue the UGC video seamlessly — same presenter, same product "${clipProductName}" with its design, colors, logo, and branding completely unchanged.`,
-          `Alternate naturally between A-Roll (presenter speaking to camera) and B-Roll (product close-ups, usage demos, lifestyle scenes). No new intro, no repeated greeting — one continuous natural flow.`,
-          `CRITICAL: Do NOT alter the product shape, design, colors, text, or logo in any way. Lip movements stay perfectly synced with audio.`,
-          `Language${clipDialect}: keep the same dialect, accent, and cultural tone throughout. Authentic UGC style, natural lighting.`,
+          // ── CONTINUATION ───────────────────────────────────────────────
+          `CONTINUATION of the same UGC video — do NOT restart, do NOT re-introduce the presenter or product.`,
+          `Same presenter: identical face, hair, skin tone, clothing. Same setting, same natural warm lighting.`,
+
+          // ── SCENE STRUCTURE ────────────────────────────────────────────
+          `SCENE STRUCTURE for this extension segment:`,
+          `[A-ROLL] Presenter continues speaking naturally to camera about "${clipProductName}", building on what was said before. New talking point or benefit — no repetition of the opening. Medium chest-up angle, direct eye contact, confident and genuine.`,
+          `[B-ROLL] Smooth cinematic cut to a fresh close-up of "${clipProductName}" — a different angle or usage moment not yet shown. The product is IDENTICAL to the reference image: same exact shape, colors, packaging, logo, label, and branding. No substitution, no simplification.`,
+          `[A-ROLL] Presenter continues toward a natural conclusion, holding or pointing to the product.`,
+
+          // ── PRODUCT INTEGRITY ──────────────────────────────────────────
+          `PRODUCT INTEGRITY — ABSOLUTE RULE:`,
+          `"${clipProductName}" must look EXACTLY like the reference image in every frame. Do NOT change shape, color, packaging, text, logo, or any visual detail. Do NOT replace with a generic product. Reproduce the reference image faithfully.`,
+
+          // ── PRESENTER & LANGUAGE ───────────────────────────────────────
+          `Lip sync: perfectly synchronized with audio at all times. Natural hand gestures, genuine expression.`,
+          `Language${clipDialect}: continue the SAME dialect, accent, and colloquial cultural tone. No language switch. Authentic UGC TikTok/Reels style — real, warm, not a polished ad.`,
         ].join(" ");
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
@@ -788,10 +823,23 @@ Deno.serve(async (req) => {
       const extDialect = extIntake.dialect ? ` (${extIntake.dialect})` : "";
       const veo3Prompt = extIntake.selectedScript?.veo3Prompt ||
         [
-          `Continue the UGC video seamlessly — same presenter, same product "${extProductName}" with its design, colors, logo, and branding completely unchanged.`,
-          `Alternate naturally between A-Roll (presenter speaking to camera) and B-Roll (product close-ups, usage demos, lifestyle scenes). No new intro, no repeated greeting — one continuous natural flow.`,
-          `CRITICAL: Do NOT alter the product shape, design, colors, text, or logo in any way. Lip movements stay perfectly synced with audio.`,
-          `Language${extDialect}: keep the same dialect, accent, and cultural tone throughout. Authentic UGC style, natural lighting.`,
+          // ── CONTINUATION ───────────────────────────────────────────────
+          `CONTINUATION segment ${extensionIndex + 1} of the same UGC video — do NOT restart, do NOT re-introduce the presenter or the product.`,
+          `Same presenter throughout: identical face, hair, skin tone, clothing, and setting. Same warm natural lighting.`,
+
+          // ── SCENE STRUCTURE ────────────────────────────────────────────
+          `SCENE STRUCTURE for this extension segment:`,
+          `[A-ROLL] Presenter speaks naturally to camera — a fresh talking point or emotional benefit of "${extProductName}" that has not been mentioned yet. Medium chest-up angle, direct eye contact, genuine enthusiasm.`,
+          `[B-ROLL] Smooth cinematic cut to a new close-up of "${extProductName}" — a unique angle, lifestyle usage, or textural detail not seen in prior segments. The product is IDENTICAL to the reference image: same exact shape, colors, packaging, logo, label text, and branding. Zero changes.`,
+          `[A-ROLL] Presenter wraps up naturally or transitions to a call-to-action moment, holding or gesturing toward the product.`,
+
+          // ── PRODUCT INTEGRITY ──────────────────────────────────────────
+          `PRODUCT INTEGRITY — ABSOLUTE RULE:`,
+          `"${extProductName}" must appear EXACTLY like the reference image in every frame. Same shape, same color palette, same packaging structure, same logo, same printed text. Do NOT substitute a generic item. Do NOT simplify or redesign. Reproduce the reference image with zero creative interpretation.`,
+
+          // ── PRESENTER & LANGUAGE ───────────────────────────────────────
+          `Lip sync: perfectly synchronized with audio at all times. Natural relaxed body language.`,
+          `Language${extDialect}: same dialect, accent, and colloquial expressions as all prior segments. No language switch. Authentic TikTok/Reels UGC feel — warm, real, not a polished studio advertisement. No text overlays, no watermarks.`,
         ].join(" ");
 
       if (extensionIndex < extensionsNeeded) {

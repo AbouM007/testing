@@ -29,8 +29,8 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   const isLoggedIn = !!user;
   const isProjectsModel = profile?.pricing_model !== 'credits';
 
-  const ugcV2Enabled = false;
-  const ugcV3Enabled = false;
+  const ugcV2Enabled = import.meta.env.VITE_UGC_V2 !== 'false';
+  const ugcV3Enabled = import.meta.env.VITE_UGC_V3 !== 'false';
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
     if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
