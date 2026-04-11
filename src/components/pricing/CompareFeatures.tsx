@@ -15,7 +15,7 @@ const FEATURES: FeatureRow[] = [
   { feature: 'AI Credits / month', feature_ar: 'رصيد AI / شهر', values: ['15', '80', '160', '400'] },
   { feature: 'All LP Types', feature_ar: 'جميع أنواع الصفحات', values: [true, true, true, true] },
   { feature: 'AI Image Generation', feature_ar: 'توليد صور بالذكاء الاصطناعي', values: [true, true, true, true] },
-  { feature: 'Block Regeneration', feature_ar: 'إعادة توليد بلوك', values: ['1 AI credit', '1 AI credit', '1 AI credit', '1 AI credit'] },
+  { feature: 'AI Image Edit / Regenerate', feature_ar: 'تعديل صورة / إعادة توليد', values: ['1 AI credit', '1 AI credit', '1 AI credit', '1 AI credit'] },
   { feature: 'Video Ads', feature_ar: 'فيديوهات إعلانية', values: [true, true, true, true] },
   { feature: 'Export Formats', feature_ar: 'صيغ التصدير', values: ['All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)', 'All (WebP, PNG, JPEG)'] },
   { feature: 'One-click Publishing', feature_ar: 'نشر بنقرة واحدة', values: [true, true, true, true] },
