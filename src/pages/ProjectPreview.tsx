@@ -37,6 +37,7 @@ export default function ProjectPreview() {
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [published, setPublished] = useState(false);
+  const [publishedVersions, setPublishedVersions] = useState<Set<number>>(new Set());
   const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
   const [downloading, setDownloading] = useState(false);
   const [dbProject, setDbProject] = useState<any>(null);
