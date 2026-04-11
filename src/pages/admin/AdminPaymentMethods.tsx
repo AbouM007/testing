@@ -5,11 +5,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap, Construction, Sparkles } from 'lucide-react';
+import { MessageCircle, Save, Loader2, CreditCard, Settings2, ShieldCheck, Zap, Construction, Sparkles, ToggleLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/components/admin/AdminPageHeader';
 
 export default function AdminPaymentMethods() {
+  const [ugcV2Enabled, setUgcV2Enabled] = useState(false);
+  const [ugcV3Enabled, setUgcV3Enabled] = useState(false);
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [stripeKey, setStripeKey] = useState('');
   const [stripeEnabled, setStripeEnabled] = useState(true);
@@ -38,6 +40,7 @@ export default function AdminPaymentMethods() {
         'paddle_enabled', 'paddle_environment', 'paddle_client_token',
         'whop_enabled', 'whop_api_key', 'construction_mode',
         'dodo_enabled', 'credit_topup_gateway', 'credit_topup_dodo_product_id',
+        'ugc_v2_enabled', 'ugc_v3_enabled',
       ]);
 
     if (data) {
@@ -56,6 +59,8 @@ export default function AdminPaymentMethods() {
         if (s.key === 'dodo_enabled') setDodoEnabled(s.value === 'true');
         if (s.key === 'credit_topup_gateway') setCreditTopupGateway(s.value === 'dodo' ? 'dodo' : 'whop');
         if (s.key === 'credit_topup_dodo_product_id') setCreditTopupDodoProductId(s.value);
+        if (s.key === 'ugc_v2_enabled') setUgcV2Enabled(s.value === 'true');
+        if (s.key === 'ugc_v3_enabled') setUgcV3Enabled(s.value === 'true');
       });
     }
     setLoading(false);
@@ -132,6 +137,53 @@ export default function AdminPaymentMethods() {
                   await handleSave('construction_mode', checked ? 'true' : 'false');
                 }}
                 disabled={saving === 'construction_mode'}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Feature Flags */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <ToggleLeft className="w-4 h-4 text-primary" />
+              Feature Flags
+            </CardTitle>
+            <CardDescription className="text-xs">
+              Show or hide creation types for all users.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className={`flex items-center justify-between p-4 rounded-xl border ${ugcV2Enabled ? 'border-border bg-muted/30' : 'border-destructive/40 bg-destructive/5'}`}>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">UGC v2</p>
+                <p className="text-xs text-muted-foreground">
+                  {ugcV2Enabled ? 'Visible to users in creation picker.' : 'Hidden from creation picker.'}
+                </p>
+              </div>
+              <Switch
+                checked={ugcV2Enabled}
+                onCheckedChange={async (checked) => {
+                  setUgcV2Enabled(checked);
+                  await handleSave('ugc_v2_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'ugc_v2_enabled'}
+              />
+            </div>
+            <div className={`flex items-center justify-between p-4 rounded-xl border ${ugcV3Enabled ? 'border-border bg-muted/30' : 'border-destructive/40 bg-destructive/5'}`}>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">UGC v3</p>
+                <p className="text-xs text-muted-foreground">
+                  {ugcV3Enabled ? 'Visible to users in creation picker.' : 'Hidden from creation picker.'}
+                </p>
+              </div>
+              <Switch
+                checked={ugcV3Enabled}
+                onCheckedChange={async (checked) => {
+                  setUgcV3Enabled(checked);
+                  await handleSave('ugc_v3_enabled', checked ? 'true' : 'false');
+                }}
+                disabled={saving === 'ugc_v3_enabled'}
               />
             </div>
           </CardContent>
