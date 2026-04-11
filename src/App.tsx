@@ -48,6 +48,8 @@ import { ReferralTracker } from "./components/ReferralTracker";
 import Affiliate from "./pages/Affiliate";
 import Orders from "./pages/Orders";
 import AdminAffiliate from "./pages/admin/AdminAffiliate";
+import AdminEmails from "./pages/admin/AdminEmails";
+import Unsubscribe from "./pages/Unsubscribe";
 
 
 const queryClient = new QueryClient({
@@ -89,6 +91,7 @@ const App = () => (
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/refund-policy" element={<RefundPolicy />} />
             <Route path="/about" element={<AboutUs />} />
+            <Route path="/unsubscribe" element={<Unsubscribe />} />
 
             {/* Public pages with sidebar (no auth required) */}
             <Route element={<AppLayout />}>
@@ -122,6 +125,7 @@ const App = () => (
               <Route path="behaviour" element={<AdminBehaviour />} />
               <Route path="tickets" element={<AdminTickets />} />
               <Route path="affiliate" element={<AdminAffiliate />} />
+              <Route path="emails" element={<AdminEmails />} />
             </Route>
 
             <Route path="*" element={<NotFound />} />
