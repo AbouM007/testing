@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
     // ── Load project ──────────────────────────────────────
     const { data: project } = await sb
       .from("projects")
-      .select("status, text_content, generated_images, user_id")
+      .select("status, text_content, generated_images, user_id, name")
       .eq("id", projectId)
       .single();
 
