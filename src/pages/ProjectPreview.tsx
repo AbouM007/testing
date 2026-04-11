@@ -7,6 +7,7 @@ import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { type LpVersion } from '@/components/LpVersionPicker';
 import { VideoAdPlayer } from '@/components/VideoAdPlayer';
 import { supabase } from '@/integrations/supabase/client';
+import { generateUniqueSlug } from '@/lib/generate-slug';
 import { useAuth } from '@/hooks/useAuth';
 import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';

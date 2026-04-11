@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ExternalLink, Download, Pencil, Globe, Copy, Check, Loader2, MoreVertical, Crosshair, Sheet, Trash2, ClipboardList } from 'lucide-react';
 import { canDownloadFormat, canPublish, canAccessCRM, availableFormats, planTierLabel } from '@/lib/plan-utils';
 import { supabase } from '@/integrations/supabase/client';
+import { generateUniqueSlug } from '@/lib/generate-slug';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
