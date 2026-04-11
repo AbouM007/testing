@@ -391,14 +391,16 @@ async function handleUpdate(
           ? (freshProfile.quota_projects ?? 0)
           : (freshProfile.credits ?? 0);
 
-        const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
-        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        const SB_URL = Deno.env.get('SUPABASE_URL');
+        const SB_SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+        const SB_ANON = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
 
-        if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
-          fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+        if (SB_URL && SB_SRK && SB_ANON) {
+          fetch(`${SB_URL}/functions/v1/send-transactional-email`, {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              Authorization: `Bearer ${SB_SRK}`,
+              apikey: SB_ANON,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
