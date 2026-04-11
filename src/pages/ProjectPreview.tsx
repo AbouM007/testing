@@ -13,7 +13,7 @@ import { useAdminCheck } from '@/hooks/useAdminCheck';
 import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, estimateFormatSizes, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, estimateFormatSizes, prepareDownloadWindow, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import { buildPublishedProjectUrl, getPublishedProjectPath } from '@/lib/published-url';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
@@ -346,6 +346,8 @@ export default function ProjectPreview() {
     toast.loading(lang === 'ar' ? 'جارٍ تحميل الصور 0/' + imageUrls.length + '…' : `Loading images 0/${imageUrls.length}…`, { id: toastId });
 
     try {
+      const pendingWindow = prepareDownloadWindow();
+
       const { blob, format: exportedFormat } = await exportLandingPageImage({
         imageUrls,
         projectId: id,
@@ -359,7 +361,7 @@ export default function ProjectPreview() {
         },
       });
 
-      const delivery = await triggerBlobDownload(blob, `${safeName}.${exportedFormat}`);
+      const delivery = await triggerBlobDownload(blob, `${safeName}.${exportedFormat}`, { pendingWindow });
 
       toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }), { id: toastId });
     } catch (err) {
