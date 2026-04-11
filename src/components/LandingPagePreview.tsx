@@ -204,9 +204,10 @@ export function LandingPagePreview({
   const pageT = getTranslations(language);
   const { lang } = useLanguage();
   const isRTL = pageT.isRTL;
+  const orderFormId = `order-form-${projectId}-${versionIndex ?? 'current'}`;
 
   const scrollToOrder = () => {
-    document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById(orderFormId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const BLOCK_COUNT = generatedImages.length || 10;
@@ -360,6 +361,7 @@ export function LandingPagePreview({
       </div>
 
       <OrderForm
+        anchorId={orderFormId}
         language={language}
         productName={productName}
         projectId={projectId}

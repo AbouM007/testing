@@ -11,9 +11,10 @@ interface OrderFormProps {
   price?: string;
   currency?: string;
   styleSeed: StyleSeed;
+  anchorId?: string;
 }
 
-export function OrderForm({ language, productName, projectId, price, currency, styleSeed }: OrderFormProps) {
+export function OrderForm({ language, productName, projectId, price, currency, styleSeed, anchorId = 'order-form' }: OrderFormProps) {
   const hex = getPrimaryHex(styleSeed.hex);
   const t = getTranslations(language);
   const isRTL = t.isRTL;
@@ -53,7 +54,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
 
   if (submitted) {
     return (
-      <div id="order-form" className="py-16 px-6 text-center" dir={isRTL ? 'rtl' : 'ltr'}>
+      <div id={anchorId} className="py-16 px-6 text-center" dir={isRTL ? 'rtl' : 'ltr'}>
         <div className="max-w-md mx-auto">
           <div
             className="w-16 h-16 rounded-full mx-auto mb-4 flex items-center justify-center"
@@ -70,7 +71,7 @@ export function OrderForm({ language, productName, projectId, price, currency, s
 
   return (
     <div
-      id="order-form"
+      id={anchorId}
       className="py-12 px-6"
       dir={isRTL ? 'rtl' : 'ltr'}
       style={{ background: `linear-gradient(180deg, transparent, ${hex}15)` }}
