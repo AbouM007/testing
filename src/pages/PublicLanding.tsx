@@ -4,16 +4,13 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
 import { PixelTracker } from '@/components/PixelTracker';
-import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 export default function PublicLanding() {
   const { slug } = useParams();
   const [searchParams] = useSearchParams();
-  const { flow } = useOnboardingFlow();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [ownerIsFree, setOwnerIsFree] = useState(false);
   const [versionImages, setVersionImages] = useState<string[] | null>(null);
   const [versionIndex, setVersionIndex] = useState<number | undefined>(undefined);
 
@@ -46,13 +43,6 @@ export default function PublicLanding() {
           setVersionImages(storedVersions[vIdx].images);
         }
       }
-
-      const { data: ownerProfile } = await supabase
-        .from('profiles')
-        .select('plan')
-        .eq('id', data.user_id)
-        .single();
-      setOwnerIsFree(!ownerProfile || ownerProfile.plan === 'free');
 
       setLoading(false);
 
@@ -96,9 +86,6 @@ export default function PublicLanding() {
     mood: 'premium',
   };
 
-  const effectiveFlow = project.generation_flow ?? flow;
-  const shouldShowWatermarkUi = effectiveFlow === 'watermark' && ownerIsFree;
-
   // Use version-specific images if available, otherwise fall back to project's generated_images
   const images = versionImages || (project.generated_images as string[]) || [];
 
@@ -120,7 +107,7 @@ export default function PublicLanding() {
         price={project.price}
         currency={project.currency}
         projectId={project.id}
-        showWatermark={shouldShowWatermarkUi}
+        showWatermark={false}
         versionIndex={versionIndex}
       />
     </>
