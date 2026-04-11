@@ -377,7 +377,7 @@ LANGUAGE: ALL text is in ${language}${isArabic ? " — RTL layout, proper Arabic
             templateName: "project-ready",
             recipientEmail: ownerProfile.email,
             idempotencyKey: `project-ready-${projectId}`,
-            templateData: { projectName: proj?.name || "Your project", projectId },
+            templateData: { projectName: projInfo?.name || "Your project", projectId },
           }),
         });
         if (!er.ok) { const t = await er.text().catch(() => ""); console.error("[AdImage] Project ready email error:", er.status, t); }
