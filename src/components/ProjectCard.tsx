@@ -50,7 +50,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `https://creax.io/p/${project.slug}` : null
+    project.status === 'published' && project.slug ? `https://pagez.lovable.app/p/${project.slug}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -76,7 +76,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
       const slug = baseSlug || project.id.slice(0, 8);
       const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
-      const url = `https://creax.io/p/${slug}`;
+      const url = `https://pagez.lovable.app/p/${slug}`;
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');

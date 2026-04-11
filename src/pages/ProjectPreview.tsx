@@ -536,16 +536,16 @@ export default function ProjectPreview() {
                <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
              </div>
              <a
-               href={`https://creax.io/p/${project.slug}`}
+               href={`https://pagez.lovable.app/p/${project.slug}`}
                target="_blank"
                rel="noopener noreferrer"
                className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
              >
-               creax.io/p/{project.slug}
+               pagez.lovable.app/p/{project.slug}
              </a>
              <button
                onClick={async () => {
-                 await navigator.clipboard.writeText(`https://creax.io/p/${project.slug}`);
+                 await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
                  toast.success(t('preview.linkCopied'));
                }}
                className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
@@ -738,16 +738,16 @@ export default function ProjectPreview() {
                   <div className="flex items-center gap-1.5 bg-primary/5 border border-primary/20 rounded-lg px-3 py-1">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <a
-                      href={`https://creax.io/p/${project.slug}?v=${vIdx}`}
+                      href={`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono text-[10px] text-primary hover:underline truncate max-w-[180px]"
                     >
-                      creax.io/p/{project.slug}?v={vIdx}
+                      pagez.lovable.app/p/{project.slug}?v={vIdx}
                     </a>
                     <button
                       onClick={async () => {
-                        await navigator.clipboard.writeText(`https://creax.io/p/${project.slug}?v=${vIdx}`);
+                        await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`);
                         toast.success(lang === 'ar' ? 'تم نسخ الرابط' : 'Link copied!');
                       }}
                       className="text-[10px] font-medium text-primary/70 hover:text-primary transition-colors"
