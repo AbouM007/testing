@@ -174,7 +174,39 @@ Deno.serve(async (req) => {
       if (!deducted) throw new Error('Could not deduct credits');
     }
 
-    const { error: statusError } = await adminClient
+    // ── Low balance email trigger ──
+    try {
+      const { data: afterProfile } = await adminClient
+        .from('profiles')
+        .select('quota_projects, credits, email, pricing_model')
+        .eq('id', requester.id)
+        .single();
+
+      if (afterProfile?.email) {
+        const remaining = afterProfile.pricing_model === 'projects'
+          ? (afterProfile.quota_projects ?? 0)
+          : (afterProfile.credits ?? 0);
+
+        if (remaining <= 10 && remaining >= 0) {
+          fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              templateName: 'low-balance',
+              recipientEmail: afterProfile.email,
+              idempotencyKey: `low-balance-${requester.id}-${project.id}`,
+              templateData: { remainingCredits: remaining },
+            }),
+          }).catch((err: unknown) => console.error('Low balance email error:', err));
+        }
+      }
+    } catch (emailErr) {
+      console.error('Low balance email check failed:', emailErr);
+    }
+
       .from('projects')
       .update({ status: 'generating' })
       .eq('id', project.id);

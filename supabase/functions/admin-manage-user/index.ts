@@ -376,6 +376,49 @@ async function handleUpdate(
     }
   }
 
+  // ── Send email notification for credit/quota grants ──
+  if (hasCreditsUpdate || hasQuotaUpdate) {
+    try {
+      const grantAmount = hasQuotaUpdate ? effectiveQuotaDelta : appliedCreditsDelta;
+      const { data: freshProfile } = await adminClient
+        .from('profiles')
+        .select('email, quota_projects, credits')
+        .eq('id', userId)
+        .single();
+
+      if (freshProfile?.email && grantAmount && grantAmount > 0) {
+        const newBalance = hasQuotaUpdate
+          ? (freshProfile.quota_projects ?? 0)
+          : (freshProfile.credits ?? 0);
+
+        const SUPABASE_URL = Deno.env.get('SUPABASE_URL');
+        const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+
+        if (SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY) {
+          fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              templateName: 'admin-credit-grant',
+              recipientEmail: freshProfile.email,
+              idempotencyKey: `admin-grant-${userId}-${Date.now()}`,
+              templateData: {
+                amount: grantAmount,
+                newBalance,
+                description: typeof body.description === 'string' ? body.description.trim() : '',
+              },
+            }),
+          }).catch((err: unknown) => console.error('Admin credit grant email error:', err));
+        }
+      }
+    } catch (emailErr) {
+      console.error('Admin credit grant email failed:', emailErr);
+    }
+  }
+
   return json({ user: updatedUser, appliedCreditsDelta, pendingTriggered, pendingFailed });
 }
 

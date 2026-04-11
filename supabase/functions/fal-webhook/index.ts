@@ -44,6 +44,30 @@ async function finalizeProject(sb: any, projectId: string, supabaseUrl?: string,
     await sb.from("projects").update({ status: "ready", generated_images: validImages, updated_at: new Date().toISOString() }).eq("id", projectId);
     console.log(`Project ${projectId} finalized as READY (${validImages.length} scenes)`);
 
+    // ── Project ready email trigger ──
+    try {
+      const { data: projOwner } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+      if (projOwner?.user_id) {
+        const { data: ownerProfile } = await sb.from("profiles").select("email").eq("id", projOwner.user_id).single();
+        if (ownerProfile?.email) {
+          const SU = Deno.env.get("SUPABASE_URL");
+          const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+          if (SU && SK) {
+            fetch(`${SU}/functions/v1/send-transactional-email`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${SK}`, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                templateName: "project-ready",
+                recipientEmail: ownerProfile.email,
+                idempotencyKey: `project-ready-${projectId}`,
+                templateData: { projectName: projOwner.name || "Your project", projectId },
+              }),
+            }).catch((err: unknown) => console.error("Project ready email error:", err));
+          }
+        }
+      }
+    } catch (emailErr) { console.error("Project ready email failed:", emailErr); }
+
     // Trigger server-side merge
     if (validImages.length > 1 && supabaseUrl && supabaseServiceKey) {
       const mergeUrl = `${supabaseUrl}/functions/v1/merge-video-scenes`;
