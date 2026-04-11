@@ -13,6 +13,7 @@ import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { exportLandingPageImage, estimateFormatSizes, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { buildPublishedProjectUrl, getPublishedProjectPath } from '@/lib/published-url';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from '@/components/ui/dialog';
@@ -536,16 +537,16 @@ export default function ProjectPreview() {
                <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
              </div>
              <a
-               href={`https://pagez.lovable.app/p/${project.slug}`}
+                href={buildPublishedProjectUrl(project.slug)}
                target="_blank"
                rel="noopener noreferrer"
                className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
              >
-               pagez.lovable.app/p/{project.slug}
+                {getPublishedProjectPath(project.slug)}
              </a>
              <button
                onClick={async () => {
-                 await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
+                  await navigator.clipboard.writeText(buildPublishedProjectUrl(project.slug));
                  toast.success(t('preview.linkCopied'));
                }}
                className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
@@ -738,16 +739,22 @@ export default function ProjectPreview() {
                   <div className="flex items-center gap-1.5 bg-primary/5 border border-primary/20 rounded-lg px-3 py-1">
                     <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                     <a
-                      href={`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}&t=${dbProject?.updated_at ? new Date(dbProject.updated_at).getTime() : Date.now()}`}
+                      href={buildPublishedProjectUrl(project.slug, {
+                        version: vIdx,
+                        cacheBuster: dbProject?.updated_at ? new Date(dbProject.updated_at).getTime() : Date.now(),
+                      })}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono text-[10px] text-primary hover:underline truncate max-w-[180px]"
                     >
-                      pagez.lovable.app/p/{project.slug}?v={vIdx}
+                      {getPublishedProjectPath(project.slug, vIdx)}
                     </a>
                     <button
                       onClick={async () => {
-                        await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}&t=${dbProject?.updated_at ? new Date(dbProject.updated_at).getTime() : Date.now()}`);
+                        await navigator.clipboard.writeText(buildPublishedProjectUrl(project.slug, {
+                          version: vIdx,
+                          cacheBuster: dbProject?.updated_at ? new Date(dbProject.updated_at).getTime() : Date.now(),
+                        }));
                         toast.success(lang === 'ar' ? 'تم نسخ الرابط' : 'Link copied!');
                       }}
                       className="text-[10px] font-medium text-primary/70 hover:text-primary transition-colors"

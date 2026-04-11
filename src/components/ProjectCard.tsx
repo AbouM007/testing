@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { buildPublishedProjectUrl } from '@/lib/published-url';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -50,7 +51,11 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `https://pagez.lovable.app/p/${project.slug}?t=${project.updatedAt ? new Date(project.updatedAt).getTime() : Date.now()}` : null
+    project.status === 'published' && project.slug
+      ? buildPublishedProjectUrl(project.slug, {
+          cacheBuster: project.updatedAt ? new Date(project.updatedAt).getTime() : Date.now(),
+        })
+      : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -76,7 +81,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
       const slug = baseSlug || project.id.slice(0, 8);
       const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
-      const url = `https://pagez.lovable.app/p/${slug}?t=${Date.now()}`;
+      const url = buildPublishedProjectUrl(slug, { cacheBuster: Date.now() });
       setPublishedUrl(url);
       setShowPublishDialog(true);
       onStatusChange?.(project.id, 'published');
