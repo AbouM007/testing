@@ -77,8 +77,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
   const handlePublish = async () => {
     setPublishing(true);
     try {
-      const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
-      const slug = baseSlug || project.id.slice(0, 8);
+      const slug = project.slug || await generateUniqueSlug();
       const { error } = await supabase.from('projects').update({ status: 'published', slug }).eq('id', project.id);
       if (error) throw error;
       const url = buildPublishedProjectUrl(slug, { cacheBuster: Date.now() });
