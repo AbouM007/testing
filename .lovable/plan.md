@@ -1,89 +1,77 @@
 
 
-# Rename "Projects" to "AI Credits" — Full Implementation
+# Automated Email System
 
-## Summary
-Update all cost constants, plan quotas, UI text, webhook welcome bonuses, and database values. The generate button will show exact AI credit costs, deductions will use the new values, and plan purchases/top-ups will grant correct amounts.
+## Overview
+Build 4 transactional email triggers using the existing verified `notify.creax.io` domain and Lovable's built-in email infrastructure. Also add an admin Email Templates page for editing templates via HTML/text.
 
----
+No changes to `generate-video-ad` or any file with existing build errors.
 
-## 1. Update Cost Constants — `src/lib/project-costs.ts`
+## What Gets Built
 
-| Field | Old | New |
+### 1. Email Infrastructure Setup
+- Set up email queue tables, RPC wrappers, cron job (via built-in tooling)
+- Scaffold the transactional email Edge Functions (`send-transactional-email`, unsubscribe handler, suppression handler)
+
+### 2. Four Email Templates
+All templates match your brand (purple #7c3aed, Creax logo, Inter font, clean white card design matching your existing auth emails):
+
+| Template | Trigger Point | Content |
 |---|---|---|
-| simple_lp | 1 | 5 |
-| detailed_lp | 2 | 8 |
-| advanced_lp | 3 | 10 |
-| ad_image | 1 | 3 |
-| video_10 | 2 | 10 |
-| video_15 | 3 | 15 |
-| video_20 | 3 | 15 |
-| video_30 | 5 | 30 |
-| video_40 | 6 | 35 |
-| video_45 | 8 | 40 |
-| video_50 | 7 | 35 |
-| video_60 | 9 | 45 |
-| ai_edit | 1 | 1 |
+| **Plan Purchase** | Payment webhooks (Stripe, Whop, Paddle, Dodo, FastSpring) after plan activation | "Welcome to [Plan]! You have [X] AI credits." + Dashboard button |
+| **Project Ready** | `generate-landing-images`, `fal-webhook`, `heygen-webhook`, `merge-video-scenes` when status becomes `ready`/`done` | "Your project is ready!" + View Project button |
+| **Low Balance** | `activate-free-lp` after deduction, when remaining credits ≤ 10 | "You have [X] AI credits left" + Top Up button |
+| **Admin Credit Grant** | `admin-manage-user` after quota adjustment | "Your balance has been updated (+X AI credits)" + Dashboard button |
 
-Update `FAIR_USAGE_TABLE` costs accordingly, rename unit labels to "AI credit(s)".
+### 3. Trigger Integration (Edge Functions to modify)
+Add `send-transactional-email` invoke calls to these existing functions — **only appending code, not modifying existing logic**:
 
-Update `PLAN_QUOTAS`: starter→15, seller→80, growth→160, agency→400.
+- `activate-free-lp` — add low-balance check after deduction (lines after the deduct call)
+- `admin-manage-user` — add email send after quota adjustment success
+- `generate-landing-images` — add email send after status set to `ready`
+- `fal-webhook` — add email send in `finalizeProject` when status is `ready`
+- `heygen-webhook` — add email send after status set to `done`
+- `merge-video-scenes` — add email send after status set to `done`
+- 5 payment webhooks — add email send after plan activation
 
-Rename all doc comments from "projects" to "AI credits".
+### 4. Admin Email Templates Page
+New page at `/admin/emails` with:
+- List of all 4 email templates with preview
+- Click to edit: opens an editor where admin can modify the HTML/text content directly
+- Templates stored in a new `email_templates` database table (template_name, subject, html_content, updated_at)
+- The `send-transactional-email` function checks this table first — if a custom version exists, it uses that instead of the default React Email template
+- Admin sidebar gets a new "Emails" link with Mail icon
 
-## 2. Update Edge Function — `supabase/functions/activate-free-lp/index.ts`
+### 5. Unsubscribe Page
+New page at `/unsubscribe` matching app design, allowing users to opt out of non-essential emails.
 
-- `getLpProjectCost`: simple→5, detailed→8, advanced→10
-- `getVideoProjectCost`: ≥45→40, ≥30→30, default→15
-- Ad image cost: 1→3
-- Error messages: "projects" → "AI credits"
+## Files Created
+- `supabase/functions/_shared/transactional-email-templates/plan-purchase.tsx`
+- `supabase/functions/_shared/transactional-email-templates/project-ready.tsx`
+- `supabase/functions/_shared/transactional-email-templates/low-balance.tsx`
+- `supabase/functions/_shared/transactional-email-templates/admin-credit-grant.tsx`
+- `supabase/functions/_shared/transactional-email-templates/registry.ts`
+- `src/pages/admin/AdminEmails.tsx`
+- `src/pages/Unsubscribe.tsx`
 
-## 3. UI Text Rename (all "projects" → "AI credits")
+## Files Modified (append-only, no breaking changes)
+- `src/components/AdminSidebar.tsx` — add Emails link
+- `src/App.tsx` — add routes for `/admin/emails` and `/unsubscribe`
+- `supabase/functions/activate-free-lp/index.ts` — add low-balance email trigger
+- `supabase/functions/admin-manage-user/index.ts` — add credit grant email trigger
+- `supabase/functions/generate-landing-images/index.ts` — add project-ready email trigger
+- `supabase/functions/fal-webhook/index.ts` — add project-ready email trigger
+- `supabase/functions/heygen-webhook/index.ts` — add project-ready email trigger
+- `supabase/functions/merge-video-scenes/index.ts` — add project-ready email trigger
+- 5 payment webhook files — add plan-purchase email trigger
 
-| File | Changes |
-|---|---|
-| `ProjectQuotaBadge.tsx` | "projects left" → "AI credits left", icon FolderKanban → Sparkles |
-| `Dashboard.tsx` DraftGenerateButton | unit text "project/projects" → "AI credit(s)", retry button text too |
-| `Dashboard.tsx` error messages | "مشاريع" → "رصيد AI", "projects" → "AI credits" |
-| `CompareFeatures.tsx` | "Projects / month" → "AI Credits / month", values ['15','80','160','400'], "1 project" → "1 AI credit" |
-| `BuyCredits.tsx` | "projects" → "AI credits", `PROJECTS_PER_DOLLAR` → label rename |
-| `Pricing.tsx` | "projects left" → "AI credits left" |
-| `AdminUsers.tsx` | "Project Quota" → "AI Credits" in headers/dialogs |
-| `NewProject.tsx` | error messages rename |
-| `AdImageIntakeForm.tsx` | unit label rename |
-| `RefundPolicy.tsx` | "Project Quota" → "AI Credits" |
+## Database Changes
+- New `email_templates` table for admin-editable templates (template_name, subject, html_content, text_content, updated_at, updated_by)
 
-## 4. Database Updates (via insert tool)
+## What Will NOT Be Touched
+- `generate-video-ad/index.ts` (has existing build errors — left as-is)
+- No existing logic modified — only new code appended at trigger points
 
-- Update `pricing_plans` quotas:
-  - Starter: quota_projects = 15
-  - Seller: quota_projects = 80  
-  - Growth: quota_projects = 160
-  - Agency Elite: quota_projects = 400
-  - test_dodopayments: quota_projects = 5
-
-- Migrate existing user balances: `UPDATE profiles SET quota_projects = quota_projects * 5 WHERE quota_projects > 0`
-
-## 5. Welcome Bonus in Webhooks (1→5)
-
-Update `p_amount: 1` to `p_amount: 5` and description text in:
-- `dodo-webhook/index.ts`
-- `stripe-webhook/index.ts`
-- `whop-webhook/index.ts`
-- `paddle-webhook/index.ts`
-- `fastspring-webhook/index.ts`
-
-## 6. Deploy Updated Edge Functions
-
-Deploy `activate-free-lp` and all 5 webhook functions after changes.
-
----
-
-## Key Guarantees
-
-- **Generate button**: Shows exact AI credits (e.g., "Generate Now (5 AI credits)") via `getProjectCostForFlow` which reads from updated `PROJECT_COSTS`
-- **Deduction**: `activate-free-lp` edge function uses updated cost functions matching frontend values
-- **Plan purchase**: Webhooks read `quota_projects` from `pricing_plans` table (which we update to 15/80/160/400)
-- **Top-up**: `BuyCredits.tsx` routes to checkout with amount; webhook grants based on payment — the `PROJECTS_PER_DOLLAR` rate stays 1:1 ($1 = 1 AI credit)
-- **Internal columns** (`quota_projects`, `deduct_project_quota`) remain unchanged — only UI labels change
+## Deployment
+All modified edge functions will be deployed after changes. `generate-video-ad` will be excluded from deployment.
 
