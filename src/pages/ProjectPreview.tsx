@@ -529,31 +529,31 @@ export default function ProjectPreview() {
         </div>
         )}
 
-        {!isAdImage && !isVideoAd && published && project.slug && (
-          <div className="bg-background border-b-2 border-primary/30 px-6 py-3 flex items-center justify-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
-            </div>
-            <a
-              href={`https://pagez.lovable.app/p/${project.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
-            >
-              pagez.lovable.app/p/{project.slug}
-            </a>
-            <button
-              onClick={async () => {
-                await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
-                toast.success(t('preview.linkCopied'));
-              }}
-              className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
-            >
-              {t('preview.copy')}
-            </button>
-          </div>
-        )}
+         {!isAdImage && !isVideoAd && published && project.slug && lpVersions.length <= 1 && (
+           <div className="bg-background border-b-2 border-primary/30 px-6 py-3 flex items-center justify-center gap-3">
+             <div className="flex items-center gap-2">
+               <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
+               <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
+             </div>
+             <a
+               href={`https://pagez.lovable.app/p/${project.slug}`}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
+             >
+               pagez.lovable.app/p/{project.slug}
+             </a>
+             <button
+               onClick={async () => {
+                 await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
+                 toast.success(t('preview.linkCopied'));
+               }}
+               className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
+             >
+               {t('preview.copy')}
+             </button>
+           </div>
+         )}
 
         {!isAdImage && !isVideoAd && editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">

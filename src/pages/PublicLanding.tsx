@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { LandingPagePreview } from '@/components/LandingPagePreview';
@@ -8,11 +8,13 @@ import { useOnboardingFlow } from '@/hooks/useOnboardingFlow';
 
 export default function PublicLanding() {
   const { slug } = useParams();
+  const [searchParams] = useSearchParams();
   const { flow } = useOnboardingFlow();
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [ownerIsFree, setOwnerIsFree] = useState(false);
+  const [versionImages, setVersionImages] = useState<string[] | null>(null);
 
   useEffect(() => {
     if (!slug) return;
@@ -32,6 +34,16 @@ export default function PublicLanding() {
       }
 
       setProject(data);
+
+      // Check if a specific version is requested via ?v= param
+      const vParam = searchParams.get('v');
+      if (vParam !== null) {
+        const vIdx = parseInt(vParam, 10);
+        const storedVersions = (data.text_content as any)?.lp_versions;
+        if (Array.isArray(storedVersions) && storedVersions[vIdx]?.images) {
+          setVersionImages(storedVersions[vIdx].images);
+        }
+      }
 
       const { data: ownerProfile } = await supabase
         .from('profiles')
@@ -54,7 +66,7 @@ export default function PublicLanding() {
     };
 
     load();
-  }, [slug]);
+  }, [slug, searchParams]);
 
   if (loading) {
     return (
@@ -85,6 +97,9 @@ export default function PublicLanding() {
   const effectiveFlow = project.generation_flow ?? flow;
   const shouldShowWatermarkUi = effectiveFlow === 'watermark' && ownerIsFree;
 
+  // Use version-specific images if available, otherwise fall back to project's generated_images
+  const images = versionImages || (project.generated_images as string[]) || [];
+
   return (
     <>
       <PixelTracker
@@ -98,7 +113,7 @@ export default function PublicLanding() {
         sections={project.sections || []}
         styleSeed={styleSeed}
         productName={project.name}
-        generatedImages={(project.generated_images as string[]) || []}
+        generatedImages={images}
         language={project.language || 'English'}
         price={project.price}
         currency={project.currency}
