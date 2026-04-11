@@ -134,6 +134,15 @@ async function handleOrderOrSubscription(supabase: any, event: any) {
       .eq("id", userId);
 
     console.log(`[FastSpring] Granted ${quota} projects to ${userId}, plan=${plan.name}`);
+
+    // ── Plan purchase email trigger ──
+    try {
+      const { data: up } = await supabase.from("profiles").select("email").eq("id", userId).single();
+      if (up?.email) {
+        const SU = Deno.env.get("SUPABASE_URL")!; const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        fetch(`${SU}/functions/v1/send-transactional-email`, { method: "POST", headers: { Authorization: `Bearer ${SK}`, "Content-Type": "application/json" }, body: JSON.stringify({ templateName: "plan-purchase", recipientEmail: up.email, idempotencyKey: `plan-purchase-fs-${userId}-${orderId}`, templateData: { planName: plan.name, credits: quota, billingPeriod: isYearly ? "yearly" : "monthly" } }) }).catch((e: unknown) => console.error("Plan email error:", e));
+      }
+    } catch (_) {}
   }
 }
 

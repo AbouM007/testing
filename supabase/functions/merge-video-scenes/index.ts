@@ -426,6 +426,21 @@ serve(async (req) => {
     tc.mergedVideoUrl = mergedVideoUrl;
     await sb.from("projects").update({ text_content: tc, status: "ready", updated_at: new Date().toISOString() }).eq("id", projectId);
 
+    // ── Project ready email trigger ──
+    try {
+      const { data: proj2 } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+      if (proj2?.user_id) {
+        const { data: op } = await sb.from("profiles").select("email").eq("id", proj2.user_id).single();
+        if (op?.email) {
+          fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-transactional-email`, {
+            method: "POST",
+            headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ templateName: "project-ready", recipientEmail: op.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: proj2.name || "Your project", projectId } }),
+          }).catch((e: unknown) => console.error("Project ready email error:", e));
+        }
+      }
+    } catch (_) {}
+
     console.log(`Merged video uploaded: ${mergedVideoUrl}`);
     return new Response(JSON.stringify({ success: true, mergedVideoUrl }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
