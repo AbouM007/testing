@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     const projectId = url.searchParams.get('project_id');
     const blockStr = url.searchParams.get('block');
+    const versionStr = url.searchParams.get('version');
 
     if (!projectId || blockStr === null) {
       return new Response('Missing project_id or block', { status: 400, headers: corsHeaders });
@@ -82,13 +83,18 @@ Deno.serve(async (req) => {
       return new Response('Invalid block index', { status: 400, headers: corsHeaders });
     }
 
+    const versionIndex = versionStr === null ? null : parseInt(versionStr, 10);
+    if (versionStr !== null && (isNaN(versionIndex) || versionIndex < 0)) {
+      return new Response('Invalid version index', { status: 400, headers: corsHeaders });
+    }
+
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
     const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const adminClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
 
     const { data: project, error } = await adminClient
       .from('projects')
-      .select('generated_images, generation_flow')
+      .select('generated_images, generation_flow, text_content')
       .eq('id', projectId)
       .single();
 
@@ -132,7 +138,9 @@ Deno.serve(async (req) => {
       console.log('serve-image: no auth header');
     }
 
-    const images = (project.generated_images as string[]) || [];
+    const storedVersions = ((project.text_content as any)?.lp_versions ?? null) as Array<{ images?: string[] }> | null;
+    const versionImages = versionIndex !== null ? storedVersions?.[versionIndex]?.images : null;
+    const images = (Array.isArray(versionImages) ? versionImages : (project.generated_images as string[])) || [];
     const imageUrl = images[blockIndex];
     if (!imageUrl) {
       return new Response('Block not found', { status: 404, headers: corsHeaders });
