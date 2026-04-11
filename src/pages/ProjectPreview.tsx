@@ -37,6 +37,7 @@ export default function ProjectPreview() {
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('mobile');
   const [showFormatMenu, setShowFormatMenu] = useState(false);
   const [published, setPublished] = useState(false);
+  const [publishedVersions, setPublishedVersions] = useState<Set<number>>(new Set());
   const [editMode, setEditMode] = useState(searchParams.get('edit') === 'true');
   const [downloading, setDownloading] = useState(false);
   const [dbProject, setDbProject] = useState<any>(null);
@@ -102,6 +103,14 @@ export default function ProjectPreview() {
       if (data) {
         setDbProject(data);
         setPublished(data.status === 'published');
+        // Restore which versions were published
+        const storedPublished = (data.text_content as any)?.published_versions;
+        if (Array.isArray(storedPublished)) {
+          setPublishedVersions(new Set(storedPublished));
+        } else if (data.status === 'published') {
+          // Legacy: if project is published but no per-version data, mark version 0
+          setPublishedVersions(new Set([0]));
+        }
         const imgs = (data.generated_images as string[]) || [];
         setLocalImages(imgs);
         // Initialize LP versions from stored data or create Version 0
@@ -520,31 +529,31 @@ export default function ProjectPreview() {
         </div>
         )}
 
-        {!isAdImage && !isVideoAd && published && project.slug && (
-          <div className="bg-background border-b-2 border-primary/30 px-6 py-3 flex items-center justify-center gap-3">
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
-            </div>
-            <a
-              href={`https://pagez.lovable.app/p/${project.slug}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
-            >
-              pagez.lovable.app/p/{project.slug}
-            </a>
-            <button
-              onClick={async () => {
-                await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
-                toast.success(t('preview.linkCopied'));
-              }}
-              className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
-            >
-              {t('preview.copy')}
-            </button>
-          </div>
-        )}
+         {!isAdImage && !isVideoAd && published && project.slug && lpVersions.length <= 1 && (
+           <div className="bg-background border-b-2 border-primary/30 px-6 py-3 flex items-center justify-center gap-3">
+             <div className="flex items-center gap-2">
+               <span className="inline-block w-2 h-2 rounded-full bg-primary animate-pulse" />
+               <span className="text-sm font-semibold text-foreground">{t('preview.liveAt')}</span>
+             </div>
+             <a
+               href={`https://pagez.lovable.app/p/${project.slug}`}
+               target="_blank"
+               rel="noopener noreferrer"
+               className="font-mono text-sm bg-primary/10 px-3 py-1 rounded-md text-primary font-semibold hover:bg-primary/20 transition-colors truncate max-w-[300px]"
+             >
+               pagez.lovable.app/p/{project.slug}
+             </a>
+             <button
+               onClick={async () => {
+                 await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}`);
+                 toast.success(t('preview.linkCopied'));
+               }}
+               className="bg-primary text-primary-foreground text-sm font-medium px-3 py-1 rounded-md hover:bg-primary/90 transition-colors"
+             >
+               {t('preview.copy')}
+             </button>
+           </div>
+         )}
 
         {!isAdImage && !isVideoAd && editMode && (
           <div className="bg-primary/10 border-b border-primary/20 px-6 py-2 text-center">
@@ -657,39 +666,72 @@ export default function ProjectPreview() {
                   </div>
 
                   {/* Publish */}
-                  <button
-                    onClick={async () => {
-                      if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
-                      setCurrentVersionIndex(vIdx);
-                      setLocalImages(v.images);
-                      setPublishing(true);
-                      try {
-                        const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
-                        const slug = baseSlug || id!.slice(0, 8);
-                        const { error } = await supabase.from('projects')
-                          .update({ status: 'published', slug, generated_images: v.images.map(u => u.split('?')[0]), updated_at: new Date().toISOString() })
-                          .eq('id', id);
-                        if (error) throw error;
-                        setPublished(true);
-                        setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug } : prev);
-                        toast.success(lang === 'ar' ? `تم نشر ${v.label}` : `${v.label} published!`);
-                      } catch {
-                        toast.error(t('preview.publishFailed'));
-                      } finally {
-                        setPublishing(false);
-                      }
-                    }}
-                    disabled={publishing}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow-md ${
-                      !canUserPublish ? 'bg-secondary/60 text-muted-foreground border border-border'
-                        : published && vIdx === currentVersionIndex ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                        : 'bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20'
-                    }`}
-                  >
-                    {publishing ? <Loader2 className="w-4 h-4 animate-spin" />
-                      : published && vIdx === currentVersionIndex ? <><Globe className="w-4 h-4" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
-                      : <><Share2 className="w-4 h-4" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
-                  </button>
+                  <div className="relative">
+                    <button
+                      onClick={async () => {
+                        if (!canUserPublish) { toast.error(t('preview.publishProToast')); return; }
+                        if (publishedVersions.has(vIdx)) return; // already published
+                        setPublishing(true);
+                        try {
+                          const baseSlug = project.name.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF\u4e00-\u9fff]+/g, '-').replace(/(^-|-$)/g, '');
+                          const slug = baseSlug || id!.slice(0, 8);
+                          const newPublishedSet = new Set(publishedVersions);
+                          newPublishedSet.add(vIdx);
+                          const existingTextContent = (dbProject?.text_content as any) || {};
+                          const { error } = await supabase.from('projects')
+                            .update({
+                              status: 'published',
+                              slug,
+                              generated_images: v.images.map(u => u.split('?')[0]),
+                              text_content: { ...existingTextContent, published_versions: Array.from(newPublishedSet) },
+                              updated_at: new Date().toISOString(),
+                            })
+                            .eq('id', id);
+                          if (error) throw error;
+                          setPublished(true);
+                          setPublishedVersions(newPublishedSet);
+                          setDbProject((prev: any) => prev ? { ...prev, status: 'published', slug, text_content: { ...(prev.text_content || {}), published_versions: Array.from(newPublishedSet) } } : prev);
+                          toast.success(lang === 'ar' ? `تم نشر ${v.label}` : `${v.label} published!`);
+                        } catch {
+                          toast.error(t('preview.publishFailed'));
+                        } finally {
+                          setPublishing(false);
+                        }
+                      }}
+                      disabled={publishing}
+                      className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all shadow-sm hover:shadow-md ${
+                        !canUserPublish ? 'bg-secondary/60 text-muted-foreground border border-border'
+                          : publishedVersions.has(vIdx) ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          : 'bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20'
+                      }`}
+                    >
+                      {publishing ? <Loader2 className="w-4 h-4 animate-spin" />
+                        : publishedVersions.has(vIdx) ? <><Globe className="w-4 h-4" /> {lang === 'ar' ? 'منشور' : 'Published'}</>
+                        : <><Share2 className="w-4 h-4" /> {lang === 'ar' ? 'نشر' : 'Publish'}</>}
+                    </button>
+                    {/* Show version-specific link */}
+                    {publishedVersions.has(vIdx) && project.slug && (
+                      <div className="mt-2 flex flex-col items-center gap-1">
+                        <a
+                          href={`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-mono text-[11px] bg-primary/10 px-2 py-0.5 rounded text-primary hover:bg-primary/20 transition-colors truncate max-w-[220px]"
+                        >
+                          pagez.lovable.app/p/{project.slug}?v={vIdx}
+                        </a>
+                        <button
+                          onClick={async () => {
+                            await navigator.clipboard.writeText(`https://pagez.lovable.app/p/${project.slug}?v=${vIdx}`);
+                            toast.success(lang === 'ar' ? 'تم نسخ الرابط' : 'Link copied!');
+                          }}
+                          className="text-[10px] text-primary hover:underline"
+                        >
+                          {lang === 'ar' ? 'نسخ' : 'Copy link'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   {/* Select / Active */}
                   {vIdx !== currentVersionIndex ? (
