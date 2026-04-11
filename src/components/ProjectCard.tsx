@@ -50,7 +50,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
 
   const [publishing, setPublishing] = useState(false);
   const [publishedUrl, setPublishedUrl] = useState<string | null>(
-    project.status === 'published' && project.slug ? `https://pagez.lovable.app/p/${project.slug}?t=${project.updated_at ? new Date(project.updated_at).getTime() : Date.now()}` : null
+    project.status === 'published' && project.slug ? `https://pagez.lovable.app/p/${project.slug}?t=${project.updatedAt ? new Date(project.updatedAt).getTime() : Date.now()}` : null
   );
   const [showPublishDialog, setShowPublishDialog] = useState(false);
   const [copied, setCopied] = useState(false);
