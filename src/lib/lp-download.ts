@@ -276,7 +276,40 @@ export async function estimateFormatSizes(
 }
 
 export function prepareDownloadWindow() {
-  return null;
+  const isMobile = isLikelyMobileDevice();
+  const isIOS = typeof navigator !== 'undefined' && (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+
+  if (!isMobile || !isIOS || typeof window === 'undefined') return null;
+
+  try {
+    const helperWindow = window.open('', '_blank');
+    if (!helperWindow) return null;
+
+    helperWindow.document.open();
+    helperWindow.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <meta charset="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <title>Preparing download</title>
+        </head>
+        <body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f8fafc;color:#0f172a;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:24px;">
+          <div style="max-width:560px;width:100%;background:white;border-radius:24px;padding:24px;box-shadow:0 20px 60px rgba(15,23,42,.12);text-align:center;">
+            <h1 style="margin:0 0 8px;font-size:24px;">Preparing your file</h1>
+            <p style="margin:0;color:#475569;line-height:1.5;">Please wait while we prepare your download. This page will update automatically.</p>
+          </div>
+        </body>
+      </html>
+    `);
+    helperWindow.document.close();
+    return helperWindow;
+  } catch {
+    return null;
+  }
 }
 
 export async function triggerBlobDownload(
@@ -286,11 +319,6 @@ export async function triggerBlobDownload(
 ): Promise<BlobDeliveryResult> {
   const downloadUrl = URL.createObjectURL(blob);
   const pendingWindow = options?.pendingWindow ?? null;
-
-  // Always close any pending helper window — we handle download inline now
-  if (pendingWindow && !pendingWindow.closed) {
-    try { pendingWindow.close(); } catch { /* ignore */ }
-  }
 
   // Blob-based download — works cross-origin, no redirect
   const link = document.createElement('a');
@@ -308,24 +336,28 @@ export async function triggerBlobDownload(
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   if (isMobile && isIOS) {
-    // iOS Safari ignores the download attribute on blob URLs.
-    // Open the blob in a new tab so the user can long-press → Save Image,
-    // or use the helper page with an explicit save button.
-    const helperWindow = window.open('', '_blank');
+    const helperWindow = pendingWindow && !pendingWindow.closed ? pendingWindow : null;
     if (helperWindow) {
       writePendingDownloadWindow(helperWindow, downloadUrl, filename, blob.type || 'application/octet-stream');
-      // Keep the blob URL alive for the helper page
       window.setTimeout(() => {
         if (link.parentNode) link.parentNode.removeChild(link);
       }, 500);
-      // Don't revoke immediately — helper page still needs the URL
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 120_000);
     } else {
-      // Popup blocked — revoke after short delay
-      window.setTimeout(() => {
-        if (link.parentNode) link.parentNode.removeChild(link);
-        URL.revokeObjectURL(downloadUrl);
-      }, 3000);
+      // Fallback if no user-initiated helper tab was opened
+      const fallbackWindow = window.open('', '_blank');
+      if (fallbackWindow) {
+        writePendingDownloadWindow(fallbackWindow, downloadUrl, filename, blob.type || 'application/octet-stream');
+        window.setTimeout(() => {
+          if (link.parentNode) link.parentNode.removeChild(link);
+        }, 500);
+        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 120_000);
+      } else {
+        window.setTimeout(() => {
+          if (link.parentNode) link.parentNode.removeChild(link);
+          URL.revokeObjectURL(downloadUrl);
+        }, 3000);
+      }
     }
   } else {
     window.setTimeout(() => {

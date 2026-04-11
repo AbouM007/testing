@@ -8,7 +8,7 @@ import { generateUniqueSlug } from '@/lib/generate-slug';
 import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { exportLandingPageImage, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
+import { exportLandingPageImage, prepareDownloadWindow, triggerBlobDownload, type DownloadFormat } from '@/lib/lp-download';
 import { buildPublishedProjectUrl } from '@/lib/published-url';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -104,6 +104,8 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
   const handleDownload = async (format: 'png' | 'jpeg' | 'webp') => {
     setDownloadingFormat(true);
     try {
+      const pendingWindow = prepareDownloadWindow();
+
       const { data } = await supabase.from('projects').select('generated_images').eq('id', project.id).single();
       const images = (data?.generated_images as string[]) || [];
       if (!images.length) { toast.error(t('preview.noImages')); return; }
@@ -114,7 +116,7 @@ export function ProjectCard({ project, onStatusChange, onDelete, onRename }: Pro
         format: format as DownloadFormat,
       });
 
-      const delivery = await triggerBlobDownload(blob, `${project.name}.${exportedFormat}`);
+      const delivery = await triggerBlobDownload(blob, `${project.name}.${exportedFormat}`, { pendingWindow });
       if (delivery === 'shared') {
         toast.success('Share sheet opened — save the file to your device.');
       } else {
