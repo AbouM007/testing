@@ -2647,6 +2647,32 @@ ${productRef}`,
               .from('profiles')
               .update({ generation_cooldown_until: null, updated_at: new Date().toISOString() })
               .eq('id', callerUserId);
+
+            // ── Project ready email trigger ──
+            try {
+              const { data: ownerProfile } = await storageClient
+                .from('profiles')
+                .select('email')
+                .eq('id', callerUserId)
+                .single();
+
+              if (ownerProfile?.email) {
+                const SUPABASE_URL_ENV = Deno.env.get('SUPABASE_URL');
+                const SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+                if (SUPABASE_URL_ENV && SRK) {
+                  fetch(`${SUPABASE_URL_ENV}/functions/v1/send-transactional-email`, {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${SRK}`, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      templateName: 'project-ready',
+                      recipientEmail: ownerProfile.email,
+                      idempotencyKey: `project-ready-${projectId}`,
+                      templateData: { projectName: body.productName || 'Your project', projectId },
+                    }),
+                  }).catch((err: unknown) => console.error('Project ready email error:', err));
+                }
+              }
+            } catch (emailErr) { console.error('Project ready email failed:', emailErr); }
           }
         }
       }

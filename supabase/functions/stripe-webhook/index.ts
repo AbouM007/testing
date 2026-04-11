@@ -151,6 +151,14 @@ Deno.serve(async (req) => {
           if (amountTotal > 0) {
             await createAffiliateCommission(supabase, userId, amountTotal, `${planName} plan (Stripe)`);
           }
+
+          // ── Plan purchase email trigger ──
+          try {
+            const { data: up } = await supabase.from("profiles").select("email").eq("id", userId).single();
+            if (up?.email) {
+              await supabase.functions.invoke("send-transactional-email", { body: { templateName: "plan-purchase", recipientEmail: up.email, idempotencyKey: `plan-purchase-stripe-${userId}-${subscriptionId}`, templateData: { planName, credits: quotaProjects || credits, billingPeriod: session.metadata?.yearly === 'true' ? 'yearly' : 'monthly' } } });
+            }
+          } catch (emailErr) { console.error("Plan purchase email error:", emailErr); }
         } else {
           console.error("No userId found in session metadata!");
         }

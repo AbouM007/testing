@@ -313,6 +313,15 @@ async function handlePaymentSuccess(supabase: any, payload: any, eventType: stri
     })
     .eq("id", userId);
 
+  // ── Plan purchase email trigger ──
+  try {
+    const { data: up } = await supabase.from("profiles").select("email").eq("id", userId).single();
+    if (up?.email) {
+      const SU = Deno.env.get("SUPABASE_URL")!; const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      fetch(`${SU}/functions/v1/send-transactional-email`, { method: "POST", headers: { Authorization: `Bearer ${SK}`, "Content-Type": "application/json" }, body: JSON.stringify({ templateName: "plan-purchase", recipientEmail: up.email, idempotencyKey: `plan-purchase-dodo-${userId}-${subId}`, templateData: { planName: plan.name, credits: quota, billingPeriod: isYearly ? "yearly" : "monthly" } }) }).catch((e: unknown) => console.error("Plan email error:", e));
+    }
+  } catch (_) {}
+
   console.log(`[DodoPay] Granted ${quota} AI credits to ${userId}, plan=${plan.name}, sub=${subId}`);
 }
 
