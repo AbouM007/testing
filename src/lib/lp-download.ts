@@ -6,6 +6,24 @@ export type BlobDeliveryResult = 'downloaded' | 'shared';
 const MAX_CANVAS_EDGE = 16384;
 const MAX_CANVAS_AREA = 268_000_000;
 
+// ---------- Canvas cache ----------
+// Avoids rebuilding (and re-fetching all images) when the user opens the
+// format menu (size estimation) and then clicks a format (export).
+let _cachedCanvas: HTMLCanvasElement | null = null;
+let _cachedCanvasKey = '';
+let _cachedCleanups: Array<() => void> = [];
+
+function getCacheKey(imageUrls: string[], projectId?: string) {
+  return `${projectId || ''}::${imageUrls.join('|')}`;
+}
+
+function invalidateCanvasCache() {
+  _cachedCleanups.forEach(fn => fn());
+  _cachedCleanups = [];
+  _cachedCanvas = null;
+  _cachedCanvasKey = '';
+}
+
 function isLikelyMobileDevice() {
   if (typeof navigator === 'undefined') return false;
   const touchCapable = navigator.maxTouchPoints > 1;
@@ -119,8 +137,20 @@ async function getProjectImageUrl(projectId: string, blockIndex: number, fallbac
 async function buildStitchedCanvas(
   imageUrls: string[],
   projectId?: string,
+  onProgress?: (loaded: number, total: number) => void,
 ): Promise<{ canvas: HTMLCanvasElement; cleanupFns: Array<() => void> }> {
+  // Return cached canvas if available
+  const key = getCacheKey(imageUrls, projectId);
+  if (_cachedCanvas && _cachedCanvasKey === key) {
+    return { canvas: _cachedCanvas, cleanupFns: [] }; // don't hand out cleanup — cache owns them
+  }
+
+  // Invalidate any stale cache first
+  invalidateCanvasCache();
+
   const cleanupFns: Array<() => void> = [];
+  const total = imageUrls.length;
+  let loaded = 0;
 
   const loadedImages = await Promise.all(
     imageUrls.map(async (url, index) => {
@@ -135,6 +165,8 @@ async function buildStitchedCanvas(
         cleanupFns.push(() => URL.revokeObjectURL(sourceUrl));
       }
 
+      loaded++;
+      onProgress?.(loaded, total);
       return asset.image;
     })
   );
@@ -169,19 +201,26 @@ async function buildStitchedCanvas(
     y += scaledHeight;
   }
 
-  return { canvas, cleanupFns };
+  // Store in cache
+  _cachedCanvas = canvas;
+  _cachedCanvasKey = key;
+  _cachedCleanups = cleanupFns;
+
+  return { canvas, cleanupFns: [] }; // cache owns cleanups
 }
 
 export async function exportLandingPageImage({
   imageUrls,
   projectId,
   format,
+  onProgress,
 }: {
   imageUrls: string[];
   projectId?: string;
   format: DownloadFormat;
+  onProgress?: (loaded: number, total: number) => void;
 }) {
-  const { canvas, cleanupFns } = await buildStitchedCanvas(imageUrls, projectId);
+  const { canvas } = await buildStitchedCanvas(imageUrls, projectId, onProgress);
 
   try {
     const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png';
@@ -199,9 +238,9 @@ export async function exportLandingPageImage({
     if (!exportedBlob) throw new Error('Canvas export failed');
 
     return { blob: exportedBlob, format: exportedFormat };
-  } finally {
-    cleanupFns.forEach((cleanup) => cleanup());
-  }
+  } catch (err) {
+    throw err;
+  } 
 }
 
 /** Pre-compute file sizes for all 3 formats by stitching canvas once */
@@ -209,7 +248,7 @@ export async function estimateFormatSizes(
   imageUrls: string[],
   projectId?: string,
 ): Promise<Record<DownloadFormat, number>> {
-  const { canvas, cleanupFns } = await buildStitchedCanvas(imageUrls, projectId);
+  const { canvas } = await buildStitchedCanvas(imageUrls, projectId);
 
   try {
     const formats: DownloadFormat[] = ['webp', 'jpeg', 'png'];
@@ -231,9 +270,9 @@ export async function estimateFormatSizes(
     );
 
     return sizes as Record<DownloadFormat, number>;
-  } finally {
-    cleanupFns.forEach((cleanup) => cleanup());
-  }
+  } catch (err) {
+    throw err;
+  } 
 }
 
 export function prepareDownloadWindow() {
