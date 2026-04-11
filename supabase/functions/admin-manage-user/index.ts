@@ -396,7 +396,7 @@ async function handleUpdate(
         const SB_ANON = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
 
         if (SB_URL && SB_SRK && SB_ANON) {
-          fetch(`${SB_URL}/functions/v1/send-transactional-email`, {
+          const emailResponse = await fetch(`${SB_URL}/functions/v1/send-transactional-email`, {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${SB_SRK}`,
@@ -413,7 +413,15 @@ async function handleUpdate(
                 description: typeof body.description === 'string' ? body.description.trim() : '',
               },
             }),
-          }).catch((err: unknown) => console.error('Admin credit grant email error:', err));
+          });
+
+          if (!emailResponse.ok) {
+            const errorText = await emailResponse.text().catch(() => '');
+            console.error('Admin credit grant email request failed:', {
+              status: emailResponse.status,
+              body: errorText,
+            });
+          }
         }
       }
     } catch (emailErr) {
