@@ -103,6 +103,14 @@ export default function ProjectPreview() {
       if (data) {
         setDbProject(data);
         setPublished(data.status === 'published');
+        // Restore which versions were published
+        const storedPublished = (data.text_content as any)?.published_versions;
+        if (Array.isArray(storedPublished)) {
+          setPublishedVersions(new Set(storedPublished));
+        } else if (data.status === 'published') {
+          // Legacy: if project is published but no per-version data, mark version 0
+          setPublishedVersions(new Set([0]));
+        }
         const imgs = (data.generated_images as string[]) || [];
         setLocalImages(imgs);
         // Initialize LP versions from stored data or create Version 0
