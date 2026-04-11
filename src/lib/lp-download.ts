@@ -253,29 +253,6 @@ export async function triggerBlobDownload(
     try { pendingWindow.close(); } catch { /* ignore */ }
   }
 
-  const nav = navigator as Navigator & {
-    canShare?: (data?: ShareData) => boolean;
-    share?: (data?: ShareData) => Promise<void>;
-  };
-
-  // Try Web Share API on mobile (for native "Save to Photos" etc.)
-  try {
-    const mimeType = blob.type || 'application/octet-stream';
-    const file = new File([blob], filename, { type: mimeType });
-
-    if (nav.share && nav.canShare?.({ files: [file] })) {
-      try {
-        await nav.share({ files: [file], title: filename });
-        window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
-        return 'shared';
-      } catch {
-        // User cancelled or share failed — fall through to blob download
-      }
-    }
-  } catch {
-    // File constructor/share may fail on older browsers
-  }
-
   // Blob-based download — works cross-origin, no redirect
   const link = document.createElement('a');
   link.href = downloadUrl;
@@ -284,10 +261,39 @@ export async function triggerBlobDownload(
   document.body.appendChild(link);
   link.click();
 
-  window.setTimeout(() => {
-    if (link.parentNode) link.parentNode.removeChild(link);
-    URL.revokeObjectURL(downloadUrl);
-  }, 3000);
+  // On iOS Safari, <a download> on blob URLs may silently fail.
+  // Detect this and fall back to opening a helper page where the user can
+  // long-press the image or tap "Save file" to persist it to their device.
+  const isMobile = isLikelyMobileDevice();
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  if (isMobile && isIOS) {
+    // iOS Safari ignores the download attribute on blob URLs.
+    // Open the blob in a new tab so the user can long-press → Save Image,
+    // or use the helper page with an explicit save button.
+    const helperWindow = window.open('', '_blank');
+    if (helperWindow) {
+      writePendingDownloadWindow(helperWindow, downloadUrl, filename, blob.type || 'application/octet-stream');
+      // Keep the blob URL alive for the helper page
+      window.setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+      }, 500);
+      // Don't revoke immediately — helper page still needs the URL
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 120_000);
+    } else {
+      // Popup blocked — revoke after short delay
+      window.setTimeout(() => {
+        if (link.parentNode) link.parentNode.removeChild(link);
+        URL.revokeObjectURL(downloadUrl);
+      }, 3000);
+    }
+  } else {
+    window.setTimeout(() => {
+      if (link.parentNode) link.parentNode.removeChild(link);
+      URL.revokeObjectURL(downloadUrl);
+    }, 3000);
+  }
 
   return 'downloaded';
 }
