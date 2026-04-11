@@ -30,7 +30,7 @@ interface IntakeFormProps {
 export function IntakeForm({ onSubmit, onChange, isGenerating = false, generationStep, userCredits = 0, userPlan = 'free', retryMode = false, pricingModel = 'credits', userQuota = 0 }: IntakeFormProps) {
   const { t, lang } = useLanguage();
   const { flow: onboardingFlow } = useOnboardingFlow();
-  const isProjectsModel = pricingModel === 'projects';
+  const isProjectsModel = false; // Migrated to AI Credits model
   const [step, setStep] = useState(0);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showManual, setShowManual] = useState(false);
