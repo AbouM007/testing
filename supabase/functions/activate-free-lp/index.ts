@@ -207,6 +207,7 @@ Deno.serve(async (req) => {
       console.error('Low balance email check failed:', emailErr);
     }
 
+    const { error: statusError } = await adminClient
       .from('projects')
       .update({ status: 'generating' })
       .eq('id', project.id);
