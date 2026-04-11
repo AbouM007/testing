@@ -343,22 +343,25 @@ export default function ProjectPreview() {
     const safeName = (project?.name || 'landing-page').replace(/[^a-z0-9-_]+/gi, '-').replace(/-+/g, '-').replace(/(^-|-$)/g, '');
 
     setDownloading(true);
-    toast.loading(t('preview.preparingDownload') || 'Preparing download...', { id: toastId });
+    toast.loading(lang === 'ar' ? 'جارٍ تحميل الصور 0/' + imageUrls.length + '…' : `Loading images 0/${imageUrls.length}…`, { id: toastId });
 
     try {
       const { blob, format: exportedFormat } = await exportLandingPageImage({
         imageUrls,
         projectId: id,
         format: format as DownloadFormat,
+        onProgress: (loaded, total) => {
+          if (loaded < total) {
+            toast.loading(lang === 'ar' ? `جارٍ تحميل الصور ${loaded}/${total}…` : `Loading images ${loaded}/${total}…`, { id: toastId });
+          } else {
+            toast.loading(lang === 'ar' ? 'جارٍ تجهيز الملف…' : 'Preparing file…', { id: toastId });
+          }
+        },
       });
 
       const delivery = await triggerBlobDownload(blob, `${safeName}.${exportedFormat}`);
 
-      if (delivery === 'shared') {
-        toast.success('Share sheet opened — save the file to your device.', { id: toastId });
-      } else {
-        toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }), { id: toastId });
-      }
+      toast.success(t('preview.downloadedAs', { format: exportedFormat.toUpperCase() }), { id: toastId });
     } catch (err) {
       console.error('Download failed:', err);
       toast.error(t('preview.downloadFailed') || 'Download failed. Please try again.', { id: toastId });
