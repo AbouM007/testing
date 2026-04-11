@@ -536,8 +536,8 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                 <label className="text-sm font-medium text-foreground">{t('intake.lpStyle')}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {LP_TYPES.map((lpType) => {
-                    const effectiveCredits = isProjectsModel ? userQuota : (onboardingFlow === 'watermark' && userCredits === 0 ? 5 : userCredits);
-                    const isGuest = userPlan === 'free' && userCredits === 0 && !isProjectsModel && onboardingFlow !== 'watermark';
+                    const effectiveCredits = userQuota;
+                    const isGuest = userPlan === 'free' && userQuota === 0 && onboardingFlow !== 'watermark';
                     const isLockedByAuth = lpType.value !== 'simple' && isGuest;
                     const isLockedByCredits = !isLockedByAuth && lpType.value !== 'simple' && effectiveCredits < lpType.credits;
                     const isLocked = isLockedByAuth || isLockedByCredits;
@@ -671,14 +671,11 @@ export function IntakeForm({ onSubmit, onChange, isGenerating = false, generatio
                {(() => {
                  const selectedLp = LP_TYPES.find(lp => lp.value === form.lpType);
                  const creditCost = selectedLp?.credits ?? 5;
-                 const projectCost = getLpProjectCost(form.lpType);
-                 const displayCost = isProjectsModel ? projectCost : creditCost;
-                 const userBalance = isProjectsModel ? userQuota : userCredits;
-                 const unitLabel = isProjectsModel
-                   ? (lang === 'ar' ? 'مشاريع' : displayCost === 1 ? 'project' : 'projects')
-                   : t('intake.credits');
+                 const displayCost = creditCost;
+                 const userBalance = userQuota;
+                 const unitLabel = t('intake.credits');
                  const insufficient = userBalance < displayCost;
-                 const CostIcon = isProjectsModel ? FolderKanban : Zap;
+                 const CostIcon = Sparkles;
                  return (
                    <div className="mt-3 space-y-2">
                      <div className={`flex items-center justify-center gap-1.5 text-xs font-semibold rounded-lg px-3 py-2 ${
