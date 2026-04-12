@@ -1093,6 +1093,24 @@ Deno.serve(async (req) => {
       }).eq("id", projectId);
 
       console.log(`[UGC-V3] Project READY ✅`);
+
+      // Send project-ready email
+      try {
+        const { data: projOwner } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+        if (projOwner?.user_id) {
+          const { data: ownerProfile } = await sb.from("profiles").select("email").eq("id", projOwner.user_id).single();
+          if (ownerProfile?.email) {
+            const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+            const er = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK, "Content-Type": "application/json" },
+              body: JSON.stringify({ templateName: "project-ready", recipientEmail: ownerProfile.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: projOwner.name || "Your project", projectId } }),
+            });
+            if (!er.ok) { const t = await er.text().catch(() => ""); console.error("[UGC-V3] Project ready email error:", er.status, t); }
+          }
+        }
+      } catch (emailErr) { console.error("[UGC-V3] Failed to send project-ready email:", emailErr); }
+
       return json({ ok: true, publicClipUrl });
     }
 
@@ -1290,6 +1308,24 @@ Deno.serve(async (req) => {
       }).eq("id", projectId);
 
       console.log(`[UGC-V3] Project READY ✅ (${targetDuration}s)`);
+
+      // Send project-ready email
+      try {
+        const { data: projOwner2 } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+        if (projOwner2?.user_id) {
+          const { data: ownerProfile2 } = await sb.from("profiles").select("email").eq("id", projOwner2.user_id).single();
+          if (ownerProfile2?.email) {
+            const AK2 = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+            const er2 = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK2, "Content-Type": "application/json" },
+              body: JSON.stringify({ templateName: "project-ready", recipientEmail: ownerProfile2.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: projOwner2.name || "Your project", projectId } }),
+            });
+            if (!er2.ok) { const t = await er2.text().catch(() => ""); console.error("[UGC-V3] Project ready email error:", er2.status, t); }
+          }
+        }
+      } catch (emailErr) { console.error("[UGC-V3] Failed to send project-ready email:", emailErr); }
+
       return json({ ok: true, publicClipUrl });
     }
 

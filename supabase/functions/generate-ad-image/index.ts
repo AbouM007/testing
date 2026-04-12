@@ -361,6 +361,31 @@ LANGUAGE: ALL text is in ${language}${isArabic ? " — RTL layout, proper Arabic
 
     console.log(`[AdImage] 4K ad image ready for ${projectId}: ${publicUrl}`);
 
+    // Send project-ready email
+    try {
+      const { data: projInfo } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
+      const ownerId = projInfo?.user_id;
+      const { data: ownerProfile } = ownerId ? await sb.from("profiles").select("email").eq("id", ownerId).single() : { data: null };
+      if (ownerProfile?.email) {
+        const SU = Deno.env.get("SUPABASE_URL")!;
+        const SK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+        const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
+        const er = await fetch(`${SU}/functions/v1/send-transactional-email`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${SK}`, apikey: AK, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            templateName: "project-ready",
+            recipientEmail: ownerProfile.email,
+            idempotencyKey: `project-ready-${projectId}`,
+            templateData: { projectName: projInfo?.name || "Your project", projectId },
+          }),
+        });
+        if (!er.ok) { const t = await er.text().catch(() => ""); console.error("[AdImage] Project ready email error:", er.status, t); }
+      }
+    } catch (emailErr) {
+      console.error("[AdImage] Failed to send project-ready email:", emailErr);
+    }
+
     return new Response(JSON.stringify({ success: true, imageUrl: publicUrl }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
