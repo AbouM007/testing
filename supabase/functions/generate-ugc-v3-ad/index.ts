@@ -704,7 +704,7 @@ async function dispatchVeo3Extend(args: {
   const payload = {
     taskId: args.taskId,
     prompt: args.prompt,
-    model: "veo3_lite",
+    model: "lite",
     callBackUrl: args.callBackUrl,
   };
 
