@@ -969,12 +969,13 @@ function fireVeoJob(args: {
   referenceImageUrl: string | null;
   sceneIndex: number;
   totalScenes: number;
+  pipelineModel?: string;
 }) {
-  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes } = args;
+  const { supabaseUrl, supabaseServiceKey, projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes, pipelineModel } = args;
   
   const functionName = "generate-veo-video";
   const functionUrl = `${supabaseUrl}/functions/v1/${functionName}`;
-  const body = { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes };
+  const body = { projectId, prompt, aspectRatio, durationSeconds, referenceImageUrl, sceneIndex, totalScenes, pipelineModel };
 
   const label = referenceImageUrl ? "image-to-video" : "text-to-video";
   console.log(`[Sora2] Firing ${label} scene ${sceneIndex + 1}/${totalScenes} for project ${projectId} (${durationSeconds}s, ${aspectRatio})`);
@@ -1074,7 +1075,7 @@ serve(async (req) => {
           storageSuffix: "first-frame.png",
           sb,
         });
-        console.log(`[Orchestrator/Seedance] First frame: ${firstFrameUrl ? firstFrameUrl.substring(0, 80) : "FAILED — falling back to product image"}`);
+        console.log(`[Orchestrator/Seedance] First frame: ${firstFrameUrl ? (firstFrameUrl as string).substring(0, 80) : "FAILED — falling back to product image"}`);
       }
       const effectiveFirstFrame = firstFrameUrl || productImageUrl;
 
@@ -1122,7 +1123,8 @@ serve(async (req) => {
         }).eq("id", projectId);
 
         // Fire 3 seedance jobs: A-roll scenes use first frame, B-roll uses product image
-        EdgeRuntime.waitUntil(
+        // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+        (globalThis as any).EdgeRuntime.waitUntil(
           Promise.all([
             fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene0Prompt, aspectRatio: veoAspectRatio, durationSeconds: 12, referenceImageUrl: effectiveFirstFrame, sceneIndex: 0, totalScenes: 3, pipelineModel: "seedance" }),
             fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene1Prompt, aspectRatio: veoAspectRatio, durationSeconds: 8, referenceImageUrl: productImageUrl, sceneIndex: 1, totalScenes: 3, pipelineModel: "seedance" }),
@@ -1169,7 +1171,8 @@ serve(async (req) => {
         }).eq("id", projectId);
 
         // Fire 2 seedance jobs — both use the same first frame
-        EdgeRuntime.waitUntil(
+        // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+        (globalThis as any).EdgeRuntime.waitUntil(
           Promise.all([
             fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene0Prompt, aspectRatio: veoAspectRatio, durationSeconds: 12, referenceImageUrl: effectiveFirstFrame, sceneIndex: 0, totalScenes: 2, pipelineModel: "seedance" }),
             fireVeoJob({ supabaseUrl, supabaseServiceKey, projectId, prompt: scene1Prompt, aspectRatio: veoAspectRatio, durationSeconds: 4, referenceImageUrl: effectiveFirstFrame, sceneIndex: 1, totalScenes: 2, pipelineModel: "seedance" }),
@@ -1331,7 +1334,8 @@ serve(async (req) => {
       }).eq("id", projectId);
 
       // Step 6: Fire both Kie.ai jobs
-      EdgeRuntime.waitUntil(
+      // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+      (globalThis as any).EdgeRuntime.waitUntil(
         Promise.all([
           fireVeoJob({
             supabaseUrl, supabaseServiceKey, projectId,
@@ -1410,7 +1414,8 @@ serve(async (req) => {
       updated_at: new Date().toISOString(),
     }).eq("id", projectId);
 
-    EdgeRuntime.waitUntil(
+    // @ts-ignore EdgeRuntime is available in Supabase edge runtime
+    (globalThis as any).EdgeRuntime.waitUntil(
       fireVeoJob({
         supabaseUrl, supabaseServiceKey, projectId,
         prompt: videoPrompt, aspectRatio: veoAspectRatio, durationSeconds: effectiveVideoLength,

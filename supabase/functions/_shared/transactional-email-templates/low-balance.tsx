@@ -15,7 +15,7 @@ interface LowBalanceProps {
 const LowBalanceEmail = ({ remainingCredits = 5 }: LowBalanceProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Your {SITE_NAME} AI credits are running low ({remainingCredits} left)</Preview>
+    <Preview>{`Your ${SITE_NAME} AI credits are running low (${remainingCredits} left)`}</Preview>
     <Body style={main}>
       <Container style={container}>
         <div style={logoRow}>
