@@ -33,7 +33,7 @@ export default function AppLayout() {
       <div className="min-h-screen flex w-full bg-background" dir="ltr">
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between">
+          <header className="h-14 shrink-0 border-b border-border bg-card px-4 flex items-center justify-between sticky top-0 z-30">
             <SidebarTrigger />
             <div className="flex items-center gap-2 shrink-0">
               {user && profile && (
