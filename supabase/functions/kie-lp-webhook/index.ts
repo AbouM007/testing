@@ -137,7 +137,7 @@ serve(async (req) => {
 
       // Update generated_images array in the project
       const { data: project } = await sb.from("projects")
-        .select("generated_images, text_content, status, user_id, sections, is_non_latin, generation_flow")
+        .select("generated_images, text_content, status, user_id, sections, is_non_latin, generation_flow, name")
         .eq("id", projectId)
         .single();
 

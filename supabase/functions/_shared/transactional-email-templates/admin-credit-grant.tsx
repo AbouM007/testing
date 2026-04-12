@@ -17,7 +17,7 @@ interface AdminCreditGrantProps {
 const AdminCreditGrantEmail = ({ amount = 10, newBalance = 50, description = '' }: AdminCreditGrantProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Your {SITE_NAME} balance has been updated (+{amount} AI credits)</Preview>
+    <Preview>{`Your ${SITE_NAME} balance has been updated (+${amount} AI credits)`}</Preview>
     <Body style={main}>
       <Container style={container}>
         <div style={logoRow}>
