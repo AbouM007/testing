@@ -571,7 +571,7 @@ async function dispatchVeo3Generate(args: {
   const kieAspect = args.aspectRatio === "16:9" ? "16:9" : "9:16";
 
   const payload: any = {
-    model: "veo3_fast",
+    model: "veo3_lite",
     prompt: args.prompt,
     aspect_ratio: kieAspect,
     generationType: "FIRST_AND_LAST_FRAMES_2_VIDEO",
@@ -618,7 +618,7 @@ async function dispatchVeo3Extend(args: {
   const payload = {
     taskId: args.taskId,
     prompt: args.prompt,
-    model: "veo3_fast",
+    model: "veo3_lite",
     callBackUrl: args.callBackUrl,
   };
 
