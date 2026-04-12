@@ -850,12 +850,18 @@ Deno.serve(async (req) => {
         : veoLanguage;
 
       // ── Build the Veo3 prompt for the initial 8-second clip ──
-      const veo3Prompt = script?.veo3Prompt ||
-        [
-          // ── LANGUAGE FIRST — Veo3 defaults to English if not forced upfront ──
-          `SPOKEN LANGUAGE: ${langLine}. The presenter speaks ONLY in ${langLine} throughout the entire video. NO English. NO other language.`,
-          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip0.scriptPart}"`,
-          isArabic ? `IMPORTANT: All speech is in Arabic script. The words above are already written in the correct ${veoDialect || "Arabic"} dialect — use them as-is.` : "",
+      // IMPORTANT: Always inject language + dialogue FIRST — Veo3 defaults to English if not forced upfront.
+      // If script.veo3Prompt exists (from ugc-script-v3), it is in English visual-description format and
+      // has NO language instruction, so we prepend the language block before appending it.
+      const _langPrefix0 = [
+        `SPOKEN LANGUAGE: ${langLine}. The presenter speaks ONLY in ${langLine} throughout the entire video. NO English. NO other language.`,
+        `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip0.scriptPart}"`,
+        isArabic ? `IMPORTANT: All speech is in Arabic script. The words above are already written in the correct ${veoDialect || "Arabic"} dialect — use them as-is.` : "",
+      ].filter(Boolean).join(" ");
+      const veo3Prompt = script?.veo3Prompt
+        ? `${_langPrefix0} ${script.veo3Prompt}`
+        : [
+          _langPrefix0,
 
           // ── WHO ────────────────────────────────────────────────────────
           `Authentic UGC ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form video clip 1 of ${totalClips}.`,
@@ -994,12 +1000,16 @@ Deno.serve(async (req) => {
       const clipIsArabic = isArabicLanguage(clipLanguage, clipDialect);
       const clipLangLine = clipDialect ? `${clipLanguage} — ${clipDialect} dialect` : clipLanguage;
 
-      const veo3Prompt = clipIntake.selectedScript?.veo3Prompt ||
-        [
-          // ── LANGUAGE FIRST ────────────────────────────────────────────
-          `SPOKEN LANGUAGE: ${clipLangLine}. The presenter speaks ONLY in ${clipLangLine}. NO English. NO other language.`,
-          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip1.scriptPart}"`,
-          clipIsArabic ? `IMPORTANT: All speech is in Arabic script — ${clipDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
+      // Always inject language + dialogue FIRST — if selectedScript.veo3Prompt exists it has no language instruction.
+      const _langPrefix1 = [
+        `SPOKEN LANGUAGE: ${clipLangLine}. The presenter speaks ONLY in ${clipLangLine}. NO English. NO other language.`,
+        `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip1.scriptPart}"`,
+        clipIsArabic ? `IMPORTANT: All speech is in Arabic script — ${clipDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
+      ].filter(Boolean).join(" ");
+      const veo3Prompt = clipIntake.selectedScript?.veo3Prompt
+        ? `${_langPrefix1} ${clipIntake.selectedScript.veo3Prompt}`
+        : [
+          _langPrefix1,
 
           // ── CONTINUATION ─────────────────────────────────────────────
           `Continuation clip 2 of ${clipTotalClips} — same presenter, same product, same setting. Do NOT restart. Do NOT re-introduce.`,
@@ -1197,7 +1207,7 @@ Deno.serve(async (req) => {
         const nextIndex = extensionIndex + 1;
         const extCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=${nextIndex}`;
         // Next clip gets its own script segment
-        const nextPrompt = extIntake.selectedScript?.veo3Prompt || buildExtPrompt(nextIndex);
+        const nextPrompt = buildExtPrompt(nextIndex);
         const nextExtTaskId = await dispatchVeo3Extend({
           taskId: prevExtTaskId,
           prompt: nextPrompt,
