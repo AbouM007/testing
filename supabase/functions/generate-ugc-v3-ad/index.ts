@@ -111,6 +111,56 @@ const DIALECT_SCRIPT_EXAMPLES: Record<string, string> = {
 };
 
 /* ═══════════════════════════════════════════════════════════
+   HUMANIZATION BLOCK — shared across ALL Veo 3 prompts
+   These micro-imperfections are the #1 signal Veo3 needs
+   to produce footage that reads as a real phone recording.
+═══════════════════════════════════════════════════════════ */
+
+function buildHumanismBlock(clipIdx: number = 0): string {
+  // Rotate subtle variations so consecutive clips don't repeat identical instructions
+  const gestureVariants = [
+    "natural palm-up open-hand gestures, occasional slight wrist rotation while making a point",
+    "spontaneous one-hand gesture toward the product, quick return to relaxed position",
+    "brief touch of the product with fingertips while speaking, then hold up for camera",
+    "casual shrug-and-smile on a key word, natural elbow-close arm movement",
+  ];
+  const gazeVariants = [
+    "gaze locked on lens with occasional natural micro-glance down-left as if recalling a memory",
+    "direct eye contact with lens, brief natural look slightly off-frame as if talking to a friend beside camera",
+    "engaged eye contact, natural blink every 3-4 seconds, occasional slight eyebrow raise on a key word",
+    "confident direct gaze, micro-squint of recognition when mentioning the benefit",
+  ];
+  const lightingVariants = [
+    "soft warm window light from camera-left, subtle cooler fill from the right, slight under-chin shadow",
+    "warm indoor ambient light slightly behind and above, soft diffused fill from front — NOT ring-light flat",
+    "natural afternoon window light, warm color temperature, soft specular highlights on cheekbones",
+    "mixed warm-neutral indoor lighting, slight rim light from a lamp behind — gives depth, not studio flatness",
+  ];
+  const g = gestureVariants[clipIdx % gestureVariants.length];
+  const z = gazeVariants[clipIdx % gazeVariants.length];
+  const l = lightingVariants[clipIdx % lightingVariants.length];
+  return [
+    "HUMAN REALISM — MAKE THIS INDISTINGUISHABLE FROM A REAL SMARTPHONE RECORDING:",
+    // Camera physics
+    `Camera: handheld smartphone, portrait orientation — natural micro-jitter and very subtle breathing-induced sway. NO gimbal smoothness, no tripod stillness. Occasional barely-perceptible autofocus breath on the product. This is a real person filming themselves.`,
+    // Presenter body
+    `Presenter body: natural posture with slight weight shift, visible breathing (chest/shoulder rise between sentences). Skin shows real texture — visible pores, natural lip moisture, slight under-eye warmth. Hair has minor flyaways, moves lightly with head turns. NO airbrushed or over-smooth skin.`,
+    // Face
+    `Face: ${z}. Micro-expressions between lines — brief genuine half-smile, slight nostril flare of excitement, natural mouth movement including slight lip-press before speaking. Blinks every 3-5 seconds.`,
+    // Hands
+    `Hands/gestures: ${g}. Movements are organic and slightly imperfect — not choreographed, not stiff.`,
+    // Lighting
+    `Lighting: ${l}. Avoid perfectly flat even lighting. Real rooms have light direction.`,
+    // Background
+    `Background: authentic lived-in home or room — slightly out-of-focus via natural bokeh, with ordinary objects (shelf, plant, wall art, doorframe) visible but not distracting. NOT a clean white studio wall.`,
+    // Lip sync
+    `Lip sync: hyper-accurate phoneme-level sync. Lips form every consonant and vowel exactly. Mouth opens naturally — not exaggerated, not closed.`,
+    // Anti-AI cues
+    `CRITICAL: Avoid AI tells — no uncanny skin smoothness, no frozen background, no robotic head movement, no perfectly centered framing, no identical lighting on both sides of face. Composition is slightly off-center as a real person would hold their phone.`,
+  ].join(" ");
+}
+
+/* ═══════════════════════════════════════════════════════════
    SCRIPT GENERATION — Split into 8-second clips
 ═══════════════════════════════════════════════════════════ */
 
@@ -152,51 +202,75 @@ async function generateUgcV3ClipScripts(args: {
 
   const languageRules = arabic
     ? `CRITICAL LANGUAGE RULES:
-- ALL narration MUST be 100% Arabic script. ZERO Latin characters — even "${productName}" must be phonetically transliterated.
-- Write in EXACT spoken dialect: ${dialect || language}. NOT Modern Standard Arabic.
+- ALL narration MUST be 100% Arabic script. ZERO Latin characters — even "${productName}" must be phonetically transliterated into Arabic letters.
+- Write in EXACT spoken dialect: ${dialect || language}. NOT Modern Standard Arabic — use the REAL colloquial everyday spoken form.
 - ${dialectExample}
-- No diacritics/تشكيل. No emojis. No stage directions. No Latin letters.`
+- No diacritics/تشكيل. No emojis. No stage directions. No Latin letters whatsoever.
+- Speech should sound like a real person talking to a friend, not reading from a script.`
     : `CRITICAL LANGUAGE RULES:
-- Write 100% in ${language}${dialect ? ` using ${dialect} vocabulary, expressions, and slang` : ""}.
-- Sound like a NATIVE speaker from ${targetCountry} — casual, first-person, talking to a friend on camera.
-- No emojis, no bullet points, no stage directions, no hashtags.`;
+- Write 100% in ${language}${dialect ? ` using ${dialect} vocabulary, expressions, and natural slang` : ""}.
+- Sound like a REAL person from ${targetCountry} — casual, slightly imperfect, first-person, talking to a close friend on camera.
+- Include natural speech flow: occasional filler ("honestly", "literally", "like"), sentence fragments, and conversational rhythm.
+- No emojis, no bullet points, no stage directions, no hashtags, no brand-speak.`;
+
+  const hookExamples = arabic
+    ? `"مكنتش غادي نشري هاد الشي — ولكن..."، "خاصك تعرف حاجة..."، "وقفت اشريت هاد الشي وغيرلي حياتي"`
+    : `"I wasn't going to post this but...", "Okay so I've been using this for [X] days and—", "Stop scrolling for 10 seconds.", "Has anyone else had this problem...?", "I genuinely can't believe this worked"`;
 
   const clipMapText = Array.from({ length: totalClips }, (_, i) => {
     const start = i * 8;
     const end = start + 8;
-    const role = i === 0 ? "HOOK + product intro" : i === totalClips - 1 ? "final benefit + CTA" : "benefit/proof point";
+    const roles = [
+      "HOOK — pattern-interrupt opening, mid-thought or confession style. No greetings. Drop the viewer into your world.",
+      "PROBLEM AGITATION — deepen the relatable struggle before the product enters. Build tension.",
+      "DISCOVERY MOMENT — introduce the product naturally, as if you just found the answer. First and only mention by name.",
+      "BENEFIT + PROOF — specific, sensory, believable result. Use exact details, not generic claims.",
+      "SOCIAL PROOF or SECOND BENEFIT — someone else noticed, or a second unexpected win.",
+      "SOFT CTA — low-pressure, conversational invitation. Never say 'buy now'. Say 'if you're curious...' or 'worth trying'.",
+    ];
+    const role = i === 0 ? roles[0] : i === totalClips - 1 ? roles[roles.length - 1] : roles[Math.min(i, roles.length - 2)];
     return `  Clip ${i + 1} [${start}s–${end}s]: ${role} (~${wordsPerClip} words)`;
   }).join("\n");
 
   const userScriptNote = args.existingScript
-    ? `\nEXISTING SCRIPT TEXT (split this — do NOT rewrite, keep every word):\n"${args.existingScript}"\n`
+    ? `\nEXISTING SCRIPT TEXT — split verbatim, do NOT rewrite a single word:\n"${args.existingScript}"\n`
     : "";
 
-  const prompt = `You are a world-class UGC scriptwriter. You are a NATIVE ${dialect || language} speaker from ${targetCountry}.
+  const prompt = `You are the world's best UGC scriptwriter for short-form video. You are a NATIVE ${dialect || language} speaker from ${targetCountry} who has studied thousands of viral TikTok and Instagram Reels ads. You know exactly how real people talk — imperfectly, conversationally, with genuine emotion.
 
-TASK: Write ONE continuous ${videoLength}s UGC ad script for "${productName}" (${description.substring(0, 120)}), then slice it exactly into ${totalClips} clips of 8 seconds each.
+YOUR GOAL: Write a script that feels 100% like a real person sharing an honest experience — NOT an ad. The viewer should not realize they are watching a paid promotion until they're already hooked.
+
+TASK: Write ONE continuous ${videoLength}s UGC ad script for "${productName}" (${description.substring(0, 160)}), then slice it into exactly ${totalClips} clips of 8 seconds each.
 ${userScriptNote}
-VIDEO TYPE: ${videoType.toUpperCase()} — authentic TikTok/Reels style
+FORMAT: ${videoType.toUpperCase()} — authentic TikTok/Reels confessional style
 PRESENTER: ${presenterGender}, age ${ageRange}, from ${targetCountry}
-TOTAL WORD BUDGET: ~${totalWords} words (${wordsPerClip} per clip)
+WORD BUDGET: ~${totalWords} total (~${wordsPerClip} per clip at natural speaking pace)
 
-CLIP MAP:
+CLIP STRUCTURE:
 ${clipMapText}
 
-NARRATIVE ARC (non-negotiable):
-1. Clip 1 — Hook (0-3s): ONE attention-grabbing opening. Never repeated.
-2. Middle clips — Problem & Discovery: relatable tension → introduce "${productName}" naturally (first mention only).
-3. Later clips — Benefits & Proof: sensory, specific, believable results.
-4. Last clip — Soft CTA: low-pressure, conversational invitation to try it.
+HOOK EXAMPLES (pick style that fits product, do not copy literally):
+${hookExamples}
 
-HARD RULES:
-- No "Hey guys", "Welcome back", or re-introductions after Clip 1.
-- Never rename the product after first mention — use pronouns or "it/this".
-- No emotional reset between clips — the speech must feel like ONE continuous take cut into segments.
-- Each clip's scriptPart must be a verbatim slice of the full script — no re-writing between clips.
-- bRollAction: describe exactly what the camera should show during product close-up cuts (e.g. "slow rotation of the bottle showing the label", "hands applying the serum on forearm").
+NARRATIVE ARC RULES (every rule is non-negotiable):
+1. Start mid-thought or mid-experience — drop the viewer into a real moment.
+2. Build a REAL problem: specific, relatable, slightly vulnerable. No generic "I was struggling with X."
+3. Introduce "${productName}" ONCE, casually, as if you just remembered to mention it.
+4. Benefits must be SENSORY and SPECIFIC: "after day 4, the redness was actually gone" not "it works great."
+5. Last clip ends with a soft, genuine invitation — sounds like advice to a friend, not a sales pitch.
 
-${languageRules}`;
+AUTHENTICITY RULES:
+- No "Hey guys", "Welcome back", "I found this product", or any influencer clichés.
+- Never rename the product after first mention — use "it", "this", "the [category]".
+- Speech flows as ONE continuous thought cut into segments. No emotional reset between clips.
+- Each scriptPart is a verbatim slice — do NOT rewrite or summarize.
+- bRollAction: describe EXACTLY what the camera shows (specific angle, movement, product feature highlighted).
+
+${languageRules}
+
+BROLL QUALITY RULES:
+- bRollAction must describe a cinematic shot: angle + movement + what's visible.
+- Examples: "extreme close-up tilting slowly from base to cap while hand rotates bottle", "presenter's hand applying product to inner wrist, camera drifts in from 30cm away", "product on bathroom shelf, camera slowly pulls back revealing context".`;
 
   const toolSchema = {
     type: "function",
@@ -250,8 +324,8 @@ ${languageRules}`;
       {
         role: "system",
         content: arabic
-          ? `You are a professional UGC V3 scriptwriter — NATIVE ${dialect || language} speaker. Write ALL narration in Arabic script. NEVER use Latin characters. Always respond using the requested tool.`
-          : `You are a professional UGC V3 scriptwriter specialized in ${videoType} format. Always respond using the requested tool.`,
+          ? `You are the world's best UGC scriptwriter for ${dialect || language}-speaking markets. You are a NATIVE ${dialect || language} speaker from ${targetCountry}. You write scripts that go viral because they sound exactly like real people sharing genuine experiences — NOT ads. Write ALL narration in Arabic script. NEVER use Latin characters for any word, including brand names (transliterate them). Always respond using the requested tool.`
+          : `You are the world's best UGC scriptwriter for short-form video. You specialize in ${videoType} format for ${targetCountry} audiences. Your scripts go viral because they sound exactly like real people — imperfect, genuine, emotionally resonant. You know the difference between "sounds like an ad" and "sounds like a friend's recommendation." Write scripts that feel like the latter. Always respond using the requested tool.`,
       },
       { role: "user", content: prompt },
     ],
@@ -459,24 +533,36 @@ async function generateProductImage(args: {
 
   const prompt = productSize === "small"
     ? [
-      `Photorealistic ${orient} UGC-style photo of a ${genderLabel} from ${args.targetCountry}.`,
-      `Appearance: ${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}.`,
-      `The ${genderLabel} is holding "${args.productName}" naturally in front of the camera at chest height, with a genuine excited expression.`,
-      `The product "${args.productName}" (${args.description.substring(0, 120)}) must be CLEARLY VISIBLE — exact shape, color, packaging, label, and branding are preserved perfectly.`,
-      `Setting: ${environment}.`,
-      `Shot: medium waist-up selfie angle, slightly below eye level. Natural warm lighting, no harsh shadows.`,
-      `Style: authentic UGC creator photo — real-feeling, NOT a professional studio shot.`,
-      `CRITICAL: Do NOT alter the product design, colors, or proportions.`,
-      `No text overlays, no watermarks, no borders.`,
+      // Subject
+      `Photorealistic ${orient} photo that looks exactly like a selfie taken on a modern smartphone by a real person.`,
+      `Subject: a ${genderLabel} from ${args.targetCountry}, ${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing} — real skin texture with visible pores, natural lip moisture, slight under-eye warmth, not airbrushed.`,
+      // Product
+      `The ${genderLabel} is holding "${args.productName}" naturally at chest height in one hand, slightly angled toward the camera. Genuine candid excited expression — slightly open mouth, warm eyes, natural micro-smile. NOT a posed model smile.`,
+      `The product "${args.productName}" (${args.description.substring(0, 120)}) is CLEARLY VISIBLE and takes up ~35% of the frame — exact shape, color, packaging, labels, and any logos are perfectly preserved. Do NOT alter or redesign the product.`,
+      // Framing & camera
+      `Shot: waist-up selfie angle, camera slightly below eye level (phone held at arm's length). Composition is slightly off-center — person positioned ~60% left, product toward center-right. Natural slight perspective distortion typical of smartphone wide lens.`,
+      // Lighting
+      `Lighting: soft warm natural window light from the left, gentle ambient fill from the right — slight shadow under chin and nose, not perfectly flat. Real-world mixed color temperature. NOT a ring-light look.`,
+      // Background
+      `Setting: ${environment} — authentic lived-in space, slightly out-of-focus bokeh background with ordinary home objects partially visible. NOT a clean white studio wall.`,
+      // Quality
+      `Style: looks exactly like a real TikTok/Instagram selfie photo, NOT a professional product or studio shot. High resolution, natural film grain texture is fine.`,
+      `No text overlays, no watermarks, no borders, no graphic elements.`,
     ].join(" ")
     : [
-      `Photorealistic ${orient} photo showcasing "${args.productName}" in ${environment}.`,
-      `The product "${args.productName}" (${args.description.substring(0, 120)}) is placed prominently — exact design, colors, proportions, and branding preserved.`,
-      `A ${genderLabel} from ${args.targetCountry} (${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}) stands beside the product, gesturing toward it with a warm genuine smile.`,
-      `The product takes up at least 40% of the frame and is the clear focal point.`,
-      `Lighting: cinematic natural lighting. Style: premium lifestyle/UGC photo.`,
-      `CRITICAL: Do NOT alter the product design or proportions.`,
-      `No text overlays, no watermarks.`,
+      // Context
+      `Photorealistic ${orient} lifestyle photo that looks like it was taken by a real person on a modern smartphone.`,
+      // Product hero
+      `"${args.productName}" (${args.description.substring(0, 120)}) is placed prominently in ${environment} — occupies at least 40% of the frame. Exact product design, proportions, colors, packaging, labels, and branding are perfectly preserved. Do NOT alter or redesign the product in any way.`,
+      // Person
+      `A ${genderLabel} from ${args.targetCountry} (${appearance.ethnicity}, age ${args.ageRange}, ${appearance.clothing}) stands beside or behind the product with a relaxed genuine expression — real skin texture, natural posture, not a model pose. The person gestures casually toward the product as if showing a friend.`,
+      // Camera & framing
+      `Shot: slight low angle, handheld-feel composition, product as clear focal point with shallow depth of field separating it from the background. Slight optical perspective of a smartphone camera.`,
+      // Lighting
+      `Lighting: warm natural ambient light with directionality — not flat, not studio-even. Real shadows that give depth and dimensionality to the product.`,
+      // Background
+      `Background: authentic ${environment} context, naturally blurred by depth of field. Feels like a real place, not a rented photo studio.`,
+      `No text overlays, no watermarks, no borders.`,
     ].join(" ");
 
   const createBody: any = {
@@ -863,20 +949,22 @@ Deno.serve(async (req) => {
         : [
           _langPrefix0,
 
-          // ── WHO ────────────────────────────────────────────────────────
-          `Authentic UGC ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form video clip 1 of ${totalClips}.`,
-          `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}, ${appearance.ethnicity}, wearing ${appearance.clothing}. Mood: ${clip0.mood}.`,
+          // ── FORMAT ────────────────────────────────────────────────────
+          `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form UGC video — clip 1 of ${totalClips}. Filmed on a smartphone by a real person. Looks exactly like a real TikTok or Instagram Reel, NOT a produced commercial.`,
+
+          // ── PRESENTER ─────────────────────────────────────────────────
+          `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}, ${appearance.ethnicity}, wearing ${appearance.clothing}. Real skin texture with visible pores, natural hair with slight flyaways, no heavy makeup or grooming. Mood: ${clip0.mood} — genuine, not performed.`,
 
           // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `[A-ROLL 0-3s] Presenter looks directly into camera, medium chest-up selfie angle, warm genuine expression, speaks the dialogue above — one clean take, no restart.`,
-          `[B-ROLL 3-6s] Smooth cut to extreme close-up of "${productName}" — ${clip0.bRollAction}. Product IDENTICAL to reference image.`,
-          `[A-ROLL 6-8s] Back to presenter finishing the spoken line, gesturing toward the product.`,
+          `[A-ROLL 0s–3s] Presenter faces camera in a medium chest-up selfie shot. Smartphone held at arm's length, composition slightly off-center (person ~55% left of frame). Direct eye contact with lens. Begins speaking the dialogue mid-breath — no intro, no warm-up, drops the viewer straight into the moment.`,
+          `[B-ROLL 3s–6s] Cut to: ${clip0.bRollAction} — cinematic close-up of "${productName}". Camera drifts in slowly (natural hand-held drift, not a smooth slider). Product IDENTICAL to reference image in all details.`,
+          `[A-ROLL 6s–8s] Return to presenter finishing the line. Natural gesture toward product, slight shift in posture, expression consistent with previous A-roll.`,
 
-          // ── PRODUCT INTEGRITY ────────────────────────────────────────
-          `PRODUCT: "${productName}" must appear IDENTICAL to the reference image in every frame — same shape, color, packaging, logo, label text. Do NOT alter or substitute.`,
+          // ── PRODUCT INTEGRITY ─────────────────────────────────────────
+          `PRODUCT FIDELITY: "${productName}" must appear IDENTICAL to the reference image in every frame — exact shape, color, packaging, labels, logo, and text. Do NOT redesign, substitute, or alter the product in any way.`,
 
-          // ── STYLE ────────────────────────────────────────────────────
-          `Warm natural indoor lighting, shallow depth of field, slight handheld feel. Authentic UGC TikTok/Reels — NOT a studio ad. No text overlays, no watermarks.`,
+          // ── HUMAN REALISM ─────────────────────────────────────────────
+          buildHumanismBlock(0),
         ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
@@ -1012,17 +1100,19 @@ Deno.serve(async (req) => {
           _langPrefix1,
 
           // ── CONTINUATION ─────────────────────────────────────────────
-          `Continuation clip 2 of ${clipTotalClips} — same presenter, same product, same setting. Do NOT restart. Do NOT re-introduce.`,
-          `Same presenter: identical face, hair, skin tone, clothing. Mood: ${clip1.mood}.`,
+          `Continuation clip 2 of ${clipTotalClips} — SEAMLESS continuation of the previous clip. Same presenter, same product, same room, same lighting, same clothing. The viewer should feel this is one uninterrupted take. Do NOT restart. Do NOT re-introduce the presenter or product.`,
+          `Presenter: identical face features, hair, skin tone, and clothing as clip 1. Mood shifts naturally to: ${clip1.mood}.`,
 
           // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `[A-ROLL 0-3s] Presenter continues speaking to camera, no new hook, medium chest-up angle, direct eye contact.`,
-          `[B-ROLL 3-6s] Fresh close-up of "${clipProductName}" — ${clip1.bRollAction}. Product IDENTICAL to reference image: same shape, color, packaging, logo.`,
-          `[A-ROLL 6-8s] Presenter finishes the spoken line naturally.`,
+          `[A-ROLL 0s–3s] Presenter picks up the sentence mid-flow — no pause, no breath-reset. Medium chest-up selfie angle, same slight off-center composition as before. Eye contact with lens. Natural speaking energy consistent with the narrative mood.`,
+          `[B-ROLL 3s–6s] Cut to fresh angle: ${clip1.bRollAction} — "${clipProductName}" shown from a new close-up angle, slow natural drift. Product IDENTICAL to reference image in shape, color, packaging, logo, and text.`,
+          `[A-ROLL 6s–8s] Return to presenter finishing the line, same room and lighting. One natural micro-gesture. Expression matches the spoken words.`,
 
           // ── PRODUCT INTEGRITY ────────────────────────────────────────
-          `PRODUCT: "${clipProductName}" must look EXACTLY like the reference image in every frame. No substitutions, no redesign.`,
-          `Authentic UGC TikTok/Reels style. Warm natural lighting. No text overlays, no watermarks.`,
+          `PRODUCT FIDELITY: "${clipProductName}" must look EXACTLY like the reference image — exact packaging, label, colors, logo. No substitutions or redesign.`,
+
+          // ── HUMAN REALISM ─────────────────────────────────────────────
+          buildHumanismBlock(1),
         ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
@@ -1177,7 +1267,7 @@ Deno.serve(async (req) => {
       // Helper to build a prompt for a given clip index
       function buildExtPrompt(clipIdx: number): string {
         const extClip = extClipScripts[clipIdx] || {
-          scriptPart: extProductName, bRollAction: "product close-up, fresh angle", mood: "confident",
+          scriptPart: extProductName, bRollAction: "product close-up shot from new angle, slow tilt", mood: "confident",
         };
         const isLast = clipIdx === extTotalClips - 1;
         return [
@@ -1187,17 +1277,19 @@ Deno.serve(async (req) => {
           extIsArabic ? `IMPORTANT: All speech is in Arabic script — ${extDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
 
           // ── CONTINUATION ────────────────────────────────────────────
-          `Continuation clip ${clipIdx + 1} of ${extTotalClips} — same presenter, same product, same setting. Do NOT restart or re-introduce.`,
-          `Same presenter: identical face, hair, skin tone, clothing. Mood: ${extClip.mood}.`,
+          `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} — SAME presenter, SAME product, SAME room and lighting as all previous clips. The viewer must feel this is one continuous uncut take. Do NOT restart, do NOT re-introduce anything.`,
+          `Presenter: IDENTICAL face, hair, skin tone, clothing to previous clip. Mood transitions naturally to: ${extClip.mood}.`,
 
           // ── SCENE STRUCTURE ─────────────────────────────────────────
-          `[A-ROLL 0-3s] Presenter continues speaking to camera. No new hook, medium chest-up angle, direct eye contact.`,
-          `[B-ROLL 3-6s] Fresh close-up of "${extProductName}" — ${extClip.bRollAction}. Product IDENTICAL to reference image.`,
-          `[A-ROLL 6-8s] Presenter finishes the line naturally${isLast ? " with a soft call-to-action" : ""}.`,
+          `[A-ROLL 0s–3s] Presenter continues speaking mid-sentence, no pause, medium chest-up selfie angle. Eye contact with lens. Slight natural body shift from end of previous clip. ${isLast ? "Energy builds toward the end — warm, inviting, confident close." : "Energy consistent with narrative flow."}`,
+          `[B-ROLL 3s–6s] New angle: ${extClip.bRollAction} — "${extProductName}" close-up, natural handheld camera drift. Product IDENTICAL to reference image — exact packaging, label, colors, logo, proportions.`,
+          `[A-ROLL 6s–8s] Return to presenter completing the sentence.${isLast ? " Final expression: warm, genuine, like telling a friend 'trust me on this one'." : " Natural gesture, consistent posture and room."}`,
 
           // ── PRODUCT INTEGRITY ───────────────────────────────────────
-          `PRODUCT: "${extProductName}" must look EXACTLY like the reference image — same shape, color, packaging, logo, text. No substitutions.`,
-          `Authentic UGC TikTok/Reels style. Warm natural lighting. No text overlays, no watermarks.`,
+          `PRODUCT FIDELITY: "${extProductName}" must look EXACTLY like the reference image in every frame — same shape, color, packaging, text, logo. No redesign, no substitution.`,
+
+          // ── HUMAN REALISM ─────────────────────────────────────────────
+          buildHumanismBlock(clipIdx),
         ].filter(Boolean).join(" ");
       }
 
