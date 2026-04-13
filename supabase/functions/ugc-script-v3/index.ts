@@ -87,6 +87,78 @@ function getTotalClips(videoLength: number): number {
   return Math.max(1, Math.ceil(videoLength / 8));
 }
 
+/* ═══════════════════════════════════════════════════════════
+   UGC CLIP STRUCTURE — per-duration A-roll / B-roll templates
+═══════════════════════════════════════════════════════════ */
+
+interface ClipDef {
+  type: "a-roll" | "b-roll";
+  narrativeRole: string;
+}
+
+function getUgcClipStructure(totalClips: number): ClipDef[] {
+  const structures: Record<number, ClipDef[]> = {
+    1: [{ type: "a-roll", narrativeRole: "Hook + quick benefit" }],
+    2: [
+      { type: "a-roll", narrativeRole: "Hook, Quick benefit" },
+      { type: "b-roll", narrativeRole: "Product close-up, Usage shot" },
+    ],
+    3: [
+      { type: "a-roll", narrativeRole: "Hook, Problem, Solution intro" },
+      { type: "b-roll", narrativeRole: "Product in use" },
+      { type: "b-roll", narrativeRole: "Result / satisfaction" },
+    ],
+    4: [
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution, CTA" },
+      { type: "b-roll", narrativeRole: "Unboxing / product detail, Usage demo" },
+      { type: "b-roll", narrativeRole: "Before/after or lifestyle" },
+    ],
+    5: [
+      { type: "a-roll", narrativeRole: "Hook, Problem (deeper)" },
+      { type: "a-roll", narrativeRole: "Solution, Personal experience" },
+      { type: "b-roll", narrativeRole: "Product usage (angles)" },
+      { type: "b-roll", narrativeRole: "Close-ups / features" },
+      { type: "b-roll", narrativeRole: "Result + reaction" },
+    ],
+    6: [
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution" },
+      { type: "a-roll", narrativeRole: "Benefits (2–3 points)" },
+      { type: "b-roll", narrativeRole: "Demo" },
+      { type: "b-roll", narrativeRole: "Feature highlights" },
+      { type: "b-roll", narrativeRole: "Lifestyle + result" },
+    ],
+    7: [
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution" },
+      { type: "a-roll", narrativeRole: "Benefits (2–3 points)" },
+      { type: "b-roll", narrativeRole: "Demo" },
+      { type: "b-roll", narrativeRole: "Feature highlights" },
+      { type: "b-roll", narrativeRole: "Lifestyle + result" },
+      { type: "b-roll", narrativeRole: "Final benefit / social proof" },
+    ],
+    8: [
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution explanation" },
+      { type: "a-roll", narrativeRole: "Testimonial / story" },
+      { type: "a-roll", narrativeRole: "CTA" },
+      { type: "b-roll", narrativeRole: "Unboxing" },
+      { type: "b-roll", narrativeRole: "Product in use" },
+      { type: "b-roll", narrativeRole: "Close-ups / details" },
+      { type: "b-roll", narrativeRole: "Final CTA visual" },
+    ],
+  };
+  if (structures[totalClips]) return structures[totalClips];
+  const max = Math.max(...Object.keys(structures).map(Number));
+  const base = structures[max];
+  const extra: ClipDef[] = Array.from({ length: totalClips - max }, (_, i) => ({
+    type: "b-roll" as const,
+    narrativeRole: `Extended product / lifestyle shot ${i + 1}`,
+  }));
+  return [...base, ...extra];
+}
+
 const DIALECT_SCRIPT_EXAMPLES: Record<string, string> = {
   "Moroccan Darija": `Use REAL Moroccan Darija. Examples: "جرب دابا وماغاديش تندم", "هاد المنتوج بزاف مزيان".
 TTS RULES: No diacritics/تشكيل. Write exactly as people type in casual chat. Short sentences max 6 words.`,
@@ -136,21 +208,26 @@ async function generateScriptsWithClaude(body: Record<string, unknown>, kieApiKe
 - Casual, conversational, first-person — like talking to a friend on camera.
 - No emojis, no bullet points, no hashtags, no stage directions.`;
 
-  // Veo 3 clip descriptions (alternating A-ROLL / B-ROLL)
-  const clipDescriptions = Array.from({ length: totalClips }, (_, i) => {
+  // Veo 3 clip descriptions — A-ROLL / B-ROLL per UGC templates
+  const clipStructure = getUgcClipStructure(totalClips);
+  const aRollCount = clipStructure.filter(c => c.type === "a-roll").length;
+  const clipDescriptions = clipStructure.map((cs, i) => {
     const start = i * 8;
     const end = start + 8;
-    const type = i % 2 === 0 ? "A-ROLL" : "B-ROLL";
-    return `  Clip ${i + 1} [${start}s–${end}s] — ${type === "A-ROLL" ? "A-ROLL: presenter talking to camera" : "B-ROLL: product close-up / lifestyle shot"}`;
+    if (cs.type === "a-roll") {
+      return `  Clip ${i + 1} [${start}s–${end}s] A-ROLL — presenter talking to camera | Role: ${cs.narrativeRole}`;
+    } else {
+      return `  Clip ${i + 1} [${start}s–${end}s] B-ROLL — product / lifestyle shots, NO presenter | Role: ${cs.narrativeRole}`;
+    }
   }).join("\n");
 
   const prompt = `You are an elite UGC scriptwriter and AI video director specializing in Veo 3 video generation.
 
 Your task: produce 3 distinct UGC ad script variations for a ${videoLength}-second video to be generated with Veo 3 AI.
 Each script must include:
-1. The full narration text (spoken by the presenter)
-2. A Veo 3 text-to-video prompt for the INITIAL clip (first 8 seconds)
-3. Continuation Veo 3 prompts for EACH EXTEND clip (clips 2 to ${totalClips})
+1. The full narration text (A-ROLL dialogue only — B-ROLL clips have no spoken narration)
+2. A Veo 3 text-to-video prompt for the INITIAL clip (clip 1)
+3. Continuation Veo 3 prompts for EACH subsequent clip (clips 2 to ${totalClips})
 
 ## PRODUCT CONTEXT
 | Field | Value |
@@ -163,21 +240,21 @@ Each script must include:
 | Presenter | ${presenterGender}, age ${ageRange} |
 | Duration | ${videoLength}s → ${totalClips} clips × ~8s each |
 | Aspect Ratio | ${videoSize} |
-| Word Budget | ~2.3 words/sec → ${lo}–${hi} words total |
+| Word Budget | ~2.3 words/sec across A-ROLL clips only → ${lo}–${hi} words total (${aRollCount} A-ROLL clips) |
 
-## CLIP STRUCTURE (Veo 3 generates ~8s per clip)
+## CLIP STRUCTURE — STRICT (each clip is EITHER A-ROLL or B-ROLL, never mixed within a single clip)
 ${clipDescriptions}
 
 ## NARRATION LANGUAGE REQUIREMENTS
 ${languageRules}
 
 ## VEO 3 PROMPT RULES (for veo3Prompt and veo3ExtendPrompts)
-- Write Veo 3 prompts in ENGLISH regardless of narration language
-- Describe the visual scene cinematically: subject, action, setting, lighting, camera movement
-- For A-ROLL clips: "A [gender], [age], [appearance] UGC creator holds [product] to camera, [action]. [setting]. Natural lighting, handheld selfie-style shot."
-- For B-ROLL clips: "Close-up of [product] [action/detail]. [lighting]. Smooth camera movement. No presenter visible."
-- Include the product name and key visual details for product fidelity
-- Each extend prompt must flow naturally from the previous clip (reference what happened before)
+- Write ALL Veo 3 prompts in ENGLISH regardless of narration language
+- A-ROLL clip prompt format: "SPOKEN LANGUAGE: [language]. DIALOGUE: '[exact words]'. [gender], [age], [appearance] UGC creator talks to camera in chest-up selfie framing for the FULL 8 seconds. [setting]. Handheld smartphone, natural micro-jitter. [mood]."
+- B-ROLL clip prompt format: "Cinematic [product] shot, NO presenter. [specific shot description: angle, movement, detail]. [lighting]. Handheld drift, micro-jitter. Product IDENTICAL to reference image."
+- Each extend prompt must flow naturally from the previous clip
+- A-ROLL clips: presenter speaks the ENTIRE 8 seconds — no cutting away
+- B-ROLL clips: product/lifestyle shots ONLY — no presenter visible at all
 
 ## OUTPUT FORMAT
 Return ONLY a valid JSON array (no markdown, no explanation):
@@ -185,12 +262,15 @@ Return ONLY a valid JSON array (no markdown, no explanation):
   {
     "title": "Script variation title",
     "tone": "e.g. Energetic & authentic",
-    "narration": "Full narration text in ${effectiveLanguage}...",
+    "narration": "Full A-ROLL narration text in ${effectiveLanguage} (B-ROLL clips have no narration)...",
     "sellingPoints": ["Key benefit 1", "Key benefit 2", "Key benefit 3"],
-    "productInteraction": "How the presenter interacts with the product",
-    "brollVisual": "What the B-roll shots show",
-    "veo3Prompt": "Veo 3 initial clip prompt (first 8s, A-ROLL) — in English",
-    "veo3ExtendPrompts": [${Array.from({ length: Math.max(0, totalClips - 1) }, (_, i) => `"Extend clip ${i + 2} prompt — in English"`).join(", ")}]
+    "productInteraction": "How the presenter interacts with the product in A-ROLL clips",
+    "brollVisual": "What each B-ROLL clip shows (describe each B-ROLL clip's visual content)",
+    "veo3Prompt": "Veo 3 clip 1 prompt — in English — specifying if A-ROLL or B-ROLL and the exact visual/dialogue content",
+    "veo3ExtendPrompts": [${Array.from({ length: Math.max(0, totalClips - 1) }, (_, i) => {
+      const cs = clipStructure[i + 1];
+      return cs ? `"Clip ${i + 2} prompt (${cs.type.toUpperCase()}: ${cs.narrativeRole}) — in English"` : `"Extend clip ${i + 2} prompt — in English"`;
+    }).join(", ")}]
   },
   { ... },
   { ... }
@@ -230,7 +310,13 @@ Return ONLY a valid JSON array (no markdown, no explanation):
     ...s,
     veo3ExtendPrompts: Array.isArray(s.veo3ExtendPrompts)
       ? s.veo3ExtendPrompts
-      : Array.from({ length: expectedExtends }, (_, i) => `Continue the UGC ad for ${productName}. ${i % 2 === 0 ? "Presenter delivers next part of narration to camera." : "Product close-up detail shot."}`),
+      : Array.from({ length: expectedExtends }, (_, i) => {
+          const cs = clipStructure[i + 1];
+          if (!cs) return `Continue the UGC ad for ${productName}. Product detail shot.`;
+          return cs.type === "a-roll"
+            ? `A-ROLL continuation clip ${i + 2} for ${productName}. Presenter delivers ${cs.narrativeRole} to camera, full 8 seconds of speaking, handheld selfie framing.`
+            : `B-ROLL clip ${i + 2} for ${productName}. ${cs.narrativeRole}. Close-up product shot, no presenter, slow handheld drift.`;
+        }),
   }));
 }
 
