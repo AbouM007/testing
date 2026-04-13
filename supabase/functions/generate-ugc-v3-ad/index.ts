@@ -161,6 +161,95 @@ function buildHumanismBlock(clipIdx: number = 0): string {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   UGC CLIP STRUCTURE — per-duration A-roll / B-roll templates
+   Based on proven UGC ad frameworks (10s → 60s)
+═══════════════════════════════════════════════════════════ */
+
+interface ClipStructure {
+  type: "a-roll" | "b-roll";
+  narrativeRole: string;   // what this clip should accomplish narratively
+}
+
+/**
+ * Returns the ordered sequence of clip types for a given total clip count.
+ * Each entry maps to one 8-second clip. Follows the UGC ad frameworks:
+ *
+ * 10s (2 clips): A-roll hook/benefit → B-roll product
+ * 20s (3 clips): A-roll hook+problem+solution → B-roll product×2
+ * 30s (4 clips): A-roll hook+problem / A-roll solution+CTA → B-roll×2
+ * 40s (5 clips): A-roll hook+problem / A-roll solution+experience → B-roll×3
+ * 50s (7 clips): A-roll×3 → B-roll×4... actually 6 clips by ceiling math
+ * 60s (8 clips): A-roll×4 → B-roll×4
+ */
+function getUgcClipStructure(totalClips: number): ClipStructure[] {
+  const structures: Record<number, ClipStructure[]> = {
+    1: [
+      { type: "a-roll", narrativeRole: "Hook + quick benefit" },
+    ],
+    2: [ // ~10s
+      { type: "a-roll", narrativeRole: "Hook, Quick benefit" },
+      { type: "b-roll", narrativeRole: "Product close-up, Usage shot" },
+    ],
+    3: [ // ~20s
+      { type: "a-roll", narrativeRole: "Hook, Problem, Solution intro" },
+      { type: "b-roll", narrativeRole: "Product in use" },
+      { type: "b-roll", narrativeRole: "Result / satisfaction" },
+    ],
+    4: [ // ~30s
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution, CTA" },
+      { type: "b-roll", narrativeRole: "Unboxing / product detail, Usage demo" },
+      { type: "b-roll", narrativeRole: "Before/after or lifestyle" },
+    ],
+    5: [ // ~40s
+      { type: "a-roll", narrativeRole: "Hook, Problem (deeper)" },
+      { type: "a-roll", narrativeRole: "Solution, Personal experience" },
+      { type: "b-roll", narrativeRole: "Product usage (angles)" },
+      { type: "b-roll", narrativeRole: "Close-ups / features" },
+      { type: "b-roll", narrativeRole: "Result + reaction" },
+    ],
+    6: [ // ~48s
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution" },
+      { type: "a-roll", narrativeRole: "Benefits (2–3 points)" },
+      { type: "b-roll", narrativeRole: "Demo" },
+      { type: "b-roll", narrativeRole: "Feature highlights" },
+      { type: "b-roll", narrativeRole: "Lifestyle + result" },
+    ],
+    7: [ // ~50s (7 clips via ceil math)
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution" },
+      { type: "a-roll", narrativeRole: "Benefits (2–3 points)" },
+      { type: "b-roll", narrativeRole: "Demo" },
+      { type: "b-roll", narrativeRole: "Feature highlights" },
+      { type: "b-roll", narrativeRole: "Lifestyle + result" },
+      { type: "b-roll", narrativeRole: "Final benefit / social proof" },
+    ],
+    8: [ // ~60s
+      { type: "a-roll", narrativeRole: "Hook, Problem" },
+      { type: "a-roll", narrativeRole: "Solution explanation" },
+      { type: "a-roll", narrativeRole: "Testimonial / story" },
+      { type: "a-roll", narrativeRole: "CTA" },
+      { type: "b-roll", narrativeRole: "Unboxing" },
+      { type: "b-roll", narrativeRole: "Product in use" },
+      { type: "b-roll", narrativeRole: "Close-ups / details" },
+      { type: "b-roll", narrativeRole: "Final CTA visual" },
+    ],
+  };
+
+  // Clamp to defined range, extending with alternating pattern if outside
+  if (structures[totalClips]) return structures[totalClips];
+  const max = Math.max(...Object.keys(structures).map(Number));
+  const base = structures[max];
+  // Extend with b-roll clips if beyond max
+  const extra: ClipStructure[] = Array.from({ length: totalClips - max }, (_, i) => ({
+    type: "b-roll" as const,
+    narrativeRole: `Extended product / lifestyle shot ${i + 1}`,
+  }));
+  return [...base, ...extra];
+}
+
+/* ═══════════════════════════════════════════════════════════
    SCRIPT GENERATION — Split into 8-second clips
 ═══════════════════════════════════════════════════════════ */
 
@@ -168,8 +257,10 @@ interface ClipScript {
   clipIndex: number;
   startTime: number;
   endTime: number;
-  scriptPart: string;        // exact words to speak in this clip
-  bRollAction: string;       // what the camera shows during B-roll cuts
+  clipType: "a-roll" | "b-roll";  // each 8s clip is EITHER a-roll OR b-roll — no mixing
+  narrativeRole: string;           // what this clip accomplishes in the story arc
+  scriptPart: string;              // exact words to speak (a-roll) or "" (b-roll)
+  bRollAction: string;             // what the camera shows (b-roll) or product glimpse (a-roll)
   mood: string;
 }
 
@@ -197,8 +288,12 @@ async function generateUgcV3ClipScripts(args: {
   const dialectExample = dialect && DIALECT_SCRIPT_EXAMPLES[dialect] ? DIALECT_SCRIPT_EXAMPLES[dialect] : "";
 
   // ~2.1 spoken words per second, not all 8s is A-Roll speaking (~5-6s of actual speech per clip)
-  const wordsPerClip = Math.round(2.1 * Math.min(6, videoLength / totalClips));
-  const totalWords = wordsPerClip * totalClips;
+  // Determine A-roll / B-roll structure from UGC templates
+  const clipStructure = getUgcClipStructure(totalClips);
+  // A-roll clips carry speaking dialogue; B-roll clips are ~2–3s of silent product shots per 8s
+  const aRollCount = clipStructure.filter(c => c.type === "a-roll").length;
+  const wordsPerArollClip = aRollCount > 0 ? Math.round(2.1 * Math.min(7, videoLength / aRollCount)) : 16;
+  const totalWords = wordsPerArollClip * aRollCount;
 
   const languageRules = arabic
     ? `CRITICAL LANGUAGE RULES:
@@ -217,37 +312,36 @@ async function generateUgcV3ClipScripts(args: {
     ? `"مكنتش غادي نشري هاد الشي — ولكن..."، "خاصك تعرف حاجة..."، "وقفت اشريت هاد الشي وغيرلي حياتي"`
     : `"I wasn't going to post this but...", "Okay so I've been using this for [X] days and—", "Stop scrolling for 10 seconds.", "Has anyone else had this problem...?", "I genuinely can't believe this worked"`;
 
-  const clipMapText = Array.from({ length: totalClips }, (_, i) => {
+  const clipMapText = clipStructure.map((cs, i) => {
     const start = i * 8;
     const end = start + 8;
-    const roles = [
-      "HOOK — pattern-interrupt opening, mid-thought or confession style. No greetings. Drop the viewer into your world.",
-      "PROBLEM AGITATION — deepen the relatable struggle before the product enters. Build tension.",
-      "DISCOVERY MOMENT — introduce the product naturally, as if you just found the answer. First and only mention by name.",
-      "BENEFIT + PROOF — specific, sensory, believable result. Use exact details, not generic claims.",
-      "SOCIAL PROOF or SECOND BENEFIT — someone else noticed, or a second unexpected win.",
-      "SOFT CTA — low-pressure, conversational invitation. Never say 'buy now'. Say 'if you're curious...' or 'worth trying'.",
-    ];
-    const role = i === 0 ? roles[0] : i === totalClips - 1 ? roles[roles.length - 1] : roles[Math.min(i, roles.length - 2)];
-    return `  Clip ${i + 1} [${start}s–${end}s]: ${role} (~${wordsPerClip} words)`;
+    if (cs.type === "a-roll") {
+      return `  Clip ${i + 1} [${start}s–${end}s] A-ROLL (presenter on camera): ${cs.narrativeRole} (~${wordsPerArollClip} spoken words)`;
+    } else {
+      return `  Clip ${i + 1} [${start}s–${end}s] B-ROLL (product shots, no presenter): ${cs.narrativeRole} — NO spoken narration for this clip`;
+    }
   }).join("\n");
 
   const userScriptNote = args.existingScript
-    ? `\nEXISTING SCRIPT TEXT — split verbatim, do NOT rewrite a single word:\n"${args.existingScript}"\n`
+    ? `\nEXISTING SCRIPT TEXT — split verbatim into A-ROLL clips only, do NOT rewrite a single word:\n"${args.existingScript}"\n`
     : "";
 
   const prompt = `You are the world's best UGC scriptwriter for short-form video. You are a NATIVE ${dialect || language} speaker from ${targetCountry} who has studied thousands of viral TikTok and Instagram Reels ads. You know exactly how real people talk — imperfectly, conversationally, with genuine emotion.
 
 YOUR GOAL: Write a script that feels 100% like a real person sharing an honest experience — NOT an ad. The viewer should not realize they are watching a paid promotion until they're already hooked.
 
-TASK: Write ONE continuous ${videoLength}s UGC ad script for "${productName}" (${description.substring(0, 160)}), then slice it into exactly ${totalClips} clips of 8 seconds each.
+TASK: Write ONE continuous ${videoLength}s UGC ad script for "${productName}" (${description.substring(0, 160)}), structured across exactly ${totalClips} clips of 8 seconds each.
 ${userScriptNote}
 FORMAT: ${videoType.toUpperCase()} — authentic TikTok/Reels confessional style
 PRESENTER: ${presenterGender}, age ${ageRange}, from ${targetCountry}
-WORD BUDGET: ~${totalWords} total (~${wordsPerClip} per clip at natural speaking pace)
+WORD BUDGET: ~${totalWords} total across A-ROLL clips only (~${wordsPerArollClip} words per A-ROLL clip)
 
-CLIP STRUCTURE:
+CLIP STRUCTURE (STRICT — each clip is EITHER A-ROLL or B-ROLL, never mixed):
 ${clipMapText}
+
+IMPORTANT RULES FOR CLIP TYPES:
+- A-ROLL clips: Presenter speaks directly to camera. Fill the entire 8 seconds with speaking. scriptPart contains the dialogue.
+- B-ROLL clips: Silent product/lifestyle shots. NO presenter speaking. scriptPart must be empty string "". bRollAction describes the shot.
 
 HOOK EXAMPLES (pick style that fits product, do not copy literally):
 ${hookExamples}
@@ -257,14 +351,12 @@ NARRATIVE ARC RULES (every rule is non-negotiable):
 2. Build a REAL problem: specific, relatable, slightly vulnerable. No generic "I was struggling with X."
 3. Introduce "${productName}" ONCE, casually, as if you just remembered to mention it.
 4. Benefits must be SENSORY and SPECIFIC: "after day 4, the redness was actually gone" not "it works great."
-5. Last clip ends with a soft, genuine invitation — sounds like advice to a friend, not a sales pitch.
+5. B-ROLL clips punctuate the story visually — place them at moments where the product or result is shown.
 
 AUTHENTICITY RULES:
 - No "Hey guys", "Welcome back", "I found this product", or any influencer clichés.
 - Never rename the product after first mention — use "it", "this", "the [category]".
-- Speech flows as ONE continuous thought cut into segments. No emotional reset between clips.
-- Each scriptPart is a verbatim slice — do NOT rewrite or summarize.
-- bRollAction: describe EXACTLY what the camera shows (specific angle, movement, product feature highlighted).
+- A-ROLL speech flows as ONE continuous thought across clips. No emotional reset between clips.
 
 ${languageRules}
 
@@ -276,36 +368,47 @@ BROLL QUALITY RULES:
     type: "function",
     function: {
       name: "return_ugc_v3_clip_scripts",
-      description: "Return one UGC script split into 8-second clip segments",
+      description: "Return one UGC script split into 8-second clip segments, each clip being EITHER A-ROLL or B-ROLL",
       parameters: {
         type: "object",
         properties: {
           globalScript: {
             type: "string",
             description: arabic
-              ? `Full continuous narration in ${dialect || language} Arabic script. ZERO Latin chars. ~${totalWords} words.`
-              : `Full continuous narration in ${language}. ~${totalWords} words. No labels, no timecodes.`,
+              ? `Full continuous narration (A-ROLL portions only) in ${dialect || language} Arabic script. ZERO Latin chars. ~${totalWords} words.`
+              : `Full continuous A-ROLL narration in ${language}. ~${totalWords} words. No labels, no timecodes. Does not include B-ROLL clip content.`,
           },
           clips: {
             type: "array",
-            description: `Exactly ${totalClips} clip segments sliced from globalScript`,
+            description: `Exactly ${totalClips} clip definitions — each is A-ROLL (presenter speaking) or B-ROLL (product shot, no presenter)`,
             items: {
               type: "object",
               properties: {
                 clipIndex: { type: "number", description: "0-based index" },
                 startTime: { type: "number", description: "Start in seconds (0, 8, 16...)" },
                 endTime: { type: "number", description: "End in seconds (8, 16, 24...)" },
+                clipType: {
+                  type: "string",
+                  enum: ["a-roll", "b-roll"],
+                  description: "a-roll = presenter on camera talking; b-roll = product/lifestyle shots, no presenter",
+                },
+                narrativeRole: {
+                  type: "string",
+                  description: "What this clip accomplishes in the story arc (e.g. 'Hook, Problem', 'Product in use', 'Result + reaction')",
+                },
                 scriptPart: {
                   type: "string",
-                  description: `Verbatim slice of globalScript for this 8s clip (~${wordsPerClip} words). Must be a continuous portion — no skipping.`,
+                  description: arabic
+                    ? `For A-ROLL: verbatim dialogue in ${dialect || language} Arabic (~${wordsPerArollClip} words). For B-ROLL: empty string "".`
+                    : `For A-ROLL: verbatim dialogue in ${language} (~${wordsPerArollClip} words). For B-ROLL: empty string "".`,
                 },
                 bRollAction: {
                   type: "string",
-                  description: "Brief description of the product visual shown during B-roll cuts in this clip (e.g. 'close-up of front label', 'hand holding product, slow tilt')",
+                  description: "Cinematic description of what the camera shows: angle + movement + product detail. For A-ROLL, describe a brief product glimpse if any.",
                 },
                 mood: { type: "string", description: "Emotional tone for this clip (e.g. excited, empathetic, confident, revealing, persuasive)" },
               },
-              required: ["clipIndex", "startTime", "endTime", "scriptPart", "bRollAction", "mood"],
+              required: ["clipIndex", "startTime", "endTime", "clipType", "narrativeRole", "scriptPart", "bRollAction", "mood"],
               additionalProperties: false,
             },
           },
@@ -381,32 +484,42 @@ BROLL QUALITY RULES:
     }
   }
 
-  // Fallback: if LLM failed, build language-aware placeholder clips
+  // Fallback: if LLM failed, build language-aware placeholder clips using clip structure
   if (!parsed?.clips?.length) {
     console.warn("[UGC-V3-Script] LLM failed — using language-aware fallback clips");
-    // For Arabic targets keep the product name phonetically; for others use the description
     const arabicFallbacks = arabic ? [
       `هاد المنتوج بزاف مزيان — ${productName}`,
       `جرب دابا وماغاديش تندم`,
       `الجودة واضحة والنتيجة رائعة`,
     ] : null;
+    let aRollIdx = 0;
     parsed = {
       globalScript: args.existingScript || productName,
-      clips: Array.from({ length: totalClips }, (_, i) => ({
-        clipIndex: i,
-        startTime: i * 8,
-        endTime: (i + 1) * 8,
-        scriptPart: arabicFallbacks
-          ? (arabicFallbacks[i] || arabicFallbacks[arabicFallbacks.length - 1])
-          : (args.existingScript
-            ? args.existingScript.substring(
-                Math.floor(i * args.existingScript.length / totalClips),
-                Math.floor((i + 1) * args.existingScript.length / totalClips)
-              ).trim() || productName
-            : productName),
-        bRollAction: i === 0 ? "close-up of product front face" : "product usage demonstration",
-        mood: i === 0 ? "excited" : i === totalClips - 1 ? "persuasive" : "confident",
-      })),
+      clips: clipStructure.map((cs, i) => {
+        const isARoll = cs.type === "a-roll";
+        let scriptPart = "";
+        if (isARoll) {
+          scriptPart = arabicFallbacks
+            ? (arabicFallbacks[aRollIdx] || arabicFallbacks[arabicFallbacks.length - 1])
+            : (args.existingScript
+              ? args.existingScript.substring(
+                  Math.floor(aRollIdx * args.existingScript.length / aRollCount),
+                  Math.floor((aRollIdx + 1) * args.existingScript.length / aRollCount)
+                ).trim() || productName
+              : productName);
+          aRollIdx++;
+        }
+        return {
+          clipIndex: i,
+          startTime: i * 8,
+          endTime: (i + 1) * 8,
+          clipType: cs.type,
+          narrativeRole: cs.narrativeRole,
+          scriptPart,
+          bRollAction: isARoll ? "brief close-up of product" : "close-up of product — " + cs.narrativeRole,
+          mood: i === 0 ? "excited" : i === totalClips - 1 ? "persuasive" : "confident",
+        };
+      }),
     };
   }
 
@@ -416,19 +529,23 @@ BROLL QUALITY RULES:
     for (const clip of parsed.clips) {
       if (clip.scriptPart) clip.scriptPart = stripDiacritics(clip.scriptPart);
     }
-    if (!isArabicText(parsed.clips[0]?.scriptPart || "")) {
+    const firstARoll = parsed.clips.find((c: any) => c.clipType === "a-roll");
+    if (firstARoll && !isArabicText(firstARoll.scriptPart || "")) {
       console.warn("[UGC-V3-Script] Arabic requested but response was not primarily Arabic script.");
     }
   }
 
-  // Ensure exactly totalClips entries, fill missing with empty
+  // Ensure exactly totalClips entries, fill missing using clip structure
   const result: ClipScript[] = Array.from({ length: totalClips }, (_, i) => {
     const found = parsed.clips.find((c: any) => c.clipIndex === i) || parsed.clips[i];
+    const cs = clipStructure[i] || { type: "b-roll" as const, narrativeRole: "Product shot" };
     return {
       clipIndex: i,
       startTime: i * 8,
       endTime: (i + 1) * 8,
-      scriptPart: found?.scriptPart || productName,
+      clipType: found?.clipType || cs.type,
+      narrativeRole: found?.narrativeRole || cs.narrativeRole,
+      scriptPart: found?.scriptPart ?? (cs.type === "a-roll" ? productName : ""),
       bRollAction: found?.bRollAction || "close-up of product",
       mood: found?.mood || "confident",
     };
@@ -936,35 +1053,43 @@ Deno.serve(async (req) => {
         : veoLanguage;
 
       // ── Build the Veo3 prompt for the initial 8-second clip ──
-      // IMPORTANT: Always inject language + dialogue FIRST — Veo3 defaults to English if not forced upfront.
-      // If script.veo3Prompt exists (from ugc-script-v3), it is in English visual-description format and
-      // has NO language instruction, so we prepend the language block before appending it.
-      const _langPrefix0 = [
+      // Each clip is EITHER a full A-ROLL (presenter talking) OR a full B-ROLL (product shots, no presenter).
+      // IMPORTANT: Always inject language + dialogue FIRST for A-ROLL — Veo3 defaults to English if not forced upfront.
+      const clip0IsARoll = (clip0.clipType || "a-roll") === "a-roll";
+
+      const _langPrefix0 = clip0IsARoll ? [
         `SPOKEN LANGUAGE: ${langLine}. The presenter speaks ONLY in ${langLine} throughout the entire video. NO English. NO other language.`,
         `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip0.scriptPart}"`,
         isArabic ? `IMPORTANT: All speech is in Arabic script. The words above are already written in the correct ${veoDialect || "Arabic"} dialect — use them as-is.` : "",
-      ].filter(Boolean).join(" ");
+      ].filter(Boolean).join(" ") : "";
+
       const veo3Prompt = script?.veo3Prompt
         ? `${_langPrefix0} ${script.veo3Prompt}`
-        : [
+        : clip0IsARoll
+        ? [
+          // ── A-ROLL: Presenter on camera for the full 8 seconds ────────
           _langPrefix0,
 
-          // ── FORMAT ────────────────────────────────────────────────────
-          `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form UGC video — clip 1 of ${totalClips}. Filmed on a smartphone by a real person. Looks exactly like a real TikTok or Instagram Reel, NOT a produced commercial.`,
+          `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form UGC video — clip 1 of ${totalClips} (A-ROLL). Filmed on a smartphone by a real person. Looks exactly like a real TikTok or Instagram Reel, NOT a produced commercial.`,
 
-          // ── PRESENTER ─────────────────────────────────────────────────
           `Presenter: ${genderLabel}, age ${ageRange}, from ${targetCountry}, ${appearance.ethnicity}, wearing ${appearance.clothing}. Real skin texture with visible pores, natural hair with slight flyaways, no heavy makeup or grooming. Mood: ${clip0.mood} — genuine, not performed.`,
 
-          // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `[A-ROLL 0s–3s] Presenter faces camera in a medium chest-up selfie shot. Smartphone held at arm's length, composition slightly off-center (person ~55% left of frame). Direct eye contact with lens. Begins speaking the dialogue mid-breath — no intro, no warm-up, drops the viewer straight into the moment.`,
-          `[B-ROLL 3s–6s] Cut to: ${clip0.bRollAction} — cinematic close-up of "${productName}". Camera drifts in slowly (natural hand-held drift, not a smooth slider). Product IDENTICAL to reference image in all details.`,
-          `[A-ROLL 6s–8s] Return to presenter finishing the line. Natural gesture toward product, slight shift in posture, expression consistent with previous A-roll.`,
+          // Full 8 seconds of presenter speaking — NO B-roll cut
+          `[A-ROLL 0s–8s] Presenter faces camera in a medium chest-up selfie shot. Smartphone held at arm's length, composition slightly off-center (person ~55% left of frame). Direct eye contact with lens. Speaks the ENTIRE dialogue for this clip — begins mid-breath, no intro, no warm-up. Natural hand gestures, genuine expressions, authentic pacing. Narrative role: ${clip0.narrativeRole}.`,
 
-          // ── PRODUCT INTEGRITY ─────────────────────────────────────────
-          `PRODUCT FIDELITY: "${productName}" must appear IDENTICAL to the reference image in every frame — exact shape, color, packaging, labels, logo, and text. Do NOT redesign, substitute, or alter the product in any way.`,
+          `PRODUCT FIDELITY: "${productName}" may be held or briefly visible — IDENTICAL to reference image in shape, color, packaging, and logo.`,
 
-          // ── HUMAN REALISM ─────────────────────────────────────────────
           buildHumanismBlock(0),
+        ].filter(Boolean).join(" ")
+        : [
+          // ── B-ROLL: Product / lifestyle shots, no presenter ───────────
+          `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} cinematic product shot — clip 1 of ${totalClips} (B-ROLL). NO presenter visible. Shot as if filmed by a real person on a smartphone.`,
+
+          `[B-ROLL 0s–8s] ${clip0.bRollAction}. Product: "${productName}" — IDENTICAL to reference image in every detail (exact shape, color, packaging, labels, logo). Camera: slow natural handheld drift, subtle micro-jitter, occasional autofocus breath. NOT a smooth slider, NOT a tripod.`,
+
+          `Narrative context: ${clip0.narrativeRole}. Lighting: ${buildHumanismBlock(0).match(/Lighting: ([^.]+\.)/)?.[1] || "soft natural indoor light"}.`,
+
+          `PRODUCT FIDELITY: "${productName}" must look EXACTLY like the reference image — no redesign, no substitution, no color shift.`,
         ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
@@ -1147,31 +1272,38 @@ Deno.serve(async (req) => {
       const clipIsArabic = isArabicLanguage(clipLanguage, clipDialect);
       const clipLangLine = clipDialect ? `${clipLanguage} — ${clipDialect} dialect` : clipLanguage;
 
-      // Always inject language + dialogue FIRST — if selectedScript.veo3Prompt exists it has no language instruction.
-      const _langPrefix1 = [
+      // Extension clip 1 — determine if it's A-roll or B-roll from clipScripts
+      const clip1IsARoll = (clip1.clipType || "a-roll") === "a-roll";
+
+      const _langPrefix1 = clip1IsARoll ? [
         `SPOKEN LANGUAGE: ${clipLangLine}. The presenter speaks ONLY in ${clipLangLine}. NO English. NO other language.`,
         `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${clip1.scriptPart}"`,
         clipIsArabic ? `IMPORTANT: All speech is in Arabic script — ${clipDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
-      ].filter(Boolean).join(" ");
+      ].filter(Boolean).join(" ") : "";
+
       const veo3Prompt = clipIntake.selectedScript?.veo3Prompt
         ? `${_langPrefix1} ${clipIntake.selectedScript.veo3Prompt}`
-        : [
+        : clip1IsARoll
+        ? [
+          // ── A-ROLL continuation: presenter speaking full 8 seconds ────
           _langPrefix1,
 
-          // ── CONTINUATION ─────────────────────────────────────────────
-          `Continuation clip 2 of ${clipTotalClips} — SEAMLESS continuation of the previous clip. Same presenter, same product, same room, same lighting, same clothing. The viewer should feel this is one uninterrupted take. Do NOT restart. Do NOT re-introduce the presenter or product.`,
-          `Presenter: identical face features, hair, skin tone, and clothing as clip 1. Mood shifts naturally to: ${clip1.mood}.`,
+          `Seamless continuation clip 2 of ${clipTotalClips} (A-ROLL) — same presenter, same product, same room, same lighting, same clothing as clip 1. The viewer must feel this is one uninterrupted take. Do NOT restart or re-introduce anything.`,
+          `Presenter: identical face features, hair, skin tone, and clothing as clip 1. Mood shifts naturally to: ${clip1.mood}. Narrative role: ${clip1.narrativeRole || "continuation"}.`,
 
-          // ── SCENE STRUCTURE ───────────────────────────────────────────
-          `[A-ROLL 0s–3s] Presenter picks up the sentence mid-flow — no pause, no breath-reset. Medium chest-up selfie angle, same slight off-center composition as before. Eye contact with lens. Natural speaking energy consistent with the narrative mood.`,
-          `[B-ROLL 3s–6s] Cut to fresh angle: ${clip1.bRollAction} — "${clipProductName}" shown from a new close-up angle, slow natural drift. Product IDENTICAL to reference image in shape, color, packaging, logo, and text.`,
-          `[A-ROLL 6s–8s] Return to presenter finishing the line, same room and lighting. One natural micro-gesture. Expression matches the spoken words.`,
+          `[A-ROLL 0s–8s] Presenter picks up the sentence mid-flow — no pause, no breath-reset. Medium chest-up selfie angle, same slight off-center composition. Eye contact with lens. Speaks the ENTIRE dialogue for this clip naturally. Natural gestures, genuine expressions.`,
 
-          // ── PRODUCT INTEGRITY ────────────────────────────────────────
-          `PRODUCT FIDELITY: "${clipProductName}" must look EXACTLY like the reference image — exact packaging, label, colors, logo. No substitutions or redesign.`,
+          `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image — exact packaging, label, colors, logo. No substitutions or redesign.`,
 
-          // ── HUMAN REALISM ─────────────────────────────────────────────
           buildHumanismBlock(1),
+        ].filter(Boolean).join(" ")
+        : [
+          // ── B-ROLL: pure product shot, no presenter ───────────────────
+          `Cinematic product shot — clip 2 of ${clipTotalClips} (B-ROLL). NO presenter visible. Styled to match the visual language of the previous clip.`,
+
+          `[B-ROLL 0s–8s] ${clip1.bRollAction}. "${clipProductName}" — IDENTICAL to reference image in every detail. Camera: slow natural handheld drift, micro-jitter, no tripod smoothness.`,
+
+          `Narrative context: ${clip1.narrativeRole || "product in use"}. PRODUCT FIDELITY: exact shape, color, packaging, label, logo — no redesign, no substitution.`,
         ].filter(Boolean).join(" ");
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
@@ -1324,32 +1456,41 @@ Deno.serve(async (req) => {
       const extLangLine = extDialect ? `${extLanguage} — ${extDialect} dialect` : extLanguage;
 
       // Helper to build a prompt for a given clip index
+      // Each clip is EITHER full A-ROLL (presenter speaking) or full B-ROLL (product shots)
       function buildExtPrompt(clipIdx: number): string {
         const extClip = extClipScripts[clipIdx] || {
-          scriptPart: extProductName, bRollAction: "product close-up shot from new angle, slow tilt", mood: "confident",
+          clipType: "b-roll" as const, narrativeRole: "Product shot", scriptPart: "",
+          bRollAction: "product close-up shot from new angle, slow tilt", mood: "confident",
         };
         const isLast = clipIdx === extTotalClips - 1;
-        return [
-          // ── LANGUAGE FIRST ──────────────────────────────────────────
-          `SPOKEN LANGUAGE: ${extLangLine}. The presenter speaks ONLY in ${extLangLine}. NO English. NO other language.`,
-          `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${extClip.scriptPart}"`,
-          extIsArabic ? `IMPORTANT: All speech is in Arabic script — ${extDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
+        const isARoll = (extClip.clipType || "a-roll") === "a-roll";
 
-          // ── CONTINUATION ────────────────────────────────────────────
-          `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} — SAME presenter, SAME product, SAME room and lighting as all previous clips. The viewer must feel this is one continuous uncut take. Do NOT restart, do NOT re-introduce anything.`,
-          `Presenter: IDENTICAL face, hair, skin tone, clothing to previous clip. Mood transitions naturally to: ${extClip.mood}.`,
+        if (isARoll) {
+          return [
+            // ── A-ROLL: presenter speaking for full 8 seconds ───────────
+            `SPOKEN LANGUAGE: ${extLangLine}. The presenter speaks ONLY in ${extLangLine}. NO English. NO other language.`,
+            `DIALOGUE FOR THIS CLIP (lip-sync these exact words): "${extClip.scriptPart}"`,
+            extIsArabic ? `IMPORTANT: All speech is in Arabic script — ${extDialect || "Arabic"} dialect. Use the words above exactly as written.` : "",
 
-          // ── SCENE STRUCTURE ─────────────────────────────────────────
-          `[A-ROLL 0s–3s] Presenter continues speaking mid-sentence, no pause, medium chest-up selfie angle. Eye contact with lens. Slight natural body shift from end of previous clip. ${isLast ? "Energy builds toward the end — warm, inviting, confident close." : "Energy consistent with narrative flow."}`,
-          `[B-ROLL 3s–6s] New angle: ${extClip.bRollAction} — "${extProductName}" close-up, natural handheld camera drift. Product IDENTICAL to reference image — exact packaging, label, colors, logo, proportions.`,
-          `[A-ROLL 6s–8s] Return to presenter completing the sentence.${isLast ? " Final expression: warm, genuine, like telling a friend 'trust me on this one'." : " Natural gesture, consistent posture and room."}`,
+            `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL) — SAME presenter, SAME product, SAME room and lighting as all previous clips. The viewer must feel this is one continuous uncut take. Do NOT restart or re-introduce anything.`,
+            `Presenter: IDENTICAL face, hair, skin tone, clothing to previous clip. Mood transitions naturally to: ${extClip.mood}. Narrative role: ${extClip.narrativeRole || "continuation"}.`,
 
-          // ── PRODUCT INTEGRITY ───────────────────────────────────────
-          `PRODUCT FIDELITY: "${extProductName}" must look EXACTLY like the reference image in every frame — same shape, color, packaging, text, logo. No redesign, no substitution.`,
+            `[A-ROLL 0s–8s] Presenter continues speaking mid-sentence, no pause, medium chest-up selfie angle. Eye contact with lens. Slight natural body shift from end of previous clip. ${isLast ? "Energy builds toward the end — warm, inviting, confident close." : "Energy consistent with narrative flow."} Speaks ENTIRE dialogue for this clip.`,
 
-          // ── HUMAN REALISM ─────────────────────────────────────────────
-          buildHumanismBlock(clipIdx),
-        ].filter(Boolean).join(" ");
+            `PRODUCT FIDELITY: "${extProductName}" IDENTICAL to reference image — same shape, color, packaging, text, logo. No redesign, no substitution.`,
+
+            buildHumanismBlock(clipIdx),
+          ].filter(Boolean).join(" ");
+        } else {
+          return [
+            // ── B-ROLL: product / lifestyle shots, no presenter ──────────
+            `Cinematic product shot — clip ${clipIdx + 1} of ${extTotalClips} (B-ROLL). NO presenter visible. Matches the visual mood of all previous clips.`,
+
+            `[B-ROLL 0s–8s] ${extClip.bRollAction}. "${extProductName}" — IDENTICAL to reference image in every detail (exact shape, color, packaging, label, logo). Camera: slow natural handheld drift, micro-jitter, no tripod smoothness. ${isLast ? "Final shot: warm, aspirational — invite the viewer to imagine owning this." : ""}`,
+
+            `Narrative context: ${extClip.narrativeRole || "product in use"}. PRODUCT FIDELITY: no redesign, no substitution, no color shift.`,
+          ].filter(Boolean).join(" ");
+        }
       }
 
       if (extensionIndex < extensionsNeeded) {
