@@ -409,12 +409,8 @@ async function handleUpdate(
             },
           });
 
-          if (!emailResponse.ok) {
-            const errorText = await emailResponse.text().catch(() => '');
-            console.error('Admin credit grant email request failed:', {
-              status: emailResponse.status,
-              body: errorText,
-            });
+          if (emailInvokeError) {
+            console.error('Admin credit grant email request failed:', emailInvokeError);
           }
         }
       }
