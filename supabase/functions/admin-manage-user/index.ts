@@ -233,9 +233,10 @@ async function handleUpdate(
       const type = typeof body.type === 'string' && body.type.trim()
         ? body.type.trim()
         : 'admin_adjustment';
-      const description = typeof body.description === 'string' && body.description.trim()
+      const baseDesc = typeof body.description === 'string' && body.description.trim()
         ? body.description.trim()
         : `Admin adjusted credits by ${appliedCreditsDelta}`;
+      const description = `${baseDesc} [${Date.now()}]`;
 
       const { error: transactionError } = await adminClient
         .from('credit_transactions')
