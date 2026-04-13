@@ -1003,6 +1003,11 @@ Deno.serve(async (req) => {
             clipScripts,            // stored so each extension can look up its script part
             clips: [{ status: "pending" }],
             step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
+            // Store for retry logic
+            veo3Prompt,
+            veoAspectRatio: videoSize,
+            veoProductImageUrl: finalImageUrl,
+            veoRetryCount: 0,
           },
           pipeline: {
             pipelineModel: "veo3_ugc_v3",
@@ -1046,23 +1051,77 @@ Deno.serve(async (req) => {
         const { data: proj } = await sb.from("projects")
           .select("user_id, text_content")
           .eq("id", projectId).single();
-        if (proj) {
-          const refundAmount = (proj.text_content as any)?.ugc_v3_pipeline?.targetDuration
-            || (proj.text_content as any)?.intake_inputs?.videoLength
-            || VEO_INITIAL_CLIP_S;
-          await sb.rpc("add_credits", {
-            p_user_id: proj.user_id,
-            p_amount: refundAmount,
-            p_type: "refund",
-            p_description: `UGC V3 clip failed — refund`,
+
+        const pipeline = (proj?.text_content as any)?.ugc_v3_pipeline || {};
+        const currentRetryCount: number = pipeline.veoRetryCount ?? 0;
+        const MAX_VEO_RETRIES = 3;
+
+        if (currentRetryCount < MAX_VEO_RETRIES) {
+          // ── Retry: re-dispatch Veo3 with the same prompt ──
+          const retryCount = currentRetryCount + 1;
+          console.log(`[UGC-V3] Veo3 clip failed — retry ${retryCount}/${MAX_VEO_RETRIES}`);
+
+          const retryPrompt = pipeline.veo3Prompt || "";
+          const retryAspect = pipeline.veoAspectRatio || "9:16";
+          const retryImageUrl = pipeline.veoProductImageUrl || null;
+          const retryCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
+
+          const retryTaskId = await dispatchVeo3Generate({
+            prompt: retryPrompt,
+            aspectRatio: retryAspect,
+            productImageUrl: retryImageUrl,
+            callBackUrl: retryCallBackUrl,
+            kieApiKey: KIE_API_KEY,
           });
-          const tc = (proj.text_content || {}) as any;
-          tc.failureReason = `Veo3 clip failed: ${failMsg}`;
+
+          const retryText = (proj?.text_content || {}) as any;
           await sb.from("projects").update({
-            status: "failed", text_content: tc, updated_at: new Date().toISOString(),
+            text_content: {
+              ...retryText,
+              ugc_v3_pipeline: {
+                ...pipeline,
+                veoRetryCount: retryCount,
+                taskIds: [retryTaskId],
+                originalTaskId: retryTaskId,
+                step_state: { ...pipeline.step_state, veo_generate: { status: "running", taskId: retryTaskId } },
+              },
+            },
+            updated_at: new Date().toISOString(),
           }).eq("id", projectId);
+
+          await sb.from("generation_costs").insert({
+            project_id: projectId, model: VEO_MODEL,
+            call_type: "kie_veo3_generate", block_index: retryCount, cost_usd: 0.10,
+          });
+
+          console.log(`[UGC-V3] Veo3 retry ${retryCount} dispatched: taskId=${retryTaskId}`);
+          return json({ ok: true, status: "retrying", retryCount, taskId: retryTaskId });
         }
-        return json({ ok: true, status: "failed" });
+
+        // ── All 3 retries exhausted — fall back to HeyGen ──
+        console.warn(`[UGC-V3] Veo3 failed after ${MAX_VEO_RETRIES} retries — falling back to HeyGen`);
+
+        const fallbackText = (proj?.text_content || {}) as any;
+        await sb.from("projects").update({
+          text_content: {
+            ...fallbackText,
+            ugc_v3_pipeline: { ...pipeline, fallbackToHeygen: true, veoFailReason: failMsg },
+          },
+          updated_at: new Date().toISOString(),
+        }).eq("id", projectId);
+
+        // Fire HeyGen pipeline — it reads intake_inputs which were already saved
+        fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ projectId, step: "timeline" }),
+        }).catch((err) => console.error(`[UGC-V3] HeyGen fallback fire error:`, err));
+
+        console.log(`[UGC-V3] HeyGen fallback triggered for project ${projectId}`);
+        return json({ ok: true, status: "fallback_heygen" });
       }
 
       // SUCCESS — check if we need to extend or can finalize
