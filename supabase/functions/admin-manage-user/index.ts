@@ -393,17 +393,11 @@ async function handleUpdate(
 
         const SB_URL = Deno.env.get('SUPABASE_URL');
         const SB_SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-        const SB_ANON = Deno.env.get('SUPABASE_ANON_KEY') || Deno.env.get('SUPABASE_PUBLISHABLE_KEY');
 
-        if (SB_URL && SB_SRK && SB_ANON) {
-          const emailResponse = await fetch(`${SB_URL}/functions/v1/send-transactional-email`, {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${SB_SRK}`,
-              apikey: SB_ANON,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
+        if (SB_URL && SB_SRK) {
+          const serviceClient = createClient(SB_URL, SB_SRK);
+          const { error: emailInvokeError } = await serviceClient.functions.invoke('send-transactional-email', {
+            body: {
               templateName: 'admin-credit-grant',
               recipientEmail: freshProfile.email,
               idempotencyKey: `admin-grant-${userId}-${Date.now()}`,
@@ -412,15 +406,11 @@ async function handleUpdate(
                 newBalance,
                 description: typeof body.description === 'string' ? body.description.trim() : '',
               },
-            }),
+            },
           });
 
-          if (!emailResponse.ok) {
-            const errorText = await emailResponse.text().catch(() => '');
-            console.error('Admin credit grant email request failed:', {
-              status: emailResponse.status,
-              body: errorText,
-            });
+          if (emailInvokeError) {
+            console.error('Admin credit grant email request failed:', emailInvokeError);
           }
         }
       }
