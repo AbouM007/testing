@@ -233,9 +233,10 @@ async function handleUpdate(
       const type = typeof body.type === 'string' && body.type.trim()
         ? body.type.trim()
         : 'admin_adjustment';
-      const description = typeof body.description === 'string' && body.description.trim()
+      const baseDesc = typeof body.description === 'string' && body.description.trim()
         ? body.description.trim()
         : `Admin adjusted credits by ${appliedCreditsDelta}`;
+      const description = `${baseDesc} [${Date.now()}]`;
 
       const { error: transactionError } = await adminClient
         .from('credit_transactions')
@@ -257,9 +258,9 @@ async function handleUpdate(
       p_user_id: userId,
       p_amount: effectiveQuotaDelta,
       p_type: normalizedType,
-      p_description: typeof body.description === 'string' && body.description.trim()
+      p_description: (typeof body.description === 'string' && body.description.trim()
         ? body.description.trim()
-        : `Admin adjusted project quota by ${effectiveQuotaDelta}`,
+        : `Admin adjusted project quota by ${effectiveQuotaDelta}`) + ` [${Date.now()}]`,
       p_performed_by: requester.id,
     });
     if (quotaError) throw quotaError;
