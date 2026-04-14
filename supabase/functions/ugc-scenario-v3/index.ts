@@ -285,8 +285,8 @@ ${existingNote}
 - Examples: "extreme close-up slowly tilting from base to cap", "hand applying serum to inner wrist, camera drifts in from 30cm", "product on marble shelf, camera pulls back slowly"
 
 ### Veo 3 prompt rules (ALL prompts must be in ENGLISH)
-- A-ROLL prompt: Start with "SPOKEN LANGUAGE: ${langLine}. DIALOGUE: '[exact words]'." then describe the visual: ${genderLabel}, age ${ageRange}, ${videoSize} selfie-style, chest-up framing, handheld micro-jitter, [mood]
-- B-ROLL prompt: "Cinematic B-ROLL. NO presenter. [detailed shot description]. Product '${productName}' IDENTICAL to reference image. Slow handheld drift."
+- A-ROLL prompt: Start with "CRITICAL LANGUAGE LOCK: presenter speaks ONLY ${langLine} — ZERO English, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): '[exact words in target language script]'." then describe the visual: ${genderLabel}, age ${ageRange}, ${videoSize} selfie-style, chest-up framing, handheld micro-jitter, [mood]. End with "LANGUAGE REMINDER: ONLY ${langLine} for this ENTIRE clip."
+- B-ROLL prompt: "Cinematic B-ROLL. NO presenter. [detailed shot description]. HAND REALISM: reference-quality human hand anatomy — correct number of fingers, natural knuckle definition, realistic skin detail. Prioritize hand realism over stylization. Product '${productName}' IDENTICAL to reference image. Slow handheld drift."
 - Every prompt must include product fidelity note: "${productName}" matches reference image exactly
 
 Return ONLY valid JSON (no markdown):
@@ -441,8 +441,8 @@ Return ONLY valid JSON (no markdown):
         ? "brief close-up of product label"
         : `${cs.narrativeRole} — close-up of ${productName}, slow handheld drift`;
       const veo3Prompt = isARoll
-        ? `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie framing, direct eye contact, handheld smartphone. Mood: confident. Product "${productName}" IDENTICAL to reference image.`
-        : `Cinematic B-ROLL. NO presenter. ${bRollAction}. Product "${productName}" IDENTICAL to reference image — exact shape, color, packaging, logo. ${videoSize}. Slow natural handheld drift, micro-jitter.`;
+        ? `CRITICAL LANGUAGE LOCK: presenter speaks ONLY ${langLine} — ZERO English, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie framing, direct eye contact, handheld smartphone. Mood: confident. Product "${productName}" IDENTICAL to reference image. LANGUAGE REMINDER: ONLY ${langLine} for this ENTIRE clip.`
+        : `Cinematic B-ROLL. NO presenter. ${bRollAction}. HAND REALISM: reference-quality human hand anatomy — correct number of fingers, natural knuckle definition. Prioritize hand realism over stylization. Product "${productName}" IDENTICAL to reference image — exact shape, color, packaging, logo. ${videoSize}. Slow natural handheld drift, micro-jitter.`;
       return {
         clipIndex: i, startTime: i * 8, endTime: (i + 1) * 8,
         clipType: cs.type, narrativeRole: cs.narrativeRole,
@@ -479,8 +479,8 @@ Return ONLY valid JSON (no markdown):
       bRollAction: found?.bRollAction || `close-up of ${productName}`,
       mood: found?.mood || "confident",
       veo3Prompt: found?.veo3Prompt || (cs.type === "a-roll"
-        ? `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: ${found?.mood || "confident"}.`
-        : `Cinematic B-ROLL. NO presenter. Close-up of ${productName}. Slow handheld drift. Product IDENTICAL to reference image.`),
+        ? `CRITICAL LANGUAGE LOCK: presenter speaks ONLY ${langLine} — ZERO English, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: ${found?.mood || "confident"}. LANGUAGE REMINDER: ONLY ${langLine} for this ENTIRE clip.`
+        : `Cinematic B-ROLL. NO presenter. Close-up of ${productName}. HAND REALISM: reference-quality human hand anatomy — correct fingers, natural knuckle definition. Prioritize hand realism over stylization. Slow handheld drift. Product IDENTICAL to reference image.`),
     };
   });
 

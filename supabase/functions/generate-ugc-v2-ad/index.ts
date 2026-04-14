@@ -630,6 +630,7 @@ async function generateProductImage(args: {
       `The product "${args.productName}" (${args.description.substring(0, 120)}) must be CLEARLY VISIBLE — exact shape, color, packaging, label, and branding are preserved perfectly.`,
       `Setting: ${environment}.`,
       `Shot: medium waist-up selfie angle, slightly below eye level. Natural warm lighting, no harsh shadows.`,
+      `HAND REALISM: use reference-quality human hand anatomy — correct number of fingers, natural knuckle definition, realistic skin folds and nail detail. Prioritize hand realism over stylization. No melted, fused, or deformed fingers.`,
       `Style: authentic UGC creator photo — real-feeling, NOT a professional studio shot.`,
       `CRITICAL: Do NOT alter the product design, colors, or proportions. Product must look exactly as it is.`,
       `CRITICAL: Avatar must look authentically like a native from ${args.targetCountry}.`,
@@ -640,7 +641,7 @@ async function generateProductImage(args: {
     prompt = [
       `Photorealistic ${orient} photo showcasing "${args.productName}" in ${environment}.`,
       `The product "${args.productName}" (${args.description.substring(0, 120)}) is placed prominently in the scene — its exact design, colors, proportions, and branding are perfectly preserved.`,
-      `A ${genderLabel} from ${args.targetCountry} (${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}) stands or sits naturally beside the product, gesturing toward it with a warm genuine smile.`,
+      `A ${genderLabel} from ${args.targetCountry} (${appearance.ethnicity}, age ${args.ageRange}, wearing ${appearance.clothing}) stands or sits naturally beside the product, gesturing toward it with a warm genuine smile. HAND REALISM: reference-quality human hand anatomy — correct fingers, natural knuckle definition, no deformed or fused fingers.`,
       `The product takes up at least 40% of the frame and is the clear focal point.`,
       `The avatar is positioned to the side, making eye contact with the camera while presenting the product.`,
       `Lighting: cinematic natural lighting appropriate for the setting — realistic shadows and reflections.`,
@@ -897,7 +898,7 @@ PRESENTER
 - Appearance: authentic, natural, relatable — NOT model-perfect or overly styled
 - Eye contact: maintain direct eye contact with the camera at all times
 - Expressions: genuine, warm, enthusiastic — real human micro-expressions throughout
-- Gestures: natural hand gestures synchronized with speech
+- Gestures: natural hand gestures synchronized with speech. HAND REALISM: use reference-quality human hand anatomy — correct number of fingers, natural knuckle definition, realistic skin folds and nail detail. Prioritize hand realism over stylization. No melted, fused, or deformed fingers.
 
 ═══════════════════════════════════
 AVATAR & PRODUCT POSITIONING

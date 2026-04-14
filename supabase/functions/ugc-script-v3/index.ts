@@ -309,11 +309,12 @@ ${languageRules}
 
 ## VEO 3 PROMPT RULES (for veo3Prompt and veo3ExtendPrompts)
 - Write ALL Veo 3 prompts in ENGLISH regardless of narration language
-- A-ROLL clip prompt format: "SPOKEN LANGUAGE: [language]. DIALOGUE: '[exact words]'. [gender], [age], [appearance] ${(videoType as string).toUpperCase()} creator — ${vtCtx.presenterBehavior} — chest-up selfie framing for the FULL 8 seconds. [setting]. Handheld smartphone, natural micro-jitter. [mood]."
-- B-ROLL clip prompt format: "Cinematic [product] shot, NO presenter. [specific shot description matching ${(videoType as string).toUpperCase()} style: ${vtCtx.presenterBehavior}]. [lighting]. Handheld drift, micro-jitter. Product IDENTICAL to reference image."
+- A-ROLL clip prompt format: "CRITICAL LANGUAGE LOCK: presenter speaks ONLY [language] — ZERO English, ZERO other languages, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): '[exact words in target language]'. [gender], [age], [appearance] ${(videoType as string).toUpperCase()} creator — ${vtCtx.presenterBehavior} — chest-up selfie framing for the FULL 8 seconds. [setting]. Handheld smartphone, natural micro-jitter. [mood]. LANGUAGE REMINDER: ONLY [language] for the ENTIRE clip."
+- B-ROLL clip prompt format: "Cinematic [product] shot, NO presenter. [specific shot description matching ${(videoType as string).toUpperCase()} style]. HAND REALISM: use reference-quality human hand anatomy — correct number of fingers, natural knuckle definition, realistic skin detail. Prioritize hand realism over stylization. [lighting]. Handheld drift, micro-jitter. Product IDENTICAL to reference image."
 - Each extend prompt must flow naturally from the previous clip
 - A-ROLL clips: presenter speaks the ENTIRE 8 seconds — no cutting away
 - B-ROLL clips: product/lifestyle shots ONLY — no presenter visible at all
+- CRITICAL for Arabic/non-English: include the DIALOGUE in the target language script inside each A-ROLL prompt so Veo3 locks onto the correct phonemes
 
 ## OUTPUT FORMAT
 Return ONLY a valid JSON array (no markdown, no explanation):
