@@ -596,8 +596,8 @@ export function VideoIntakeForm({ onSubmit, onChange, isGenerating = false, user
                 </div>
               )}
 
-              {/* UGC Video Type (ugc_v2 only) */}
-              {isUgcV2 && (
+              {/* UGC Video Type (ugc_v2 / ugc_v3) */}
+              {(isUgcV2 || isUgcV3) && (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground flex items-center gap-1.5"><Sparkles className="w-4 h-4" /> {lang === 'ar' ? 'نوع الفيديو' : 'Video Type'}</label>
                   <div className="grid grid-cols-3 gap-2">

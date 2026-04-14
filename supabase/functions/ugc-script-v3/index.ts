@@ -88,6 +88,49 @@ function getTotalClips(videoLength: number): number {
 }
 
 /* ═══════════════════════════════════════════════════════════
+   VIDEO TYPE CONTEXT — defines style, behavior, structure
+═══════════════════════════════════════════════════════════ */
+
+const VIDEO_TYPE_CONTEXT: Record<string, { description: string; presenterBehavior: string; scriptStyle: string; clipRoleHook: string }> = {
+  ugc: {
+    description: "User-Generated Content style — authentic, casual, like a real person sharing their experience",
+    presenterBehavior: "Speaks directly to camera, relaxed and natural, like talking to a friend. Uses hand gestures naturally.",
+    scriptStyle: "Conversational and authentic. Hook → personal story/experience → product reveal → benefits → CTA.",
+    clipRoleHook: "Hook + authentic personal story",
+  },
+  unboxing: {
+    description: "Unboxing video — the presenter opens and reveals the product for the first time on camera",
+    presenterBehavior: "Holds the package, opens it excitedly, pulls out the product slowly, examines it closely, reacts genuinely.",
+    scriptStyle: "Builds anticipation during unboxing, genuine reactions to what's inside, highlight packaging and first impressions.",
+    clipRoleHook: "Hook + unboxing anticipation",
+  },
+  dialog: {
+    description: "Dialog/monologue style — internal thoughts, self-talk, or a conversation-style narration",
+    presenterBehavior: "Expressive facial reactions, pauses for effect, speaks as if debating with themselves or sharing a secret with the viewer.",
+    scriptStyle: "Internal monologue or two-sided conversation format. Use contrasting thoughts (problem vs solution, before vs after).",
+    clipRoleHook: "Hook + internal conflict / question",
+  },
+  asmr: {
+    description: "ASMR style — soft, close-up, whispering or near-whispering narration with sensory focus",
+    presenterBehavior: "Very close to camera, slow deliberate movements, whispers or speaks very softly, focuses on textures and sounds of the product.",
+    scriptStyle: "Soft and immersive. Describe textures, scents, sensations. Slow pacing. Very short sentences. Sensory-first language.",
+    clipRoleHook: "Soft sensory hook — whisper or texture focus",
+  },
+  how_to: {
+    description: "How-to / tutorial style — step-by-step demonstration of how to use the product",
+    presenterBehavior: "Demonstrates product step by step, looks at product and camera alternately, clear and instructional.",
+    scriptStyle: "Numbered steps or clear sequence. Start with the end result as a hook, then walk through the process, end with CTA.",
+    clipRoleHook: "Hook with end result + step 1",
+  },
+  reaction: {
+    description: "First-time reaction style — genuine, unscripted-feeling reaction to discovering or using the product",
+    presenterBehavior: "Shows genuine surprise/delight, exaggerated but believable expressions, picks up product and reacts in real time.",
+    scriptStyle: "Starts with surprise/discovery, emotional highs, shares genuine enthusiasm, builds to a strong recommendation.",
+    clipRoleHook: "Hook + genuine surprise / discovery moment",
+  },
+};
+
+/* ═══════════════════════════════════════════════════════════
    UGC CLIP STRUCTURE — per-duration A-roll / B-roll templates
 ═══════════════════════════════════════════════════════════ */
 
@@ -196,6 +239,8 @@ async function generateScriptsWithClaude(body: Record<string, unknown>, kieApiKe
     ? DIALECT_SCRIPT_EXAMPLES[effectiveDialect]
     : "";
 
+  const vtCtx = VIDEO_TYPE_CONTEXT[videoType as string] || VIDEO_TYPE_CONTEXT.ugc;
+
   const languageRules = arabic
     ? `CRITICAL LANGUAGE RULES:
 - ALL narration MUST be written 100% in Arabic script. ZERO Latin characters — even "${productName}" must be transliterated.
@@ -221,9 +266,18 @@ async function generateScriptsWithClaude(body: Record<string, unknown>, kieApiKe
     }
   }).join("\n");
 
-  const prompt = `You are an elite UGC scriptwriter and AI video director specializing in Veo 3 video generation.
+  const videoTypeInstructions: Record<string, string> = {
+    ugc: `AROLL style: authentic confessional selfie — presenter talks to camera like sharing with a friend. Natural pauses, genuine micro-expressions, casual body language.`,
+    unboxing: `AROLL style: presenter holds and opens the package on camera, reacts to seeing the product for the first time. B-ROLL: close-up shots of packaging, product being lifted out, packaging details.`,
+    dialog: `AROLL style: presenter speaks in internal monologue or two-sided conversation — uses pauses, facial reactions, as if debating or revealing a secret. Short punchy sentences.`,
+    asmr: `AROLL style: presenter whispers very softly and slowly, camera very close, deliberate tactile movements. B-ROLL: extreme close-ups of product textures, surfaces, applying or touching. Sensory-first language.`,
+    how_to: `AROLL style: presenter demonstrates each step clearly, alternates eye contact with product. B-ROLL: step-by-step product usage close-ups. Script uses clear numbered or sequential language.`,
+    reaction: `AROLL style: presenter reacts in genuine surprise/delight to the product — exaggerated but believable expressions, picks up product and reacts in real time. Emotional, energetic pacing.`,
+  };
 
-Your task: produce 3 distinct UGC ad script variations for a ${videoLength}-second video to be generated with Veo 3 AI.
+  const prompt = `You are an elite ${(videoType as string).toUpperCase()} scriptwriter and AI video director specializing in Veo 3 video generation.
+
+Your task: produce 3 distinct ${vtCtx.description} script variations for a ${videoLength}-second video to be generated with Veo 3 AI.
 Each script must include:
 1. The full narration text (A-ROLL dialogue only — B-ROLL clips have no spoken narration)
 2. A Veo 3 text-to-video prompt for the INITIAL clip (clip 1)
@@ -236,11 +290,16 @@ Each script must include:
 | Description | "${productDescription}" |
 | Target Market | ${targetCountry} |
 | Language | ${effectiveLanguage}${dialectNote} |
-| Video Type | ${(videoType as string).toUpperCase()} |
+| Video Type | ${(videoType as string).toUpperCase()} — ${vtCtx.description} |
+| Presenter Behavior | ${vtCtx.presenterBehavior} |
+| Script Style | ${vtCtx.scriptStyle} |
 | Presenter | ${presenterGender}, age ${ageRange} |
 | Duration | ${videoLength}s → ${totalClips} clips × ~8s each |
 | Aspect Ratio | ${videoSize} |
 | Word Budget | ~2.3 words/sec across A-ROLL clips only → ${lo}–${hi} words total (${aRollCount} A-ROLL clips) |
+
+## VIDEO TYPE RULES — ${(videoType as string).toUpperCase()}
+${videoTypeInstructions[videoType as string] || videoTypeInstructions.ugc}
 
 ## CLIP STRUCTURE — STRICT (each clip is EITHER A-ROLL or B-ROLL, never mixed within a single clip)
 ${clipDescriptions}
@@ -250,8 +309,8 @@ ${languageRules}
 
 ## VEO 3 PROMPT RULES (for veo3Prompt and veo3ExtendPrompts)
 - Write ALL Veo 3 prompts in ENGLISH regardless of narration language
-- A-ROLL clip prompt format: "SPOKEN LANGUAGE: [language]. DIALOGUE: '[exact words]'. [gender], [age], [appearance] UGC creator talks to camera in chest-up selfie framing for the FULL 8 seconds. [setting]. Handheld smartphone, natural micro-jitter. [mood]."
-- B-ROLL clip prompt format: "Cinematic [product] shot, NO presenter. [specific shot description: angle, movement, detail]. [lighting]. Handheld drift, micro-jitter. Product IDENTICAL to reference image."
+- A-ROLL clip prompt format: "SPOKEN LANGUAGE: [language]. DIALOGUE: '[exact words]'. [gender], [age], [appearance] ${(videoType as string).toUpperCase()} creator — ${vtCtx.presenterBehavior} — chest-up selfie framing for the FULL 8 seconds. [setting]. Handheld smartphone, natural micro-jitter. [mood]."
+- B-ROLL clip prompt format: "Cinematic [product] shot, NO presenter. [specific shot description matching ${(videoType as string).toUpperCase()} style: ${vtCtx.presenterBehavior}]. [lighting]. Handheld drift, micro-jitter. Product IDENTICAL to reference image."
 - Each extend prompt must flow naturally from the previous clip
 - A-ROLL clips: presenter speaks the ENTIRE 8 seconds — no cutting away
 - B-ROLL clips: product/lifestyle shots ONLY — no presenter visible at all
