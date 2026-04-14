@@ -918,9 +918,51 @@ async function uploadHeyGenAsset(url: string, apiKey: string, label: string): Pr
 
 /* ═══════════════════════════════════════════════════════════
    BUILD HEYGEN UGC V3 PROMPT
-   Encodes the full A-roll / B-roll structure so HeyGen
-   understands what clip types to produce and in what order.
+   Uses the structured /format /style /avatar /voice /scene
+   format that HeyGen Video Agent understands best.
 ═══════════════════════════════════════════════════════════ */
+
+/** Derive a cinematic shot description for an A-roll scene */
+function buildARollShot(
+  clip: ClipScript,
+  sceneIdx: number,          // 0-based index among ALL scenes
+  totalScenes: number,
+  productName: string,
+  genderLabel: string,
+): string {
+  const pronoun = genderLabel === "woman" ? "she" : "he";
+  const possessive = genderLabel === "woman" ? "her" : "his";
+
+  if (sceneIdx === 0) {
+    // Opening hook — tight close-up, product introduced
+    return `A tight close-up shot. The presenter looks directly into the camera lens with a confident, knowing expression. With a smooth, deliberate motion, ${pronoun} brings the ${productName} product up into frame, presenting it clearly to the viewer as if sharing a valuable secret.`;
+  }
+
+  if (sceneIdx === totalScenes - 1) {
+    // Closing CTA — lean-in, persuasive gesture
+    return `The presenter places the ${productName} product in the foreground slightly out of focus. ${pronoun.charAt(0).toUpperCase() + pronoun.slice(1)} leans urgently toward the camera, breaking the plane slightly, and makes a clear, decisive hand gesture pointing toward the link/CTA. ${possessive.charAt(0).toUpperCase() + possessive.slice(1)} expression is urgent and persuasive. Mood: ${clip.mood}.`;
+  }
+
+  // Middle A-roll — vary by narrative role
+  const role = (clip.narrativeRole || "").toLowerCase();
+  if (role.includes("solution") || role.includes("benefit")) {
+    return `A medium close-up shot. The presenter holds the ${productName} product next to ${possessive} face and looks directly at the camera with a warm, confident smile, pointing one finger at the product to emphasize it as the key solution. Mood: ${clip.mood}.`;
+  }
+  if (role.includes("problem") || role.includes("hook")) {
+    return `A medium shot. The presenter looks directly at the camera with an expressive, relatable face — slightly leaning in as if confiding in a close friend. Body language is open and natural. Mood: ${clip.mood}.`;
+  }
+  if (role.includes("cta") || role.includes("call")) {
+    return `The presenter faces camera directly, holds the ${productName} product up clearly, smiles with conviction, and points toward the viewer with a "you need this" energy. Mood: ${clip.mood}.`;
+  }
+  // Fallback mid-scene
+  return `A medium shot. The presenter speaks directly and naturally to the camera, gesturing naturally with ${possessive} hands to emphasize key points. The ${productName} product is visible. Mood: ${clip.mood}.`;
+}
+
+/** Derive a cinematic shot description for a B-roll scene */
+function buildBRollShot(clip: ClipScript, productName: string): string {
+  const action = clip.bRollAction || `Close-up of ${productName}`;
+  return `${action}. No presenter visible. The ${productName} product is IDENTICAL to the reference image — same packaging, color, and label design. This must be live-action motion video, never a static photograph.`;
+}
 
 function buildHeyGenUgcV3Prompt(args: {
   productName: string;
@@ -946,92 +988,96 @@ function buildHeyGenUgcV3Prompt(args: {
 
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
   const langLabel = dialect || language;
-  const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+  const formatValue = videoSize === "16:9" ? "landscape" : "portrait";
   const vtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
   const appearance = COUNTRY_ETHNICITY[dialect || ""] || { ethnicity: `person from ${targetCountry}`, clothing: "modern casual clothing" };
   const isArabic = isArabicLanguage(language, dialect);
+  const environment = getProductEnvironment(productName, description);
 
-  const dialectDirective = isArabic
-    ? `CRITICAL LANGUAGE (NON-NEGOTIABLE): Speak ONLY in ${langLabel}. ZERO English words at any point — even brand/product names must be pronounced in ${langLabel} phonetically. Every single spoken word must be in ${langLabel}.`
-    : `LANGUAGE: Speak in ${langLabel} with a native ${targetCountry} accent, vocabulary, and natural expressions throughout. Do NOT switch languages.`;
+  // ── /avatar section ────────────────────────────────────────
+  const avatarLines = [
+    `A realistic, ${ageRange}-year-old ${genderLabel} from ${targetCountry}. ${appearance.ethnicity}. Wearing ${appearance.clothing}.`,
+    `Confident, vibrant, and trustworthy presence. Modern and stylish look — aspirational but relatable.`,
+    `Setting: ${environment} with warm natural light.`,
+    `The first frame MUST be a close-up of ${genderLabel === "woman" ? "her" : "him"} looking directly at the camera, holding the ${productName} product up with a confident smile, exactly matching the pose and product from the reference image.`,
+    `The product MUST be an exact replica of the ${productName} reference image — same packaging, colors, and label design.`,
+  ].join(" ");
 
-  // Build scene-by-scene breakdown
-  let sceneBreakdown = "\n\nSCENE-BY-SCENE BREAKDOWN:\n(A-ROLL = presenter on camera speaking; B-ROLL = product/lifestyle shots, NO presenter visible)\n";
-  for (const clip of clipScripts) {
-    const timeLabel = `${clip.startTime}s–${clip.endTime}s`;
-    if (clip.clipType === "a-roll") {
-      sceneBreakdown += `\n[${timeLabel}] A-ROLL — ${clip.narrativeRole}\n`;
-      sceneBreakdown += `  VISUAL: ${vtCtx.aRollStyle}\n`;
-      if (clip.scriptPart) {
-        sceneBreakdown += `  DIALOGUE (word-for-word in ${langLabel}): "${clip.scriptPart}"\n`;
-      }
-      sceneBreakdown += `  MOOD: ${clip.mood}\n`;
-    } else {
-      sceneBreakdown += `\n[${timeLabel}] B-ROLL — ${clip.narrativeRole}\n`;
-      sceneBreakdown += `  VISUAL: NO presenter. ${vtCtx.bRollStyle}\n`;
-      sceneBreakdown += `  SHOT: ${clip.bRollAction}\n`;
-      sceneBreakdown += `  PRODUCT FIDELITY: "${productName}" must be IDENTICAL to the uploaded reference image — same packaging, colors, labels.\n`;
-      sceneBreakdown += `  MOTION REQUIRED: This must be REAL VIDEO motion — never a static photo with a pan/zoom effect.\n`;
-    }
+  // ── /voice section ─────────────────────────────────────────
+  let accentInstruction: string;
+  if (isArabic && dialect) {
+    const dialectExample = DIALECT_SCRIPT_EXAMPLES[dialect] || "";
+    const shortExample = dialectExample.split(". TTS RULES:")[0];
+    accentInstruction = `Use a native ${targetCountry} accent. The AI must speak ONLY in ${langLabel} — ZERO English words at any point, even brand names must be pronounced phonetically in ${langLabel}. ${shortExample}`;
+  } else {
+    accentInstruction = `Use a native ${targetCountry} accent. The AI must speak ONLY in ${langLabel} with natural vocabulary, slang, and expressions. Do NOT switch to any other language.`;
   }
 
-  return `Create a ${videoLength}-second ${videoType.toUpperCase()} product advertisement video in ${orientLabel} format.
+  const voiceSection = [
+    `language: ${accent}`,
+    `accent: ${accentInstruction}`,
+    `speed: 1.2x (This is mandatory and non-negotiable).`,
+    `tone: Fast-paced, conversational, and energetic. Confident and direct, with ZERO dead air between sentences.`,
+  ].join("\n");
 
-VOICE SETTINGS (CRITICAL — configure avatar voice exactly):
-- ACCENT: ${accent}
-- SPEED: 1.2x (speak 20% faster than default — mandatory, do NOT use default speed)
-- The presenter MUST use a ${accent} accent, sounding authentically local to ${targetCountry}.
+  // ── /caption section ───────────────────────────────────────
+  const captionSection = showCaptions
+    ? `Add dynamic, word-by-word pop-up captions.\nFont: Bold white text.\nBackground: A semi-transparent dark rectangular background for maximum readability.\nSynchronization: Captions must be perfectly timed with the fast-paced (1.2x) narration.`
+    : `NO captions, NO subtitles on the video.`;
 
-${dialectDirective}
+  // ── Build scenes ───────────────────────────────────────────
+  const totalScenes = clipScripts.length;
+  const sceneBlocks: string[] = [];
 
-PRODUCT: "${productName}"
-PRODUCT DESCRIPTION: ${description}
+  for (let i = 0; i < clipScripts.length; i++) {
+    const clip = clipScripts[i];
+    const sceneNum = i + 1;
+    const lines: string[] = [`/scene: ${sceneNum}`];
 
-PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Appearance: ${appearance.ethnicity}. Wearing ${appearance.clothing}. Natural, authentic, relatable — NOT a model or influencer look.
+    if (clip.clipType === "a-roll") {
+      const shotDesc = buildARollShot(clip, i, totalScenes, productName, genderLabel);
+      lines.push(`/shot: ${shotDesc}`);
+      if (clip.scriptPart) {
+        lines.push(`/narration: "${clip.scriptPart}"`);
+      }
+      // Add text overlay on last A-roll scene (CTA)
+      if (i === totalScenes - 1 || (clip.narrativeRole || "").toLowerCase().includes("cta")) {
+        lines.push(`/text: A bold call-to-action appears on screen.`);
+      }
+    } else {
+      // B-ROLL scene
+      const shotDesc = buildBRollShot(clip, productName);
+      lines.push(`/shot: NO presenter visible. ${shotDesc}`);
+      lines.push(`/b-roll: ${clip.bRollAction}. The ${productName} product must be IDENTICAL to the reference image. This must be live video motion — never a static image with a pan/zoom effect applied.`);
+    }
 
-VIDEO FORMAT: ${orientLabel} — maintain this orientation for every single frame. Do NOT change orientation mid-video.
+    sceneBlocks.push(lines.join("\n"));
+  }
 
-FULL NARRATION SCRIPT (A-ROLL segments — speak these exact words in ${langLabel}):
-"${globalScript}"
-${sceneBreakdown}
-IMPORTANT SCENE NOTES:
-- Follow the scene breakdown above for the VIDEO FLOW only. Let the presenter speak at a natural pace — do NOT force exact timing per scene.
-- A-ROLL scenes: presenter on camera in UGC selfie-style, speaking directly to the viewer, natural handheld smartphone feel.
-- B-ROLL scenes: product close-ups and lifestyle shots as described. Voiceover CONTINUES during B-roll without interruption.
-- Total video should be approximately ${videoLength} seconds.
-
-FIRST FRAME / OPENING (CRITICAL):
-- The video MUST open with the reference image provided in the assets — same presenter pose, same product, same setting.
-- Presenter begins speaking immediately from the first frame with perfect lip sync.
-
-PRODUCT IDENTITY (CRITICAL — ABSOLUTE RULE):
-- Every appearance of "${productName}" throughout the video must match the uploaded reference image EXACTLY.
-- Same shape, color, packaging, labels, branding — NO substitution, NO generic products, NO redesign.
-
-VIDEO STYLE — ${videoType.toUpperCase()} (${vtCtx.description}):
-- ${vtCtx.presenterBehavior}
-- ${videoSize === "16:9" ? "Wide framing, presenter slightly off-center, showing environment" : "Medium shot, waist-up, slightly off-center selfie framing"}.
-- Natural handheld smartphone feel — slight organic camera movement, authentic lighting (not studio flat).
-- Authentic lived-in background — ordinary home/room environment, slightly out of focus.
-
-SPEAKING PACE (CRITICAL):
-- Natural fast-casual conversational speed — like an excited social media creator, NOT a news anchor.
-- Continuous flowing speech with only brief natural pauses at sentence breaks.
-- ZERO dead air. Voice fills 95%+ of the video.
-- If script is short, fill remaining time with natural product demonstration — do NOT slow speech.
-
-MOTION REQUIREMENT (ABSOLUTE — #1 RULE):
-- EVERY single frame of the entire ${videoLength}-second video must be REAL MOTION VIDEO.
-- NEVER show a static image, still photograph, or frozen frame at any point.
-- B-roll segments MUST be live video: the exact same product (matching the uploaded asset) being actively held, demonstrated, or used — with real continuous motion.
-- Keep each B-roll segment SHORT (2–4 seconds max). Majority of video is presenter talking to camera.
-- Any frame that looks like a still photo is a FAILURE.
-
-ADDITIONAL REQUIREMENTS:
-- ${showCaptions ? "Add dynamic word-by-word captions at bottom — bold white text with semi-transparent dark background, synchronized with speech in real-time." : "NO captions, NO subtitles."}
-- NO text overlays, NO watermarks on the video.
-- NO background music — presenter voice only.
-- NO design elements, NO graphics, NO motion graphics, NO overlays — raw authentic video only.`;
+  // ── Assemble full structured prompt ───────────────────────
+  return [
+    `/format: ${formatValue}`,
+    `/style: ${videoType.toUpperCase()}, authentic, energetic, direct, shot on a high-quality smartphone to feel native to social media feeds.`,
+    ``,
+    `/avatar:`,
+    avatarLines,
+    ``,
+    `/voice:`,
+    voiceSection,
+    ``,
+    `/caption:`,
+    captionSection,
+    ``,
+    `/audio:`,
+    `No background music. The only audio is the presenter's voice.`,
+    ``,
+    `---`,
+    ``,
+    sceneBlocks.join("\n\n"),
+    ``,
+    `/motion_requirement:`,
+    `ABSOLUTELY NO STATIC IMAGES. Every single frame of the entire ${videoLength}-second video must be live-action motion video. When the product is shown, it must be part of the live scene — actively held or demonstrated by the presenter. Do not use still photos of the product at any point. B-roll segments must also be live video showing the EXACT same product from the reference image being actively used or demonstrated. Keep B-roll segments SHORT (2–4 seconds max). Any frame that looks like a still photograph is a FAILURE.`,
+  ].join("\n");
 }
 
 /* ═══════════════════════════════════════════════════════════
