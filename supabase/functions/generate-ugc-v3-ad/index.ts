@@ -18,9 +18,6 @@ const json = (body: unknown, status = 200) =>
 ═══════════════════════════════════════════════════════════ */
 
 const KIE_BASE = "https://api.kie.ai";
-const VEO_MODEL = "veo3_fast";
-/** Initial clip is always 8 s; longer durations use extend */
-const VEO_INITIAL_CLIP_S = 8;
 
 /* ═══════════════════════════════════════════════════════════
    HELPERS — Dialect / Language
@@ -570,9 +567,9 @@ BROLL QUALITY RULES — ${videoType.toUpperCase()} STYLE (${vtCtx.bRollStyle}):
             ? (arabicFallbacks[aRollIdx] || arabicFallbacks[arabicFallbacks.length - 1])
             : (args.existingScript
               ? args.existingScript.substring(
-                  Math.floor(aRollIdx * args.existingScript.length / aRollCount),
-                  Math.floor((aRollIdx + 1) * args.existingScript.length / aRollCount)
-                ).trim() || productName
+                Math.floor(aRollIdx * args.existingScript.length / aRollCount),
+                Math.floor((aRollIdx + 1) * args.existingScript.length / aRollCount)
+              ).trim() || productName
               : productName);
           aRollIdx++;
         }
@@ -831,111 +828,210 @@ async function generateProductImage(args: {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VEO 3 — Generate initial 8-second clip
+   COUNTRY → HEYGEN ACCENT MAP
 ═══════════════════════════════════════════════════════════ */
 
-async function dispatchVeo3Generate(args: {
-  prompt: string;
-  aspectRatio: string;
-  productImageUrl: string | null;
-  callBackUrl: string;
-  kieApiKey: string;
-}): Promise<string> {
-  const kieAspect = args.aspectRatio === "16:9" ? "16:9" : "9:16";
+const COUNTRY_ACCENT: Record<string, string> = {
+  morocco: "Arabic (Morocco)",
+  algeria: "Arabic (Algeria)",
+  tunisia: "Arabic (Tunisia)",
+  egypt: "Arabic (Egypt)",
+  "saudi arabia": "Arabic (Saudi Arabia)",
+  uae: "Arabic (UAE)",
+  "united arab emirates": "Arabic (UAE)",
+  qatar: "Arabic (Qatar)",
+  kuwait: "Arabic (Kuwait)",
+  bahrain: "Arabic (Bahrain)",
+  oman: "Arabic (Oman)",
+  jordan: "Arabic (Jordan)",
+  lebanon: "Arabic (Lebanon)",
+  syria: "Arabic (Syria)",
+  palestine: "Arabic (Palestine)",
+  iraq: "Arabic (Iraq)",
+  libya: "Arabic (Libya)",
+  sudan: "Arabic (Sudan)",
+  "united states": "English (US)",
+  "united kingdom": "English (UK)",
+  canada: "English (US)",
+  australia: "English (Australia)",
+  india: "English (India)",
+  nigeria: "English (Nigeria)",
+  france: "French (France)",
+  belgium: "French (France)",
+  spain: "Spanish (Spain)",
+  mexico: "Spanish (Mexico)",
+  colombia: "Spanish (Colombia)",
+  argentina: "Spanish (Argentina)",
+  brazil: "Portuguese (Brazil)",
+  portugal: "Portuguese (Portugal)",
+  germany: "German (Germany)",
+  austria: "German (Germany)",
+  turkey: "Turkish (Turkey)",
+  italy: "Italian (Italy)",
+  netherlands: "Dutch (Netherlands)",
+  russia: "Russian (Russia)",
+  japan: "Japanese (Japan)",
+  "south korea": "Korean (Korea)",
+  indonesia: "Indonesian (Indonesia)",
+  poland: "Polish (Poland)",
+  greece: "Greek (Greece)",
+};
 
-  const payload: any = {
-    model: "veo3_lite",
-    prompt: args.prompt,
-    aspect_ratio: kieAspect,
-    generationType: "FIRST_AND_LAST_FRAMES_2_VIDEO",
-    callBackUrl: args.callBackUrl,
-  };
-
-  if (args.productImageUrl) {
-    // Use the product image as both first and last frame
-    payload.imageUrls = [args.productImageUrl, args.productImageUrl];
-  }
-
-  console.log(`[UGC-V3-Veo] Generating ${VEO_INITIAL_CLIP_S}s initial clip`);
-
-  const r = await fetch(`${KIE_BASE}/api/v1/veo/generate`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-
-
-  if (!r.ok) {
-    const errText = await r.text();
-    throw new Error(`Veo3 generate failed [${r.status}]: ${errText.substring(0, 300)}`);
-  }
-
-  const data = await r.json();
-  const taskId = data?.data?.taskId;
-  if (!taskId) throw new Error(`Veo3 generate: no taskId in response: ${JSON.stringify(data).substring(0, 200)}`);
-
-  console.log(`[UGC-V3-Veo] Clip task: ${taskId}`);
-  return taskId;
+function resolveAccent(targetCountry?: string): string {
+  const c = (targetCountry || "").trim().toLowerCase();
+  return COUNTRY_ACCENT[c] || "Auto";
 }
 
 /* ═══════════════════════════════════════════════════════════
-   VEO 3 — Extend clip (+8 seconds)
+   HEYGEN ASSET UPLOAD
 ═══════════════════════════════════════════════════════════ */
 
-async function dispatchVeo3Extend(args: {
-  taskId: string;
-  prompt: string;
-  callBackUrl: string;
-  kieApiKey: string;
-}): Promise<string> {
-  const payload = {
-    taskId: args.taskId,
-    prompt: args.prompt,
-    model: "fast",
-    callBackUrl: args.callBackUrl,
-  };
+async function uploadHeyGenAsset(url: string, apiKey: string, label: string): Promise<string> {
+  const sourceResp = await fetch(url, { headers: { Accept: "image/png,image/jpeg,image/webp,image/*,*/*;q=0.8" } });
+  if (!sourceResp.ok) throw new Error(`Could not fetch ${label} source [${sourceResp.status}]`);
 
-  console.log(`[UGC-V3-Extend] Extending taskId=${args.taskId}`);
+  const rawBytes = new Uint8Array(await sourceResp.arrayBuffer());
 
-  const r = await fetch(`${KIE_BASE}/api/v1/veo/extend`, {
+  // Sniff mime type from magic bytes
+  let contentType = "image/png";
+  if (rawBytes[0] === 0xff && rawBytes[1] === 0xd8) contentType = "image/jpeg";
+  else if (rawBytes.length >= 4 && rawBytes[0] === 0x89 && rawBytes[1] === 0x50 && rawBytes[2] === 0x4e && rawBytes[3] === 0x47) contentType = "image/png";
+
+  const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
     method: "POST",
-    headers: { Authorization: `Bearer ${args.kieApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    headers: { "X-API-KEY": apiKey, "Content-Type": contentType, Accept: "application/json" },
+    body: rawBytes,
   });
 
-  if (!r.ok) {
-    const errText = await r.text();
-    throw new Error(`Veo3 extend failed [${r.status}]: ${errText.substring(0, 300)}`);
+  const uploadText = await uploadResp.text();
+  console.log(`[UGC-V3-HeyGen] Asset upload ${label} [${uploadResp.status}]: ${uploadText.substring(0, 300)}`);
+
+  let uploadData: any;
+  try { uploadData = JSON.parse(uploadText); } catch { throw new Error(`HeyGen asset upload returned non-JSON for ${label}`); }
+
+  const assetId = uploadData?.data?.id;
+  if (!uploadResp.ok || !assetId) {
+    throw new Error(`HeyGen asset upload failed for ${label}: ${uploadData?.message || "unknown"}`);
   }
-
-  const data = await r.json();
-  const extendTaskId = data?.data?.taskId;
-  if (!extendTaskId) throw new Error(`Veo3 extend: no taskId in response: ${JSON.stringify(data).substring(0, 200)}`);
-
-  console.log(`[UGC-V3-Extend] Extension task: ${extendTaskId}`);
-  return extendTaskId;
+  return assetId as string;
 }
 
 /* ═══════════════════════════════════════════════════════════
-   HELPER — Extract video URL from KIE callback payload
+   BUILD HEYGEN UGC V3 PROMPT
+   Encodes the full A-roll / B-roll structure so HeyGen
+   understands what clip types to produce and in what order.
 ═══════════════════════════════════════════════════════════ */
 
-function extractVideoUrl(payload: any): string | null {
-  const info = payload?.data?.info;
-  if (info) {
-    // fullResultUrls contains the full stitched video (e.g. 30s); resultUrls is just the last clip segment
-    const url = info?.fullResultUrls?.[0] || info?.resultUrls?.[0] || info?.result_urls?.[0];
-    if (url) return url;
+function buildHeyGenUgcV3Prompt(args: {
+  productName: string;
+  description: string;
+  clipScripts: ClipScript[];
+  globalScript: string;
+  language: string;
+  dialect?: string;
+  targetCountry: string;
+  presenterGender: string;
+  ageRange: string;
+  videoLength: number;
+  videoType: string;
+  videoSize: string;
+  showCaptions: boolean;
+  accent: string;
+}): string {
+  const {
+    productName, description, clipScripts, globalScript,
+    language, dialect, targetCountry, presenterGender, ageRange,
+    videoLength, videoType, videoSize, showCaptions, accent,
+  } = args;
+
+  const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+  const langLabel = dialect || language;
+  const orientLabel = videoSize === "16:9" ? "LANDSCAPE (16:9 horizontal)" : "PORTRAIT (9:16 vertical)";
+  const vtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
+  const appearance = COUNTRY_ETHNICITY[dialect || ""] || { ethnicity: `person from ${targetCountry}`, clothing: "modern casual clothing" };
+  const isArabic = isArabicLanguage(language, dialect);
+
+  const dialectDirective = isArabic
+    ? `CRITICAL LANGUAGE (NON-NEGOTIABLE): Speak ONLY in ${langLabel}. ZERO English words at any point — even brand/product names must be pronounced in ${langLabel} phonetically. Every single spoken word must be in ${langLabel}.`
+    : `LANGUAGE: Speak in ${langLabel} with a native ${targetCountry} accent, vocabulary, and natural expressions throughout. Do NOT switch languages.`;
+
+  // Build scene-by-scene breakdown
+  let sceneBreakdown = "\n\nSCENE-BY-SCENE BREAKDOWN:\n(A-ROLL = presenter on camera speaking; B-ROLL = product/lifestyle shots, NO presenter visible)\n";
+  for (const clip of clipScripts) {
+    const timeLabel = `${clip.startTime}s–${clip.endTime}s`;
+    if (clip.clipType === "a-roll") {
+      sceneBreakdown += `\n[${timeLabel}] A-ROLL — ${clip.narrativeRole}\n`;
+      sceneBreakdown += `  VISUAL: ${vtCtx.aRollStyle}\n`;
+      if (clip.scriptPart) {
+        sceneBreakdown += `  DIALOGUE (word-for-word in ${langLabel}): "${clip.scriptPart}"\n`;
+      }
+      sceneBreakdown += `  MOOD: ${clip.mood}\n`;
+    } else {
+      sceneBreakdown += `\n[${timeLabel}] B-ROLL — ${clip.narrativeRole}\n`;
+      sceneBreakdown += `  VISUAL: NO presenter. ${vtCtx.bRollStyle}\n`;
+      sceneBreakdown += `  SHOT: ${clip.bRollAction}\n`;
+      sceneBreakdown += `  PRODUCT FIDELITY: "${productName}" must be IDENTICAL to the uploaded reference image — same packaging, colors, labels.\n`;
+      sceneBreakdown += `  MOTION REQUIRED: This must be REAL VIDEO motion — never a static photo with a pan/zoom effect.\n`;
+    }
   }
-  const rjStr = payload?.data?.resultJson || payload?.resultJson;
-  if (rjStr) {
-    try {
-      const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
-      const url = rj?.fullResultUrls?.[0] || rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
-      if (url) return url;
-    } catch (_) { /* ignore */ }
-  }
-  return payload?.data?.fullResultUrl || payload?.data?.resultUrl || payload?.data?.videoUrl || payload?.data?.url || null;
+
+  return `Create a ${videoLength}-second ${videoType.toUpperCase()} product advertisement video in ${orientLabel} format.
+
+VOICE SETTINGS (CRITICAL — configure avatar voice exactly):
+- ACCENT: ${accent}
+- SPEED: 1.2x (speak 20% faster than default — mandatory, do NOT use default speed)
+- The presenter MUST use a ${accent} accent, sounding authentically local to ${targetCountry}.
+
+${dialectDirective}
+
+PRODUCT: "${productName}"
+PRODUCT DESCRIPTION: ${description}
+
+PRESENTER: A ${genderLabel}, age ${ageRange}, from ${targetCountry}. Appearance: ${appearance.ethnicity}. Wearing ${appearance.clothing}. Natural, authentic, relatable — NOT a model or influencer look.
+
+VIDEO FORMAT: ${orientLabel} — maintain this orientation for every single frame. Do NOT change orientation mid-video.
+
+FULL NARRATION SCRIPT (A-ROLL segments — speak these exact words in ${langLabel}):
+"${globalScript}"
+${sceneBreakdown}
+IMPORTANT SCENE NOTES:
+- Follow the scene breakdown above for the VIDEO FLOW only. Let the presenter speak at a natural pace — do NOT force exact timing per scene.
+- A-ROLL scenes: presenter on camera in UGC selfie-style, speaking directly to the viewer, natural handheld smartphone feel.
+- B-ROLL scenes: product close-ups and lifestyle shots as described. Voiceover CONTINUES during B-roll without interruption.
+- Total video should be approximately ${videoLength} seconds.
+
+FIRST FRAME / OPENING (CRITICAL):
+- The video MUST open with the reference image provided in the assets — same presenter pose, same product, same setting.
+- Presenter begins speaking immediately from the first frame with perfect lip sync.
+
+PRODUCT IDENTITY (CRITICAL — ABSOLUTE RULE):
+- Every appearance of "${productName}" throughout the video must match the uploaded reference image EXACTLY.
+- Same shape, color, packaging, labels, branding — NO substitution, NO generic products, NO redesign.
+
+VIDEO STYLE — ${videoType.toUpperCase()} (${vtCtx.description}):
+- ${vtCtx.presenterBehavior}
+- ${videoSize === "16:9" ? "Wide framing, presenter slightly off-center, showing environment" : "Medium shot, waist-up, slightly off-center selfie framing"}.
+- Natural handheld smartphone feel — slight organic camera movement, authentic lighting (not studio flat).
+- Authentic lived-in background — ordinary home/room environment, slightly out of focus.
+
+SPEAKING PACE (CRITICAL):
+- Natural fast-casual conversational speed — like an excited social media creator, NOT a news anchor.
+- Continuous flowing speech with only brief natural pauses at sentence breaks.
+- ZERO dead air. Voice fills 95%+ of the video.
+- If script is short, fill remaining time with natural product demonstration — do NOT slow speech.
+
+MOTION REQUIREMENT (ABSOLUTE — #1 RULE):
+- EVERY single frame of the entire ${videoLength}-second video must be REAL MOTION VIDEO.
+- NEVER show a static image, still photograph, or frozen frame at any point.
+- B-roll segments MUST be live video: the exact same product (matching the uploaded asset) being actively held, demonstrated, or used — with real continuous motion.
+- Keep each B-roll segment SHORT (2–4 seconds max). Majority of video is presenter talking to camera.
+- Any frame that looks like a still photo is a FAILURE.
+
+ADDITIONAL REQUIREMENTS:
+- ${showCaptions ? "Add dynamic word-by-word captions at bottom — bold white text with semi-transparent dark background, synchronized with speech in real-time." : "NO captions, NO subtitles."}
+- NO text overlays, NO watermarks on the video.
+- NO background music — presenter voice only.
+- NO design elements, NO graphics, NO motion graphics, NO overlays — raw authentic video only.`;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -946,7 +1042,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   let projectId: string | null = null;
-  let veoDispatched = false;
+  let heygenDispatched = false;
 
   try {
     const url = new URL(req.url);
@@ -1058,18 +1154,18 @@ Deno.serve(async (req) => {
       }).eq("id", projectId);
 
       console.log(`[UGC-V3] Step 1/2 (ProductImg): Done ✅ usedGenerated=${!!generatedImageUrl}`);
-      fireStep("veo_generate");
+      fireStep("heygen_generate");
       return json({ success: true, step: "product_image", projectId });
     }
 
     /* ══════════════════════════════════════════════════════════
-       STEP 2 — VEO 3 GENERATION (8 seconds, locked)
+       STEP 2 — HEYGEN VIDEO GENERATION
     ══════════════════════════════════════════════════════════ */
-    if (currentStep === "veo_generate") {
+    if (currentStep === "heygen_generate") {
       const { data: fresh } = await sb.from("projects")
         .select("text_content, user_id, name, description, target_country")
         .eq("id", projectId).single();
-      if (!fresh) throw new Error("Project not found for veo_generate");
+      if (!fresh) throw new Error("Project not found for heygen_generate");
 
       const freshText = (fresh.text_content || {}) as any;
       const freshIntake = freshText.intake_inputs || {};
@@ -1083,20 +1179,17 @@ Deno.serve(async (req) => {
       const ageRange = freshIntake.ageRange || "25-35";
       const script = freshIntake.selectedScript;
       const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
-
-      const genderLabel = presenterGender === "male" ? "man" : "woman";
       const veoDialect = freshIntake.dialect || "";
       const veoLanguage = freshIntake.language || "English";
       const videoType = freshIntake.videoType || "ugc";
-
+      const showCaptions = freshIntake.showCaptions ?? true;
       const targetDuration = freshIntake.videoLength || 8;
-      const extensionsNeeded = Math.max(0, Math.ceil((targetDuration - 8) / 8));
-      const totalClips = 1 + extensionsNeeded;
+      const totalClips = Math.ceil(targetDuration / 8);
 
-      // ── Generate per-clip scripts (language-aware, split by 8s segment) ──
-      // Use the existing selected script text as source if available, otherwise LLM generates fresh
+      // Generate per-clip scripts (A-roll / B-roll structure)
       const existingScriptText = script?.globalScript || script?.text || null;
       let clipScripts: ClipScript[] = [];
+      let globalScript = existingScriptText || "";
 
       if (KIE_API_KEY) {
         clipScripts = await generateUgcV3ClipScripts({
@@ -1107,104 +1200,103 @@ Deno.serve(async (req) => {
           existingScript: existingScriptText || undefined,
           kieApiKey: KIE_API_KEY,
         });
+        // Rebuild global script from A-roll clips if not provided
+        if (!globalScript) {
+          globalScript = clipScripts
+            .filter(c => c.clipType === "a-roll" && c.scriptPart)
+            .map(c => c.scriptPart)
+            .join(" ");
+        }
       } else {
-        // No API key — trivial fallback
-        clipScripts = Array.from({ length: totalClips }, (_, i) => ({
+        // No KIE API key — build a trivial clip structure
+        const clipStructure = getUgcClipStructure(totalClips);
+        clipScripts = clipStructure.map((cs, i) => ({
           clipIndex: i, startTime: i * 8, endTime: (i + 1) * 8,
-          scriptPart: productName, bRollAction: "close-up of product", mood: "confident",
+          clipType: cs.type, narrativeRole: cs.narrativeRole,
+          scriptPart: cs.type === "a-roll" ? productName : "",
+          bRollAction: "close-up of product",
+          mood: "confident",
         }));
+        globalScript = existingScriptText || productName;
       }
 
-      const clip0 = clipScripts[0];
-      const appearance = COUNTRY_ETHNICITY[veoDialect] || COUNTRY_ETHNICITY["American English"] || { ethnicity: `person from ${targetCountry}`, clothing: "modern casual clothing" };
-      const isArabic = isArabicLanguage(veoLanguage, veoDialect);
-      const langLine = veoDialect
-        ? `${veoLanguage} — ${veoDialect} dialect`
-        : veoLanguage;
-      const veoVtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
+      const accent = resolveAccent(targetCountry);
+      const heygenOrientation = videoSize === "16:9" ? "landscape" : "portrait";
 
-      // ── Build per-clip Veo3 prompts for ALL clips ──
-      // KEY RULE: For non-English languages, the actual dialogue text in the target script
-      // must appear at the VERY START of the prompt — before any English description.
-      // Veo3 locks onto the first tokens it reads. If the first tokens are English, it speaks English.
-      // If the first tokens are Arabic (or other non-Latin script), it anchors to that language.
-      const buildClipPrompt = (clip: typeof clipScripts[0], clipIdx: number): string => {
-        const isARoll = (clip.clipType || "a-roll") === "a-roll";
-        const humanismBlock = buildHumanismBlock(clipIdx);
-
-        if (isARoll) {
-          if (isArabic) {
-            // ── Arabic A-ROLL: dialogue text FIRST so Veo3 locks onto Arabic phonemes immediately ──
-            return [
-              // Arabic text comes before ANY English — this is the critical ordering
-              `${clip.scriptPart}`,
-              ``,
-              // Now the English framing, after the model has already latched onto Arabic
-              `Language: ${langLine}. The presenter speaks the Arabic words above — lip-sync exactly, do NOT translate, do NOT switch to English at any time.`,
-              clipIdx === 0
-                ? `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} ${videoType.toUpperCase()} video clip 1 of ${totalClips} (A-ROLL). Smartphone selfie, real person.`
-                : `Seamless continuation clip ${clipIdx + 1} of ${totalClips} (A-ROLL) — SAME presenter, room, lighting, clothing. One uncut take, continues mid-sentence.`,
-              `Presenter: ${genderLabel}, age ${ageRange}, ${appearance.ethnicity}, ${appearance.clothing}. Mood: ${clip.mood}.`,
-              `${veoVtCtx.aRollStyle}. Chest-up selfie angle, slightly off-center. Speaks the ENTIRE 8 seconds. Role: ${clip.narrativeRole}.`,
-              `PRODUCT: "${productName}" IDENTICAL to reference image.`,
-              humanismBlock,
-              // Repeat Arabic dialogue at the END as a final anchor
-              `The presenter says ONLY: ${clip.scriptPart} — in ${veoDialect || "Arabic"} throughout. Zero English.`,
-            ].filter(Boolean).join(" ");
-          } else {
-            // ── Non-Arabic A-ROLL ──
-            return [
-              `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${clip.scriptPart}". Presenter speaks ONLY ${langLine} — no language switching.`,
-              clipIdx === 0
-                ? `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} ${videoType.toUpperCase()} video clip 1 of ${totalClips} (A-ROLL). Smartphone selfie, real person.`
-                : `Seamless continuation clip ${clipIdx + 1} of ${totalClips} (A-ROLL) — SAME presenter, room, lighting, clothing.`,
-              `Presenter: ${genderLabel}, age ${ageRange}, ${appearance.ethnicity}, ${appearance.clothing}. Mood: ${clip.mood}.`,
-              `${veoVtCtx.aRollStyle}. Chest-up selfie angle. Speaks ENTIRE 8s. Role: ${clip.narrativeRole}.`,
-              `PRODUCT: "${productName}" IDENTICAL to reference image.`,
-              humanismBlock,
-              `LANGUAGE: ${langLine} only — do NOT switch languages.`,
-            ].filter(Boolean).join(" ");
-          }
-        } else {
-          return [
-            `Cinematic product shot — clip ${clipIdx + 1} of ${totalClips} (B-ROLL, ${videoType.toUpperCase()} style). NO presenter visible.`,
-            `[B-ROLL 0s–8s] ${clip.bRollAction}. ${veoVtCtx.bRollStyle}. Product: "${productName}" — IDENTICAL to reference image. HAND REALISM: reference-quality human hand anatomy, correct number of fingers, no deformed or fused fingers.`,
-            `Camera: slow natural handheld drift, subtle micro-jitter. Lighting: ${humanismBlock.match(/Lighting: ([^.]+\.)/)?.[1] || "soft natural indoor light"}.`,
-            `PRODUCT FIDELITY: no redesign, no substitution, no color shift.`,
-          ].filter(Boolean).join(" ");
-        }
-      };
-
-      const clip0IsARoll = (clip0.clipType || "a-roll") === "a-roll";
-      const allClipPrompts = clipScripts.map((c, i) => buildClipPrompt(c, i));
-
-      // If user selected a script that came with its own Veo3 prompt, wrap it with Arabic anchoring
-      const veo3Prompt = (script?.veo3Prompt && !isArabic)
-        ? `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${clip0.scriptPart}". ${script.veo3Prompt} LANGUAGE: ${langLine} only.`
-        : (script?.veo3Prompt && isArabic)
-        ? `${clip0.scriptPart}\n\nLanguage: ${langLine}. ${script.veo3Prompt} The presenter speaks ONLY ${langLine} — zero English.`
-        : allClipPrompts[0];
-
-      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
-
-      const callBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
-
-      const taskId = await dispatchVeo3Generate({
-        prompt: veo3Prompt,
-        aspectRatio: videoSize,
-        productImageUrl: finalImageUrl,
-        callBackUrl,
-        kieApiKey: KIE_API_KEY,
+      const heygenPrompt = buildHeyGenUgcV3Prompt({
+        productName, description, clipScripts, globalScript,
+        language: veoLanguage, dialect: veoDialect || undefined,
+        targetCountry, presenterGender, ageRange,
+        videoLength: targetDuration, videoType, videoSize,
+        showCaptions, accent,
       });
 
-      veoDispatched = true;
+      console.log(`[UGC-V3] Step 2/2 (HeyGen): target=${targetDuration}s, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
 
-      const imageSlots = [{
-        url: finalImageUrl || "",
-        videoUrl: null,
-        type: "video_scene",
-        sceneIndex: 0,
-      }];
+      const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
+      if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY not configured");
+
+      const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
+      const files: Array<{ asset_id: string }> = [];
+
+      // Upload product image asset to HeyGen
+      if (finalImageUrl) {
+        const MAX_UPLOAD_RETRIES = 3;
+        for (let attempt = 1; attempt <= MAX_UPLOAD_RETRIES; attempt++) {
+          try {
+            const assetId = await uploadHeyGenAsset(finalImageUrl, HEYGEN_API_KEY, "product_image");
+            files.push({ asset_id: assetId });
+            console.log(`[UGC-V3-HeyGen] Product image asset uploaded ✅`);
+            break;
+          } catch (uploadErr) {
+            console.warn(`[UGC-V3-HeyGen] Asset upload failed (attempt ${attempt}/${MAX_UPLOAD_RETRIES}):`, uploadErr);
+            if (attempt >= MAX_UPLOAD_RETRIES) throw uploadErr;
+            await new Promise(r => setTimeout(r, attempt * 3000));
+          }
+        }
+      }
+
+      // Dispatch to HeyGen Video Agent API
+      let videoId: string | null = null;
+      const MAX_HEYGEN_RETRIES = 3;
+      for (let attempt = 1; attempt <= MAX_HEYGEN_RETRIES; attempt++) {
+        try {
+          const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+            method: "POST",
+            headers: { "X-API-KEY": HEYGEN_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              prompt: heygenPrompt,
+              files: files.length > 0 ? files : undefined,
+              callback_id: projectId,
+              callback_url: callbackUrl,
+              config: { duration_sec: targetDuration, orientation: heygenOrientation },
+            }),
+          });
+
+          const heygenText = await heygenResp.text();
+          console.log(`[UGC-V3-HeyGen] Response [${heygenResp.status}] (attempt ${attempt}): ${heygenText.substring(0, 500)}`);
+
+          let heygenData: any;
+          try { heygenData = JSON.parse(heygenText); } catch { throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`); }
+
+          if (!heygenResp.ok || heygenData.error) {
+            throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+          }
+
+          videoId = heygenData.data?.video_id;
+          if (!videoId) throw new Error("HeyGen did not return a video_id");
+          break;
+        } catch (hgErr) {
+          console.warn(`[UGC-V3-HeyGen] Dispatch failed (attempt ${attempt}/${MAX_HEYGEN_RETRIES}):`, hgErr);
+          if (attempt >= MAX_HEYGEN_RETRIES) throw hgErr;
+          await new Promise(r => setTimeout(r, attempt * 5000));
+        }
+      }
+
+      heygenDispatched = true;
+      console.log(`[UGC-V3-HeyGen] Dispatched ✅ videoId=${videoId}`);
+
+      const imageSlots = [{ url: finalImageUrl || "", videoUrl: null, type: "video_scene", sceneIndex: 0 }];
 
       await sb.from("projects").update({
         text_content: {
@@ -1212,543 +1304,36 @@ Deno.serve(async (req) => {
           ugc_v3_pipeline: {
             ...freshPipeline,
             totalClips,
-            taskIds: [taskId],
-            originalTaskId: taskId,
+            clipScripts,
+            heygenVideoId: videoId,
+            heygenPrompt,
             targetDuration,
-            extensionsNeeded,
-            extensionsDone: 0,
-            extendTaskIds: [],
-            clipScripts,            // stored so each extension can look up its script part
-            allClipPrompts,         // pre-built per-clip Veo3 prompts — each extension uses allClipPrompts[i]
-            clips: [{ status: "pending" }],
-            step_state: { ...freshPipeline.step_state, veo_generate: { status: "running", taskId } },
-            // Store for retry logic
-            veo3Prompt,
-            veoAspectRatio: videoSize,
-            veoProductImageUrl: finalImageUrl,
-            veoRetryCount: 0,
+            step_state: { ...freshPipeline.step_state, heygen_generate: { status: "running", videoId } },
           },
-          pipeline: {
-            pipelineModel: "veo3_ugc_v3",
-            totalScenes: 1,
-            aspectRatio: videoSize,
-          },
+          pipeline: { pipelineModel: "heygen_ugc_v3", totalScenes: 1, aspectRatio: videoSize },
         },
         generated_images: imageSlots,
+        status: "generating",
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
       await sb.from("generation_costs").insert({
-        project_id: projectId, model: VEO_MODEL,
-        call_type: "kie_veo3_generate", block_index: 0, cost_usd: 0.10,
+        project_id: projectId, model: "heygen-video-agent",
+        call_type: "heygen_video_generation", block_index: 0,
+        cost_usd: Math.round(targetDuration * 0.0333 * 1000) / 1000,
       });
 
-      console.log(`[UGC-V3] Step 2/2 (VeoGenerate): Dispatched ✅ taskId=${taskId} — waiting for KIE callback`);
-      return json({ success: true, step: "veo_generate", projectId, taskId });
-    }
-
-    /* ══════════════════════════════════════════════════════════
-       WEBHOOK — VEO CLIP DONE (called by KIE when clip completes)
-    ══════════════════════════════════════════════════════════ */
-    if (currentStep === "veo_clip_done") {
-      const kieState = body?.data?.state || body?.state;
-      const isSuccess = kieState === "success" || kieState === "completed" ||
-        (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
-      const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
-
-      console.log(`[UGC-V3] Clip callback: state=${kieState}`);
-
-      if (!isSuccess && !isFailure) {
-        // Still processing — KIE will call again
-        return json({ ok: true, state: kieState });
-      }
-
-      if (isFailure) {
-        const failMsg = body?.data?.failMsg || body?.data?.errorMsg || "unknown error";
-        console.error(`[UGC-V3] Clip failed: ${failMsg}`);
-
-        const { data: proj } = await sb.from("projects")
-          .select("user_id, text_content")
-          .eq("id", projectId).single();
-
-        const pipeline = (proj?.text_content as any)?.ugc_v3_pipeline || {};
-        const currentRetryCount: number = pipeline.veoRetryCount ?? 0;
-        const MAX_VEO_RETRIES = 3;
-
-        if (currentRetryCount < MAX_VEO_RETRIES) {
-          // ── Retry: re-dispatch Veo3 with the same prompt ──
-          const retryCount = currentRetryCount + 1;
-          console.log(`[UGC-V3] Veo3 clip failed — retry ${retryCount}/${MAX_VEO_RETRIES}`);
-
-          const retryPrompt = pipeline.veo3Prompt || "";
-          const retryAspect = pipeline.veoAspectRatio || "9:16";
-          const retryImageUrl = pipeline.veoProductImageUrl || null;
-          const retryCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_clip_done`;
-
-          const retryTaskId = await dispatchVeo3Generate({
-            prompt: retryPrompt,
-            aspectRatio: retryAspect,
-            productImageUrl: retryImageUrl,
-            callBackUrl: retryCallBackUrl,
-            kieApiKey: KIE_API_KEY,
-          });
-
-          const retryText = (proj?.text_content || {}) as any;
-          await sb.from("projects").update({
-            text_content: {
-              ...retryText,
-              ugc_v3_pipeline: {
-                ...pipeline,
-                veoRetryCount: retryCount,
-                taskIds: [retryTaskId],
-                originalTaskId: retryTaskId,
-                step_state: { ...pipeline.step_state, veo_generate: { status: "running", taskId: retryTaskId } },
-              },
-            },
-            updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
-
-          await sb.from("generation_costs").insert({
-            project_id: projectId, model: VEO_MODEL,
-            call_type: "kie_veo3_generate", block_index: retryCount, cost_usd: 0.10,
-          });
-
-          console.log(`[UGC-V3] Veo3 retry ${retryCount} dispatched: taskId=${retryTaskId}`);
-          return json({ ok: true, status: "retrying", retryCount, taskId: retryTaskId });
-        }
-
-        // ── All 3 retries exhausted — fall back to HeyGen ──
-        console.warn(`[UGC-V3] Veo3 failed after ${MAX_VEO_RETRIES} retries — falling back to HeyGen`);
-
-        const fallbackText = (proj?.text_content || {}) as any;
-        await sb.from("projects").update({
-          text_content: {
-            ...fallbackText,
-            ugc_v3_pipeline: { ...pipeline, fallbackToHeygen: true, veoFailReason: failMsg },
-          },
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        // Fire HeyGen pipeline — it reads intake_inputs which were already saved
-        fetch(`${SUPABASE_URL}/functions/v1/generate-hg-video-ad`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ projectId, step: "timeline" }),
-        }).catch((err) => console.error(`[UGC-V3] HeyGen fallback fire error:`, err));
-
-        console.log(`[UGC-V3] HeyGen fallback triggered for project ${projectId}`);
-        return json({ ok: true, status: "fallback_heygen" });
-      }
-
-      // SUCCESS — check if we need to extend or can finalize
-      const { data: clipProj } = await sb.from("projects")
-        .select("text_content")
-        .eq("id", projectId).single();
-      const clipPipeline = (clipProj?.text_content as any)?.ugc_v3_pipeline || {};
-      const clipIntake = (clipProj?.text_content as any)?.intake_inputs || {};
-      // Fallback: recompute from videoLength if not stored in pipeline (e.g. race on first callback)
-      const extensionsNeeded = clipPipeline.extensionsNeeded
-        ?? Math.max(0, Math.ceil(((clipIntake.videoLength || 8) - 8) / 8));
-      const extensionsDone = clipPipeline.extensionsDone ?? 0;
-      const originalTaskId = clipPipeline.originalTaskId || clipPipeline.taskIds?.[0];
-      const clipProductName = clipIntake.productName || "";
-      const clipDialect = clipIntake.dialect || "";
-      const clipLanguage = clipIntake.language || "English";
-      const clipDialectLabel = clipDialect ? ` using ${clipDialect} dialect, accent, and expressions` : "";
-      const clipTotalClips = clipPipeline.totalClips || (1 + extensionsNeeded);
-      // Extension 1 = clipScripts[1]
-      const clipScripts: ClipScript[] = clipPipeline.clipScripts || [];
-      const allClipPrompts: string[] = clipPipeline.allClipPrompts || [];
-
-      // Use the pre-built per-clip prompt for clip index 1 (first extension).
-      // Fallback: rebuild it on the fly with strong language lock.
-      const clipIsArabic = isArabicLanguage(clipLanguage, clipDialect);
-      const clipLangLine = clipDialect ? `${clipLanguage} — ${clipDialect} dialect` : clipLanguage;
-      const clipVideoType = clipIntake.videoType || "ugc";
-      const clipVtCtx = VIDEO_TYPE_CONTEXT[clipVideoType] || VIDEO_TYPE_CONTEXT.ugc;
-
-      const clip1 = clipScripts[1] || { clipType: "b-roll" as const, scriptPart: "", bRollAction: "close-up of product, new angle", mood: "confident", narrativeRole: "continuation" };
-      const clip1IsARoll = (clip1.clipType || "a-roll") === "a-roll";
-
-      // Build fallback prompt using the same Arabic-first ordering as buildClipPrompt above
-      const buildFallbackClipPrompt = (clip: typeof clip1, clipIdx: number): string => {
-        const isARoll = (clip.clipType || "a-roll") === "a-roll";
-        const hBlock = buildHumanismBlock(clipIdx);
-        if (isARoll) {
-          if (clipIsArabic) {
-            return [
-              clip.scriptPart,
-              ``,
-              `Language: ${clipLangLine}. The presenter speaks the Arabic words above — lip-sync exactly, do NOT switch to English at any time.`,
-              `Seamless continuation clip ${clipIdx + 1} of ${clipTotalClips} (A-ROLL, ${clipVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing. Continues mid-sentence, no pause.`,
-              `Presenter: mood ${clip.mood}. ${clipVtCtx.aRollStyle}. Chest-up selfie angle. Speaks ENTIRE 8s. Role: ${clip.narrativeRole || "continuation"}.`,
-              `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image.`,
-              hBlock,
-              `The presenter says ONLY: ${clip.scriptPart} — in ${clipDialect || "Arabic"}. Zero English.`,
-            ].filter(Boolean).join(" ");
-          }
-          return [
-            `SPOKEN LANGUAGE: ${clipLangLine}. DIALOGUE: "${clip.scriptPart}". Presenter speaks ONLY ${clipLangLine}.`,
-            `Seamless continuation clip ${clipIdx + 1} of ${clipTotalClips} (A-ROLL, ${clipVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing.`,
-            `Mood: ${clip.mood}. ${clipVtCtx.aRollStyle}. Chest-up selfie. Speaks ENTIRE 8s.`,
-            `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image.`,
-            hBlock,
-            `LANGUAGE: ${clipLangLine} only — no switching.`,
-          ].filter(Boolean).join(" ");
-        }
-        return [
-          `Cinematic product shot — clip ${clipIdx + 1} of ${clipTotalClips} (B-ROLL, ${clipVideoType.toUpperCase()}). NO presenter.`,
-          `[B-ROLL] ${clip.bRollAction}. ${clipVtCtx.bRollStyle}. HAND REALISM: reference-quality human hand anatomy, correct fingers. "${clipProductName}" IDENTICAL to reference image.`,
-          `Narrative context: ${clip.narrativeRole || "product in use"}.`,
-        ].filter(Boolean).join(" ");
-      };
-
-      let veo3Prompt: string;
-      if (allClipPrompts[1]) {
-        // Use the exact pre-built prompt (Arabic-first ordering already baked in)
-        veo3Prompt = allClipPrompts[1];
-      } else {
-        veo3Prompt = buildFallbackClipPrompt(clip1, 1);
-      }
-
-      console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
-
-      if (extensionsNeeded > 0) {
-        const extTaskId = await dispatchVeo3Extend({
-          taskId: originalTaskId,
-          prompt: veo3Prompt,
-          callBackUrl: `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=1`,
-          kieApiKey: KIE_API_KEY,
-        });
-
-        const freshText2 = clipProj?.text_content as any || {};
-        await sb.from("projects").update({
-          text_content: {
-            ...freshText2,
-            ugc_v3_pipeline: {
-              ...clipPipeline,
-              // Always persist these so veo_extend_done can rely on them
-              targetDuration: clipPipeline.targetDuration || clipIntake.videoLength || 8,
-              extensionsNeeded,
-              extensionsDone: 0,
-              originalTaskId: clipPipeline.originalTaskId || clipPipeline.taskIds?.[0],
-              extendTaskIds: [extTaskId],
-              step_state: { ...clipPipeline.step_state, veo_extend_1: { status: "running", taskId: extTaskId } },
-            },
-          },
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        await sb.from("generation_costs").insert({
-          project_id: projectId, model: VEO_MODEL,
-          call_type: "kie_veo3_extend", block_index: 1, cost_usd: 0.10,
-        });
-
-        console.log(`[UGC-V3] Extension 1 dispatched ✅ extTaskId=${extTaskId}`);
-        return json({ ok: true, status: "extending", extensionIndex: 1, extTaskId });
-      }
-
-      // No extensions needed — finalize 8s video
-      const videoUrl = extractVideoUrl(body);
-      if (!videoUrl) {
-        console.error(`[UGC-V3] Clip success but no video URL in payload`);
-        return json({ ok: false, error: "no video URL" });
-      }
-
-      console.log(`[UGC-V3] Clip done (8s final): ${videoUrl.substring(0, 80)}...`);
-
-      const storagePath = `video-ads/${projectId}/ugc-v3-final.mp4`;
-      const videoResp = await fetch(videoUrl);
-      if (!videoResp.ok) throw new Error(`Failed to download clip: HTTP ${videoResp.status}`);
-      const videoBytes = new Uint8Array(await videoResp.arrayBuffer());
-      await sb.storage.from("landing-images").upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
-      const { data: storedUrlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
-      const publicClipUrl = storedUrlData.publicUrl;
-
-      console.log(`[UGC-V3] Clip stored ✅`);
-
-      const { data: p } = await sb.from("projects").select("generated_images").eq("id", projectId).single();
-      const imgs = ((p?.generated_images as any[]) || []);
-      if (imgs.length > 0) imgs[0].videoUrl = publicClipUrl;
-      else imgs.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
-
-      await sb.from("projects").update({
-        status: "ready",
-        generated_images: imgs,
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-
-      console.log(`[UGC-V3] Project READY ✅`);
-
-      // Send project-ready email
-      try {
-        const { data: projOwner } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
-        if (projOwner?.user_id) {
-          const { data: ownerProfile } = await sb.from("profiles").select("email").eq("id", projOwner.user_id).single();
-          if (ownerProfile?.email) {
-            const AK = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-            const er = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK, "Content-Type": "application/json" },
-              body: JSON.stringify({ templateName: "project-ready", recipientEmail: ownerProfile.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: projOwner.name || "Your project", projectId } }),
-            });
-            if (!er.ok) { const t = await er.text().catch(() => ""); console.error("[UGC-V3] Project ready email error:", er.status, t); }
-          }
-        }
-      } catch (emailErr) { console.error("[UGC-V3] Failed to send project-ready email:", emailErr); }
-
-      return json({ ok: true, publicClipUrl });
-    }
-
-    /* ══════════════════════════════════════════════════════════
-       WEBHOOK — VEO EXTEND DONE (called by KIE after each extension)
-    ══════════════════════════════════════════════════════════ */
-    if (currentStep === "veo_extend_done") {
-      const extensionIndex = parseInt(url.searchParams.get("extensionIndex") || "1", 10);
-      const kieState = body?.data?.state || body?.state;
-      const isSuccess = kieState === "success" || kieState === "completed" ||
-        (body?.code === 200 && (body?.data?.info?.resultUrls?.length || body?.data?.info?.result_urls?.length));
-      const isFailure = kieState === "fail" || kieState === "failed" || kieState === "error";
-
-      console.log(`[UGC-V3] veo_extend_done: extensionIndex=${extensionIndex} state=${kieState} isSuccess=${isSuccess} isFailure=${isFailure}`);
-      console.log(`[UGC-V3] veo_extend_done raw body: ${JSON.stringify(body).substring(0, 500)}`);
-
-      if (!isSuccess && !isFailure) {
-        return json({ ok: true, state: kieState });
-      }
-
-      if (isFailure) {
-        const failMsg = body?.data?.failMsg || body?.data?.errorMsg || "unknown error";
-        console.error(`[UGC-V3] Extension ${extensionIndex} failed: ${failMsg}`);
-
-        const { data: proj } = await sb.from("projects")
-          .select("user_id, text_content")
-          .eq("id", projectId).single();
-        if (proj) {
-          const tc = (proj.text_content || {}) as any;
-          const targetDuration = tc.ugc_v3_pipeline?.targetDuration || 8;
-          await sb.rpc("add_credits", {
-            p_user_id: proj.user_id,
-            p_amount: targetDuration,
-            p_type: "refund",
-            p_description: `UGC V3 extension ${extensionIndex} failed — refund`,
-          });
-          tc.failureReason = `Veo3 extension ${extensionIndex} failed: ${failMsg}`;
-          await sb.from("projects").update({
-            status: "failed", text_content: tc, updated_at: new Date().toISOString(),
-          }).eq("id", projectId);
-        }
-        return json({ ok: true, status: "failed" });
-      }
-
-      // SUCCESS — check if another extension is needed
-      const { data: extProj } = await sb.from("projects")
-        .select("text_content, generated_images")
-        .eq("id", projectId).single();
-      const extPipeline = (extProj?.text_content as any)?.ugc_v3_pipeline || {};
-      const extIntake = (extProj?.text_content as any)?.intake_inputs || {};
-      const extensionsNeeded = extPipeline.extensionsNeeded ?? 0;
-      const extendTaskIds: string[] = extPipeline.extendTaskIds || [];
-      const extProductName = extIntake.productName || "";
-      const extDialect = extIntake.dialect || "";
-      const extLanguage = extIntake.language || "English";
-      const extDialectLabel = extDialect ? ` using ${extDialect} dialect, accent, and expressions` : "";
-      const extTotalClips = extPipeline.totalClips || (1 + extensionsNeeded);
-      // clipScripts index = extensionIndex (extension 1 → clip index 1, extension 2 → clip index 2, etc.)
-      const extClipScripts: ClipScript[] = extPipeline.clipScripts || [];
-
-      const extIsArabic = isArabicLanguage(extLanguage, extDialect);
-      const extLangLine = extDialect ? `${extLanguage} — ${extDialect} dialect` : extLanguage;
-
-      // Helper to build a prompt for a given clip index
-      // Each clip is EITHER full A-ROLL (presenter speaking) or full B-ROLL (product shots)
-      const extVideoType = extIntake.videoType || "ugc";
-      const extVtCtx = VIDEO_TYPE_CONTEXT[extVideoType] || VIDEO_TYPE_CONTEXT.ugc;
-
-      const extAllClipPrompts: string[] = extPipeline.allClipPrompts || [];
-
-      function buildExtPrompt(clipIdx: number): string {
-        // Always prefer the pre-built prompt — it has the correct language lock baked in
-        if (extAllClipPrompts[clipIdx]) return extAllClipPrompts[clipIdx];
-
-        // Fallback: rebuild with strong language lock
-        const extClip = extClipScripts[clipIdx] || {
-          clipType: "b-roll" as const, narrativeRole: "Product shot", scriptPart: "",
-          bRollAction: "product close-up shot from new angle, slow tilt", mood: "confident",
-        };
-        const isLast = clipIdx === extTotalClips - 1;
-        const isARoll = (extClip.clipType || "a-roll") === "a-roll";
-
-        if (isARoll) {
-          if (extIsArabic) {
-            // Arabic text FIRST — Veo3 must see Arabic tokens before any English
-            return [
-              extClip.scriptPart,
-              ``,
-              `Language: ${extLangLine}. The presenter speaks the Arabic words above — lip-sync exactly, zero English at any point.`,
-              `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL, ${extVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing. Continues mid-sentence, no pause.`,
-              `Presenter: IDENTICAL appearance. ${extVtCtx.aRollStyle}. Mood: ${extClip.mood}. Role: ${extClip.narrativeRole || "continuation"}.`,
-              `${isLast ? "Warm confident close." : ""} Speaks ENTIRE 8s.`,
-              `PRODUCT FIDELITY: "${extProductName}" IDENTICAL to reference image.`,
-              buildHumanismBlock(clipIdx),
-              `The presenter says ONLY: ${extClip.scriptPart} — in ${extDialect || "Arabic"}. Zero English.`,
-            ].filter(Boolean).join(" ");
-          }
-          return [
-            `SPOKEN LANGUAGE: ${extLangLine}. DIALOGUE: "${extClip.scriptPart}". Presenter speaks ONLY ${extLangLine}.`,
-            `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL, ${extVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing.`,
-            `${extVtCtx.aRollStyle}. Mood: ${extClip.mood}. Role: ${extClip.narrativeRole || "continuation"}. ${isLast ? "Warm confident close." : ""} Speaks ENTIRE 8s.`,
-            `PRODUCT FIDELITY: "${extProductName}" IDENTICAL to reference image.`,
-            buildHumanismBlock(clipIdx),
-            `LANGUAGE: ${extLangLine} only — no switching.`,
-          ].filter(Boolean).join(" ");
-        } else {
-          return [
-            `Cinematic product shot — clip ${clipIdx + 1} of ${extTotalClips} (B-ROLL, ${extVideoType.toUpperCase()} style). NO presenter.`,
-            `[B-ROLL 0s–8s] ${extClip.bRollAction}. ${extVtCtx.bRollStyle}. HAND REALISM: reference-quality human hand anatomy — correct fingers, natural knuckle definition. "${extProductName}" IDENTICAL to reference image. Camera: slow handheld drift, micro-jitter. ${isLast ? "Final shot: warm, aspirational." : ""}`,
-            `Narrative context: ${extClip.narrativeRole || "product in use"}. PRODUCT FIDELITY: no redesign, no substitution.`,
-          ].filter(Boolean).join(" ");
-        }
-      }
-
-      if (extensionIndex < extensionsNeeded) {
-        // Dispatch next extension using the task ID from this extension
-        const prevExtTaskId = extendTaskIds[extensionIndex - 1];
-        const nextIndex = extensionIndex + 1;
-        const extCallBackUrl = `${SUPABASE_URL}/functions/v1/generate-ugc-v3-ad?projectId=${projectId}&step=veo_extend_done&extensionIndex=${nextIndex}`;
-        // Next clip gets its own script segment
-        const nextPrompt = buildExtPrompt(nextIndex);
-        const nextExtTaskId = await dispatchVeo3Extend({
-          taskId: prevExtTaskId,
-          prompt: nextPrompt,
-          callBackUrl: extCallBackUrl,
-          kieApiKey: KIE_API_KEY,
-        });
-
-        const freshText3 = extProj?.text_content as any || {};
-        extendTaskIds.push(nextExtTaskId);
-        await sb.from("projects").update({
-          text_content: {
-            ...freshText3,
-            ugc_v3_pipeline: {
-              ...extPipeline,
-              extendTaskIds,
-              extensionsDone: extensionIndex,
-              step_state: { ...extPipeline.step_state, [`veo_extend_${nextIndex}`]: { status: "running", taskId: nextExtTaskId } },
-            },
-          },
-          updated_at: new Date().toISOString(),
-        }).eq("id", projectId);
-
-        await sb.from("generation_costs").insert({
-          project_id: projectId, model: VEO_MODEL,
-          call_type: "kie_veo3_extend", block_index: nextIndex, cost_usd: 0.10,
-        });
-
-        console.log(`[UGC-V3] Extension ${nextIndex} dispatched ✅ extTaskId=${nextExtTaskId}`);
-        return json({ ok: true, status: "extending", extensionIndex: nextIndex, extTaskId: nextExtTaskId });
-      }
-
-      // All extensions done — download and store the final video
-      const finalExtTaskId = extendTaskIds[extensionIndex - 1];
-      console.log(`[UGC-V3] Final extension done. taskId=${finalExtTaskId} body.data.state=${body?.data?.state}`);
-      console.log(`[UGC-V3] Extension callback body sample: ${JSON.stringify(body).substring(0, 400)}`);
-
-      let videoUrl = extractVideoUrl(body);
-      console.log(`[UGC-V3] extractVideoUrl from callback: ${videoUrl?.substring(0, 80) ?? "null"}`);
-
-      // Fallback: poll the Veo-specific record endpoint (recordInfo returns source video for extend tasks)
-      if (!videoUrl && finalExtTaskId) {
-        console.warn(`[UGC-V3] No URL in callback — polling /veo/record for taskId=${finalExtTaskId}`);
-        for (let i = 0; i < 24 && !videoUrl; i++) {
-          await new Promise(r => setTimeout(r, 5_000));
-          try {
-            // Try Veo-specific record endpoint first
-            const pr = await fetch(`${KIE_BASE}/api/v1/veo/record?taskId=${finalExtTaskId}`, {
-              headers: { Authorization: `Bearer ${KIE_API_KEY}` },
-            });
-            if (pr.ok) {
-              const pd = await pr.json();
-              console.log(`[UGC-V3] /veo/record poll ${i + 1}: state=${pd?.data?.state} sample=${JSON.stringify(pd).substring(0, 200)}`);
-              const state = pd?.data?.state || pd?.data?.status;
-              if (["fail", "failed", "error"].includes(state)) break;
-              if (state === "success" || state === "completed") {
-                videoUrl = extractVideoUrl(pd) || extractVideoUrl({ data: pd?.data });
-              }
-            }
-          } catch (_) { /* continue polling */ }
-        }
-      }
-
-      if (!videoUrl) {
-        console.error(`[UGC-V3] Extension ${extensionIndex}: could not obtain video URL after polling`);
-        return json({ ok: false, error: "no video URL" });
-      }
-
-      const targetDuration = extPipeline.targetDuration || 8;
-      console.log(`[UGC-V3] Extension ${extensionIndex}/${extensionsNeeded} done → ${targetDuration}s final: ${videoUrl.substring(0, 80)}...`);
-
-      const storagePath = `video-ads/${projectId}/ugc-v3-final.mp4`;
-      const videoResp = await fetch(videoUrl);
-      if (!videoResp.ok) throw new Error(`Failed to download extended clip: HTTP ${videoResp.status}`);
-      const videoBytes = new Uint8Array(await videoResp.arrayBuffer());
-      await sb.storage.from("landing-images").upload(storagePath, videoBytes, { contentType: "video/mp4", upsert: true });
-      const { data: storedUrlData } = sb.storage.from("landing-images").getPublicUrl(storagePath);
-      const publicClipUrl = storedUrlData.publicUrl;
-
-      console.log(`[UGC-V3] Extended clip stored ✅`);
-
-      const imgs = ((extProj?.generated_images as any[]) || []);
-      if (imgs.length > 0) imgs[0].videoUrl = publicClipUrl;
-      else imgs.push({ url: "", videoUrl: publicClipUrl, type: "video_scene", sceneIndex: 0 });
-
-      const freshText4 = extProj?.text_content as any || {};
-      await sb.from("projects").update({
-        status: "ready",
-        generated_images: imgs,
-        text_content: {
-          ...freshText4,
-          ugc_v3_pipeline: {
-            ...extPipeline,
-            extensionsDone: extensionIndex,
-            step_state: { ...extPipeline.step_state, [`veo_extend_${extensionIndex}`]: { status: "completed" } },
-          },
-        },
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-
-      console.log(`[UGC-V3] Project READY ✅ (${targetDuration}s)`);
-
-      // Send project-ready email
-      try {
-        const { data: projOwner2 } = await sb.from("projects").select("name, user_id").eq("id", projectId).single();
-        if (projOwner2?.user_id) {
-          const { data: ownerProfile2 } = await sb.from("profiles").select("email").eq("id", projOwner2.user_id).single();
-          if (ownerProfile2?.email) {
-            const AK2 = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || "";
-            const er2 = await fetch(`${SUPABASE_URL}/functions/v1/send-transactional-email`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`, apikey: AK2, "Content-Type": "application/json" },
-              body: JSON.stringify({ templateName: "project-ready", recipientEmail: ownerProfile2.email, idempotencyKey: `project-ready-${projectId}`, templateData: { projectName: projOwner2.name || "Your project", projectId } }),
-            });
-            if (!er2.ok) { const t = await er2.text().catch(() => ""); console.error("[UGC-V3] Project ready email error:", er2.status, t); }
-          }
-        }
-      } catch (emailErr) { console.error("[UGC-V3] Failed to send project-ready email:", emailErr); }
-
-      return json({ ok: true, publicClipUrl });
+      console.log(`[UGC-V3-HeyGen] Complete — waiting for heygen-webhook callback`);
+      return json({ success: true, step: "heygen_generate", projectId, videoId });
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);
 
   } catch (err) {
-    console.error(`[UGC-V3] Error in step, veoDispatched=${veoDispatched}:`, err);
+    console.error(`[UGC-V3] Error in step, heygenDispatched=${heygenDispatched}:`, err);
 
     try {
-      if (projectId && !veoDispatched) {
+      if (projectId && !heygenDispatched) {
         const sb2 = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
         const { data: proj } = await sb2.from("projects")
           .select("user_id, text_content, status")
@@ -1757,7 +1342,7 @@ Deno.serve(async (req) => {
         if (proj && proj.status !== "failed") {
           const refundAmount = (proj.text_content as any)?.ugc_v3_pipeline?.targetDuration
             || (proj.text_content as any)?.intake_inputs?.videoLength
-            || VEO_INITIAL_CLIP_S;
+            || 8;
           await sb2.rpc("add_credits", {
             p_user_id: proj.user_id,
             p_amount: refundAmount,
