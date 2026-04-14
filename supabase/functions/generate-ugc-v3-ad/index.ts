@@ -1123,57 +1123,66 @@ Deno.serve(async (req) => {
         : veoLanguage;
       const veoVtCtx = VIDEO_TYPE_CONTEXT[videoType] || VIDEO_TYPE_CONTEXT.ugc;
 
-      // ── Language lock helper — placed at START and END of every A-ROLL prompt ──
-      // Veo3 drifts to English if not anchored at both ends of the prompt.
-      const buildLangLock = (scriptPart: string, isAr: boolean, ll: string, dialect: string) => ({
-        prefix: [
-          `CRITICAL LANGUAGE LOCK — THIS ENTIRE CLIP MUST BE SPOKEN EXCLUSIVELY IN: ${ll}. ZERO English words. ZERO other languages. DO NOT SWITCH LANGUAGE AT ANY POINT.`,
-          `DIALOGUE (lip-sync these EXACT words verbatim, do not translate, do not substitute): "${scriptPart}"`,
-          isAr ? `ALL SPEECH IS IN ARABIC SCRIPT — ${dialect || "Arabic"} dialect. Every word above is already in the correct dialect — reproduce them exactly as written. NO romanization.` : "",
-        ].filter(Boolean).join(" "),
-        suffix: isAr
-          ? `LANGUAGE REMINDER: The presenter speaks ONLY ${ll} for this ENTIRE clip. The dialogue written above in Arabic script must be spoken exactly as given — do NOT switch to English or any other language at any point.`
-          : `LANGUAGE REMINDER: Presenter speaks ONLY ${ll} — do NOT switch languages mid-clip.`,
-      });
-
-      // ── Build the Veo3 prompt for the initial 8-second clip ──
-      // Each clip is EITHER a full A-ROLL (presenter talking) OR a full B-ROLL (product shots, no presenter).
-      // IMPORTANT: Always inject language + dialogue FIRST for A-ROLL — Veo3 defaults to English if not forced upfront.
-      const clip0IsARoll = (clip0.clipType || "a-roll") === "a-roll";
-      const langLock0 = clip0IsARoll ? buildLangLock(clip0.scriptPart, isArabic, langLine, veoDialect) : null;
-
-      // Build per-clip Veo3 prompts for ALL clips (stored in pipeline so each extension uses the right prompt)
+      // ── Build per-clip Veo3 prompts for ALL clips ──
+      // KEY RULE: For non-English languages, the actual dialogue text in the target script
+      // must appear at the VERY START of the prompt — before any English description.
+      // Veo3 locks onto the first tokens it reads. If the first tokens are English, it speaks English.
+      // If the first tokens are Arabic (or other non-Latin script), it anchors to that language.
       const buildClipPrompt = (clip: typeof clipScripts[0], clipIdx: number): string => {
         const isARoll = (clip.clipType || "a-roll") === "a-roll";
-        const lock = isARoll ? buildLangLock(clip.scriptPart, isArabic, langLine, veoDialect) : null;
         const humanismBlock = buildHumanismBlock(clipIdx);
+
         if (isARoll) {
-          return [
-            lock!.prefix,
-            clipIdx === 0
-              ? `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} short-form ${videoType.toUpperCase()} video — clip ${clipIdx + 1} of ${totalClips} (A-ROLL). Filmed on a smartphone by a real person.`
-              : `Seamless continuation clip ${clipIdx + 1} of ${totalClips} (A-ROLL, ${videoType.toUpperCase()}) — SAME presenter, SAME room, SAME lighting, SAME clothing. One continuous uncut take.`,
-            `Presenter: ${genderLabel}, age ${ageRange}, ${appearance.ethnicity}, wearing ${appearance.clothing}. Mood: ${clip.mood}.`,
-            `[A-ROLL] ${veoVtCtx.aRollStyle}. Medium chest-up selfie angle, slightly off-center. ${clipIdx === 0 ? "Begins mid-breath, no intro." : "Continues mid-sentence — no pause, no reset."}. Speaks ENTIRE 8s of dialogue. Narrative role: ${clip.narrativeRole}.`,
-            `PRODUCT FIDELITY: "${productName}" IDENTICAL to reference image.`,
-            humanismBlock,
-            lock!.suffix,
-          ].filter(Boolean).join(" ");
+          if (isArabic) {
+            // ── Arabic A-ROLL: dialogue text FIRST so Veo3 locks onto Arabic phonemes immediately ──
+            return [
+              // Arabic text comes before ANY English — this is the critical ordering
+              `${clip.scriptPart}`,
+              ``,
+              // Now the English framing, after the model has already latched onto Arabic
+              `Language: ${langLine}. The presenter speaks the Arabic words above — lip-sync exactly, do NOT translate, do NOT switch to English at any time.`,
+              clipIdx === 0
+                ? `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} ${videoType.toUpperCase()} video clip 1 of ${totalClips} (A-ROLL). Smartphone selfie, real person.`
+                : `Seamless continuation clip ${clipIdx + 1} of ${totalClips} (A-ROLL) — SAME presenter, room, lighting, clothing. One uncut take, continues mid-sentence.`,
+              `Presenter: ${genderLabel}, age ${ageRange}, ${appearance.ethnicity}, ${appearance.clothing}. Mood: ${clip.mood}.`,
+              `${veoVtCtx.aRollStyle}. Chest-up selfie angle, slightly off-center. Speaks the ENTIRE 8 seconds. Role: ${clip.narrativeRole}.`,
+              `PRODUCT: "${productName}" IDENTICAL to reference image.`,
+              humanismBlock,
+              // Repeat Arabic dialogue at the END as a final anchor
+              `The presenter says ONLY: ${clip.scriptPart} — in ${veoDialect || "Arabic"} throughout. Zero English.`,
+            ].filter(Boolean).join(" ");
+          } else {
+            // ── Non-Arabic A-ROLL ──
+            return [
+              `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${clip.scriptPart}". Presenter speaks ONLY ${langLine} — no language switching.`,
+              clipIdx === 0
+                ? `Authentic ${videoSize === "16:9" ? "horizontal 16:9" : "vertical 9:16"} ${videoType.toUpperCase()} video clip 1 of ${totalClips} (A-ROLL). Smartphone selfie, real person.`
+                : `Seamless continuation clip ${clipIdx + 1} of ${totalClips} (A-ROLL) — SAME presenter, room, lighting, clothing.`,
+              `Presenter: ${genderLabel}, age ${ageRange}, ${appearance.ethnicity}, ${appearance.clothing}. Mood: ${clip.mood}.`,
+              `${veoVtCtx.aRollStyle}. Chest-up selfie angle. Speaks ENTIRE 8s. Role: ${clip.narrativeRole}.`,
+              `PRODUCT: "${productName}" IDENTICAL to reference image.`,
+              humanismBlock,
+              `LANGUAGE: ${langLine} only — do NOT switch languages.`,
+            ].filter(Boolean).join(" ");
+          }
         } else {
           return [
             `Cinematic product shot — clip ${clipIdx + 1} of ${totalClips} (B-ROLL, ${videoType.toUpperCase()} style). NO presenter visible.`,
-            `[B-ROLL 0s–8s] ${clip.bRollAction}. ${veoVtCtx.bRollStyle}. Product: "${productName}" — IDENTICAL to reference image. HAND REALISM: any hands visible must use reference-quality human hand anatomy with correct fingers — prioritize hand realism over stylization.`,
-            `Camera: slow natural handheld drift, subtle micro-jitter, no tripod smoothness. Narrative context: ${clip.narrativeRole}.`,
-            `Lighting: ${humanismBlock.match(/Lighting: ([^.]+\.)/)?.[1] || "soft natural indoor light"}.`,
+            `[B-ROLL 0s–8s] ${clip.bRollAction}. ${veoVtCtx.bRollStyle}. Product: "${productName}" — IDENTICAL to reference image. HAND REALISM: reference-quality human hand anatomy, correct number of fingers, no deformed or fused fingers.`,
+            `Camera: slow natural handheld drift, subtle micro-jitter. Lighting: ${humanismBlock.match(/Lighting: ([^.]+\.)/)?.[1] || "soft natural indoor light"}.`,
             `PRODUCT FIDELITY: no redesign, no substitution, no color shift.`,
           ].filter(Boolean).join(" ");
         }
       };
 
+      const clip0IsARoll = (clip0.clipType || "a-roll") === "a-roll";
       const allClipPrompts = clipScripts.map((c, i) => buildClipPrompt(c, i));
 
-      const veo3Prompt = script?.veo3Prompt
-        ? `${langLock0?.prefix || ""} ${script.veo3Prompt} ${langLock0?.suffix || ""}`.trim()
+      // If user selected a script that came with its own Veo3 prompt, wrap it with Arabic anchoring
+      const veo3Prompt = (script?.veo3Prompt && !isArabic)
+        ? `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${clip0.scriptPart}". ${script.veo3Prompt} LANGUAGE: ${langLine} only.`
+        : (script?.veo3Prompt && isArabic)
+        ? `${clip0.scriptPart}\n\nLanguage: ${langLine}. ${script.veo3Prompt} The presenter speaks ONLY ${langLine} — zero English.`
         : allClipPrompts[0];
 
       console.log(`[UGC-V3] Step 2/2 (VeoGenerate): target=${targetDuration}s, extensions=${extensionsNeeded}, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
@@ -1361,41 +1370,48 @@ Deno.serve(async (req) => {
       const clipVideoType = clipIntake.videoType || "ugc";
       const clipVtCtx = VIDEO_TYPE_CONTEXT[clipVideoType] || VIDEO_TYPE_CONTEXT.ugc;
 
-      const buildClipLangLock = (scriptPart: string) => ({
-        prefix: [
-          `CRITICAL LANGUAGE LOCK — THIS ENTIRE CLIP MUST BE SPOKEN EXCLUSIVELY IN: ${clipLangLine}. ZERO English. ZERO other languages. DO NOT SWITCH LANGUAGE AT ANY POINT.`,
-          `DIALOGUE (lip-sync verbatim): "${scriptPart}"`,
-          clipIsArabic ? `ALL SPEECH IN ARABIC SCRIPT — ${clipDialect || "Arabic"} dialect exactly as written. NO romanization.` : "",
-        ].filter(Boolean).join(" "),
-        suffix: clipIsArabic
-          ? `LANGUAGE REMINDER: Presenter speaks ONLY ${clipLangLine} for this ENTIRE clip — do NOT switch to English.`
-          : `LANGUAGE REMINDER: Presenter speaks ONLY ${clipLangLine}.`,
-      });
-
       const clip1 = clipScripts[1] || { clipType: "b-roll" as const, scriptPart: "", bRollAction: "close-up of product, new angle", mood: "confident", narrativeRole: "continuation" };
       const clip1IsARoll = (clip1.clipType || "a-roll") === "a-roll";
 
+      // Build fallback prompt using the same Arabic-first ordering as buildClipPrompt above
+      const buildFallbackClipPrompt = (clip: typeof clip1, clipIdx: number): string => {
+        const isARoll = (clip.clipType || "a-roll") === "a-roll";
+        const hBlock = buildHumanismBlock(clipIdx);
+        if (isARoll) {
+          if (clipIsArabic) {
+            return [
+              clip.scriptPart,
+              ``,
+              `Language: ${clipLangLine}. The presenter speaks the Arabic words above — lip-sync exactly, do NOT switch to English at any time.`,
+              `Seamless continuation clip ${clipIdx + 1} of ${clipTotalClips} (A-ROLL, ${clipVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing. Continues mid-sentence, no pause.`,
+              `Presenter: mood ${clip.mood}. ${clipVtCtx.aRollStyle}. Chest-up selfie angle. Speaks ENTIRE 8s. Role: ${clip.narrativeRole || "continuation"}.`,
+              `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image.`,
+              hBlock,
+              `The presenter says ONLY: ${clip.scriptPart} — in ${clipDialect || "Arabic"}. Zero English.`,
+            ].filter(Boolean).join(" ");
+          }
+          return [
+            `SPOKEN LANGUAGE: ${clipLangLine}. DIALOGUE: "${clip.scriptPart}". Presenter speaks ONLY ${clipLangLine}.`,
+            `Seamless continuation clip ${clipIdx + 1} of ${clipTotalClips} (A-ROLL, ${clipVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing.`,
+            `Mood: ${clip.mood}. ${clipVtCtx.aRollStyle}. Chest-up selfie. Speaks ENTIRE 8s.`,
+            `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image.`,
+            hBlock,
+            `LANGUAGE: ${clipLangLine} only — no switching.`,
+          ].filter(Boolean).join(" ");
+        }
+        return [
+          `Cinematic product shot — clip ${clipIdx + 1} of ${clipTotalClips} (B-ROLL, ${clipVideoType.toUpperCase()}). NO presenter.`,
+          `[B-ROLL] ${clip.bRollAction}. ${clipVtCtx.bRollStyle}. HAND REALISM: reference-quality human hand anatomy, correct fingers. "${clipProductName}" IDENTICAL to reference image.`,
+          `Narrative context: ${clip.narrativeRole || "product in use"}.`,
+        ].filter(Boolean).join(" ");
+      };
+
       let veo3Prompt: string;
       if (allClipPrompts[1]) {
-        // Use the exact pre-built prompt — it already has the correct language lock + content
+        // Use the exact pre-built prompt (Arabic-first ordering already baked in)
         veo3Prompt = allClipPrompts[1];
       } else {
-        const lock1 = clip1IsARoll ? buildClipLangLock(clip1.scriptPart) : null;
-        veo3Prompt = clip1IsARoll
-          ? [
-            lock1!.prefix,
-            `Seamless continuation clip 2 of ${clipTotalClips} (A-ROLL, ${clipVideoType.toUpperCase()} style) — SAME presenter, product, room, lighting, clothing as clip 1.`,
-            `Mood: ${clip1.mood}. Narrative role: ${clip1.narrativeRole || "continuation"}.`,
-            `[A-ROLL 0s–8s] ${clipVtCtx.aRollStyle}. Picks up mid-sentence, no pause. Medium chest-up selfie angle. Speaks ENTIRE 8s.`,
-            `PRODUCT FIDELITY: "${clipProductName}" IDENTICAL to reference image.`,
-            buildHumanismBlock(1),
-            lock1!.suffix,
-          ].filter(Boolean).join(" ")
-          : [
-            `Cinematic product shot — clip 2 of ${clipTotalClips} (B-ROLL, ${clipVideoType.toUpperCase()} style). NO presenter.`,
-            `[B-ROLL 0s–8s] ${clip1.bRollAction}. ${clipVtCtx.bRollStyle}. HAND REALISM: reference-quality human hand anatomy if hands visible. "${clipProductName}" IDENTICAL to reference image.`,
-            `Narrative context: ${clip1.narrativeRole || "product in use"}.`,
-          ].filter(Boolean).join(" ");
+        veo3Prompt = buildFallbackClipPrompt(clip1, 1);
       }
 
       console.log(`[UGC-V3] veo_clip_done: extensionsNeeded=${extensionsNeeded} videoLength=${clipIntake.videoLength}`);
@@ -1567,20 +1583,27 @@ Deno.serve(async (req) => {
         const isARoll = (extClip.clipType || "a-roll") === "a-roll";
 
         if (isARoll) {
+          if (extIsArabic) {
+            // Arabic text FIRST — Veo3 must see Arabic tokens before any English
+            return [
+              extClip.scriptPart,
+              ``,
+              `Language: ${extLangLine}. The presenter speaks the Arabic words above — lip-sync exactly, zero English at any point.`,
+              `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL, ${extVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing. Continues mid-sentence, no pause.`,
+              `Presenter: IDENTICAL appearance. ${extVtCtx.aRollStyle}. Mood: ${extClip.mood}. Role: ${extClip.narrativeRole || "continuation"}.`,
+              `${isLast ? "Warm confident close." : ""} Speaks ENTIRE 8s.`,
+              `PRODUCT FIDELITY: "${extProductName}" IDENTICAL to reference image.`,
+              buildHumanismBlock(clipIdx),
+              `The presenter says ONLY: ${extClip.scriptPart} — in ${extDialect || "Arabic"}. Zero English.`,
+            ].filter(Boolean).join(" ");
+          }
           return [
-            `CRITICAL LANGUAGE LOCK — THIS ENTIRE CLIP MUST BE SPOKEN EXCLUSIVELY IN: ${extLangLine}. ZERO English. ZERO other languages. DO NOT SWITCH LANGUAGE AT ANY POINT.`,
-            `DIALOGUE (lip-sync verbatim): "${extClip.scriptPart}"`,
-            extIsArabic ? `ALL SPEECH IN ARABIC SCRIPT — ${extDialect || "Arabic"} dialect exactly as written. NO romanization.` : "",
-
-            `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL, ${extVideoType.toUpperCase()} style) — SAME presenter, SAME product, SAME room and lighting. One continuous uncut take.`,
-            `Presenter: IDENTICAL face, hair, skin tone, clothing. ${extVtCtx.aRollStyle}. Mood: ${extClip.mood}. Role: ${extClip.narrativeRole || "continuation"}.`,
-            `[A-ROLL 0s–8s] Continues mid-sentence, no pause, chest-up selfie angle. ${isLast ? "Warm confident close." : ""} Speaks ENTIRE 8s.`,
+            `SPOKEN LANGUAGE: ${extLangLine}. DIALOGUE: "${extClip.scriptPart}". Presenter speaks ONLY ${extLangLine}.`,
+            `Seamless continuation clip ${clipIdx + 1} of ${extTotalClips} (A-ROLL, ${extVideoType.toUpperCase()}) — SAME presenter, room, lighting, clothing.`,
+            `${extVtCtx.aRollStyle}. Mood: ${extClip.mood}. Role: ${extClip.narrativeRole || "continuation"}. ${isLast ? "Warm confident close." : ""} Speaks ENTIRE 8s.`,
             `PRODUCT FIDELITY: "${extProductName}" IDENTICAL to reference image.`,
             buildHumanismBlock(clipIdx),
-
-            extIsArabic
-              ? `LANGUAGE REMINDER: Presenter speaks ONLY ${extLangLine} for this ENTIRE clip — do NOT switch to English.`
-              : `LANGUAGE REMINDER: Presenter speaks ONLY ${extLangLine}.`,
+            `LANGUAGE: ${extLangLine} only — no switching.`,
           ].filter(Boolean).join(" ");
         } else {
           return [

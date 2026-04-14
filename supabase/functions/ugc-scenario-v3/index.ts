@@ -441,7 +441,10 @@ Return ONLY valid JSON (no markdown):
         ? "brief close-up of product label"
         : `${cs.narrativeRole} — close-up of ${productName}, slow handheld drift`;
       const veo3Prompt = isARoll
-        ? `CRITICAL LANGUAGE LOCK: presenter speaks ONLY ${langLine} — ZERO English, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie framing, direct eye contact, handheld smartphone. Mood: confident. Product "${productName}" IDENTICAL to reference image. LANGUAGE REMINDER: ONLY ${langLine} for this ENTIRE clip.`
+        ? arabic
+          // Arabic: dialogue FIRST so Veo3 locks onto Arabic tokens before English
+          ? `${dialogue}\n\nLanguage: ${langLine}. The presenter speaks the Arabic words above — lip-sync exactly, zero English. Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: confident. Product "${productName}" IDENTICAL to reference image. The presenter says ONLY: ${dialogue} — in ${langLine}. Zero English.`
+          : `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${dialogue}". Presenter speaks ONLY ${langLine}. Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: confident. Product "${productName}" IDENTICAL to reference image. LANGUAGE: ${langLine} only — no switching.`
         : `Cinematic B-ROLL. NO presenter. ${bRollAction}. HAND REALISM: reference-quality human hand anatomy — correct number of fingers, natural knuckle definition. Prioritize hand realism over stylization. Product "${productName}" IDENTICAL to reference image — exact shape, color, packaging, logo. ${videoSize}. Slow natural handheld drift, micro-jitter.`;
       return {
         clipIndex: i, startTime: i * 8, endTime: (i + 1) * 8,
@@ -479,7 +482,9 @@ Return ONLY valid JSON (no markdown):
       bRollAction: found?.bRollAction || `close-up of ${productName}`,
       mood: found?.mood || "confident",
       veo3Prompt: found?.veo3Prompt || (cs.type === "a-roll"
-        ? `CRITICAL LANGUAGE LOCK: presenter speaks ONLY ${langLine} — ZERO English, DO NOT SWITCH. DIALOGUE (lip-sync verbatim): "${dialogue}". Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: ${found?.mood || "confident"}. LANGUAGE REMINDER: ONLY ${langLine} for this ENTIRE clip.`
+        ? arabic
+          ? `${dialogue}\n\nLanguage: ${langLine}. Lip-sync the Arabic words above exactly — zero English. Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}, from ${targetCountry}. Chest-up selfie, handheld smartphone. Mood: ${found?.mood || "confident"}. Product "${productName}" IDENTICAL to reference image. The presenter says ONLY: ${dialogue} — in ${langLine}. Zero English.`
+          : `SPOKEN LANGUAGE: ${langLine}. DIALOGUE: "${dialogue}". Presenter speaks ONLY ${langLine}. Authentic ${videoSize} UGC A-ROLL. ${genderLabel}, age ${ageRange}. Chest-up selfie, handheld smartphone. Mood: ${found?.mood || "confident"}. LANGUAGE: ${langLine} only.`
         : `Cinematic B-ROLL. NO presenter. Close-up of ${productName}. HAND REALISM: reference-quality human hand anatomy — correct fingers, natural knuckle definition. Prioritize hand realism over stylization. Slow handheld drift. Product IDENTICAL to reference image.`),
     };
   });
