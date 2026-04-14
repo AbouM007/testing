@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200) =>
 ═══════════════════════════════════════════════════════════ */
 
 const KIE_BASE = "https://api.kie.ai";
-const VEO_MODEL = "veo3_lite";
+const VEO_MODEL = "veo3_fast";
 /** Initial clip is always 8 s; longer durations use extend */
 const VEO_INITIAL_CLIP_S = 8;
 
@@ -891,7 +891,7 @@ async function dispatchVeo3Extend(args: {
   const payload = {
     taskId: args.taskId,
     prompt: args.prompt,
-    model: "lite",
+    model: "fast",
     callBackUrl: args.callBackUrl,
   };
 
