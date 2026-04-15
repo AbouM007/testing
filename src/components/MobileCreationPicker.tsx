@@ -29,18 +29,6 @@ const items = [
     iconColor: 'text-amber-500',
   },
   {
-    type: 'video' as const,
-    labelKey: 'creation.videoAd',
-    icon: Video,
-    descKey: 'creation.videoAdDesc',
-    credits: '15+',
-    requiresAuth: false,
-    adminOnly: true,
-    iconBg: 'bg-blue-500/15',
-    iconColor: 'text-blue-500',
-    beta: true,
-  },
-  {
     type: 'hg_video' as const,
     labelKey: 'creation.hgVideoAd',
     icon: Video,
