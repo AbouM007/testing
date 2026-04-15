@@ -1064,33 +1064,122 @@ function buildHeyGenUgcV3Prompt(args: {
 
   // ── Assemble full structured prompt ───────────────────────
   return [
-    `/format: ${formatValue}`,
-    `/style: ${videoType.toUpperCase()}, authentic, energetic, direct, shot on a high-quality smartphone to feel native to social media feeds.`,
-    ``,
-    `/avatar:`,
-    avatarLines,
-    ``,
-    `/voice:`,
-    voiceSection,
-    ``,
-    `/caption:`,
-    captionSection,
-    ``,
-    `/audio:`,
-    `No background music. The only audio is the presenter's voice.`,
-    ``,
-    `---`,
-    ``,
-    sceneBlocks.join("\n\n"),
-    ``,
-    `/product_identity:`,
-    hasAvatarImage
-      ? `The SECOND provided reference image (asset #2) shows the exact "${productName}" product. Every appearance of this product in the video MUST match this reference image EXACTLY — same shape, color, packaging, labels, and branding. Do NOT substitute, redesign, or use a generic version of the product.`
-      : `The provided reference image shows the exact "${productName}" product. Every appearance must match it EXACTLY — same shape, color, packaging, labels, and branding.`,
-    ``,
-    `/motion_requirement:`,
-    `ABSOLUTELY NO STATIC IMAGES. Every single frame of the entire ${videoLength}-second video must be live-action motion video. When the product is shown, it must be part of the live scene — actively held or demonstrated by the presenter. Do not use still photos of the product at any point. B-roll segments must also be live video showing the EXACT same product from the reference image being actively used or demonstrated. Keep B-roll segments SHORT (2–4 seconds max). Any frame that looks like a still photograph is a FAILURE.`,
-  ].join("\n");
+    `You are a senior HeyGen video production director. Write a complete, specific HeyGen video generation prompt for a ${args.videoLength}-second UGC product ad.
+
+Use ALL the context below to write a tailored, creative prompt — NOT a generic template. Every visual direction must be specific to this product and script.
+
+IMPORTANT GLOBAL RULES:
+- DO NOT ask the user for confirmation at any stage. Execute directly.
+- The avatar generated using "nanano banana" MUST be strictly respected. Do NOT modify, replace, restyle, or reinterpret the avatar in any way across the entire video.
+- The avatar must remain visually consistent across all scenes (face, outfit, lighting style, identity).
+- The voice-over MUST remain consistent throughout the video. Choose a voice that perfectly fits the avatar’s identity, tone, and ${args.targetCountry}.
+- NEVER change the voice mid-video.
+- The narration MUST be delivered EXACTLY as written — no paraphrasing, no skipping, no additions.
+
+---
+
+PRODUCT: "${args.productName}"  
+DESCRIPTION: "${args.description}"
+
+SCRIPT CONTEXT:
+- Strategy/tone: "${args.tone}"
+- Full narration (WORD-FOR-WORD — never change this): "${args.narration}"
+- Key selling points: ${args.sellingPoints.map(sp => `"${sp}"`).join(", ")}
+- How presenter interacts with product: "${args.productInteraction}"
+- B-roll visual ideas: "${args.brollVisual}"
+
+${timelineSection}
+
+TARGET: ${args.targetCountry}  
+VOICE: ${args.accent} accent, speed 1.2x (mandatory)  
+LANGUAGE: ${dialectNote}  
+PRESENTER: ${genderLabel}, age ${args.ageRange}, from ${args.targetCountry}  
+FORMAT: ${orientLabel}  
+LENGTH: ${args.videoLength} seconds  
+
+---
+
+1. VOICE SETTINGS  
+- Accent: "${args.accent}"  
+- Speed: 1.2x (mandatory, non-negotiable)  
+- Tone must match "${args.tone}" and feel natural, energetic, and conversational  
+- Voice must match the avatar generated via nanano banana and remain consistent
+
+2. LANGUAGE  
+- ${dialectNote}  
+- Ensure pronunciation and delivery feel native to ${args.targetCountry}
+
+3. SCRIPT  
+- Use the exact narration provided below, word-for-word:  
+"${args.narration}"
+
+4. PRESENTER APPEARANCE  
+- Authentic ${args.targetCountry} look  
+- ${genderLabel}, age ${args.ageRange}  
+- Must EXACTLY match the nanano banana generated avatar (no deviations)  
+- Natural facial expressions, micro-reactions, and casual body language (UGC style)
+
+5. PRODUCT INTERACTION  
+- Use EXACT interaction: "${args.productInteraction}"  
+- Product must always be actively handled, demonstrated, or used — never static  
+- Interaction must feel natural, realistic, and aligned with the script
+
+6. B-ROLL DIRECTIONS  
+- Use these specific shots: "${args.brollVisual}"  
+- B-roll must always be live-action motion (2–4 seconds max per shot)  
+- Show real usage, close-ups, texture, and benefits in action  
+- NO static or stock-like visuals
+
+7. SCENE FLOW  
+- Follow the provided timeline/scene breakdown naturally  
+- Maintain strong hook → engagement → demonstration → payoff → CTA structure  
+- Ensure smooth transitions between A-roll and B-roll
+
+8. VIDEO FORMAT  
+- ${orientLabel} orientation (strictly enforced throughout)  
+- Framing must feel native to social media (TikTok/Reels style)
+
+9. FIRST FRAME  
+- MUST match the provided reference image exactly  
+- Same avatar, same pose, same product, same environment  
+- Feels like a real paused moment that comes to life instantly
+
+10. PRODUCT IDENTITY  
+- Product MUST match the reference image EXACTLY  
+- Same shape, color, packaging, branding, and labels  
+- NO redesign, NO approximation, NO generic substitutions
+
+11. MOTION REQUIREMENT  
+- ABSOLUTE BAN on static images  
+- Every frame must be live-action motion video  
+- Product must always appear in real use when visible  
+- Any still-frame-like output = FAILURE
+
+12. CAPTIONS  
+${args.showCaptions
+      ? "- Add dynamic word-by-word captions in bold white text with semi-transparent dark background, perfectly synced with speech"
+      : "- NO captions, NO subtitles"}
+
+13. DESIGN ELEMENTS  
+${args.showDesignElements !== false
+      ? "- Subtle branded design elements allowed (minimal, non-distracting)"
+      : "- NO overlays, NO design elements, NO graphics — raw authentic video only"}
+
+14. AUDIO  
+- NO background music  
+- ONLY the presenter’s voice is allowed
+
+15. SPEAKING PACE  
+- Natural, fast-casual conversational delivery  
+- High energy, engaging, no dead air  
+- Maintain rhythm aligned with UGC ad style
+
+---
+
+FINAL DIRECTION:
+Make the video feel like a real, high-converting UGC ad for "${args.productName}".  
+Every visual and motion choice must reflect the strategy "${args.tone}" and highlight the selling points in a natural, scroll-stopping way.`,
+  ].join("\n\n");
 }
 
 /* ═══════════════════════════════════════════════════════════
