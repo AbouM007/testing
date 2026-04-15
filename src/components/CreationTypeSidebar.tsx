@@ -4,9 +4,8 @@ import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 
-export type CreationType = 'ad' | 'video' | 'test_lp' | 'hg_video' | 'ugc_v2' | 'ugc_v3';
+export type CreationType = 'ad' | 'video' | 'test_lp' | 'hg_video';
 
 interface CreationTypeSidebarProps {
   value: CreationType;
@@ -18,8 +17,6 @@ const items = [
   { type: 'ad' as const, labelKey: 'creation.adImage', icon: ImageIcon, descKey: 'creation.adImageDesc', credits: '3', projects: '1', requiresAuth: false, adminOnly: false, beta: false },
   { type: 'video' as const, labelKey: 'creation.videoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: true, beta: true, hiddenBadge: true },
   { type: 'hg_video' as const, labelKey: 'creation.hgVideoAd', icon: Video, descKey: 'creation.videoAdDesc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
-  { type: 'ugc_v2' as const, labelKey: 'creation.ugcV2', icon: Video, descKey: 'creation.ugcV2Desc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
-  { type: 'ugc_v3' as const, labelKey: 'creation.ugcV3', icon: Video, descKey: 'creation.ugcV3Desc', credits: '15+', projects: '3-8', requiresAuth: false, adminOnly: false, beta: true, hiddenBadge: false },
 ];
 
 export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProps) {
@@ -30,11 +27,8 @@ export function CreationTypeSidebar({ value, onChange }: CreationTypeSidebarProp
   const isLoggedIn = !!user;
   const isProjectsModel = profile?.pricing_model !== 'credits';
 
-  const { ugcV2Enabled, ugcV3Enabled } = useFeatureFlags();
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
-    if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
-    if (item.type === 'ugc_v3' && !ugcV3Enabled) return false;
     return true;
   });
 

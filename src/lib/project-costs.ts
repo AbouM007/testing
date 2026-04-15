@@ -48,7 +48,7 @@ export function getVideoProjectCost(videoLength: number): number {
 
 /** Get AI credit cost based on generation flow and intake inputs */
 export function getProjectCostForFlow(flow: string | null, intakeInputs?: any): number {
-  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad' || flow === 'ugc_v2_ad' || flow === 'ugc_v3_ad') {
+  if (flow === 'video_ad' || flow === 'hg_video_ad' || flow === 'ugc_video_ad' || flow === 'veo_video_ad') {
     return getVideoProjectCost(intakeInputs?.videoLength || 15);
   }
   if (flow === 'ad_image') return PROJECT_COSTS.ad_image;

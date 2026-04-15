@@ -80,7 +80,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
   const productUrl = pickProductUrl(intake);
   const resolvedProductUrl = productUrl ? normalizeUrl(productUrl) : '';
   const isAd = project.generation_flow === 'ad_image';
-  const isVideo = project.generation_flow === 'video_ad' || project.generation_flow === 'veo_video_ad' || project.generation_flow === 'hg_video_ad' || project.generation_flow === 'ugc_v2_ad' || project.generation_flow === 'ugc_v3_ad';
+  const isVideo = project.generation_flow === 'video_ad' || project.generation_flow === 'veo_video_ad' || project.generation_flow === 'hg_video_ad';
   const adSize = project.style_seed?.imageSize || intake?.imageSize;
 
   return (
@@ -186,7 +186,7 @@ function ProjectDetailsDialog({ project, open, onClose }: { project: ProjectRow 
 function ProjectPreviewDialog({ project, open, onClose }: { project: ProjectRow | null; open: boolean; onClose: () => void }) {
   if (!project) return null;
 
-  const isVideo = ['video_ad', 'veo_video_ad', 'hg_video_ad', 'ugc_v2_ad', 'ugc_v3_ad'].includes(project.generation_flow || '');
+  const isVideo = ['video_ad', 'veo_video_ad', 'hg_video_ad'].includes(project.generation_flow || '');
   const isAd = project.generation_flow === 'ad_image';
   const isLP = !isVideo && !isAd;
 
@@ -262,8 +262,6 @@ const TYPE_STYLES: Record<string, { label: string; style: string }> = {
   video_ad: { label: 'Video Ad', style: 'bg-rose-500/10 text-rose-600' },
   hg_video_ad: { label: 'HG Video Ad', style: 'bg-amber-500/10 text-amber-600' },
   veo_video_ad: { label: 'VEO', style: 'bg-teal-500/10 text-teal-600' },
-  ugc_v2_ad: { label: 'UGC V2', style: 'bg-blue-500/10 text-blue-600' },
-  ugc_v3_ad: { label: 'UGC V3', style: 'bg-violet-500/10 text-violet-600' },
   test_lp: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   subscribe: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
   watermark: { label: 'Landing Page', style: 'bg-emerald-500/10 text-emerald-600' },
@@ -276,8 +274,6 @@ const TYPE_FILTER_OPTIONS = [
   { value: 'video_ad', label: 'Video Ad' },
   { value: 'hg_video_ad', label: 'HG Video Ad' },
   { value: 'veo_video_ad', label: 'VEO' },
-  { value: 'ugc_v2_ad', label: 'UGC V2' },
-  { value: 'ugc_v3_ad', label: 'UGC V3' },
 ];
 
 const STATUS_FILTER_OPTIONS = [
