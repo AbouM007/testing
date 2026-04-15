@@ -19,6 +19,28 @@ class NonRetryablePipelineError extends Error {
   }
 }
 
+/* ── Generic retry + model fallback utility ─────────── */
+
+async function withRetryAndFallback<T>(
+  fn: (model: string) => Promise<T>,
+  models: string[],
+  retriesPerModel: number = 3,
+  label: string = "call"
+): Promise<T> {
+  for (const model of models) {
+    for (let attempt = 1; attempt <= retriesPerModel; attempt++) {
+      try {
+        return await fn(model);
+      } catch (err) {
+        console.warn(`[${label}] ${model} attempt ${attempt}/${retriesPerModel} failed:`, err);
+        if (attempt < retriesPerModel) await new Promise(r => setTimeout(r, attempt * 3000));
+      }
+    }
+    console.warn(`[${label}] All ${retriesPerModel} retries exhausted for model ${model}, trying next...`);
+  }
+  throw new Error(`${label} failed across all models: ${models.join(" → ")}`);
+}
+
 /* ── Country → Dialect mapping ──────────────────────────── */
 
 const COUNTRY_DIALECT: Record<string, { language: string; dialect: string }> = {
@@ -171,7 +193,6 @@ async function normalizeHeyGenUpload(url: string, response: Response) {
     return { bytes: rawBytes, contentType: detectedMime, normalized: false };
   }
 
-  // Try imagescript first for WebP/GIF conversion
   try {
     const imagescript = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
     const decoded = await imagescript.Image.decode(rawBytes);
@@ -186,7 +207,6 @@ async function normalizeHeyGenUpload(url: string, response: Response) {
     console.warn(`[HeyGen] imagescript decode failed (${detectedMime}), trying re-fetch as JPEG...`, decodeErr);
   }
 
-  // Fallback: re-fetch asking server for JPEG/PNG explicitly
   try {
     const retryResp = await fetch(url, {
       headers: { Accept: "image/jpeg,image/png" },
@@ -203,7 +223,6 @@ async function normalizeHeyGenUpload(url: string, response: Response) {
     console.warn("[HeyGen] Re-fetch fallback failed:", e);
   }
 
-  // Last resort: send raw bytes as-is labeled as image/png
   console.warn("[HeyGen] All normalization failed, sending raw bytes as image/png");
   return { bytes: rawBytes, contentType: "image/png", normalized: false };
 }
@@ -254,6 +273,149 @@ async function uploadHeyGenAssetFromUrl(url: string, apiKey: string, label: stri
 
   return assetId as string;
 }
+
+/* ── Product Interaction Logic Engine ────────────────── */
+
+function resolveProductInteraction(productName: string, description: string, userInteraction?: string): {
+  pose: string; hold: boolean; scale: "large" | "worn" | "small" | "medium";
+} {
+  if (userInteraction) {
+    // Map user-provided interaction to structured format
+    return { pose: userInteraction, hold: true, scale: "medium" };
+  }
+
+  const text = `${productName} ${description}`.toLowerCase();
+
+  // Large/furniture → place beside, gesture
+  if (/furniture|sofa|chair|table|desk|bed|fridge|washer|oven|microwave|tv|television|monitor/.test(text))
+    return { pose: "standing next to and gesturing toward", hold: false, scale: "large" };
+  // Apparel → wearing
+  if (/shirt|dress|jacket|hoodie|shoes|sneakers|clothing|wear|pants|jeans|skirt|coat|sweater|t-shirt|abaya|djellaba|kaftan/.test(text))
+    return { pose: "wearing", hold: false, scale: "worn" };
+  // Skincare/beauty → applying
+  if (/cream|serum|lotion|moisturizer|lipstick|foundation|makeup|sunscreen|oil|mask|cleanser/.test(text))
+    return { pose: "applying on face/skin, holding near face", hold: true, scale: "small" };
+  // Drinks → holding and tasting
+  if (/drink|juice|coffee|tea|water|bottle|supplement|shake|smoothie/.test(text))
+    return { pose: "holding near mouth, about to taste", hold: true, scale: "small" };
+  // Electronics/phones → showing screen
+  if (/phone|tablet|headphone|earbuds|watch|gadget|speaker|charger|camera/.test(text))
+    return { pose: "holding and showing to camera", hold: true, scale: "small" };
+  // Food/snacks → holding and showing
+  if (/food|snack|chocolate|candy|chips|cookie|cake/.test(text))
+    return { pose: "holding near face, excited to taste", hold: true, scale: "small" };
+  // Bags/accessories → wearing or holding
+  if (/bag|backpack|purse|wallet|belt|scarf|hat|cap|sunglasses|jewelry|necklace|bracelet|ring/.test(text))
+    return { pose: "wearing or holding up to show", hold: true, scale: "small" };
+  // Default
+  return { pose: "holding near chest, showing to camera", hold: true, scale: "medium" };
+}
+
+/* ── Avatar Diversity Injector ───────────────────────── */
+
+const APPEARANCE_SEEDS: Record<string, { female: string[]; male: string[] }> = {
+  "North African": {
+    female: [
+      "curly dark hair, warm olive skin, almond-shaped brown eyes, round face with high cheekbones",
+      "straight long dark hair, tan skin, large expressive dark eyes, oval face",
+      "wavy shoulder-length hair, light olive skin, dark brown eyes, angular jawline",
+      "thick curly hair pulled back, bronze skin, deep brown eyes, full lips",
+      "medium-length wavy hair, warm brown skin, hazel eyes, delicate features",
+      "short stylish bob cut, olive skin, dark eyes with thick lashes, defined cheekbones",
+      "long braided hair, golden-tan skin, dark brown eyes, soft round features",
+      "voluminous curly hair, fair olive skin, green-brown eyes, slender face",
+    ],
+    male: [
+      "short dark hair with slight curl, olive skin, brown eyes, strong jawline with light stubble",
+      "buzz cut, tan skin, dark brown eyes, angular face with defined cheekbones",
+      "medium-length wavy hair, warm brown skin, dark eyes, short well-trimmed beard",
+      "clean-shaven, olive skin, hazel eyes, oval face with prominent brow",
+      "curly hair faded on sides, bronze skin, deep brown eyes, square jaw",
+      "short cropped hair, light olive skin, dark eyes, slim face with goatee",
+      "thick dark hair combed back, tan skin, brown eyes, round face with dimples",
+      "natural curly hair, golden-brown skin, dark brown eyes, athletic build visible",
+    ],
+  },
+  "Middle Eastern": {
+    female: [
+      "long straight dark hair, fair olive skin, large dark brown eyes, elegant features",
+      "shoulder-length wavy hair, light brown skin, dark eyes, soft rounded face",
+      "thick dark hair with natural volume, olive skin, almond eyes, high cheekbones",
+      "sleek long hair, fair skin with warm undertone, brown eyes, delicate nose",
+      "medium curly hair, tan skin, large expressive dark eyes, full lips",
+      "wavy dark hair past shoulders, light olive skin, dark brown eyes, oval face",
+    ],
+    male: [
+      "short dark hair, light brown skin, dark eyes, well-groomed short beard",
+      "medium hair styled back, olive skin, brown eyes, strong jaw with trimmed beard",
+      "buzz cut, fair olive skin, dark brown eyes, clean-shaven angular face",
+      "thick dark hair, tan skin, deep brown eyes, full neat beard",
+      "short cropped hair, light skin with warm undertone, hazel eyes, stubble",
+      "wavy dark hair, olive skin, dark eyes, square face with trimmed mustache",
+    ],
+  },
+  "Western": {
+    female: [
+      "blonde wavy hair, fair skin, blue eyes, oval face",
+      "brown straight hair, light skin, green eyes, defined cheekbones",
+      "red curly hair, fair skin with freckles, hazel eyes, round face",
+      "dark brown long hair, olive-toned skin, brown eyes, angular features",
+    ],
+    male: [
+      "short brown hair, fair skin, blue eyes, strong jawline",
+      "dark hair styled up, light skin, green eyes, clean-shaven",
+      "blonde short hair, fair skin, grey-blue eyes, stubble",
+      "curly brown hair, olive-toned skin, brown eyes, short beard",
+    ],
+  },
+  "Turkish": {
+    female: [
+      "long dark brown hair, olive skin, dark brown eyes, high cheekbones",
+      "wavy black hair, fair olive skin, brown eyes, elegant features",
+      "medium-length auburn-tinted hair, warm skin, dark eyes, oval face",
+    ],
+    male: [
+      "short dark hair, olive skin, dark brown eyes, well-groomed stubble",
+      "medium hair combed to side, tan skin, brown eyes, strong jawline with short beard",
+      "buzz cut, olive skin, dark eyes, clean-shaven angular face",
+    ],
+  },
+};
+
+function getRegionFromDialect(dialect?: string): string {
+  if (!dialect) return "Western";
+  const d = dialect.toLowerCase();
+  if (d.includes("moroccan") || d.includes("algerian") || d.includes("tunisian")) return "North African";
+  if (d.includes("turkish")) return "Turkish";
+  if (d.includes("american") || d.includes("british") || d.includes("french") || d.includes("spanish") || d.includes("german") || d.includes("portuguese")) return "Western";
+  return "Middle Eastern";
+}
+
+function getRandomAppearanceSeed(dialect?: string, gender?: string): string {
+  const region = getRegionFromDialect(dialect);
+  const pool = APPEARANCE_SEEDS[region] || APPEARANCE_SEEDS["Western"];
+  const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  const seeds = pool[genderKey];
+  // Use crypto for better randomness
+  const randomBytes = new Uint8Array(4);
+  crypto.getRandomValues(randomBytes);
+  const index = (randomBytes[0] + randomBytes[1] * 256) % seeds.length;
+  return seeds[index];
+}
+
+function buildProductInteractionPrompt(interaction: { pose: string; hold: boolean; scale: "large" | "worn" | "small" | "medium" }, genderLabel: string, productName: string): string {
+  switch (interaction.scale) {
+    case "large":
+      return `The ${genderLabel} is ${interaction.pose} the product "${productName}", which is placed on a surface nearby. The product is LARGE relative to the person — it should be clearly visible in the background or beside the ${genderLabel}. The ${genderLabel} gestures toward it enthusiastically while looking directly at the camera.`;
+    case "worn":
+      return `The ${genderLabel} is WEARING the product "${productName}". The clothing/accessory is clearly visible and fits naturally. The ${genderLabel} shows it off confidently, looking directly at the camera with an excited expression.`;
+    case "small":
+      return `The ${genderLabel} is ${interaction.pose}. The product "${productName}" is SMALL — held close to the face/chest in a selfie-style composition. The product must be clearly visible in the ${genderLabel}'s hand(s), looking directly at the camera.`;
+    default: // medium
+      return `The ${genderLabel} is ${interaction.pose}. The product "${productName}" is held near the chest, clearly visible. Medium shot, the ${genderLabel} looks directly at the camera with an excited, genuine expression.`;
+  }
+}
+
 /* ── Generate first frame via KIE Nano Banana 2 ──────── */
 
 async function generateFirstFrame(args: {
@@ -411,10 +573,15 @@ async function generateFirstFrame(args: {
       const orient = args.aspectRatio === "16:9" ? "landscape 16:9" : args.aspectRatio === "1:1" ? "square 1:1" : "portrait 9:16";
 
       const countryName = (args.targetCountry || "").trim();
-      const interactionNote = args.productInteraction
-        ? `The ${genderLabel} is ${args.productInteraction}, looking directly at the camera with an excited, genuine expression.`
-        : `The ${genderLabel} is holding and presenting the product near their face with an excited expression, looking directly at the camera.`;
-      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. ${interactionNote} The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
+
+      // Avatar diversity: random appearance seed
+      const appearanceSeed = getRandomAppearanceSeed(args.dialect, args.presenterGender);
+
+      // Product interaction logic
+      const interaction = resolveProductInteraction(args.productName, args.description, args.productInteraction);
+      const interactionPrompt = buildProductInteractionPrompt(interaction, genderLabel, args.productName);
+
+      const framePrompt = `Generate a photorealistic ${orient} image of a ${genderLabel} from ${countryName || "the target region"}. The ${genderLabel} MUST look authentically like a native person from ${countryName}: ${appearance.ethnicity}. SPECIFIC APPEARANCE: ${appearanceSeed}. Age ${args.ageRange || "25-35"}, wearing ${appearance.clothing}. Setting: ${setting}. ${interactionPrompt} The product must look EXACTLY like the product reference image — same packaging, same colors, same labels. Medium shot, waist-up framing, natural lighting. UGC selfie-style, authentic feel. CRITICAL: The person MUST have the ethnic features, skin tone, and appearance of someone native to ${countryName}. Do NOT use a European/Western-looking person unless the target country is European/Western. No text overlays, no watermarks.`;
 
       let kieAspectRatio = "9:16";
       if (args.aspectRatio === "16:9") kieAspectRatio = "16:9";
@@ -535,6 +702,8 @@ SCENE STRUCTURE RULES:
 - Last scene should be a clear CTA
 - Distribute the ENTIRE narration across all scenes — every word must be assigned to a scene
 - Do NOT specify exact timestamps or durations — let the presenter speak naturally and the scenes will flow organically
+- Do NOT assign per-second narration timing. The presenter will speak at their natural pace — scenes are logical groupings, not time-locked segments.
+- If the script is short, the presenter should speak at natural speed and let HeyGen handle pacing — do NOT pad with artificial pauses.
 - Each scene's narration should be a complete thought / sentence(s) — never split mid-sentence
 
 CRITICAL — NO STATIC IMAGES:
@@ -542,7 +711,7 @@ CRITICAL — NO STATIC IMAGES:
 - NEVER describe showing a static product photo or still image at any point
 - Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
 
-  const MAX_RETRIES_PER_MODEL = 2;
+  const MAX_RETRIES_PER_MODEL = 3;
 
   for (const kieModel of TIMELINE_MODEL_CHAIN) {
     console.log(`[HG-Timeline] Trying model: ${kieModel}`);
@@ -610,10 +779,9 @@ CRITICAL — NO STATIC IMAGES:
 
         if (finishReason === "content_filter") {
           console.warn(`[HG-Timeline] Model ${kieModel} blocked by content_filter — falling back to next model`);
-          break; // exit retry loop, try next model in chain
+          break;
         }
 
-        // Primary: extract from tool call
         const toolCall = msg?.tool_calls?.[0];
         if (toolCall?.function?.arguments) {
           try {
@@ -623,7 +791,6 @@ CRITICAL — NO STATIC IMAGES:
           }
         }
 
-        // Fallback: extract JSON from text content
         if (!parsed) {
           const msgContent = msg?.content;
           const textContent = typeof msgContent === "string" ? msgContent : Array.isArray(msgContent) ? msgContent.map((p: any) => p?.text || "").join("\n") : "";
@@ -657,12 +824,11 @@ CRITICAL — NO STATIC IMAGES:
         if (!parsed?.timeline?.length) {
           console.warn(`[HG-Timeline] Empty timeline on model ${kieModel} attempt ${attempt}`);
           if (attempt < MAX_RETRIES_PER_MODEL) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
-          break; // try next model
+          break;
         }
 
         console.log(`[HG-Timeline] ✅ Generated timeline with ${parsed.timeline.length} entries using model ${kieModel}`);
 
-        // Log cost
         const usage = data.usage;
         await args.sb.from("generation_costs").insert({
           project_id: args.projectId,
@@ -742,6 +908,13 @@ SCRIPT CONTEXT:
 
 ${timelineSection}
 TARGET: ${args.targetCountry} | VOICE: ${args.accent} accent, speed 1.2x (mandatory)
+
+VOICE CONFIGURATION (CRITICAL — THIS IS THE #1 PRIORITY):
+- You MUST select a voice that speaks ${args.dialect || args.language} natively.
+- The accent MUST be ${args.accent}. Do NOT use a generic Arabic voice for a Moroccan script.
+- The voice must sound authentically from ${args.targetCountry}.
+- If no voice matches ${args.accent} exactly, pick the closest regional match — NEVER use a different language's voice.
+
 LANGUAGE: ${dialectNote}
 PRESENTER: ${genderLabel}, age ${args.ageRange}, from ${args.targetCountry}
 FORMAT: ${orientLabel} | LENGTH: ${args.videoLength} seconds
@@ -752,8 +925,8 @@ Your prompt MUST include ALL of the following sections:
 3. SCRIPT — the exact narration above word-for-word
 4. PRESENTER APPEARANCE — authentic look from ${args.targetCountry}, age ${args.ageRange}
 5. PRODUCT INTERACTION — use this exact interaction: "${args.productInteraction}"
-6. B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}"
-7. SCENE FLOW — follow the scene breakdown above naturally
+6. B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}" — HeyGen should generate B-roll as live video of the product being used/demonstrated (NOT static images)
+7. SCENE FLOW — follow the scene breakdown above naturally. The presenter speaks the ENTIRE script continuously at natural pace. Scenes flow organically — there must be ZERO silent gaps between scenes.
 8. VIDEO FORMAT — ${orientLabel} orientation (enforce throughout)
 9. FIRST FRAME — presenter must match the provided reference image exactly (same pose, same product, same setting)
 10. PRODUCT IDENTITY — product MUST match the uploaded reference image exactly (same packaging, colors, labels)
@@ -761,217 +934,81 @@ Your prompt MUST include ALL of the following sections:
 12. CAPTIONS — ${args.showCaptions ? "Add dynamic word-by-word captions in bold white text with semi-transparent dark background, synchronized with speech" : "NO captions, NO subtitles"}
 13. ${args.showDesignElements !== false ? "Subtle branded design elements allowed" : "NO overlays, NO design elements, NO graphics — raw authentic video only"}
 14. NO background music — presenter voice only
-15. Speaking pace — natural, fast-casual conversational speed. ZERO dead air.
+15. Speaking pace — natural, fast-casual conversational speed. ZERO dead air. ZERO silent gaps between sentences.
 
 Make the prompt creative and specific to "${args.productName}". The visual directions should uniquely reflect how this exact product should be demonstrated based on the script strategy "${args.tone}".`;
 
   const KIE_MODELS = ["gemini-2.5-flash", "gemini-2.5-pro"];
 
-  for (const model of KIE_MODELS) {
-    try {
-      const resp = await fetch(`https://api.kie.ai/${model}/v1/chat/completions`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          max_tokens: 2048,
-          temperature: 0.6,
-          messages: [
-            { role: "system", content: "You are a senior HeyGen video production director. Write precise, detailed, product-specific video generation prompts. Always respond using the requested tool." },
-            { role: "user", content: metaPrompt },
-          ],
-          tools: [{
-            type: "function",
-            function: {
-              name: "return_heygen_prompt",
-              description: "Return the complete HeyGen video generation prompt",
-              parameters: {
-                type: "object",
-                properties: {
-                  prompt: { type: "string", description: "The complete, detailed HeyGen video generation prompt tailored to this product and script" },
+  // Use withRetryAndFallback for resilient prompt generation
+  try {
+    const result = await withRetryAndFallback(
+      async (model: string) => {
+        const resp = await fetch(`https://api.kie.ai/${model}/v1/chat/completions`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model,
+            max_tokens: 2048,
+            temperature: 0.6,
+            messages: [
+              { role: "system", content: "You are a senior HeyGen video production director. Write precise, detailed, product-specific video generation prompts. Always respond using the requested tool." },
+              { role: "user", content: metaPrompt },
+            ],
+            tools: [{
+              type: "function",
+              function: {
+                name: "return_heygen_prompt",
+                description: "Return the complete HeyGen video generation prompt",
+                parameters: {
+                  type: "object",
+                  properties: {
+                    prompt: { type: "string", description: "The complete, detailed HeyGen video generation prompt tailored to this product and script" },
+                  },
+                  required: ["prompt"],
+                  additionalProperties: false,
                 },
-                required: ["prompt"],
-                additionalProperties: false,
               },
-            },
-          }],
-          tool_choice: { type: "function", function: { name: "return_heygen_prompt" } },
-        }),
-      });
+            }],
+            tool_choice: { type: "function", function: { name: "return_heygen_prompt" } },
+          }),
+        });
 
-      if (!resp.ok) {
-        console.warn(`[HG-Prompt] KIE ${model} returned ${resp.status}`);
-        continue;
-      }
-
-      const data = await resp.json();
-      const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
-      if (toolCall?.function?.arguments) {
-        const parsed = JSON.parse(toolCall.function.arguments);
-        if (parsed?.prompt?.trim()) {
-          console.log(`[HG-Prompt] AI-generated HeyGen prompt via ${model} (${parsed.prompt.length} chars)`);
-
-          await args.sb.from("generation_costs").insert({
-            project_id: args.projectId,
-            model: `kie-${model}`,
-            call_type: "kie_text_heygen_prompt",
-            input_tokens: data.usage?.prompt_tokens || 0,
-            output_tokens: data.usage?.completion_tokens || 0,
-            cost_usd: model.includes("pro") ? 0.01 : 0.003,
-          });
-
-          return parsed.prompt.trim();
+        if (!resp.ok) {
+          throw new Error(`KIE ${model} returned ${resp.status}`);
         }
-      }
 
-      console.warn(`[HG-Prompt] ${model} returned empty prompt, trying next model`);
-    } catch (err) {
-      console.warn(`[HG-Prompt] ${model} error:`, err);
-    }
-  }
+        const data = await resp.json();
+        const toolCall = data?.choices?.[0]?.message?.tool_calls?.[0];
+        if (toolCall?.function?.arguments) {
+          const parsed = JSON.parse(toolCall.function.arguments);
+          if (parsed?.prompt?.trim()) {
+            console.log(`[HG-Prompt] AI-generated HeyGen prompt via ${model} (${parsed.prompt.length} chars)`);
 
-  console.warn("[HG-Prompt] All models failed — falling back to static template");
-  return null;
-}
+            await args.sb.from("generation_costs").insert({
+              project_id: args.projectId,
+              model: `kie-${model}`,
+              call_type: "kie_text_heygen_prompt",
+              input_tokens: data.usage?.prompt_tokens || 0,
+              output_tokens: data.usage?.completion_tokens || 0,
+              cost_usd: model.includes("pro") ? 0.01 : 0.003,
+            });
 
-/* ── Generate B-roll video clip (kie.ai image-to-video) ─ */
-
-async function generateBrollVideo(args: {
-  firstFrameUrl: string;
-  productImageUrl: string;
-  brollVisual: string;
-  productInteraction: string;
-  productName: string;
-  aspectRatio: string;
-  projectId: string;
-  sb: any;
-}): Promise<string | null> {
-  const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
-  if (!KIE_API_KEY) return null;
-
-  const kieAspectRatio = args.aspectRatio === "16:9" ? "16:9" : "9:16";
-  const referenceImage = args.firstFrameUrl || args.productImageUrl;
-
-  // Build a focused B-roll prompt: hands + product in action
-  const brollPrompt = [
-    `Close-up product demo video of "${args.productName}".`,
-    args.brollVisual
-      ? args.brollVisual
-      : `Show the product clearly — its packaging, texture, label, and details.`,
-    args.productInteraction
-      ? `Hands are actively ${args.productInteraction}.`
-      : `Hands are actively holding and demonstrating the product.`,
-    `Smooth, continuous motion. No cuts. No text overlays. Natural lighting.`,
-    `The product must look EXACTLY as in the reference image — same colors, packaging, and branding.`,
-    `Cinematic close-up. Authentic UGC feel. Real motion throughout every frame.`,
-  ].join(" ");
-
-  // Try image-to-video models in order of preference
-  const I2V_MODELS = ["wan-2.1-i2v-480p", "kling-v1.6-standard-i2v", "minimax-video-01-live"];
-
-  for (const model of I2V_MODELS) {
-    console.log(`[HG-BRoll] Trying model: ${model}`);
-    let taskId: string | null = null;
-
-    try {
-      const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${KIE_API_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          input: {
-            prompt: brollPrompt,
-            image_input: referenceImage,
-            aspect_ratio: kieAspectRatio,
-            duration: 4,
-          },
-        }),
-      });
-
-      if (!createResp.ok) {
-        const errText = await createResp.text();
-        console.warn(`[HG-BRoll] ${model} createTask failed [${createResp.status}]: ${errText.substring(0, 200)}`);
-        continue;
-      }
-
-      const createData = await createResp.json();
-      taskId = createData?.data?.taskId;
-      if (!taskId) {
-        console.warn(`[HG-BRoll] ${model} returned no taskId`);
-        continue;
-      }
-
-      console.log(`[HG-BRoll] ${model} task created: ${taskId}, polling...`);
-
-      // Poll up to 24 times × 5s = 2 minutes
-      for (let i = 0; i < 24; i++) {
-        await new Promise(r => setTimeout(r, 5000));
-        try {
-          const pollResp = await fetch(`https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskId}`, {
-            headers: { Authorization: `Bearer ${KIE_API_KEY}` },
-          });
-          if (!pollResp.ok) continue;
-
-          const pollData = await pollResp.json();
-          const state = pollData?.data?.state || pollData?.data?.status;
-
-          if (["waiting", "processing", "running", "queued"].includes(state)) {
-            if (i % 6 === 0) console.log(`[HG-BRoll] ${model} still ${state} (poll ${i + 1}/24)`);
-            continue;
+            return parsed.prompt.trim();
           }
-
-          if (["fail", "failed", "error"].includes(state)) {
-            console.warn(`[HG-BRoll] ${model} task failed: ${pollData?.data?.errorMsg || "unknown"}`);
-            break; // try next model
-          }
-
-          if (state === "success" || state === "completed") {
-            let videoUrl: string | null = null;
-            const rjStr = pollData?.data?.resultJson;
-            if (rjStr) {
-              try {
-                const rj = typeof rjStr === "string" ? JSON.parse(rjStr) : rjStr;
-                videoUrl = rj?.resultUrls?.[0] || rj?.url || rj?.video_url || null;
-              } catch (_) { /* ignore */ }
-            }
-            if (!videoUrl) videoUrl = pollData?.data?.resultUrl || pollData?.data?.videoUrl || pollData?.data?.url || null;
-
-            if (videoUrl) {
-              // Download and store in Supabase
-              const vidResp = await fetch(videoUrl);
-              if (vidResp.ok) {
-                const bytes = new Uint8Array(await vidResp.arrayBuffer());
-                const storagePath = `video-ads/${args.projectId}/hg-broll.mp4`;
-                await args.sb.storage.from("landing-images").upload(storagePath, bytes, {
-                  contentType: "video/mp4",
-                  upsert: true,
-                });
-                const { data: urlData } = args.sb.storage.from("landing-images").getPublicUrl(storagePath);
-                await args.sb.from("generation_costs").insert({
-                  project_id: args.projectId,
-                  model,
-                  call_type: "kie_broll_video",
-                  block_index: 0,
-                  cost_usd: 0.08,
-                });
-                console.log(`[HG-BRoll] ✅ B-roll video stored via ${model}: ${urlData.publicUrl}`);
-                return urlData.publicUrl as string;
-              }
-            }
-            console.warn(`[HG-BRoll] ${model} completed but no video URL found`);
-            break; // try next model
-          }
-        } catch (pollErr) {
-          console.warn(`[HG-BRoll] Poll error:`, pollErr);
         }
-      }
-    } catch (err) {
-      console.warn(`[HG-BRoll] ${model} error:`, err);
-    }
-  }
 
-  console.warn("[HG-BRoll] All models failed — B-roll video will be skipped");
-  return null;
+        throw new Error(`${model} returned empty prompt`);
+      },
+      KIE_MODELS,
+      2,
+      "HG-Prompt"
+    );
+    return result;
+  } catch (err) {
+    console.warn("[HG-Prompt] All models failed — falling back to static template:", err);
+    return null;
+  }
 }
 
 /* ── Build HeyGen prompt with timeline data ──────────── */
@@ -1027,6 +1064,8 @@ VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact setting
 - ACCENT: ${accent}
 - SPEED: 1.2 (speak 20% faster than default — this is mandatory, do NOT use default speed)
 - The presenter MUST use a ${accent} accent. The voice must sound authentically local to ${targetCountry}.
+- You MUST select a voice that speaks ${dialect || language} natively. The accent MUST be ${accent}.
+- If no voice matches ${accent} exactly, pick the closest regional match — NEVER use a different language's voice.
 
 LANGUAGE (CRITICAL): ${dialectNote}
 
@@ -1061,6 +1100,7 @@ ${timelineSection}
 SPEAKING PACE (CRITICAL):
 - The presenter MUST speak at a NORMAL, natural conversational speed — like a real person excitedly telling a friend about a product. NOT slow, NOT robotic, NOT overly enunciated.
 - Speech must be CONTINUOUS and FLOWING. The presenter should only pause briefly at commas and periods — NO long pauses, NO dramatic silences, NO gaps between sentences.
+- The presenter speaks the ENTIRE script continuously at natural pace. Scenes flow organically — there must be ZERO silent gaps between scenes.
 - The entire script must be delivered within the ${videoLength}-second duration. If the script is short, speak at normal pace and fill remaining time with natural product demonstration — do NOT slow down the speech to fill time.
 - Target speaking rate: natural fast-casual conversation pace. Think excited social media creator, NOT news anchor.
 - ZERO dead air — the presenter is either speaking or transitioning between sentences with minimal breath pauses.
@@ -1093,7 +1133,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     projectId = body.projectId;
-    currentStep = body.step || "timeline"; // First step by default
+    currentStep = body.step || "timeline";
 
     if (!projectId) throw new Error("Missing projectId");
 
@@ -1132,7 +1172,7 @@ Deno.serve(async (req) => {
     const hgPipeline = existingTextContent?.hg_pipeline || {};
     const invocationId = crypto.randomUUID();
 
-    const claimStep = async (stepName: "timeline" | "first_frame" | "broll_video" | "heygen") => {
+    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
       const claimedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
@@ -1163,7 +1203,7 @@ Deno.serve(async (req) => {
       return !!data;
     };
 
-    const completeStepState = (stepName: "timeline" | "first_frame" | "broll_video" | "heygen") => ({
+    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
       ...(hgPipeline.step_state || {}),
       [stepName]: {
         status: "completed",
@@ -1173,7 +1213,7 @@ Deno.serve(async (req) => {
     });
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 1 — TIMELINE GENERATION (3 retries)
+    // STEP 1/3 — TIMELINE GENERATION
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "timeline") {
       const claimed = await claimStep("timeline");
@@ -1182,7 +1222,6 @@ Deno.serve(async (req) => {
         return json({ success: true, skipped: true, step: "timeline", reason: "already-running-or-updated" });
       }
 
-      // Extract params from body (initial call) or fall back to project data
       const productName = body.productName || project.name;
       const description = body.productDescription || body.description || project.description;
       const rawLanguage = body.language || project.language;
@@ -1207,7 +1246,7 @@ Deno.serve(async (req) => {
         cost_usd: 0.003,
       });
 
-      console.log(`[HG-Pipeline] Step 2/4 (Timeline): Generating timeline for project ${projectId}`);
+      console.log(`[HG-Pipeline] Step 1/3 (Timeline): Generating timeline for project ${projectId}`);
 
       const timeline = await generateTimeline({
         narration,
@@ -1226,9 +1265,9 @@ Deno.serve(async (req) => {
       });
 
       if (!timeline || timeline.length === 0) {
-        throw new Error("Timeline generation failed after 3 attempts");
+        throw new Error("Timeline generation failed after all attempts");
       }
-      console.log(`[HG-Pipeline] Step 2/4 (Timeline): ${timeline.length} scenes ✅`);
+      console.log(`[HG-Pipeline] Step 1/3 (Timeline): ${timeline.length} scenes ✅`);
 
       const updatedTextContent = {
         ...existingTextContent,
@@ -1268,7 +1307,7 @@ Deno.serve(async (req) => {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 2 — FIRST FRAME IMAGE GENERATION (3 retries)
+    // STEP 2/3 — FIRST FRAME IMAGE GENERATION
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "first_frame") {
       const claimed = await claimStep("first_frame");
@@ -1287,7 +1326,7 @@ Deno.serve(async (req) => {
       const videoSize = intakeInputs.videoSize || "9:16";
       const selectedScript = intakeInputs.selectedScript || {};
 
-      console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generating for project ${projectId}`);
+      console.log(`[HG-Pipeline] Step 2/3 (First Frame): Generating for project ${projectId}`);
 
       let firstFrameUrl: string | null = null;
       if (productImageUrl) {
@@ -1309,7 +1348,7 @@ Deno.serve(async (req) => {
         if (!firstFrameUrl) {
           throw new Error("First frame generation failed after 3 attempts");
         }
-        console.log(`[HG-Pipeline] Step 3/4 (First Frame): Generated ✅`);
+        console.log(`[HG-Pipeline] Step 2/3 (First Frame): Generated ✅`);
       }
 
       const updatedTextContent = {
@@ -1326,65 +1365,12 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      fireNextStep("broll_video");
+      fireNextStep("heygen");
       return json({ success: true, step: "first_frame", projectId });
     }
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 3 — B-ROLL VIDEO GENERATION (kie.ai image-to-video)
-    // ════════════════════════════════════════════════════════════════
-    if (currentStep === "broll_video") {
-      const claimed = await claimStep("broll_video");
-      if (!claimed) {
-        console.log(`[HG-Pipeline] Skipping duplicate broll_video invocation for project ${projectId}`);
-        return json({ success: true, skipped: true, step: "broll_video", reason: "already-running-or-updated" });
-      }
-
-      const firstFrameUrl = hgPipeline.firstFrameUrl;
-      const productImageUrl = hgPipeline.productImageUrl || project.image_url;
-      const productName = hgPipeline.productName || project.name;
-      const aspectRatio = intakeInputs.videoSize || "9:16";
-      const selectedScript = intakeInputs.selectedScript || {};
-
-      console.log(`[HG-Pipeline] Step 3/5 (B-roll Video): Generating for project ${projectId}`);
-
-      const brollVideoUrl = await generateBrollVideo({
-        firstFrameUrl: firstFrameUrl || productImageUrl,
-        productImageUrl,
-        brollVisual: selectedScript.brollVisual || "",
-        productInteraction: selectedScript.productInteraction || "",
-        productName,
-        aspectRatio,
-        projectId,
-        sb,
-      });
-
-      if (brollVideoUrl) {
-        console.log(`[HG-Pipeline] Step 3/5 (B-roll Video): Generated ✅`);
-      } else {
-        console.warn(`[HG-Pipeline] Step 3/5 (B-roll Video): Failed — continuing without B-roll video`);
-      }
-
-      const updatedTextContent = {
-        ...existingTextContent,
-        hg_pipeline: {
-          ...hgPipeline,
-          brollVideoUrl: brollVideoUrl || null,
-          step_state: completeStepState("broll_video"),
-        },
-      };
-
-      await sb.from("projects").update({
-        text_content: updatedTextContent,
-        updated_at: new Date().toISOString(),
-      }).eq("id", projectId);
-
-      fireNextStep("heygen");
-      return json({ success: true, step: "broll_video", projectId });
-    }
-
-    // ════════════════════════════════════════════════════════════════
-    // STEP 4 — HEYGEN VIDEO DISPATCH
+    // STEP 3/3 — HEYGEN VIDEO DISPATCH
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "heygen") {
       const claimed = await claimStep("heygen");
@@ -1395,7 +1381,6 @@ Deno.serve(async (req) => {
 
       const productImageUrl = hgPipeline.productImageUrl || project.image_url;
       const firstFrameUrl = hgPipeline.firstFrameUrl || productImageUrl;
-      const brollVideoUrl = hgPipeline.brollVideoUrl || null;
       const timeline = hgPipeline.timeline;
       const narration = hgPipeline.narration || "";
       const productName = hgPipeline.productName || project.name;
@@ -1415,7 +1400,7 @@ Deno.serve(async (req) => {
         throw new Error("No timeline found — previous step may have failed");
       }
 
-      console.log(`[HG-Pipeline] Step 4/5 (HeyGen): Dispatching video for project ${projectId}, brollVideo=${!!brollVideoUrl}`);
+      console.log(`[HG-Pipeline] Step 3/3 (HeyGen): Dispatching video for project ${projectId}`);
 
       const accent = resolveAccent(targetCountry);
       console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
@@ -1469,20 +1454,6 @@ Deno.serve(async (req) => {
         console.log("[HG-Pipeline] Using static template HeyGen prompt (AI generation failed)");
       }
 
-      // Append B-roll video instruction to prompt if a video was generated
-      if (brollVideoUrl) {
-        const brollInstruction = `
-
-B-ROLL VIDEO ASSET (CRITICAL):
-A pre-generated B-roll video clip is provided in the assets showing the product "${productName}" being actively used/demonstrated. This is REAL VIDEO FOOTAGE, not a static image.
-- During B-roll segments in the timeline, use this EXACT VIDEO CLIP as the B-roll footage
-- The B-roll video shows continuous motion — preserve this motion exactly, do NOT freeze or slow it down
-- Seamlessly blend this B-roll video into the A-roll (presenter talking) segments using smooth cuts
-- The voiceover CONTINUES during the B-roll clip without interruption
-- NEVER replace this B-roll video with a static image or a Ken Burns zoom effect`;
-        prompt = prompt + brollInstruction;
-      }
-
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
       let files: Array<{ asset_id: string }> = [];
@@ -1497,16 +1468,6 @@ A pre-generated B-roll video clip is provided in the assets showing the product 
           if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
-          }
-          // Upload B-roll video as a separate asset if available
-          if (brollVideoUrl) {
-            try {
-              const brollAssetId = await uploadHeyGenAssetFromUrl(brollVideoUrl, HEYGEN_API_KEY, "broll_video");
-              files.push({ asset_id: brollAssetId });
-              console.log(`[HG-Pipeline] B-roll video asset uploaded ✅`);
-            } catch (brollUploadErr) {
-              console.warn(`[HG-Pipeline] B-roll video upload failed (non-fatal):`, brollUploadErr);
-            }
           }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
@@ -1643,10 +1604,8 @@ A pre-generated B-roll video clip is provided in the assets showing the product 
         const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
         if (heygenDispatched) {
-          // HeyGen was already called — the webhook will handle success/failure.
           console.warn(`[HG-Pipeline] Error after HeyGen dispatch (webhook will handle outcome): ${err}`);
         } else {
-          // HeyGen was never called — safe to mark as failed and refund.
           const proj = await sb.from("projects").select("user_id, text_content").eq("id", projectId).single();
           if (proj.data) {
             const vl = (proj.data.text_content as any)?.intake_inputs?.videoLength ?? 15;
