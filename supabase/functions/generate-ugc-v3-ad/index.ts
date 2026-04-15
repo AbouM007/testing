@@ -979,11 +979,12 @@ function buildHeyGenUgcV3Prompt(args: {
   videoSize: string;
   showCaptions: boolean;
   accent: string;
+  hasAvatarImage: boolean;  // true when a Nano Banana presenter image was generated
 }): string {
   const {
     productName, description, clipScripts, globalScript,
     language, dialect, targetCountry, presenterGender, ageRange,
-    videoLength, videoType, videoSize, showCaptions, accent,
+    videoLength, videoType, videoSize, showCaptions, accent, hasAvatarImage,
   } = args;
 
   const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
@@ -995,12 +996,19 @@ function buildHeyGenUgcV3Prompt(args: {
   const environment = getProductEnvironment(productName, description);
 
   // ── /avatar section ────────────────────────────────────────
+  // When a Nano Banana presenter image was generated it is uploaded as asset #1 (avatar ref).
+  // The original product image is asset #2. We tell HeyGen explicitly which is which.
+  const avatarRefLine = hasAvatarImage
+    ? `AVATAR REFERENCE (asset #1 — CRITICAL): The FIRST provided reference image shows the EXACT presenter to use for this video. Replicate this person's face, skin tone, hair, clothing, and setting exactly throughout every A-roll scene. Do NOT use a generic avatar — use the person from this image.`
+    : `A realistic, ${ageRange}-year-old ${genderLabel} from ${targetCountry}. ${appearance.ethnicity}. Wearing ${appearance.clothing}. Confident, vibrant, and trustworthy presence.`;
+
+  const productRefLabel = hasAvatarImage ? "asset #2" : "the provided reference image";
+
   const avatarLines = [
-    `A realistic, ${ageRange}-year-old ${genderLabel} from ${targetCountry}. ${appearance.ethnicity}. Wearing ${appearance.clothing}.`,
-    `Confident, vibrant, and trustworthy presence. Modern and stylish look — aspirational but relatable.`,
+    avatarRefLine,
     `Setting: ${environment} with warm natural light.`,
-    `The first frame MUST be a close-up of ${genderLabel === "woman" ? "her" : "him"} looking directly at the camera, holding the ${productName} product up with a confident smile, exactly matching the pose and product from the reference image.`,
-    `The product MUST be an exact replica of the ${productName} reference image — same packaging, colors, and label design.`,
+    `The first frame MUST be a close-up of ${genderLabel === "woman" ? "her" : "him"} looking directly at the camera, holding the ${productName} product up with a confident smile, exactly matching the pose from the reference image.`,
+    `The ${productName} product (${productRefLabel}) MUST be an exact replica — same packaging, colors, and label design.`,
   ].join(" ");
 
   // ── /voice section ─────────────────────────────────────────
@@ -1074,6 +1082,11 @@ function buildHeyGenUgcV3Prompt(args: {
     `---`,
     ``,
     sceneBlocks.join("\n\n"),
+    ``,
+    `/product_identity:`,
+    hasAvatarImage
+      ? `The SECOND provided reference image (asset #2) shows the exact "${productName}" product. Every appearance of this product in the video MUST match this reference image EXACTLY — same shape, color, packaging, labels, and branding. Do NOT substitute, redesign, or use a generic version of the product.`
+      : `The provided reference image shows the exact "${productName}" product. Every appearance must match it EXACTLY — same shape, color, packaging, labels, and branding.`,
     ``,
     `/motion_requirement:`,
     `ABSOLUTELY NO STATIC IMAGES. Every single frame of the entire ${videoLength}-second video must be live-action motion video. When the product is shown, it must be part of the live scene — actively held or demonstrated by the presenter. Do not use still photos of the product at any point. B-roll segments must also be live video showing the EXACT same product from the reference image being actively used or demonstrated. Keep B-roll segments SHORT (2–4 seconds max). Any frame that looks like a still photograph is a FAILURE.`,
@@ -1224,7 +1237,10 @@ Deno.serve(async (req) => {
       const presenterGender = freshIntake.presenterGender || "female";
       const ageRange = freshIntake.ageRange || "25-35";
       const script = freshIntake.selectedScript;
-      const finalImageUrl = freshPipeline.finalImageUrl || freshPipeline.generatedImageUrl || freshPipeline.productImageUrl || null;
+      // Nano Banana presenter image (avatar reference) and original product image are stored separately
+      const avatarImageUrl = freshPipeline.generatedImageUrl || null;   // Nano Banana output
+      const productImageUrl = freshPipeline.productImageUrl || freshIntake.productImageUrl || null;
+      const previewImageUrl = avatarImageUrl || productImageUrl || null; // for generated_images slot
       const veoDialect = freshIntake.dialect || "";
       const veoLanguage = freshIntake.language || "English";
       const videoType = freshIntake.videoType || "ugc";
@@ -1275,9 +1291,10 @@ Deno.serve(async (req) => {
         targetCountry, presenterGender, ageRange,
         videoLength: targetDuration, videoType, videoSize,
         showCaptions, accent,
+        hasAvatarImage: !!avatarImageUrl,
       });
 
-      console.log(`[UGC-V3] Step 2/2 (HeyGen): target=${targetDuration}s, clips=${totalClips}, hasImg=${!!finalImageUrl}`);
+      console.log(`[UGC-V3] Step 2/2 (HeyGen): target=${targetDuration}s, clips=${totalClips}, avatar=${!!avatarImageUrl}, product=${!!productImageUrl}`);
 
       const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
       if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY not configured");
@@ -1285,17 +1302,34 @@ Deno.serve(async (req) => {
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const files: Array<{ asset_id: string }> = [];
 
-      // Upload product image asset to HeyGen
-      if (finalImageUrl) {
-        const MAX_UPLOAD_RETRIES = 3;
+      const MAX_UPLOAD_RETRIES = 3;
+
+      // Upload avatar image (Nano Banana presenter) — always first so HeyGen maps it as the avatar ref
+      if (avatarImageUrl) {
         for (let attempt = 1; attempt <= MAX_UPLOAD_RETRIES; attempt++) {
           try {
-            const assetId = await uploadHeyGenAsset(finalImageUrl, HEYGEN_API_KEY, "product_image");
+            const assetId = await uploadHeyGenAsset(avatarImageUrl, HEYGEN_API_KEY, "avatar_image");
             files.push({ asset_id: assetId });
-            console.log(`[UGC-V3-HeyGen] Product image asset uploaded ✅`);
+            console.log(`[UGC-V3-HeyGen] Avatar image (Nano Banana) uploaded ✅`);
             break;
           } catch (uploadErr) {
-            console.warn(`[UGC-V3-HeyGen] Asset upload failed (attempt ${attempt}/${MAX_UPLOAD_RETRIES}):`, uploadErr);
+            console.warn(`[UGC-V3-HeyGen] Avatar upload failed (attempt ${attempt}/${MAX_UPLOAD_RETRIES}):`, uploadErr);
+            if (attempt >= MAX_UPLOAD_RETRIES) throw uploadErr;
+            await new Promise(r => setTimeout(r, attempt * 3000));
+          }
+        }
+      }
+
+      // Upload original product image — second asset, used as product reference
+      if (productImageUrl && productImageUrl !== avatarImageUrl) {
+        for (let attempt = 1; attempt <= MAX_UPLOAD_RETRIES; attempt++) {
+          try {
+            const assetId = await uploadHeyGenAsset(productImageUrl, HEYGEN_API_KEY, "product_image");
+            files.push({ asset_id: assetId });
+            console.log(`[UGC-V3-HeyGen] Product image uploaded ✅`);
+            break;
+          } catch (uploadErr) {
+            console.warn(`[UGC-V3-HeyGen] Product upload failed (attempt ${attempt}/${MAX_UPLOAD_RETRIES}):`, uploadErr);
             if (attempt >= MAX_UPLOAD_RETRIES) throw uploadErr;
             await new Promise(r => setTimeout(r, attempt * 3000));
           }
@@ -1342,7 +1376,7 @@ Deno.serve(async (req) => {
       heygenDispatched = true;
       console.log(`[UGC-V3-HeyGen] Dispatched ✅ videoId=${videoId}`);
 
-      const imageSlots = [{ url: finalImageUrl || "", videoUrl: null, type: "video_scene", sceneIndex: 0 }];
+      const imageSlots = [{ url: previewImageUrl || "", videoUrl: null, type: "video_scene", sceneIndex: 0 }];
 
       await sb.from("projects").update({
         text_content: {
