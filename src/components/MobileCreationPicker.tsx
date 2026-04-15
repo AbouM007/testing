@@ -4,7 +4,6 @@ import { CreationType } from '@/components/CreationTypeSidebar';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
-import { useFeatureFlags } from '@/hooks/useFeatureFlags';
 
 const items = [
   {
@@ -53,30 +52,6 @@ const items = [
     iconColor: 'text-emerald-500',
     beta: true,
   },
-  {
-    type: 'ugc_v2' as const,
-    labelKey: 'creation.ugcV2',
-    icon: Video,
-    descKey: 'creation.ugcV2Desc',
-    credits: '15+',
-    requiresAuth: false,
-    adminOnly: false,
-    iconBg: 'bg-violet-500/15',
-    iconColor: 'text-violet-500',
-    beta: true,
-  },
-  {
-    type: 'ugc_v3' as const,
-    labelKey: 'creation.ugcV3',
-    icon: Video,
-    descKey: 'creation.ugcV3Desc',
-    credits: '15+',
-    requiresAuth: false,
-    adminOnly: false,
-    iconBg: 'bg-pink-500/15',
-    iconColor: 'text-pink-500',
-    beta: true,
-  },
 ];
 
 interface MobileCreationPickerProps {
@@ -89,11 +64,8 @@ export function MobileCreationPicker({ onSelect }: MobileCreationPickerProps) {
   const isLoggedIn = !!user;
   const isAdmin = profile?.is_admin === true;
 
-  const { ugcV2Enabled, ugcV3Enabled } = useFeatureFlags();
   const visibleItems = items.filter(item => {
     if (item.adminOnly && !isAdmin) return false;
-    if (item.type === 'ugc_v2' && !ugcV2Enabled) return false;
-    if (item.type === 'ugc_v3' && !ugcV3Enabled) return false;
     return true;
   });
 
