@@ -75,11 +75,7 @@ export default function NewProject() {
         setLiveData(parsed);
       } catch {}
     }
-    // Also restore creation type for video/ad pending data
-    if (sessionStorage.getItem('pendingVideoGenerationData')) {
-      setCreationType('video');
-      setMobileTypeChosen(true);
-    } else if (sessionStorage.getItem('pendingHgVideoGenerationData')) {
+    if (sessionStorage.getItem('pendingHgVideoGenerationData')) {
       setCreationType('hg_video');
       setMobileTypeChosen(true);
     } else if (sessionStorage.getItem('pendingAdGenerationData')) {
@@ -162,7 +158,7 @@ export default function NewProject() {
               setMobileTypeChosen(true);
               handleVideoSubmit(data);
             } else if (pendingKey === 'pendingVideoGenerationData') {
-              setCreationType('video');
+              setCreationType('hg_video');
               setMobileTypeChosen(true);
               handleVideoSubmit(data);
             } else if (pendingKey === 'pendingAdGenerationData') {
@@ -805,22 +801,22 @@ export default function NewProject() {
                       <Sparkles className="w-4 h-4 text-primary" />
                     </div>
                     <span className="text-sm font-medium text-primary">
-                    {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'video' ? t('newProject.videoBadge') : creationType === 'hg_video' ? t('newProject.hgVideoBadge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
+                    {creationType === 'ad' ? t('newProject.adBadge') : creationType === 'hg_video' ? t('newProject.hgVideoBadge') : creationType === 'test_lp' ? t('newProject.lpBadge') : t('new.badge')}
                     </span>
                   </div>
                   <h1 className="text-2xl font-black text-foreground tracking-tight mb-2">
-                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'video' ? t('newProject.videoTitle') : creationType === 'hg_video' ? t('newProject.hgVideoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
+                    {creationType === 'ad' ? t('newProject.adTitle') : creationType === 'hg_video' ? t('newProject.hgVideoTitle') : creationType === 'test_lp' ? t('newProject.lpTitle') : t('new.title')}
                   </h1>
                   <p className="text-sm text-muted-foreground mb-10">
-                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'video' ? t('newProject.videoDesc') : creationType === 'hg_video' ? t('newProject.hgVideoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
+                    {creationType === 'ad' ? t('newProject.adDesc') : creationType === 'hg_video' ? t('newProject.hgVideoDesc') : creationType === 'test_lp' ? t('newProject.lpDesc') : t('new.desc')}
                   </p>
 
                   {creationType === 'test_lp' ? (
                     <IntakeForm onSubmit={handleSubmit} onChange={handleFormChange} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} userPlan={profile?.plan || 'free'} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : creationType === 'ad' ? (
                     <AdImageIntakeForm onSubmit={handleAdSubmit} onChange={(d) => { setAdImageSize(d.imageSize || '1:1'); setAdProductName(d.productName || ''); }} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
-                  ) : creationType === 'video' || creationType === 'hg_video' ? (
-                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={creationType === 'hg_video'} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
+                  ) : creationType === 'hg_video' ? (
+                    <VideoIntakeForm onSubmit={handleVideoSubmit} isGenerating={generating} generationStep={generationStep} userCredits={profile?.credits ?? 0} retryMode={generationFailed} isHgFlow={true} pricingModel={profile?.pricing_model ?? 'credits'} userQuota={profile?.quota_projects ?? 0} />
                   ) : null}
                 </motion.div>
               </div>
@@ -848,7 +844,7 @@ export default function NewProject() {
             </div>
           )}
 
-          {(creationType === 'video' || creationType === 'hg_video') && (
+          {creationType === 'hg_video' && (
             <VideoPreviewPanel isGenerating={generating} />
           )}
         </div>
