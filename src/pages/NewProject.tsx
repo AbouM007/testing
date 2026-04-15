@@ -689,7 +689,7 @@ export default function NewProject() {
             selectedScript: data.selectedScript, timeline: data.timeline, showCaptions: data.showCaptions || false,
           },
         } as any,
-        is_non_latin: false, status: 'generating', generation_flow: creationType === 'hg_video' ? 'hg_video_ad' : 'video_ad',
+        is_non_latin: false, status: 'generating', generation_flow: 'hg_video_ad',
       })
       .select('id').single();
 
@@ -717,7 +717,7 @@ export default function NewProject() {
     await refreshProfile();
 
     // Invoke the correct edge function for the selected video flow
-    const videoFunctionName = creationType === 'hg_video' ? 'generate-hg-video-ad' : 'generate-video-ad';
+    const videoFunctionName = 'generate-hg-video-ad';
 
     supabase.functions.invoke(videoFunctionName, {
       body: {
