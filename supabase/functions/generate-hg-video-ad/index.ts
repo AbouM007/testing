@@ -1687,13 +1687,9 @@ Deno.serve(async (req) => {
       const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
       if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
 
-      console.log(`[HG-Pipeline] Step 3/3 (InfiniteTalk Lip-Sync): Dispatching video for project ${projectId}`);
+      console.log(`[HG-Pipeline] Step 3/3 (Kling 3.0): Dispatching video for project ${projectId}`);
 
-      if (!voiceAudioUrl) {
-        console.warn(`[HG-Pipeline] No Darijat VO available — InfiniteTalk requires audio. Falling back to Grok I2V.`);
-      }
-
-      // Build a motion prompt from the timeline for Grok I2V
+      // Build a rich motion prompt from timeline + narration
       const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
       const appearance = getPresenterAppearance(resolvedDialect);
       const interaction = resolveProductInteraction(productName, description, script?.productInteraction);
@@ -1701,18 +1697,28 @@ Deno.serve(async (req) => {
       let motionPrompt = `A ${genderLabel} from ${targetCountry}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, `;
       motionPrompt += `${interaction.pose} the product "${productName}". `;
 
-      // Use first scene's visual direction for the motion
-      if (timeline.length > 0) {
-        const firstScene = timeline[0];
-        motionPrompt += `${firstScene.visual || ""}. `;
+      // Embed scene visuals from timeline
+      if (timeline && timeline.length > 0) {
+        for (let i = 0; i < timeline.length; i++) {
+          const scene = timeline[i];
+          motionPrompt += `[${scene.timestamp || `Scene ${i + 1}`}]: ${scene.visual || ""}. `;
+          if (scene.narration) {
+            motionPrompt += `The presenter says: "${scene.narration}". `;
+          }
+        }
       }
 
       motionPrompt += `UGC selfie-style, natural feel, the person talks directly to camera with enthusiastic expression. `;
       motionPrompt += `Medium shot, waist-up framing, natural lighting, clean indoor setting. `;
       motionPrompt += `The product must look EXACTLY like the reference image — same packaging, colors, labels. `;
-      motionPrompt += `Smooth natural motion, the person gestures while talking. NO text overlays, NO watermarks.`;
+      motionPrompt += `Smooth natural motion, the person gestures and talks naturally throughout. NO text overlays, NO watermarks.`;
 
-      console.log(`[HG-Pipeline] Motion prompt: ${motionPrompt.substring(0, 200)}...`);
+      // Trim to Kling 3.0 max prompt length (2500 chars)
+      if (motionPrompt.length > 2500) {
+        motionPrompt = motionPrompt.substring(0, 2497) + "...";
+      }
+
+      console.log(`[HG-Pipeline] Kling 3.0 prompt (${motionPrompt.length} chars): ${motionPrompt.substring(0, 200)}...`);
 
       // Use the first frame as the image input
       const imageUrl = firstFrameUrl || productImageUrl;
@@ -1726,30 +1732,20 @@ Deno.serve(async (req) => {
       const MAX_STEP_RETRIES = 3;
       let taskId: string | null = null;
 
-      // Decide model: InfiniteTalk (with audio lip-sync) or Grok I2V (fallback, no audio)
-      const useInfiniteTalk = !!voiceAudioUrl;
-      const modelName = useInfiniteTalk ? "infinitalk/from-audio" : "grok-imagine/image-to-video";
+      const modelName = "kling-3.0/video";
       const grokAspectRatio = videoSize === "16:9" ? "16:9" : videoSize === "1:1" ? "1:1" : "9:16";
 
-      console.log(`[HG-Pipeline] Using model: ${modelName} (hasAudio=${useInfiniteTalk})`);
+      console.log(`[HG-Pipeline] Using model: ${modelName}, aspect=${grokAspectRatio}, duration=${videoLength}s, hasVO=${!!voiceAudioUrl}`);
 
       for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
         try {
-          const inputPayload: any = useInfiniteTalk
-            ? {
-                image_url: imageUrl,
-                audio_url: voiceAudioUrl,
-                prompt: motionPrompt,
-                resolution: "480p",
-              }
-            : {
-                image_urls: [imageUrl],
-                prompt: motionPrompt,
-                mode: "normal",
-                duration: String(videoLength),
-                resolution: "480p",
-                aspect_ratio: grokAspectRatio,
-              };
+          const inputPayload: any = {
+            image_urls: [imageUrl],
+            prompt: motionPrompt,
+            duration: String(Math.min(videoLength, 15)),  // Kling 3.0 max 15s
+            aspect_ratio: grokAspectRatio,
+            sound: false,  // We have our own VO, don't generate sound
+          };
 
           const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
             method: "POST",
@@ -1765,7 +1761,7 @@ Deno.serve(async (req) => {
           });
 
           const respText = await createResp.text();
-          console.log(`[HG-Pipeline] ${modelName} Response [${createResp.status}] (attempt ${attempt}): ${respText.substring(0, 500)}`);
+          console.log(`[HG-Pipeline] Kling 3.0 Response [${createResp.status}] (attempt ${attempt}): ${respText.substring(0, 500)}`);
 
           let respData: any;
           try {
@@ -1775,7 +1771,7 @@ Deno.serve(async (req) => {
           }
 
           if (!createResp.ok || (respData.code && respData.code !== 200)) {
-            throw new Error(`KIE ${modelName} error [${createResp.status}]: ${respData.message || respData.error || "unknown"}`);
+            throw new Error(`KIE Kling 3.0 error [${createResp.status}]: ${respData.message || respData.error || "unknown"}`);
           }
 
           taskId = respData?.data?.taskId;
@@ -1784,22 +1780,22 @@ Deno.serve(async (req) => {
           }
 
           heygenDispatched = true;
-          console.log(`[HG-Pipeline] ${modelName} dispatched: taskId=${taskId} ✅`);
+          console.log(`[HG-Pipeline] Kling 3.0 dispatched: taskId=${taskId} ✅`);
           break;
-        } catch (grokErr) {
-          console.warn(`[HG-Pipeline] ${modelName} dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, grokErr);
+        } catch (klingErr) {
+          console.warn(`[HG-Pipeline] Kling 3.0 dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, klingErr);
           if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`${modelName} API failed after ${MAX_STEP_RETRIES} attempts: ${grokErr instanceof Error ? grokErr.message : String(grokErr)}`);
+            throw new Error(`Kling 3.0 API failed after ${MAX_STEP_RETRIES} attempts: ${klingErr instanceof Error ? klingErr.message : String(klingErr)}`);
           }
           await new Promise((r) => setTimeout(r, attempt * 5000));
         }
       }
 
-      const apiType = useInfiniteTalk ? "infinitalk_hg" : "grok_hg";
+      const apiType = "kling_hg";
       await sb.from("generation_costs").insert({
         project_id: projectId,
         model: modelName,
-        call_type: useInfiniteTalk ? "kie_infinitalk_video" : "kie_grok_video",
+        call_type: "kie_kling3_video",
         cost_usd: 0.15,
       });
 
@@ -1853,7 +1849,7 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HG-Pipeline] ✅ Complete! Task ID: ${taskId}, API: ${apiType}, Model: ${modelName}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + ${useInfiniteTalk ? "infinitalk_lipsync" : "grok_i2v"}`);
+      console.log(`[HG-Pipeline] ✅ Complete! Task ID: ${taskId}, API: ${apiType}, Model: ${modelName}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + kling3`);
 
       return json({ success: true, taskId, step: "heygen", pipelineModel: apiType });
     }
@@ -1868,34 +1864,24 @@ Deno.serve(async (req) => {
 
       const retryPrompt = body.prompt;
       const retryImageUrl = body.referenceImageUrl;
-      const retryAudioUrl = body.voiceAudioUrl || null;
       const sceneIndex = body.sceneIndex || 0;
       const totalScenes = body.totalScenes || 1;
       const aspectRatio = body.aspectRatio || "9:16";
+      const durationSeconds = body.durationSeconds || 15;
 
-      // Use InfiniteTalk if audio is available, otherwise Grok I2V
-      const useInfiniteTalk = !!retryAudioUrl;
-      const retryModel = useInfiniteTalk ? "infinitalk/from-audio" : "grok-imagine/image-to-video";
+      const retryModel = "kling-3.0/video";
 
-      console.log(`[HG-Pipeline] ${retryModel} RETRY for project ${projectId}, scene ${sceneIndex} (hasAudio=${useInfiniteTalk})`);
+      console.log(`[HG-Pipeline] Kling 3.0 RETRY for project ${projectId}, scene ${sceneIndex}`);
 
       const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
 
-      const retryInput: any = useInfiniteTalk
-        ? {
-            image_url: retryImageUrl,
-            audio_url: retryAudioUrl,
-            prompt: retryPrompt,
-            resolution: "480p",
-          }
-        : {
-            image_urls: [retryImageUrl],
-            prompt: retryPrompt,
-            mode: "normal",
-            duration: String(body.durationSeconds || 15),
-            resolution: "480p",
-            aspect_ratio: aspectRatio,
-          };
+      const retryInput: any = {
+        image_urls: [retryImageUrl],
+        prompt: retryPrompt,
+        duration: String(Math.min(durationSeconds, 15)),
+        aspect_ratio: aspectRatio,
+        sound: false,
+      };
 
       const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
         method: "POST",
@@ -1911,18 +1897,18 @@ Deno.serve(async (req) => {
       });
 
       const respText = await createResp.text();
-      console.log(`[HG-Pipeline] ${retryModel} retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
+      console.log(`[HG-Pipeline] Kling 3.0 retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
 
       let respData: any;
       try { respData = JSON.parse(respText); } catch { throw new Error("KIE returned non-JSON"); }
 
       const taskId = respData?.data?.taskId;
       if (!createResp.ok || !taskId) {
-        throw new Error(`${retryModel} retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
+        throw new Error(`Kling 3.0 retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
       }
 
       heygenDispatched = true;
-      console.log(`[HG-Pipeline] ${retryModel} retry dispatched: taskId=${taskId} ✅`);
+      console.log(`[HG-Pipeline] Kling 3.0 retry dispatched: taskId=${taskId} ✅`);
       return json({ success: true, taskId, step: "grok_retry" });
     }
 
