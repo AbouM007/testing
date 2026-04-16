@@ -1348,13 +1348,15 @@ Deno.serve(async (req) => {
     projectId = body.projectId;
     currentStep = body.step || "timeline";
 
+    // Handle retry calls from kie-webhook (body has prompt, referenceImageUrl, etc.)
+    if (body.prompt && body.referenceImageUrl && !body.step) {
+      currentStep = "grok_retry";
+    }
+
     if (!projectId) throw new Error("Missing projectId");
 
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const HEYGEN_API_KEY = Deno.env.get("HEYGEN_API_KEY");
-
-    if (!HEYGEN_API_KEY) throw new Error("HEYGEN_API_KEY is not configured");
 
     const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
