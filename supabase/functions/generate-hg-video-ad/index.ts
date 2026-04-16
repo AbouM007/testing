@@ -929,6 +929,59 @@ B-ROLL SCENE DESCRIPTIONS:
       console.log(`[HG-Timeline] Model ${kieModel}, attempt ${attempt}/${MAX_RETRIES_PER_MODEL}`);
       try {
         const apiUrl = `https://api.kie.ai/${kieModel}/v1/chat/completions`;
+        const isGemini = kieModel.startsWith("gemini");
+
+        const systemMsg = isGemini
+          ? "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool."
+          : "You are a professional video ad director creating scene-based production plans. Always respond with valid JSON only — no markdown, no explanation.";
+
+        const userMsg = isGemini
+          ? prompt
+          : prompt + `\n\nRESPOND WITH ONLY a JSON object in this exact format (no markdown, no code fences):
+{"timeline":[{"timestamp":"Scene 1: Hook","visual":"...","narration":"...","textOverlay":"...","transition":"cut"},{"timestamp":"Scene 2: Demo","visual":"...","narration":"...","textOverlay":"","transition":"fade"}]}`;
+
+        const requestBody: any = {
+          model: kieModel,
+          messages: [
+            { role: "system", content: systemMsg },
+            { role: "user", content: userMsg },
+          ],
+        };
+
+        if (isGemini) {
+          requestBody.tools = [{
+            type: "function",
+            function: {
+              name: "return_timeline",
+              description: "Return the video timeline",
+              parameters: {
+                type: "object",
+                properties: {
+                  timeline: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
+                        visual: { type: "string", description: "Visual/camera description for this scene" },
+                        textOverlay: { type: "string" },
+                        narration: { type: "string", description: "The narration text spoken during this scene" },
+                        transition: { type: "string" },
+                      },
+                      required: ["timestamp", "visual", "narration"],
+                      additionalProperties: false,
+                    },
+                  },
+                },
+                required: ["timeline"],
+                additionalProperties: false,
+              },
+            },
+          }];
+          requestBody.tool_choice = { type: "function", function: { name: "return_timeline" } };
+        } else {
+          requestBody.response_format = { type: "json_object" };
+        }
 
         const response = await fetch(apiUrl, {
           method: "POST",
@@ -936,47 +989,12 @@ B-ROLL SCENE DESCRIPTIONS:
             Authorization: `Bearer ${KIE_API_KEY}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            model: kieModel,
-            messages: [
-              { role: "system", content: "You are a professional video ad director creating scene-based production plans. Always respond using the requested tool." },
-              { role: "user", content: prompt },
-            ],
-            tools: [{
-              type: "function",
-              function: {
-                name: "return_timeline",
-                description: "Return the video timeline",
-                parameters: {
-                  type: "object",
-                  properties: {
-                    timeline: {
-                      type: "array",
-                      items: {
-                        type: "object",
-                        properties: {
-                          timestamp: { type: "string", description: "Scene label e.g. Scene 1: Hook" },
-                          visual: { type: "string", description: "Visual/camera description for this scene" },
-                          textOverlay: { type: "string" },
-                          narration: { type: "string", description: "The narration text spoken during this scene" },
-                          transition: { type: "string" },
-                        },
-                        required: ["timestamp", "visual", "narration"],
-                        additionalProperties: false,
-                      },
-                    },
-                  },
-                  required: ["timeline"],
-                  additionalProperties: false,
-                },
-              },
-            }],
-            tool_choice: { type: "function", function: { name: "return_timeline" } },
-          }),
+          body: JSON.stringify(requestBody),
         });
 
         if (!response.ok) {
-          console.warn(`[HG-Timeline] KIE API failed [${response.status}] on model ${kieModel} attempt ${attempt}`);
+          const errBody = await response.text();
+          console.warn(`[HG-Timeline] KIE API failed [${response.status}] on model ${kieModel} attempt ${attempt}: ${errBody.substring(0, 300)}`);
           if (attempt < MAX_RETRIES_PER_MODEL) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
           break; // try next model
         }
