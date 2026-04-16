@@ -239,6 +239,7 @@ serve(async (req) => {
                 aspectRatio: pipeline.aspectRatio || "9:16",
                 durationSeconds: sceneConfig?.durationSeconds || 15,
                 referenceImageUrl: sceneImage?.url || null,
+                voiceAudioUrl: pipeline.voiceAudioUrl || null,
                 sceneIndex,
                 totalScenes,
               }),
