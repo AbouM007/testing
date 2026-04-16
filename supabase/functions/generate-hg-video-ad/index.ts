@@ -201,6 +201,135 @@ function normalizeNarration(narration: string) {
     .trim();
 }
 
+/* ── Arabic dialect detection ─────────────────────────── */
+
+function isArabicDialect(dialect?: string, language?: string): boolean {
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  return d.includes("arabic") || d.includes("darija") || l.includes("arabic") || l.includes("darija");
+}
+
+/* ── ElevenLabs Voice-Over Generation ────────────────── */
+
+const ARABIC_VOICE_MAP: Record<string, { female: string; male: string }> = {
+  "Moroccan Darija":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" }, // Sarah / George
+  "Egyptian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Saudi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Gulf Arabic":       { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Levantine Arabic":  { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Algerian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Tunisian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Iraqi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+};
+
+function resolveElevenLabsVoiceId(dialect?: string, gender?: string): string {
+  const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  if (dialect && ARABIC_VOICE_MAP[dialect]) {
+    return ARABIC_VOICE_MAP[dialect][genderKey];
+  }
+  // Default to Sarah (female) / George (male)
+  return genderKey === "male" ? "JBFqnCBsd6RMkjVDRZzb" : "EXAVITQu4vr4xnSDxMaL";
+}
+
+async function generateElevenLabsVoice(narration: string, dialect?: string, gender?: string): Promise<ArrayBuffer> {
+  const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
+  if (!ELEVENLABS_API_KEY) {
+    throw new Error("ELEVENLABS_API_KEY is not configured");
+  }
+
+  const voiceId = resolveElevenLabsVoiceId(dialect, gender);
+  console.log(`[ElevenLabs] Generating voice-over: voiceId=${voiceId}, dialect=${dialect}, gender=${gender}, text length=${narration.length}`);
+
+  const response = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+    {
+      method: "POST",
+      headers: {
+        "xi-api-key": ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: narration,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          stability: 0.4,
+          similarity_boost: 0.75,
+          style: 0.5,
+          use_speaker_boost: true,
+          speed: 1.0,
+        },
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`ElevenLabs TTS failed [${response.status}]: ${errText.substring(0, 300)}`);
+  }
+
+  const audioBuffer = await response.arrayBuffer();
+  console.log(`[ElevenLabs] Voice-over generated: ${audioBuffer.byteLength} bytes`);
+  return audioBuffer;
+}
+
+async function uploadAudioToSupabase(audioBuffer: ArrayBuffer, projectId: string, sb: any): Promise<string> {
+  const audioBytes = new Uint8Array(audioBuffer);
+  const storagePath = `${projectId}/voice-over-${Date.now()}.mp3`;
+
+  const { error } = await sb.storage.from("video-assets").upload(storagePath, audioBytes, {
+    contentType: "audio/mpeg",
+    upsert: true,
+  });
+
+  if (error) {
+    throw new Error(`Failed to upload audio to storage: ${error.message}`);
+  }
+
+  const { data: urlData } = sb.storage.from("video-assets").getPublicUrl(storagePath);
+  console.log(`[ElevenLabs] Audio uploaded to storage: ${urlData.publicUrl}`);
+  return urlData.publicUrl as string;
+}
+
+/* ── Upload audio file to HeyGen as asset ─────────────── */
+
+async function uploadHeyGenAudioAsset(audioUrl: string, apiKey: string): Promise<string> {
+  console.log(`[HeyGen] Uploading audio asset: ${audioUrl.substring(0, 120)}`);
+
+  const audioResp = await fetch(audioUrl);
+  if (!audioResp.ok) {
+    throw new Error(`Could not fetch audio from storage [${audioResp.status}]`);
+  }
+
+  const audioBytes = new Uint8Array(await audioResp.arrayBuffer());
+
+  const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
+    method: "POST",
+    headers: {
+      "X-API-KEY": apiKey,
+      "Content-Type": "audio/mpeg",
+      Accept: "application/json",
+    },
+    body: audioBytes,
+  });
+
+  const uploadText = await uploadResp.text();
+  console.log(`[HeyGen] Audio asset upload response [${uploadResp.status}]: ${uploadText.substring(0, 400)}`);
+
+  let uploadData: any;
+  try {
+    uploadData = JSON.parse(uploadText);
+  } catch {
+    throw new Error("HeyGen audio asset upload returned non-JSON");
+  }
+
+  const assetId = uploadData?.data?.id;
+  if (!uploadResp.ok || !assetId) {
+    throw new Error(`HeyGen audio asset upload failed [${uploadResp.status}]: ${uploadData?.message || "unknown"}`);
+  }
+
+  return assetId as string;
+}
+
 function detectMimeType(url: string, headerValue?: string | null) {
   const headerMime = headerValue?.split(";")[0]?.trim().toLowerCase();
   if (headerMime && ["image/png", "image/jpeg", "image/jpg", "image/webp", "image/gif"].includes(headerMime)) {
