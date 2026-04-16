@@ -1844,6 +1844,59 @@ Deno.serve(async (req) => {
       return json({ success: true, taskId, step: "heygen", pipelineModel: apiType });
     }
 
+    // ════════════════════════════════════════════════════════════════
+    // GROK RETRY — Called by kie-webhook when a scene fails
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "grok_retry") {
+      const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+      if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
+
+      const retryPrompt = body.prompt;
+      const retryImageUrl = body.referenceImageUrl;
+      const sceneIndex = body.sceneIndex || 0;
+      const totalScenes = body.totalScenes || 1;
+      const aspectRatio = body.aspectRatio || "9:16";
+
+      console.log(`[HG-Pipeline] Grok I2V RETRY for project ${projectId}, scene ${sceneIndex}`);
+
+      const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
+
+      const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${KIE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "grok-imagine/image-to-video",
+          callBackUrl: callbackUrl,
+          input: {
+            image_urls: [retryImageUrl],
+            prompt: retryPrompt,
+            mode: "normal",
+            duration: "6",
+            resolution: "480p",
+            aspect_ratio: aspectRatio,
+          },
+        }),
+      });
+
+      const respText = await createResp.text();
+      console.log(`[HG-Pipeline] Grok I2V retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
+
+      let respData: any;
+      try { respData = JSON.parse(respText); } catch { throw new Error("KIE returned non-JSON"); }
+
+      const taskId = respData?.data?.taskId;
+      if (!createResp.ok || !taskId) {
+        throw new Error(`Grok I2V retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
+      }
+
+      heygenDispatched = true;
+      console.log(`[HG-Pipeline] Grok I2V retry dispatched: taskId=${taskId} ✅`);
+      return json({ success: true, taskId, step: "grok_retry" });
+    }
+
     return json({ error: `Unknown step: ${currentStep}` }, 400);
   } catch (err) {
     console.error(`[HG-Pipeline] Error in step "${currentStep}":`, err);
