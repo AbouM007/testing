@@ -1687,10 +1687,10 @@ Deno.serve(async (req) => {
       const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
       if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
 
-      console.log(`[HG-Pipeline] Step 3/3 (Grok I2V): Dispatching video for project ${projectId}`);
+      console.log(`[HG-Pipeline] Step 3/3 (InfiniteTalk Lip-Sync): Dispatching video for project ${projectId}`);
 
-      if (voiceAudioUrl) {
-        console.log(`[HG-Pipeline] Darijat audio stored: ${voiceAudioUrl} (will be available as separate asset)`);
+      if (!voiceAudioUrl) {
+        console.warn(`[HG-Pipeline] No Darijat VO available — InfiniteTalk requires audio. Falling back to Grok I2V.`);
       }
 
       // Build a motion prompt from the timeline for Grok I2V
