@@ -1713,6 +1713,17 @@ Deno.serve(async (req) => {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
           }
+          // Upload ElevenLabs voice audio as a HeyGen asset (Arabic dialects only)
+          if (voiceAudioUrl) {
+            try {
+              const audioAssetId = await uploadHeyGenAudioAsset(voiceAudioUrl, HEYGEN_API_KEY);
+              files.push({ asset_id: audioAssetId });
+              console.log(`[HG-Pipeline] Voice audio asset uploaded: ${audioAssetId} ✅`);
+            } catch (audioErr) {
+              console.warn(`[HG-Pipeline] Voice audio asset upload failed (non-fatal):`, audioErr);
+              // Continue without audio asset — HeyGen will use autonomous voice
+            }
+          }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
         } catch (uploadErr) {
