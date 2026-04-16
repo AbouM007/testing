@@ -1607,21 +1607,31 @@ Deno.serve(async (req) => {
       console.log(`[HG-Pipeline] Step 2.5 (Darijat Voice): Generating voice-over for project ${projectId}, dialect=${resolvedDialect}`);
 
       let voiceAudioUrl: string | null = null;
-      try {
-        const audioBuffer = await generateDarijatVoice(narration, resolvedDialect, presenterGender);
-        voiceAudioUrl = await uploadAudioToSupabase(audioBuffer, projectId!, sb);
-        console.log(`[HG-Pipeline] Step 2.5 (Darijat Voice): Generated ✅ — ${voiceAudioUrl}`);
+      const DARIJAT_MAX_RETRIES = 3;
+      for (let darijatAttempt = 1; darijatAttempt <= DARIJAT_MAX_RETRIES; darijatAttempt++) {
+        try {
+          const audioBuffer = await generateDarijatVoice(narration, resolvedDialect, presenterGender);
+          voiceAudioUrl = await uploadAudioToSupabase(audioBuffer, projectId!, sb);
+          console.log(`[HG-Pipeline] Step 2.5 (Darijat Voice): Generated ✅ (attempt ${darijatAttempt}) — ${voiceAudioUrl}`);
 
-        // Track cost (~$0.002 per generation (Darijat is cheaper)
-        await sb.from("generation_costs").insert({
-          project_id: projectId,
-          model: "darijat-v2.5",
-          call_type: "darijat_tts",
-          cost_usd: 0.002,
-        });
-      } catch (err) {
-        console.warn(`[HG-Pipeline] Darijat voice generation failed, falling back to HeyGen autonomous voice:`, err);
-        // Don't throw — fall through to HeyGen without custom audio
+          // Track cost (~$0.002 per generation (Darijat is cheaper)
+          await sb.from("generation_costs").insert({
+            project_id: projectId,
+            model: "darijat-v2.5",
+            call_type: "darijat_tts",
+            cost_usd: 0.002,
+          });
+          break; // Success — exit retry loop
+        } catch (err) {
+          console.warn(`[HG-Pipeline] Darijat voice attempt ${darijatAttempt}/${DARIJAT_MAX_RETRIES} failed:`, err);
+          if (darijatAttempt < DARIJAT_MAX_RETRIES) {
+            const waitMs = darijatAttempt * 5000; // 5s, 10s
+            console.log(`[HG-Pipeline] Retrying Darijat in ${waitMs / 1000}s...`);
+            await new Promise((r) => setTimeout(r, waitMs));
+          } else {
+            console.warn(`[HG-Pipeline] Darijat voice failed after ${DARIJAT_MAX_RETRIES} attempts, falling back to HeyGen built-in VO`);
+          }
+        }
       }
 
       const updatedTextContent = {
