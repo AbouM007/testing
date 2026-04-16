@@ -1733,43 +1733,60 @@ Deno.serve(async (req) => {
       let videoId: string | null = null;
 
       // ═══════════════════════════════════════════════════════════
-      // PATH A: Studio API (Arabic + ElevenLabs audio available)
+      // PATH A: Studio API (Arabic + Darijat audio available)
       // Full control: talking_photo + audio lip-sync + background
       // ═══════════════════════════════════════════════════════════
       if (voiceAudioUrl) {
-        console.log(`[HG-Pipeline] Using Studio API (v2) — ElevenLabs audio available`);
+        console.log(`[HG-Pipeline] Using Studio API (v2) — Darijat audio available`);
 
-        // Upload first frame as image asset (will be used as talking_photo)
+        // Upload first frame as a dedicated talking photo
         let talkingPhotoId: string | null = null;
-        let productAssetUrl: string | null = null;
 
         for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
           try {
-            // Upload first frame image → becomes the talking photo
             if (firstFrameUrl) {
-              talkingPhotoId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "talking_photo");
-              console.log(`[HG-Pipeline] Talking photo asset: ${talkingPhotoId}`);
-            }
+              // Step 1: Upload image as asset
+              const imageAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "talking_photo_source");
 
-            // Upload product image for background
-            if (productImageUrl) {
-              const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_bg");
-              // Get the HeyGen-hosted URL from the upload response
-              productAssetUrl = productImageUrl; // We'll use the original URL for background
-              console.log(`[HG-Pipeline] Product background asset: ${productAssetId}`);
+              // Step 2: Create a talking photo from the uploaded asset
+              const tpResp = await fetch("https://api.heygen.com/v2/talking_photo", {
+                method: "POST",
+                headers: {
+                  "X-API-KEY": HEYGEN_API_KEY,
+                  "Content-Type": "application/json",
+                  Accept: "application/json",
+                },
+                body: JSON.stringify({ image_url: firstFrameUrl }),
+              });
+
+              const tpText = await tpResp.text();
+              console.log(`[HG-Pipeline] Talking photo creation response [${tpResp.status}]: ${tpText.substring(0, 400)}`);
+
+              let tpData: any;
+              try { tpData = JSON.parse(tpText); } catch { throw new Error("Talking photo API returned non-JSON"); }
+
+              if (!tpResp.ok || tpData.error) {
+                throw new Error(`Talking photo creation failed [${tpResp.status}]: ${tpData.error?.message || tpData.message || "unknown"}`);
+              }
+
+              talkingPhotoId = tpData.data?.talking_photo_id || tpData.data?.id;
+              if (!talkingPhotoId) {
+                throw new Error(`Talking photo API returned no ID: ${tpText.substring(0, 200)}`);
+              }
+              console.log(`[HG-Pipeline] Talking photo created: ${talkingPhotoId}`);
             }
             break;
           } catch (uploadErr) {
-            console.warn(`[HG-Pipeline] Studio asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+            console.warn(`[HG-Pipeline] Talking photo creation failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
             if (attempt >= MAX_STEP_RETRIES) {
-              throw new Error(`Studio API asset upload failed: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+              throw new Error(`Talking photo creation failed: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
             }
             await new Promise((r) => setTimeout(r, attempt * 3000));
           }
         }
 
         if (!talkingPhotoId) {
-          throw new Error("No talking photo asset — first frame upload failed");
+          throw new Error("No talking photo — creation failed");
         }
 
         // Build video_inputs for Studio API
@@ -1779,10 +1796,7 @@ Deno.serve(async (req) => {
             ? { width: 1080, height: 1080 }
             : { width: 1920, height: 1080 };
 
-        // Build narration text for input_text fallback
-        const cleanNarration = narration.replace(/[\r\n]+/g, " ").trim();
-
-        // Scene structure: single scene with talking photo + ElevenLabs audio
+        // Scene structure: single scene with talking photo + Darijat audio
         const videoInput: any = {
           character: {
             type: "talking_photo",
