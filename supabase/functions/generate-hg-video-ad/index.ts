@@ -1456,7 +1456,7 @@ Deno.serve(async (req) => {
       console.log(`[HG-Pipeline] Step 3/3 (HeyGen): Dispatching video for project ${projectId}`);
 
       const accent = resolveAccent(targetCountry);
-      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
+      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: natural`);
 
       // Try AI-generated prompt first, fall back to static template
       let prompt: string;
