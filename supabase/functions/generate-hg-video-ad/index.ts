@@ -1712,25 +1712,45 @@ Deno.serve(async (req) => {
       motionPrompt += `The product must look EXACTLY like the reference image — same packaging, colors, labels. `;
       motionPrompt += `Smooth natural motion, the person gestures while talking. NO text overlays, NO watermarks.`;
 
-      console.log(`[HG-Pipeline] Grok I2V prompt: ${motionPrompt.substring(0, 200)}...`);
+      console.log(`[HG-Pipeline] Motion prompt: ${motionPrompt.substring(0, 200)}...`);
 
-      // Use the first frame as the image input for Grok I2V
+      // Use the first frame as the image input
       const imageUrl = firstFrameUrl || productImageUrl;
       if (!imageUrl) {
-        throw new Error("No image available for Grok I2V — first frame and product image both missing");
+        throw new Error("No image available — first frame and product image both missing");
       }
 
-      // KIE callback URL for Grok I2V
+      // KIE callback URL
       const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=0&totalScenes=1`;
 
       const MAX_STEP_RETRIES = 3;
       let taskId: string | null = null;
 
-      // Map video size to aspect ratio
+      // Decide model: InfiniteTalk (with audio lip-sync) or Grok I2V (fallback, no audio)
+      const useInfiniteTalk = !!voiceAudioUrl;
+      const modelName = useInfiniteTalk ? "infinitalk/from-audio" : "grok-imagine/image-to-video";
       const grokAspectRatio = videoSize === "16:9" ? "16:9" : videoSize === "1:1" ? "1:1" : "9:16";
+
+      console.log(`[HG-Pipeline] Using model: ${modelName} (hasAudio=${useInfiniteTalk})`);
 
       for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
         try {
+          const inputPayload: any = useInfiniteTalk
+            ? {
+                image_url: imageUrl,
+                audio_url: voiceAudioUrl,
+                prompt: motionPrompt,
+                resolution: "480p",
+              }
+            : {
+                image_urls: [imageUrl],
+                prompt: motionPrompt,
+                mode: "normal",
+                duration: String(videoLength),
+                resolution: "480p",
+                aspect_ratio: grokAspectRatio,
+              };
+
           const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
             method: "POST",
             headers: {
@@ -1738,21 +1758,14 @@ Deno.serve(async (req) => {
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              model: "grok-imagine/image-to-video",
+              model: modelName,
               callBackUrl: callbackUrl,
-              input: {
-                image_urls: [imageUrl],
-                prompt: motionPrompt,
-                mode: "normal",
-                duration: String(videoLength),
-                resolution: "480p",
-                aspect_ratio: grokAspectRatio,
-              },
+              input: inputPayload,
             }),
           });
 
           const respText = await createResp.text();
-          console.log(`[HG-Pipeline] Grok I2V Response [${createResp.status}] (attempt ${attempt}): ${respText.substring(0, 500)}`);
+          console.log(`[HG-Pipeline] ${modelName} Response [${createResp.status}] (attempt ${attempt}): ${respText.substring(0, 500)}`);
 
           let respData: any;
           try {
@@ -1762,7 +1775,7 @@ Deno.serve(async (req) => {
           }
 
           if (!createResp.ok || (respData.code && respData.code !== 200)) {
-            throw new Error(`KIE Grok I2V error [${createResp.status}]: ${respData.message || respData.error || "unknown"}`);
+            throw new Error(`KIE ${modelName} error [${createResp.status}]: ${respData.message || respData.error || "unknown"}`);
           }
 
           taskId = respData?.data?.taskId;
@@ -1770,8 +1783,8 @@ Deno.serve(async (req) => {
             throw new Error("KIE did not return a taskId");
           }
 
-          heygenDispatched = true; // Reuse flag to prevent double-refund
-          console.log(`[HG-Pipeline] Grok I2V dispatched: taskId=${taskId} ✅`);
+          heygenDispatched = true;
+          console.log(`[HG-Pipeline] ${modelName} dispatched: taskId=${taskId} ✅`);
           break;
         } catch (grokErr) {
           console.warn(`[HG-Pipeline] Grok I2V dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, grokErr);
