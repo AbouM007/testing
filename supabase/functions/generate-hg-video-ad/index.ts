@@ -1739,41 +1739,94 @@ Deno.serve(async (req) => {
       if (voiceAudioUrl) {
         console.log(`[HG-Pipeline] Using Studio API (v2) — Darijat audio available`);
 
-        // Upload first frame as a dedicated talking photo
+        // Upload first frame as a Photo Avatar (3-step process)
         let talkingPhotoId: string | null = null;
 
         for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
           try {
             if (firstFrameUrl) {
-              // Step 1: Upload image as asset
-              const imageAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "talking_photo_source");
+              // Step 1: Upload image as asset to get image_key
+              const imageAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "talking_photo");
+              console.log(`[HG-Pipeline] Asset uploaded, image_key: ${imageAssetId}`);
 
-              // Step 2: Create a talking photo from the uploaded asset
-              const tpResp = await fetch("https://api.heygen.com/v2/talking_photo", {
+              // Step 2: Create an avatar group from the uploaded asset
+              const groupResp = await fetch("https://api.heygen.com/v2/photo_avatar/avatar_group/create", {
                 method: "POST",
                 headers: {
                   "X-API-KEY": HEYGEN_API_KEY,
                   "Content-Type": "application/json",
                   Accept: "application/json",
                 },
-                body: JSON.stringify({ image_url: firstFrameUrl }),
+                body: JSON.stringify({
+                  name: `creax_${projectId}_${Date.now()}`,
+                  image_key: `image/${imageAssetId}/original`,
+                }),
               });
 
-              const tpText = await tpResp.text();
-              console.log(`[HG-Pipeline] Talking photo creation response [${tpResp.status}]: ${tpText.substring(0, 400)}`);
+              const groupText = await groupResp.text();
+              console.log(`[HG-Pipeline] Avatar group creation [${groupResp.status}]: ${groupText.substring(0, 500)}`);
 
-              let tpData: any;
-              try { tpData = JSON.parse(tpText); } catch { throw new Error("Talking photo API returned non-JSON"); }
+              let groupData: any;
+              try { groupData = JSON.parse(groupText); } catch { throw new Error("Avatar group API returned non-JSON"); }
 
-              if (!tpResp.ok || tpData.error) {
-                throw new Error(`Talking photo creation failed [${tpResp.status}]: ${tpData.error?.message || tpData.message || "unknown"}`);
+              if (!groupResp.ok || groupData.error) {
+                // Try alternate image_key format without /original
+                const groupResp2 = await fetch("https://api.heygen.com/v2/photo_avatar/avatar_group/create", {
+                  method: "POST",
+                  headers: {
+                    "X-API-KEY": HEYGEN_API_KEY,
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                  },
+                  body: JSON.stringify({
+                    name: `creax_${projectId}_${Date.now()}`,
+                    image_key: imageAssetId,
+                  }),
+                });
+                const groupText2 = await groupResp2.text();
+                console.log(`[HG-Pipeline] Avatar group creation retry with raw ID [${groupResp2.status}]: ${groupText2.substring(0, 500)}`);
+                try { groupData = JSON.parse(groupText2); } catch { throw new Error("Avatar group API returned non-JSON (retry)"); }
+                if (!groupResp2.ok || groupData.error) {
+                  throw new Error(`Avatar group creation failed: ${groupData.error?.message || groupData.message || groupText2.substring(0, 200)}`);
+                }
               }
 
-              talkingPhotoId = tpData.data?.talking_photo_id || tpData.data?.id;
+              const groupId = groupData.data?.id || groupData.data?.group_id;
+              console.log(`[HG-Pipeline] Avatar group created: ${groupId}`);
+
+              if (!groupId) {
+                throw new Error(`No group_id returned: ${groupText.substring(0, 200)}`);
+              }
+
+              // Step 3: Wait briefly then list avatars in the group to get the look/talking_photo_id
+              await new Promise((r) => setTimeout(r, 3000));
+
+              const listResp = await fetch(`https://api.heygen.com/v2/avatar_group/${groupId}/avatars`, {
+                method: "GET",
+                headers: {
+                  "X-API-KEY": HEYGEN_API_KEY,
+                  Accept: "application/json",
+                },
+              });
+
+              const listText = await listResp.text();
+              console.log(`[HG-Pipeline] Avatar list for group ${groupId} [${listResp.status}]: ${listText.substring(0, 500)}`);
+
+              let listData: any;
+              try { listData = JSON.parse(listText); } catch { throw new Error("Avatar list API returned non-JSON"); }
+
+              const avatars = listData.data?.avatars || listData.data || [];
+              if (Array.isArray(avatars) && avatars.length > 0) {
+                talkingPhotoId = avatars[0].talking_photo_id || avatars[0].id;
+              }
+
               if (!talkingPhotoId) {
-                throw new Error(`Talking photo API returned no ID: ${tpText.substring(0, 200)}`);
+                // Fallback: use the group ID itself as talking_photo_id
+                talkingPhotoId = groupId;
+                console.log(`[HG-Pipeline] Using group ID as talking_photo_id fallback: ${talkingPhotoId}`);
               }
-              console.log(`[HG-Pipeline] Talking photo created: ${talkingPhotoId}`);
+
+              console.log(`[HG-Pipeline] Talking photo ID resolved: ${talkingPhotoId}`);
             }
             break;
           } catch (uploadErr) {
