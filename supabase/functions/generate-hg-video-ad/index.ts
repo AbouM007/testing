@@ -1653,7 +1653,7 @@ Deno.serve(async (req) => {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 3/3 — HEYGEN VIDEO DISPATCH
+    // STEP 3/3 — GROK IMAGINE I2V VIDEO DISPATCH (via KIE.ai)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "heygen") {
       const claimed = await claimStep("heygen");
@@ -1675,8 +1675,6 @@ Deno.serve(async (req) => {
       const ageRange = intakeInputs.ageRange || "25-35";
       const videoLength = intakeInputs.videoLength || 15;
       const videoSize = intakeInputs.videoSize || "9:16";
-      const showCaptions = intakeInputs.showCaptions === true;
-      const showDesignElements = intakeInputs.showDesignElements !== false;
       const script = intakeInputs.selectedScript || {};
       const voiceAudioUrl = hgPipeline.voiceAudioUrl || null;
 
@@ -1684,174 +1682,127 @@ Deno.serve(async (req) => {
         throw new Error("No timeline found — previous step may have failed");
       }
 
-      console.log(`[HG-Pipeline] Step 3/3 (HeyGen): Dispatching video for project ${projectId}`);
+      const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
+      if (!KIE_API_KEY) throw new Error("KIE_API_KEY is not configured");
 
-      const accent = resolveAccent(targetCountry);
-      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: natural`);
+      console.log(`[HG-Pipeline] Step 3/3 (Grok I2V): Dispatching video for project ${projectId}`);
 
-      // Try AI-generated prompt first, fall back to static template
-      let prompt: string;
-      const aiPrompt = await generateHeyGenPrompt({
-        productName,
-        description,
-        narration,
-        tone: script?.tone || "UGC",
-        sellingPoints: script?.sellingPoints || [],
-        productInteraction: script?.productInteraction || "",
-        brollVisual: script?.brollVisual || "",
-        language: resolvedLanguage,
-        dialect: resolvedDialect,
-        targetCountry,
-        presenterGender,
-        ageRange,
-        videoLength,
-        videoSize,
-        timeline,
-        accent,
-        showCaptions,
-        showDesignElements,
-        projectId,
-        sb,
-      });
-
-      if (aiPrompt) {
-        prompt = aiPrompt;
-        console.log("[HG-Pipeline] Using AI-generated HeyGen prompt");
-      } else {
-        prompt = buildHeyGenPromptWithTimeline({
-          productName,
-          description,
-          narration,
-          language: resolvedLanguage,
-          dialect: resolvedDialect,
-          targetCountry,
-          presenterGender,
-          ageRange,
-          videoLength,
-          timeline,
-          productInteraction: script?.productInteraction,
-          accent,
-          showCaptions,
-          showDesignElements,
-          videoSize,
-        });
-        console.log("[HG-Pipeline] Using static template HeyGen prompt (AI generation failed)");
-      }
-
-      const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
-      const MAX_STEP_RETRIES = 3;
-      let videoId: string | null = null;
-
-      // ═══════════════════════════════════════════════════════════
-      // Always use Video Agent for rich creative videos
-      // If Darijat audio exists, it will be swapped in post-processing (webhook)
-      // ═══════════════════════════════════════════════════════════
-      // NOTE: HeyGen Video Agent does NOT support audio assets in the files array.
-      // Darijat audio is stored as a separate downloadable asset but cannot be fed to Video Agent.
       if (voiceAudioUrl) {
-        console.log(`[HG-Pipeline] Darijat audio generated and stored: ${voiceAudioUrl} (Video Agent does not support audio assets — using HeyGen built-in voice for lip-sync)`);
+        console.log(`[HG-Pipeline] Darijat audio stored: ${voiceAudioUrl} (will be available as separate asset)`);
       }
 
-      console.log(`[HG-Pipeline] Using Video Agent API (rich creative)`);
+      // Build a motion prompt from the timeline for Grok I2V
+      const genderLabel = presenterGender?.toLowerCase() === "female" ? "woman" : "man";
+      const appearance = getPresenterAppearance(resolvedDialect);
+      const interaction = resolveProductInteraction(productName, description, script?.productInteraction);
 
-      let files: Array<{ asset_id: string }> = [];
+      let motionPrompt = `A ${genderLabel} from ${targetCountry}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, `;
+      motionPrompt += `${interaction.pose} the product "${productName}". `;
+
+      // Use first scene's visual direction for the motion
+      if (timeline.length > 0) {
+        const firstScene = timeline[0];
+        motionPrompt += `${firstScene.visual || ""}. `;
+      }
+
+      motionPrompt += `UGC selfie-style, natural feel, the person talks directly to camera with enthusiastic expression. `;
+      motionPrompt += `Medium shot, waist-up framing, natural lighting, clean indoor setting. `;
+      motionPrompt += `The product must look EXACTLY like the reference image — same packaging, colors, labels. `;
+      motionPrompt += `Smooth natural motion, the person gestures while talking. NO text overlays, NO watermarks.`;
+
+      console.log(`[HG-Pipeline] Grok I2V prompt: ${motionPrompt.substring(0, 200)}...`);
+
+      // Use the first frame as the image input for Grok I2V
+      const imageUrl = firstFrameUrl || productImageUrl;
+      if (!imageUrl) {
+        throw new Error("No image available for Grok I2V — first frame and product image both missing");
+      }
+
+      // KIE callback URL for Grok I2V
+      const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=0&totalScenes=1`;
+
+      const MAX_STEP_RETRIES = 3;
+      let taskId: string | null = null;
+
+      // Map video size to aspect ratio
+      const grokAspectRatio = videoSize === "16:9" ? "16:9" : videoSize === "1:1" ? "1:1" : "9:16";
 
       for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
         try {
-          files = [];
-          if (productImageUrl) {
-            const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-            files.push({ asset_id: productAssetId });
-          }
-          if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
-            const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
-            files.push({ asset_id: firstFrameAssetId });
-          }
-          console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
-          break;
-        } catch (uploadErr) {
-          console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
-          if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
-          }
-          await new Promise((r) => setTimeout(r, attempt * 3000));
-        }
-      }
-
-      console.log(`[HG-Pipeline] Calling HeyGen Video Agent. Prompt: ${prompt.length} chars, Files: ${files.length}`);
-
-      const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
-      const heygenPayload = {
-        prompt,
-        files: files.length > 0 ? files : undefined,
-        callback_id: projectId,
-        callback_url: callbackUrl,
-        config: {
-          duration_sec: videoLength,
-          orientation: heygenOrientation,
-        },
-      };
-
-      for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
-        try {
-          const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+          const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
             method: "POST",
             headers: {
-              "X-API-KEY": HEYGEN_API_KEY,
+              Authorization: `Bearer ${KIE_API_KEY}`,
               "Content-Type": "application/json",
             },
-            body: JSON.stringify(heygenPayload),
+            body: JSON.stringify({
+              model: "grok-imagine/image-to-video",
+              callBackUrl: callbackUrl,
+              input: {
+                image_urls: [imageUrl],
+                prompt: motionPrompt,
+                mode: "normal",
+                duration: "6",
+                resolution: "480p",
+                aspect_ratio: grokAspectRatio,
+              },
+            }),
           });
 
-          const heygenRespText = await heygenResp.text();
-          console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+          const respText = await createResp.text();
+          console.log(`[HG-Pipeline] Grok I2V Response [${createResp.status}] (attempt ${attempt}): ${respText.substring(0, 500)}`);
 
-          let heygenData: any;
+          let respData: any;
           try {
-            heygenData = JSON.parse(heygenRespText);
+            respData = JSON.parse(respText);
           } catch {
-            throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+            throw new Error(`KIE returned non-JSON [${createResp.status}]`);
           }
 
-          if (!heygenResp.ok || heygenData.error) {
-            throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+          if (!createResp.ok || (respData.code && respData.code !== 200)) {
+            throw new Error(`KIE Grok I2V error [${createResp.status}]: ${respData.message || respData.error || "unknown"}`);
           }
 
-          videoId = heygenData.data?.video_id;
-          if (!videoId) {
-            throw new Error("HeyGen did not return a video_id");
+          taskId = respData?.data?.taskId;
+          if (!taskId) {
+            throw new Error("KIE did not return a taskId");
           }
 
-          heygenDispatched = true;
-          console.log(`[HG-Pipeline] HeyGen dispatched: video_id=${videoId} ✅`);
+          heygenDispatched = true; // Reuse flag to prevent double-refund
+          console.log(`[HG-Pipeline] Grok I2V dispatched: taskId=${taskId} ✅`);
           break;
-        } catch (hgErr) {
-          console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
+        } catch (grokErr) {
+          console.warn(`[HG-Pipeline] Grok I2V dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, grokErr);
           if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+            throw new Error(`Grok I2V API failed after ${MAX_STEP_RETRIES} attempts: ${grokErr instanceof Error ? grokErr.message : String(grokErr)}`);
           }
           await new Promise((r) => setTimeout(r, attempt * 5000));
         }
       }
 
-      const apiType = voiceAudioUrl ? "heygen-video-agent-darijat" : "heygen-video-agent";
-      const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
+      const apiType = "grok_hg";
       await sb.from("generation_costs").insert({
         project_id: projectId,
-        model: apiType,
-        call_type: "heygen_video_generation",
-        cost_usd: heygenCostUsd,
+        model: "grok-imagine/image-to-video",
+        call_type: "kie_grok_video",
+        cost_usd: 0.15,
       });
 
+      // Store scene config for kie-webhook retry routing
       await sb.from("projects").update({
         text_content: {
           intake_inputs: { ...intakeInputs },
           pipeline: {
             totalScenes: 1,
             pipelineModel: apiType,
-            heygenVideoId: videoId,
-            heygenApiType: apiType,
+            grokTaskId: taskId,
             timeline: timeline || [],
+            aspectRatio: grokAspectRatio,
+            sceneConfigs: [{
+              prompt: motionPrompt,
+              durationSeconds: 6,
+              referenceImageUrl: imageUrl,
+            }],
           },
           hg_pipeline: {
             ...hgPipeline,
@@ -1863,6 +1814,7 @@ Deno.serve(async (req) => {
             targetCountry,
             productName,
             description,
+            voiceAudioUrl,
             step_state: completeStepState("heygen"),
           },
         },
@@ -1878,16 +1830,16 @@ Deno.serve(async (req) => {
             textOverlay: "",
             narration,
             transition: "none",
-            durationMs: videoLength * 1000,
-            videoDurationSeconds: videoLength,
+            durationMs: 6000,
+            videoDurationSeconds: 6,
           },
         ],
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, API: ${apiType}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + ${apiType}`);
+      console.log(`[HG-Pipeline] ✅ Complete! Task ID: ${taskId}, API: ${apiType}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + grok_i2v`);
 
-      return json({ success: true, videoId, step: "heygen", pipelineModel: apiType });
+      return json({ success: true, taskId, step: "heygen", pipelineModel: apiType });
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);
