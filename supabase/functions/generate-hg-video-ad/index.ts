@@ -1058,7 +1058,7 @@ B-ROLL SCENE DESCRIPTIONS:
     }
   }
 
-  console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.map(m => m.model).join(" → ")})`);
+  console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.join(" → ")})`);
   return null;
 }
 
