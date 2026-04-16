@@ -1832,7 +1832,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      const apiType = voiceAudioUrl ? "heygen-studio-v2" : "heygen-video-agent";
+      const apiType = voiceAudioUrl ? "heygen-video-agent-darijat" : "heygen-video-agent";
       const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
       await sb.from("generation_costs").insert({
         project_id: projectId,
