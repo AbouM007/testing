@@ -1759,7 +1759,7 @@ Deno.serve(async (req) => {
                 },
                 body: JSON.stringify({
                   name: `creax_${projectId}_${Date.now()}`,
-                  image_key: `image/${imageAssetId}/original`,
+                  image_key: `image/${imageAssetId}/original.png`,
                 }),
               });
 
