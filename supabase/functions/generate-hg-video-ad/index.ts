@@ -1580,15 +1580,9 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      // Arabic dialects → route through ElevenLabs voice step; others → straight to HeyGen
-      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
-      const resolvedLanguage = hgPipeline.resolvedLanguage || project.language;
-      if (isArabicDialect(resolvedDialect, resolvedLanguage)) {
-        console.log(`[HG-Pipeline] Arabic dialect detected (${resolvedDialect}) → routing to elevenlabs_voice step`);
-        fireNextStep("elevenlabs_voice");
-      } else {
-        fireNextStep("heygen");
-      }
+      // Skip Darijat VO — Kling 3.0 generates native audio with sound: true
+      console.log(`[HG-Pipeline] Routing directly to heygen (Kling 3.0 with native audio)`);
+      fireNextStep("heygen");
       return json({ success: true, step: "first_frame", projectId });
     }
 
