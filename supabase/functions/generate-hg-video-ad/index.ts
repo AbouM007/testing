@@ -1764,109 +1764,231 @@ Deno.serve(async (req) => {
 
       const callbackUrl = `${SUPABASE_URL}/functions/v1/heygen-webhook`;
       const MAX_STEP_RETRIES = 3;
-      let files: Array<{ asset_id: string }> = [];
-
-      for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
-        try {
-          files = [];
-          if (productImageUrl) {
-            const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
-            files.push({ asset_id: productAssetId });
-          }
-          if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
-            const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
-            files.push({ asset_id: firstFrameAssetId });
-          }
-          // NOTE: HeyGen Video Agent does NOT support audio assets in files[].
-          // The ElevenLabs audio is stored for future use with HeyGen Studio API.
-          // For now, we include voice/accent instructions in the prompt instead.
-          if (voiceAudioUrl) {
-            console.log(`[HG-Pipeline] ElevenLabs voice ready at ${voiceAudioUrl.substring(0, 80)}... (not sent as file — Video Agent doesn't support audio assets)`);
-          }
-          console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
-          break;
-        } catch (uploadErr) {
-          console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
-          if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
-          }
-          await new Promise((r) => setTimeout(r, attempt * 3000));
-        }
-      }
-
-      // When ElevenLabs voice is available, add strong accent/dialect instructions
-      // (Video Agent will use its own voice, but we guide the accent)
-      if (voiceAudioUrl) {
-        const dialectName = resolvedDialect || "Arabic";
-        prompt += `\n\nCRITICAL VOICE INSTRUCTION:
-The presenter MUST speak in ${dialectName} dialect — NOT standard/formal Arabic, NOT English.
-The accent must sound like a native ${dialectName} speaker from a real conversation.
-Speak naturally, conversationally, and warmly — as if talking to a friend about this product.`;
-        console.log(`[HG-Pipeline] Added dialect voice instructions for ${dialectName}`);
-      }
-
-      console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
-
-      const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
-      const heygenPayload = {
-        prompt,
-        files: files.length > 0 ? files : undefined,
-        callback_id: projectId,
-        callback_url: callbackUrl,
-        config: {
-          duration_sec: videoLength,
-          orientation: heygenOrientation,
-        },
-      };
-
       let videoId: string | null = null;
 
-      for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
-        try {
-          const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
-            method: "POST",
-            headers: {
-              "X-API-KEY": HEYGEN_API_KEY,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify(heygenPayload),
-          });
+      // ═══════════════════════════════════════════════════════════
+      // PATH A: Studio API (Arabic + ElevenLabs audio available)
+      // Full control: talking_photo + audio lip-sync + background
+      // ═══════════════════════════════════════════════════════════
+      if (voiceAudioUrl) {
+        console.log(`[HG-Pipeline] Using Studio API (v2) — ElevenLabs audio available`);
 
-          const heygenRespText = await heygenResp.text();
-          console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+        // Upload first frame as image asset (will be used as talking_photo)
+        let talkingPhotoId: string | null = null;
+        let productAssetUrl: string | null = null;
 
-          let heygenData: any;
+        for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
           try {
-            heygenData = JSON.parse(heygenRespText);
-          } catch {
-            throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
-          }
+            // Upload first frame image → becomes the talking photo
+            if (firstFrameUrl) {
+              talkingPhotoId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "talking_photo");
+              console.log(`[HG-Pipeline] Talking photo asset: ${talkingPhotoId}`);
+            }
 
-          if (!heygenResp.ok || heygenData.error) {
-            throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+            // Upload product image for background
+            if (productImageUrl) {
+              const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_bg");
+              // Get the HeyGen-hosted URL from the upload response
+              productAssetUrl = productImageUrl; // We'll use the original URL for background
+              console.log(`[HG-Pipeline] Product background asset: ${productAssetId}`);
+            }
+            break;
+          } catch (uploadErr) {
+            console.warn(`[HG-Pipeline] Studio asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+            if (attempt >= MAX_STEP_RETRIES) {
+              throw new Error(`Studio API asset upload failed: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+            }
+            await new Promise((r) => setTimeout(r, attempt * 3000));
           }
+        }
 
-          videoId = heygenData.data?.video_id;
-          if (!videoId) {
-            throw new Error("HeyGen did not return a video_id");
-          }
+        if (!talkingPhotoId) {
+          throw new Error("No talking photo asset — first frame upload failed");
+        }
 
-          heygenDispatched = true;
-          console.log(`[HG-Pipeline] HeyGen dispatched: video_id=${videoId} ✅`);
-          break;
-        } catch (hgErr) {
-          console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
-          if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+        // Build video_inputs for Studio API
+        const dimensions = videoSize === "9:16"
+          ? { width: 1080, height: 1920 }
+          : videoSize === "1:1"
+            ? { width: 1080, height: 1080 }
+            : { width: 1920, height: 1080 };
+
+        // Build narration text for input_text fallback
+        const cleanNarration = narration.replace(/[\r\n]+/g, " ").trim();
+
+        // Scene structure: single scene with talking photo + ElevenLabs audio
+        const videoInput: any = {
+          character: {
+            type: "talking_photo",
+            talking_photo_id: talkingPhotoId,
+            scale: 1.0,
+          },
+          voice: {
+            type: "audio",
+            audio_url: voiceAudioUrl,
+          },
+        };
+
+        // Add background
+        if (productImageUrl) {
+          videoInput.background = {
+            type: "image",
+            url: productImageUrl,
+            fit: "cover",
+          };
+        } else {
+          videoInput.background = {
+            type: "color",
+            value: "#1a1a1a",
+          };
+        }
+
+        const studioPayload = {
+          video_inputs: [videoInput],
+          dimension: dimensions,
+          callback_id: projectId,
+          callback_url: callbackUrl,
+          caption: showCaptions,
+        };
+
+        console.log(`[HG-Pipeline] Studio API payload: ${JSON.stringify(studioPayload).length} chars, dimension: ${dimensions.width}x${dimensions.height}`);
+
+        for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+          try {
+            const studioResp = await fetch("https://api.heygen.com/v2/video/generate", {
+              method: "POST",
+              headers: {
+                "X-API-KEY": HEYGEN_API_KEY,
+                "Content-Type": "application/json",
+                Accept: "application/json",
+              },
+              body: JSON.stringify(studioPayload),
+            });
+
+            const studioRespText = await studioResp.text();
+            console.log(`[HG-Pipeline] Studio API Response [${studioResp.status}] (attempt ${attempt}): ${studioRespText.substring(0, 500)}`);
+
+            let studioData: any;
+            try {
+              studioData = JSON.parse(studioRespText);
+            } catch {
+              throw new Error(`Studio API returned non-JSON [${studioResp.status}]`);
+            }
+
+            if (!studioResp.ok || studioData.error) {
+              const errMsg = studioData.error?.message || studioData.message || studioData.error || "unknown";
+              throw new Error(`Studio API error [${studioResp.status}]: ${errMsg}`);
+            }
+
+            videoId = studioData.data?.video_id;
+            if (!videoId) {
+              throw new Error("Studio API did not return a video_id");
+            }
+
+            heygenDispatched = true;
+            console.log(`[HG-Pipeline] Studio API dispatched: video_id=${videoId} ✅`);
+            break;
+          } catch (studioErr) {
+            console.warn(`[HG-Pipeline] Studio API dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, studioErr);
+            if (attempt >= MAX_STEP_RETRIES) {
+              throw new Error(`HeyGen Studio API failed after ${MAX_STEP_RETRIES} attempts: ${studioErr instanceof Error ? studioErr.message : String(studioErr)}`);
+            }
+            await new Promise((r) => setTimeout(r, attempt * 5000));
           }
-          await new Promise((r) => setTimeout(r, attempt * 5000));
+        }
+
+      // ═══════════════════════════════════════════════════════════
+      // PATH B: Video Agent (non-Arabic — autonomous voice)
+      // ═══════════════════════════════════════════════════════════
+      } else {
+        console.log(`[HG-Pipeline] Using Video Agent API (no ElevenLabs audio)`);
+
+        let files: Array<{ asset_id: string }> = [];
+
+        for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+          try {
+            files = [];
+            if (productImageUrl) {
+              const productAssetId = await uploadHeyGenAssetFromUrl(productImageUrl, HEYGEN_API_KEY, "product_image");
+              files.push({ asset_id: productAssetId });
+            }
+            if (firstFrameUrl && firstFrameUrl !== productImageUrl) {
+              const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
+              files.push({ asset_id: firstFrameAssetId });
+            }
+            console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
+            break;
+          } catch (uploadErr) {
+            console.warn(`[HG-Pipeline] Asset upload failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, uploadErr);
+            if (attempt >= MAX_STEP_RETRIES) {
+              throw new Error(`Asset upload to HeyGen failed after ${MAX_STEP_RETRIES} attempts: ${uploadErr instanceof Error ? uploadErr.message : String(uploadErr)}`);
+            }
+            await new Promise((r) => setTimeout(r, attempt * 3000));
+          }
+        }
+
+        console.log(`[HG-Pipeline] Calling HeyGen Video Agent. Prompt: ${prompt.length} chars, Files: ${files.length}`);
+
+        const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
+        const heygenPayload = {
+          prompt,
+          files: files.length > 0 ? files : undefined,
+          callback_id: projectId,
+          callback_url: callbackUrl,
+          config: {
+            duration_sec: videoLength,
+            orientation: heygenOrientation,
+          },
+        };
+
+        for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
+          try {
+            const heygenResp = await fetch("https://api.heygen.com/v1/video_agent/generate", {
+              method: "POST",
+              headers: {
+                "X-API-KEY": HEYGEN_API_KEY,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(heygenPayload),
+            });
+
+            const heygenRespText = await heygenResp.text();
+            console.log(`[HG-Pipeline] HeyGen Response [${heygenResp.status}] (attempt ${attempt}): ${heygenRespText.substring(0, 500)}`);
+
+            let heygenData: any;
+            try {
+              heygenData = JSON.parse(heygenRespText);
+            } catch {
+              throw new Error(`HeyGen returned non-JSON [${heygenResp.status}]`);
+            }
+
+            if (!heygenResp.ok || heygenData.error) {
+              throw new Error(`HeyGen API error [${heygenResp.status}]: ${heygenData.error?.message || heygenData.error || heygenData.message || "unknown"}`);
+            }
+
+            videoId = heygenData.data?.video_id;
+            if (!videoId) {
+              throw new Error("HeyGen did not return a video_id");
+            }
+
+            heygenDispatched = true;
+            console.log(`[HG-Pipeline] HeyGen dispatched: video_id=${videoId} ✅`);
+            break;
+          } catch (hgErr) {
+            console.warn(`[HG-Pipeline] HeyGen dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, hgErr);
+            if (attempt >= MAX_STEP_RETRIES) {
+              throw new Error(`HeyGen Video Agent API failed after ${MAX_STEP_RETRIES} attempts: ${hgErr instanceof Error ? hgErr.message : String(hgErr)}`);
+            }
+            await new Promise((r) => setTimeout(r, attempt * 5000));
+          }
         }
       }
 
+      const apiType = voiceAudioUrl ? "heygen-studio-v2" : "heygen-video-agent";
       const heygenCostUsd = Math.round(videoLength * 0.0333 * 1000) / 1000;
       await sb.from("generation_costs").insert({
         project_id: projectId,
-        model: "heygen-video-agent",
+        model: apiType,
         call_type: "heygen_video_generation",
         cost_usd: heygenCostUsd,
       });
@@ -1876,9 +1998,9 @@ Speak naturally, conversationally, and warmly — as if talking to a friend abou
           intake_inputs: { ...intakeInputs },
           pipeline: {
             totalScenes: 1,
-            pipelineModel: "heygen",
+            pipelineModel: apiType,
             heygenVideoId: videoId,
-            heygenAssetCount: files.length,
+            heygenApiType: apiType,
             timeline: timeline || [],
           },
           hg_pipeline: {
@@ -1913,9 +2035,9 @@ Speak naturally, conversationally, and warmly — as if talking to a friend abou
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + HeyGen`);
+      console.log(`[HG-Pipeline] ✅ Complete! Video ID: ${videoId}, API: ${apiType}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + ${apiType}`);
 
-      return json({ success: true, videoId, step: "heygen", pipelineModel: "heygen" });
+      return json({ success: true, videoId, step: "heygen", pipelineModel: apiType });
     }
 
     return json({ error: `Unknown step: ${currentStep}` }, 400);

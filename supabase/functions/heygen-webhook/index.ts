@@ -88,11 +88,16 @@ Deno.serve(async (req) => {
         }
       }
     } else {
-      // Legacy HeyGen format
+      // Legacy HeyGen format (Video Agent + Studio API v2)
       const eventType = body.event_type;
       const eventData = body.event_data || body.data || body;
-      isSuccess = eventType === "video_agent.success" || eventData.status === "completed";
-      isFail = eventType === "video_agent.fail" || eventData.status === "failed" || eventData.status === "error";
+      isSuccess = eventType === "video_agent.success"
+        || eventType === "avatar_video.success"
+        || eventData.status === "completed";
+      isFail = eventType === "video_agent.fail"
+        || eventType === "avatar_video.fail"
+        || eventData.status === "failed"
+        || eventData.status === "error";
       videoUrl = eventData.url || eventData.video_url;
     }
 
