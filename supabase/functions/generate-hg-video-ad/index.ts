@@ -831,10 +831,10 @@ async function generateFirstFrame(args: {
 
 /* ── Generate detailed timeline via KIE LLM ──────────── */
 
-const TIMELINE_MODEL_CHAIN: { model: string; gateway: "kie" | "lovable" }[] = [
-  { model: "gemini-2.5-flash", gateway: "kie" },
-  { model: "openai/gpt-5-mini", gateway: "lovable" },
-  { model: "google/gemini-2.5-pro", gateway: "lovable" },
+const TIMELINE_MODEL_CHAIN: string[] = [
+  "gemini-2.5-flash",
+  "chatgpt-4o-latest",
+  "claude-sonnet-4-20250514",
 ];
 
 async function generateTimeline(args: {
@@ -921,25 +921,19 @@ B-ROLL SCENE DESCRIPTIONS:
 - B-roll descriptions must reference the EXACT product from the uploaded assets — same packaging, colors, labels.${scriptEnforcement}`;
 
   const MAX_RETRIES_PER_MODEL = 3;
-  const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY") || "";
 
-  for (const kieModelEntry of TIMELINE_MODEL_CHAIN) {
-    const kieModel = kieModelEntry.model;
-    const gateway = kieModelEntry.gateway;
-    console.log(`[HG-Timeline] Trying model: ${kieModel} (gateway: ${gateway})`);
+  for (const kieModel of TIMELINE_MODEL_CHAIN) {
+    console.log(`[HG-Timeline] Trying model: ${kieModel}`);
 
     for (let attempt = 1; attempt <= MAX_RETRIES_PER_MODEL; attempt++) {
       console.log(`[HG-Timeline] Model ${kieModel}, attempt ${attempt}/${MAX_RETRIES_PER_MODEL}`);
       try {
-        const apiUrl = gateway === "kie"
-          ? `https://api.kie.ai/${kieModel}/v1/chat/completions`
-          : "https://ai.gateway.lovable.dev/v1/chat/completions";
-        const apiKey = gateway === "kie" ? KIE_API_KEY : LOVABLE_API_KEY;
+        const apiUrl = `https://api.kie.ai/${kieModel}/v1/chat/completions`;
 
         const response = await fetch(apiUrl, {
           method: "POST",
           headers: {
-            Authorization: `Bearer ${apiKey}`,
+            Authorization: `Bearer ${KIE_API_KEY}`,
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
@@ -1064,7 +1058,7 @@ B-ROLL SCENE DESCRIPTIONS:
     }
   }
 
-  console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.map(m => m.model).join(" → ")})`);
+  console.warn(`[HG-Timeline] All models exhausted (${TIMELINE_MODEL_CHAIN.join(" → ")})`);
   return null;
 }
 

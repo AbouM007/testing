@@ -24,7 +24,7 @@ serve(async (req) => {
     const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
     if (!KIE_API_KEY) throw new Error("KIE_API_KEY not configured");
 
-    const MODEL_CHAIN = ["gemini-2.5-flash", "gemini-2.5-pro", "gemini-1.5-pro"];
+    const MODEL_CHAIN = ["gemini-2.5-flash", "chatgpt-4o-latest", "claude-sonnet-4-20250514"];
 
     const dialectNote = dialect ? ` (${dialect} dialect)` : "";
     const arabic = isArabicLanguage(language, dialect);
