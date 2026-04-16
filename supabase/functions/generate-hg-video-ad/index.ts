@@ -1638,6 +1638,7 @@ Deno.serve(async (req) => {
       const showCaptions = intakeInputs.showCaptions === true;
       const showDesignElements = intakeInputs.showDesignElements !== false;
       const script = intakeInputs.selectedScript || {};
+      const voiceAudioUrl = hgPipeline.voiceAudioUrl || null;
 
       if (!timeline || timeline.length === 0) {
         throw new Error("No timeline found — previous step may have failed");
