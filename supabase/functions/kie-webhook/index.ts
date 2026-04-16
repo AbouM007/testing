@@ -50,7 +50,7 @@ function getRetryFunctionName(project: any, pipeline: Record<string, any>): stri
   const model = pipeline?.pipelineModel;
   if (model === "seedance") return "generate-seedance-scene";
   if (model === "grok_ugc_v2") return "generate-ugc-v2-ad";
-  if (model === "grok_hg") return "generate-hg-video-ad";
+  if (model === "grok_hg" || model === "infinitalk_hg") return "generate-hg-video-ad";
   return "generate-veo-video";
 }
 
@@ -132,6 +132,7 @@ serve(async (req) => {
         const prompt = sceneConfig?.prompt || "";
         const aspectRatio = pipeline.aspectRatio || "9:16";
         const durationSeconds = sceneConfig?.durationSeconds || 15;
+        const voiceAudioUrl = pipeline.voiceAudioUrl || null;
 
         const retryFunctionName = getRetryFunctionName(proj, pipeline);
         console.log(`kie-webhook: retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES}) for project ${projectId}`);
@@ -149,6 +150,7 @@ serve(async (req) => {
               aspectRatio,
               durationSeconds,
               referenceImageUrl,
+              voiceAudioUrl,
               sceneIndex,
               totalScenes,
             }),
@@ -237,6 +239,7 @@ serve(async (req) => {
                 aspectRatio: pipeline.aspectRatio || "9:16",
                 durationSeconds: sceneConfig?.durationSeconds || 15,
                 referenceImageUrl: sceneImage?.url || null,
+                voiceAudioUrl: pipeline.voiceAudioUrl || null,
                 sceneIndex,
                 totalScenes,
               }),
