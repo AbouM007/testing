@@ -1746,8 +1746,16 @@ Deno.serve(async (req) => {
       // Always use Video Agent for rich creative videos
       // If Darijat audio exists, it will be swapped in post-processing (webhook)
       // ═══════════════════════════════════════════════════════════
+      // Upload Darijat audio as a HeyGen asset so Video Agent can use it
+      let audioAssetId: string | null = null;
       if (voiceAudioUrl) {
-        console.log(`[HG-Pipeline] Darijat audio available — will be swapped in post-processing after Video Agent completes`);
+        console.log(`[HG-Pipeline] Darijat audio available — uploading to HeyGen as audio asset`);
+        try {
+          audioAssetId = await uploadHeyGenAudioAsset(voiceAudioUrl, HEYGEN_API_KEY);
+          console.log(`[HG-Pipeline] Darijat audio uploaded to HeyGen: asset_id=${audioAssetId} ✅`);
+        } catch (audioUploadErr) {
+          console.warn(`[HG-Pipeline] Darijat audio upload to HeyGen failed, falling back to HeyGen built-in voice:`, audioUploadErr);
+        }
       }
 
       console.log(`[HG-Pipeline] Using Video Agent API (rich creative)`);
@@ -1765,6 +1773,11 @@ Deno.serve(async (req) => {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
           }
+          // Include Darijat audio asset if available
+          if (audioAssetId) {
+            files.push({ asset_id: audioAssetId });
+            console.log(`[HG-Pipeline] Darijat audio asset included in files array`);
+          }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
         } catch (uploadErr) {
@@ -1776,7 +1789,20 @@ Deno.serve(async (req) => {
         }
       }
 
-      console.log(`[HG-Pipeline] Calling HeyGen Video Agent. Prompt: ${prompt.length} chars, Files: ${files.length}`);
+      // If Darijat audio asset was uploaded, inject audio override instructions into prompt
+      if (audioAssetId) {
+        const audioOverride = `\n\nAUDIO OVERRIDE (CRITICAL — HIGHEST PRIORITY):
+An audio file has been uploaded as one of the assets. This audio file contains the COMPLETE voice-over narration recorded by a native ${resolvedDialect || "Arabic"} speaker.
+- The presenter/avatar MUST lip-sync to this uploaded audio file EXACTLY. 
+- Do NOT generate a separate voice or use any built-in TTS voice.
+- The avatar's mouth movements must match this audio precisely.
+- Use the uploaded audio as the ONLY voice track in the video.
+- The audio contains the narration in authentic ${resolvedDialect || "Arabic"} dialect — do NOT replace or re-record it.`;
+        prompt = prompt + audioOverride;
+        console.log(`[HG-Pipeline] Audio override instructions injected into prompt`);
+      }
+
+      console.log(`[HG-Pipeline] Calling HeyGen Video Agent. Prompt: ${prompt.length} chars, Files: ${files.length}, hasAudioAsset: ${!!audioAssetId}`);
 
       const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
       const heygenPayload = {
