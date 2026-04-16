@@ -110,12 +110,18 @@ Deno.serve(async (req) => {
       if (!isKiePath || part === 0) {
         console.log(`[HeyGen-Webhook] Video completed for project ${projectId}, URL: ${videoUrl.substring(0, 100)}...`);
 
+        // Check if this project has a Darijat VO that needs to be swapped in
+        const textContent = (project.text_content || {}) as any;
+        const darijatVoUrl = textContent?.hg_pipeline?.voiceAudioUrl;
+
         let finalUrl = videoUrl;
         try {
           const videoResp = await fetch(videoUrl);
           if (videoResp.ok) {
             const videoBlob = await videoResp.blob();
-            const storagePath = `video-ads/${projectId}/heygen-final.mp4`;
+            const storagePath = darijatVoUrl
+              ? `video-ads/${projectId}/heygen-original.mp4`
+              : `video-ads/${projectId}/heygen-final.mp4`;
             await sb.storage.from("landing-images").upload(storagePath, videoBlob, {
               contentType: "video/mp4",
               upsert: true,
@@ -128,6 +134,67 @@ Deno.serve(async (req) => {
           }
         } catch (dlErr) {
           console.warn("[HeyGen-Webhook] Failed to store video, using direct URL:", dlErr);
+        }
+
+        // ── Darijat audio swap post-processing ──
+        if (darijatVoUrl) {
+          console.log(`[HeyGen-Webhook] Darijat VO detected, triggering audio swap for project ${projectId}`);
+          console.log(`[HeyGen-Webhook] Video: ${finalUrl}`);
+          console.log(`[HeyGen-Webhook] Audio: ${darijatVoUrl}`);
+
+          try {
+            // Download both video and audio
+            const [videoResp2, audioResp] = await Promise.all([
+              fetch(finalUrl),
+              fetch(darijatVoUrl),
+            ]);
+
+            if (!videoResp2.ok || !audioResp.ok) {
+              throw new Error(`Download failed: video=${videoResp2.status}, audio=${audioResp.status}`);
+            }
+
+            const videoBytes = new Uint8Array(await videoResp2.arrayBuffer());
+            const audioBytes = new Uint8Array(await audioResp.arrayBuffer());
+
+            console.log(`[HeyGen-Webhook] Downloaded video (${videoBytes.length} bytes) and audio (${audioBytes.length} bytes)`);
+
+            // Use ffmpeg via a temporary edge function call or process inline
+            // Since edge functions don't have ffmpeg, we'll use the merge-video-scenes function
+            // which has ffmpeg capabilities, or we use a simpler approach:
+            // Upload both files and trigger a dedicated audio-swap function
+            
+            // For now, store original + VO URL and trigger merge-video-scenes with audio swap mode
+            const SUPABASE_URL2 = Deno.env.get("SUPABASE_URL")!;
+            const SUPABASE_SERVICE_ROLE_KEY2 = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+            const swapResp = await fetch(`${SUPABASE_URL2}/functions/v1/merge-video-scenes`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY2}`,
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                projectId,
+                mode: "audio_swap",
+                videoUrl: finalUrl,
+                audioUrl: darijatVoUrl,
+              }),
+            });
+
+            const swapRespText = await swapResp.text();
+            console.log(`[HeyGen-Webhook] Audio swap trigger [${swapResp.status}]: ${swapRespText.substring(0, 300)}`);
+
+            if (swapResp.ok) {
+              console.log(`[HeyGen-Webhook] Audio swap triggered for ${projectId}, project will be finalized by merge function`);
+              return json({ received: true, audioSwapTriggered: true });
+            } else {
+              console.warn(`[HeyGen-Webhook] Audio swap failed, finalizing with original audio`);
+              // Fall through to normal finalization
+            }
+          } catch (swapErr) {
+            console.warn(`[HeyGen-Webhook] Audio swap error, finalizing with original audio:`, swapErr);
+            // Fall through to normal finalization with original audio
+          }
         }
 
         const images = (project.generated_images as any[]) || [];
