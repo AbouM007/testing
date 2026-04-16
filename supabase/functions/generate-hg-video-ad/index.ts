@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -198,6 +199,135 @@ function normalizeNarration(narration: string) {
     .replace(/\s+/g, " ")
     .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED]/g, "")
     .trim();
+}
+
+/* ── Arabic dialect detection ─────────────────────────── */
+
+function isArabicDialect(dialect?: string, language?: string): boolean {
+  const d = (dialect || "").toLowerCase();
+  const l = (language || "").toLowerCase();
+  return d.includes("arabic") || d.includes("darija") || l.includes("arabic") || l.includes("darija");
+}
+
+/* ── ElevenLabs Voice-Over Generation ────────────────── */
+
+const ARABIC_VOICE_MAP: Record<string, { female: string; male: string }> = {
+  "Moroccan Darija":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" }, // Sarah / George
+  "Egyptian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Saudi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Gulf Arabic":       { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Levantine Arabic":  { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Algerian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Tunisian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Iraqi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+};
+
+function resolveElevenLabsVoiceId(dialect?: string, gender?: string): string {
+  const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  if (dialect && ARABIC_VOICE_MAP[dialect]) {
+    return ARABIC_VOICE_MAP[dialect][genderKey];
+  }
+  // Default to Sarah (female) / George (male)
+  return genderKey === "male" ? "JBFqnCBsd6RMkjVDRZzb" : "EXAVITQu4vr4xnSDxMaL";
+}
+
+async function generateElevenLabsVoice(narration: string, dialect?: string, gender?: string): Promise<ArrayBuffer> {
+  const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
+  if (!ELEVENLABS_API_KEY) {
+    throw new Error("ELEVENLABS_API_KEY is not configured");
+  }
+
+  const voiceId = resolveElevenLabsVoiceId(dialect, gender);
+  console.log(`[ElevenLabs] Generating voice-over: voiceId=${voiceId}, dialect=${dialect}, gender=${gender}, text length=${narration.length}`);
+
+  const response = await fetch(
+    `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
+    {
+      method: "POST",
+      headers: {
+        "xi-api-key": ELEVENLABS_API_KEY,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        text: narration,
+        model_id: "eleven_multilingual_v2",
+        voice_settings: {
+          stability: 0.4,
+          similarity_boost: 0.75,
+          style: 0.5,
+          use_speaker_boost: true,
+          speed: 1.0,
+        },
+      }),
+    }
+  );
+
+  if (!response.ok) {
+    const errText = await response.text();
+    throw new Error(`ElevenLabs TTS failed [${response.status}]: ${errText.substring(0, 300)}`);
+  }
+
+  const audioBuffer = await response.arrayBuffer();
+  console.log(`[ElevenLabs] Voice-over generated: ${audioBuffer.byteLength} bytes`);
+  return audioBuffer;
+}
+
+async function uploadAudioToSupabase(audioBuffer: ArrayBuffer, projectId: string, sb: any): Promise<string> {
+  const audioBytes = new Uint8Array(audioBuffer);
+  const storagePath = `${projectId}/voice-over-${Date.now()}.mp3`;
+
+  const { error } = await sb.storage.from("video-assets").upload(storagePath, audioBytes, {
+    contentType: "audio/mpeg",
+    upsert: true,
+  });
+
+  if (error) {
+    throw new Error(`Failed to upload audio to storage: ${error.message}`);
+  }
+
+  const { data: urlData } = sb.storage.from("video-assets").getPublicUrl(storagePath);
+  console.log(`[ElevenLabs] Audio uploaded to storage: ${urlData.publicUrl}`);
+  return urlData.publicUrl as string;
+}
+
+/* ── Upload audio file to HeyGen as asset ─────────────── */
+
+async function uploadHeyGenAudioAsset(audioUrl: string, apiKey: string): Promise<string> {
+  console.log(`[HeyGen] Uploading audio asset: ${audioUrl.substring(0, 120)}`);
+
+  const audioResp = await fetch(audioUrl);
+  if (!audioResp.ok) {
+    throw new Error(`Could not fetch audio from storage [${audioResp.status}]`);
+  }
+
+  const audioBytes = new Uint8Array(await audioResp.arrayBuffer());
+
+  const uploadResp = await fetch("https://upload.heygen.com/v1/asset", {
+    method: "POST",
+    headers: {
+      "X-API-KEY": apiKey,
+      "Content-Type": "audio/mpeg",
+      Accept: "application/json",
+    },
+    body: audioBytes,
+  });
+
+  const uploadText = await uploadResp.text();
+  console.log(`[HeyGen] Audio asset upload response [${uploadResp.status}]: ${uploadText.substring(0, 400)}`);
+
+  let uploadData: any;
+  try {
+    uploadData = JSON.parse(uploadText);
+  } catch {
+    throw new Error("HeyGen audio asset upload returned non-JSON");
+  }
+
+  const assetId = uploadData?.data?.id;
+  if (!uploadResp.ok || !assetId) {
+    throw new Error(`HeyGen audio asset upload failed [${uploadResp.status}]: ${uploadData?.message || "unknown"}`);
+  }
+
+  return assetId as string;
 }
 
 function detectMimeType(url: string, headerValue?: string | null) {
@@ -1225,7 +1355,7 @@ Deno.serve(async (req) => {
     const hgPipeline = existingTextContent?.hg_pipeline || {};
     const invocationId = crypto.randomUUID();
 
-    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
+    const claimStep = async (stepName: "timeline" | "first_frame" | "elevenlabs_voice" | "heygen") => {
       const claimedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
@@ -1256,7 +1386,7 @@ Deno.serve(async (req) => {
       return !!data;
     };
 
-    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
+    const completeStepState = (stepName: "timeline" | "first_frame" | "elevenlabs_voice" | "heygen") => ({
       ...(hgPipeline.step_state || {}),
       [stepName]: {
         status: "completed",
@@ -1418,8 +1548,68 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      fireNextStep("heygen");
+      // Arabic dialects → route through ElevenLabs voice step; others → straight to HeyGen
+      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const resolvedLanguage = hgPipeline.resolvedLanguage || project.language;
+      if (isArabicDialect(resolvedDialect, resolvedLanguage)) {
+        console.log(`[HG-Pipeline] Arabic dialect detected (${resolvedDialect}) → routing to elevenlabs_voice step`);
+        fireNextStep("elevenlabs_voice");
+      } else {
+        fireNextStep("heygen");
+      }
       return json({ success: true, step: "first_frame", projectId });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // STEP 2.5/4 — ELEVENLABS VOICE GENERATION (Arabic only)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "elevenlabs_voice") {
+      const claimed = await claimStep("elevenlabs_voice");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate elevenlabs_voice invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "elevenlabs_voice", reason: "already-running-or-updated" });
+      }
+
+      const narration = hgPipeline.narration || "";
+      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const presenterGender = intakeInputs.presenterGender || "female";
+
+      console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generating voice-over for project ${projectId}, dialect=${resolvedDialect}`);
+
+      let voiceAudioUrl: string | null = null;
+      try {
+        const audioBuffer = await generateElevenLabsVoice(narration, resolvedDialect, presenterGender);
+        voiceAudioUrl = await uploadAudioToSupabase(audioBuffer, projectId!, sb);
+        console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generated ✅ — ${voiceAudioUrl}`);
+
+        // Track cost (~$0.005 per 15s clip)
+        await sb.from("generation_costs").insert({
+          project_id: projectId,
+          model: "elevenlabs-multilingual-v2",
+          call_type: "elevenlabs_tts",
+          cost_usd: 0.005,
+        });
+      } catch (err) {
+        console.warn(`[HG-Pipeline] ElevenLabs voice generation failed, falling back to HeyGen autonomous voice:`, err);
+        // Don't throw — fall through to HeyGen without custom audio
+      }
+
+      const updatedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          voiceAudioUrl: voiceAudioUrl || null,
+          step_state: completeStepState("elevenlabs_voice"),
+        },
+      };
+
+      await sb.from("projects").update({
+        text_content: updatedTextContent,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      fireNextStep("heygen");
+      return json({ success: true, step: "elevenlabs_voice", projectId, hasVoice: !!voiceAudioUrl });
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -1448,6 +1638,7 @@ Deno.serve(async (req) => {
       const showCaptions = intakeInputs.showCaptions === true;
       const showDesignElements = intakeInputs.showDesignElements !== false;
       const script = intakeInputs.selectedScript || {};
+      const voiceAudioUrl = hgPipeline.voiceAudioUrl || null;
 
       if (!timeline || timeline.length === 0) {
         throw new Error("No timeline found — previous step may have failed");
@@ -1522,6 +1713,17 @@ Deno.serve(async (req) => {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
           }
+          // Upload ElevenLabs voice audio as a HeyGen asset (Arabic dialects only)
+          if (voiceAudioUrl) {
+            try {
+              const audioAssetId = await uploadHeyGenAudioAsset(voiceAudioUrl, HEYGEN_API_KEY);
+              files.push({ asset_id: audioAssetId });
+              console.log(`[HG-Pipeline] Voice audio asset uploaded: ${audioAssetId} ✅`);
+            } catch (audioErr) {
+              console.warn(`[HG-Pipeline] Voice audio asset upload failed (non-fatal):`, audioErr);
+              // Continue without audio asset — HeyGen will use autonomous voice
+            }
+          }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
         } catch (uploadErr) {
@@ -1531,6 +1733,17 @@ Deno.serve(async (req) => {
           }
           await new Promise((r) => setTimeout(r, attempt * 3000));
         }
+      }
+
+      // Inject audio override instructions when ElevenLabs voice is available
+      if (voiceAudioUrl) {
+        prompt += `\n\nAUDIO OVERRIDE (CRITICAL — THIS IS THE #1 PRIORITY):
+An audio file has been uploaded as one of the assets. This audio file contains the EXACT voice-over narration that the presenter MUST lip-sync to.
+- The avatar MUST lip-sync to this uploaded audio file EXACTLY. Do NOT generate a separate voice — use ONLY the provided audio track.
+- The lip movements must match the audio perfectly — every word, every pause, every breath.
+- Do NOT modify, speed up, slow down, or re-record the audio. Play it exactly as provided.
+- The voice in the audio is the FINAL voice — do NOT override it with any TTS engine.`;
+        console.log(`[HG-Pipeline] Added audio override instructions to prompt`);
       }
 
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
