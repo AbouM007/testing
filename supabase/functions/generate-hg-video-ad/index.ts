@@ -999,7 +999,8 @@ B-ROLL SCENE DESCRIPTIONS:
           });
 
         if (!response.ok) {
-          console.warn(`[HG-Timeline] KIE API failed [${response.status}] on model ${kieModel} attempt ${attempt}`);
+          const errBody = await response.text();
+          console.warn(`[HG-Timeline] KIE API failed [${response.status}] on model ${kieModel} attempt ${attempt}: ${errBody.substring(0, 300)}`);
           if (attempt < MAX_RETRIES_PER_MODEL) { await new Promise(r => setTimeout(r, attempt * 3000)); continue; }
           break; // try next model
         }
