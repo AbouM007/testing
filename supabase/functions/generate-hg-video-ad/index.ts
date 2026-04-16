@@ -209,130 +209,96 @@ function isArabicDialect(dialect?: string, language?: string): boolean {
   return d.includes("arabic") || d.includes("darija") || l.includes("arabic") || l.includes("darija");
 }
 
-/* ── ElevenLabs Voice-Over Generation ────────────────── */
+/* ── Darijat Voice-Over Generation (Arabic dialects) ─── */
 
-/* ── Find an Arabic voice from ElevenLabs Voice Library ── */
+const DARIJAT_VOICE_MAP: Record<string, { male: string; female: string }> = {
+  "Moroccan Darija":   { male: "جابر",   female: "رحمة" },
+  "Egyptian Arabic":   { male: "عماد",   female: "مريم" },
+  "Saudi Arabic":      { male: "شريف",   female: "سارة" },
+  "Gulf Arabic":       { male: "نايف",   female: "مروة" },
+  "Levantine Arabic":  { male: "إدريس", female: "صفاء" },
+  "Algerian Arabic":   { male: "عثمان",  female: "صبرينة" },
+  "Tunisian Arabic":   { male: "مصطفى", female: "هديل" },
+  "Iraqi Arabic":      { male: "طلال",   female: "دعاء" },
+};
 
-let _cachedArabicVoices: { male: string; female: string } | null = null;
+const DARIJAT_STYLE_MAP: Record<string, string> = {
+  "Moroccan Darija": "تتحدث بلهجة مغربية دارجة طبيعية كأنك تنصح صاحبك بمنتج مزيان، بحماس وود",
+  "Egyptian Arabic": "تتحدث بلهجة مصرية قاهرية طبيعية بحماس وطاقة، زي ما بتكلم صاحبك عن حاجة حلوة",
+  "Saudi Arabic": "تتحدث بلهجة سعودية نجدية طبيعية بثقة وود، مثل نصيحة لصديق",
+  "Gulf Arabic": "تتحدث بلهجة خليجية طبيعية بثقة وهدوء، مثل توصية في مجلس",
+  "Levantine Arabic": "تتحدث بلهجة شامية طبيعية بحيوية وتعبير، مثل ما بتحكي لرفيقك عن شي حلو",
+  "Algerian Arabic": "تتحدث بلهجة جزائرية دارجة طبيعية بحماس وود",
+  "Tunisian Arabic": "تتحدث بلهجة تونسية طبيعية بحيوية وود",
+  "Iraqi Arabic": "تتحدث بلهجة عراقية طبيعية بحماس وود",
+};
 
-async function findArabicVoiceFromLibrary(apiKey: string, gender: string): Promise<string | null> {
-  try {
-    // Search for Arabic voices in the user's library + shared library
-    const resp = await fetch(
-      "https://api.elevenlabs.io/v2/voices?search=arabic&page_size=50",
-      { headers: { "xi-api-key": apiKey } }
-    );
-    if (!resp.ok) {
-      console.warn(`[ElevenLabs] Voice search failed: ${resp.status}`);
-      return null;
-    }
-    const data = await resp.json();
-    const voices = data.voices || [];
-
-    // Find voices that have Arabic-related labels
-    const arabicVoices = voices.filter((v: any) => {
-      const labels = v.labels || {};
-      const lang = (labels.language || "").toLowerCase();
-      const accent = (labels.accent || "").toLowerCase();
-      const name = (v.name || "").toLowerCase();
-      const desc = (labels.description || v.description || "").toLowerCase();
-      return lang.includes("arabic") || lang.includes("ar") ||
-             accent.includes("arabic") || accent.includes("arab") ||
-             name.includes("arabic") || name.includes("haytham") ||
-             name.includes("sana") || name.includes("farah");
-    });
-
-    if (arabicVoices.length === 0) {
-      console.log(`[ElevenLabs] No Arabic voices found in library, trying shared voices...`);
-      // Try shared voices endpoint
-      const sharedResp = await fetch(
-        "https://api.elevenlabs.io/v1/shared-voices?language=ar&page_size=20&sort=usage_character_count_change_to_last_month&sort_direction=desc",
-        { headers: { "xi-api-key": apiKey } }
-      );
-      if (sharedResp.ok) {
-        const sharedData = await sharedResp.json();
-        const sharedVoices = sharedData.voices || [];
-        // Find matching gender
-        const genderMatch = sharedVoices.find((v: any) =>
-          (v.gender || "").toLowerCase() === gender.toLowerCase()
-        );
-        if (genderMatch) {
-          console.log(`[ElevenLabs] Found shared Arabic voice: ${genderMatch.name} (${genderMatch.voice_id}), gender=${genderMatch.gender}`);
-          return genderMatch.voice_id;
-        }
-        if (sharedVoices.length > 0) {
-          console.log(`[ElevenLabs] Using top shared Arabic voice: ${sharedVoices[0].name} (${sharedVoices[0].voice_id})`);
-          return sharedVoices[0].voice_id;
-        }
-      }
-      return null;
-    }
-
-    // Prefer gender match
-    const genderMatch = arabicVoices.find((v: any) => {
-      const vGender = (v.labels?.gender || v.gender || "").toLowerCase();
-      return vGender === gender.toLowerCase();
-    });
-
-    const chosen = genderMatch || arabicVoices[0];
-    console.log(`[ElevenLabs] Found Arabic voice: ${chosen.name} (${chosen.voice_id}), gender=${chosen.labels?.gender || chosen.gender}`);
-    return chosen.voice_id;
-  } catch (e) {
-    console.warn(`[ElevenLabs] Voice library search error: ${(e as Error).message}`);
-    return null;
-  }
-}
-
-async function resolveArabicVoiceId(apiKey: string, gender: string): Promise<string> {
-  // Try to find a real Arabic voice from the library
-  const libraryVoiceId = await findArabicVoiceFromLibrary(apiKey, gender);
-  if (libraryVoiceId) return libraryVoiceId;
-
-  // Fallback: use multilingual voices with language_code enforcement
-  console.warn(`[ElevenLabs] No Arabic voice found in library, falling back to multilingual voice with language_code=ar`);
-  return gender === "male" ? "JBFqnCBsd6RMkjVDRZzb" : "EXAVITQu4vr4xnSDxMaL";
-}
-
-async function generateElevenLabsVoice(narration: string, dialect?: string, gender?: string): Promise<ArrayBuffer> {
-  const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
-  if (!ELEVENLABS_API_KEY) {
-    throw new Error("ELEVENLABS_API_KEY is not configured");
-  }
-
+function resolveDarijatVoice(dialect?: string, gender?: string): { voiceName: string; style: string } {
   const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
-  const voiceId = await resolveArabicVoiceId(ELEVENLABS_API_KEY, genderKey);
-  console.log(`[ElevenLabs] Generating voice-over: voiceId=${voiceId}, dialect=${dialect}, gender=${genderKey}, text length=${narration.length}`);
+  const dialectKey = dialect || "Moroccan Darija";
+  
+  const voices = DARIJAT_VOICE_MAP[dialectKey] || DARIJAT_VOICE_MAP["Moroccan Darija"];
+  const voiceName = voices[genderKey];
+  const style = DARIJAT_STYLE_MAP[dialectKey] || DARIJAT_STYLE_MAP["Moroccan Darija"];
+  
+  return { voiceName, style };
+}
 
-  const response = await fetch(
-    `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
-    {
-      method: "POST",
-      headers: {
-        "xi-api-key": ELEVENLABS_API_KEY,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        text: narration,
-        model_id: "eleven_multilingual_v2",
-        language_code: "ar",
-        voice_settings: {
-          stability: 0.35,
-          similarity_boost: 0.8,
-          style: 0.6,
-          use_speaker_boost: true,
-          speed: 1.0,
-        },
-      }),
-    }
-  );
+async function generateDarijatVoice(narration: string, dialect?: string, gender?: string): Promise<ArrayBuffer> {
+  const DARIJAT_API_KEY = Deno.env.get("DARIJAT_API_KEY");
+  if (!DARIJAT_API_KEY) {
+    throw new Error("DARIJAT_API_KEY is not configured");
+  }
+
+  const { voiceName, style } = resolveDarijatVoice(dialect, gender);
+  console.log(`[Darijat] Generating voice-over: voice=${voiceName}, dialect=${dialect}, gender=${gender}, text length=${narration.length}`);
+
+  const response = await fetch("https://tts.darijat.com/api/v1/external/generate-audio", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${DARIJAT_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      text: narration,
+      voice_name: voiceName,
+      human_simulation: true,
+      style_instruction: style,
+    }),
+  });
 
   if (!response.ok) {
     const errText = await response.text();
-    throw new Error(`ElevenLabs TTS failed [${response.status}]: ${errText.substring(0, 300)}`);
+    throw new Error(`Darijat TTS failed [${response.status}]: ${errText.substring(0, 300)}`);
   }
 
-  const audioBuffer = await response.arrayBuffer();
-  console.log(`[ElevenLabs] Voice-over generated: ${audioBuffer.byteLength} bytes`);
+  // Darijat may return audio directly or JSON with audio URL
+  const contentType = response.headers.get("content-type") || "";
+  
+  if (contentType.includes("audio/")) {
+    // Direct audio bytes
+    const audioBuffer = await response.arrayBuffer();
+    console.log(`[Darijat] Voice-over generated (direct audio): ${audioBuffer.byteLength} bytes`);
+    return audioBuffer;
+  }
+  
+  // JSON response — extract audio URL and fetch it
+  const data = await response.json();
+  const audioUrl = data.audio_url || data.url || data.data?.audio_url || data.data?.url;
+  
+  if (!audioUrl) {
+    throw new Error(`Darijat TTS returned no audio URL: ${JSON.stringify(data).substring(0, 300)}`);
+  }
+  
+  console.log(`[Darijat] Voice-over URL received: ${audioUrl.substring(0, 120)}`);
+  
+  const audioResp = await fetch(audioUrl);
+  if (!audioResp.ok) {
+    throw new Error(`Failed to download Darijat audio [${audioResp.status}]`);
+  }
+  
+  const audioBuffer = await audioResp.arrayBuffer();
+  console.log(`[Darijat] Voice-over downloaded: ${audioBuffer.byteLength} bytes`);
   return audioBuffer;
 }
 
