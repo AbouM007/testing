@@ -1859,7 +1859,8 @@ Deno.serve(async (req) => {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // GROK RETRY — Called by kie-webhook when a scene fails
+    // VIDEO RETRY — Called by kie-webhook when a scene fails
+    // Handles both InfiniteTalk (lip-sync) and Grok I2V (fallback)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "grok_retry") {
       const KIE_API_KEY = Deno.env.get("KIE_API_KEY");
@@ -1867,13 +1868,34 @@ Deno.serve(async (req) => {
 
       const retryPrompt = body.prompt;
       const retryImageUrl = body.referenceImageUrl;
+      const retryAudioUrl = body.voiceAudioUrl || null;
       const sceneIndex = body.sceneIndex || 0;
       const totalScenes = body.totalScenes || 1;
       const aspectRatio = body.aspectRatio || "9:16";
 
-      console.log(`[HG-Pipeline] Grok I2V RETRY for project ${projectId}, scene ${sceneIndex}`);
+      // Use InfiniteTalk if audio is available, otherwise Grok I2V
+      const useInfiniteTalk = !!retryAudioUrl;
+      const retryModel = useInfiniteTalk ? "infinitalk/from-audio" : "grok-imagine/image-to-video";
+
+      console.log(`[HG-Pipeline] ${retryModel} RETRY for project ${projectId}, scene ${sceneIndex} (hasAudio=${useInfiniteTalk})`);
 
       const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
+
+      const retryInput: any = useInfiniteTalk
+        ? {
+            image_url: retryImageUrl,
+            audio_url: retryAudioUrl,
+            prompt: retryPrompt,
+            resolution: "480p",
+          }
+        : {
+            image_urls: [retryImageUrl],
+            prompt: retryPrompt,
+            mode: "normal",
+            duration: String(body.durationSeconds || 15),
+            resolution: "480p",
+            aspect_ratio: aspectRatio,
+          };
 
       const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
         method: "POST",
@@ -1882,32 +1904,25 @@ Deno.serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "grok-imagine/image-to-video",
+          model: retryModel,
           callBackUrl: callbackUrl,
-          input: {
-            image_urls: [retryImageUrl],
-            prompt: retryPrompt,
-            mode: "normal",
-            duration: String(body.durationSeconds || 15),
-            resolution: "480p",
-            aspect_ratio: aspectRatio,
-          },
+          input: retryInput,
         }),
       });
 
       const respText = await createResp.text();
-      console.log(`[HG-Pipeline] Grok I2V retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
+      console.log(`[HG-Pipeline] ${retryModel} retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
 
       let respData: any;
       try { respData = JSON.parse(respText); } catch { throw new Error("KIE returned non-JSON"); }
 
       const taskId = respData?.data?.taskId;
       if (!createResp.ok || !taskId) {
-        throw new Error(`Grok I2V retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
+        throw new Error(`${retryModel} retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
       }
 
       heygenDispatched = true;
-      console.log(`[HG-Pipeline] Grok I2V retry dispatched: taskId=${taskId} ✅`);
+      console.log(`[HG-Pipeline] ${retryModel} retry dispatched: taskId=${taskId} ✅`);
       return json({ success: true, taskId, step: "grok_retry" });
     }
 
