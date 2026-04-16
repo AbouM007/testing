@@ -1787,19 +1787,19 @@ Deno.serve(async (req) => {
           console.log(`[HG-Pipeline] ${modelName} dispatched: taskId=${taskId} ✅`);
           break;
         } catch (grokErr) {
-          console.warn(`[HG-Pipeline] Grok I2V dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, grokErr);
+          console.warn(`[HG-Pipeline] ${modelName} dispatch failed (attempt ${attempt}/${MAX_STEP_RETRIES}):`, grokErr);
           if (attempt >= MAX_STEP_RETRIES) {
-            throw new Error(`Grok I2V API failed after ${MAX_STEP_RETRIES} attempts: ${grokErr instanceof Error ? grokErr.message : String(grokErr)}`);
+            throw new Error(`${modelName} API failed after ${MAX_STEP_RETRIES} attempts: ${grokErr instanceof Error ? grokErr.message : String(grokErr)}`);
           }
           await new Promise((r) => setTimeout(r, attempt * 5000));
         }
       }
 
-      const apiType = "grok_hg";
+      const apiType = useInfiniteTalk ? "infinitalk_hg" : "grok_hg";
       await sb.from("generation_costs").insert({
         project_id: projectId,
-        model: "grok-imagine/image-to-video",
-        call_type: "kie_grok_video",
+        model: modelName,
+        call_type: useInfiniteTalk ? "kie_infinitalk_video" : "kie_grok_video",
         cost_usd: 0.15,
       });
 
@@ -1813,6 +1813,7 @@ Deno.serve(async (req) => {
             grokTaskId: taskId,
             timeline: timeline || [],
             aspectRatio: grokAspectRatio,
+            voiceAudioUrl: voiceAudioUrl || null,
             sceneConfigs: [{
               prompt: motionPrompt,
               durationSeconds: videoLength,
@@ -1852,7 +1853,7 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      console.log(`[HG-Pipeline] ✅ Complete! Task ID: ${taskId}, API: ${apiType}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + grok_i2v`);
+      console.log(`[HG-Pipeline] ✅ Complete! Task ID: ${taskId}, API: ${apiType}, Model: ${modelName}, Pipeline: timeline(${timeline?.length || 0}) + firstFrame(${firstFrameUrl ? "yes" : "no"}) + ${useInfiniteTalk ? "infinitalk_lipsync" : "grok_i2v"}`);
 
       return json({ success: true, taskId, step: "heygen", pipelineModel: apiType });
     }
