@@ -1,119 +1,60 @@
 
 
-# UGC Video Flow Refactor Plan
+# Fix UGC Video: Authentic Dialect Voice-Over + Enhanced B-Roll
 
-## Summary
-Surgical refactor of `generate-hg-video-ad` to: remove the B-roll step (HeyGen handles it), add resilient retry + model fallback, improve first-frame avatar diversity and product interaction logic, fix timeline to use scene-based flow (not second-by-second), and enforce dialect-accurate voice in HeyGen dispatch.
+## Problems
+1. **Robotic voice-over**: The prompt enforces `speed: 1.2x` which distorts natural speech rhythm. The `DIALECT_DIRECTIVES` are too short — HeyGen needs detailed phonetic and reading-style instructions so the avatar **reads the script the way a native local speaker would naturally say it**.
+2. **Bad B-roll**: HeyGen generates generic stock-style cutaways. The B-roll instructions need to be far more specific — tying each B-roll moment to the **exact product** and **exact usage scenario** so HeyGen generates relevant product demonstration footage.
 
-## Changes
+## Changes (single file: `supabase/functions/generate-hg-video-ad/index.ts`)
 
-### 1. Remove B-Roll Step (broll_video)
-**File:** `supabase/functions/generate-hg-video-ad/index.ts`
+### 1. Voice-Over: Enforce Native Dialect Reading Style
 
-- Delete the entire `generateBrollVideo` function (~lines 839-975)
-- Delete Step 3 block (`if (currentStep === "broll_video")` ~lines 1336-1384)
-- Change `fireNextStep("broll_video")` → `fireNextStep("heygen")` after first_frame completes (line 1329)
-- Remove `broll_video` from `claimStep` type union
-- Remove B-roll asset upload logic in HeyGen step (lines 1501-1510)
-- Remove B-roll instruction append to prompt (lines 1473-1484)
-- Update step numbering in logs: Timeline = Step 1/3, First Frame = Step 2/3, HeyGen = Step 3/3
-- Pipeline now: `timeline → first_frame → heygen` (3 steps)
+**Remove all `speed: 1.2x` / `speed 1.2` references** (~6 occurrences across `generateHeyGenPrompt` and `buildHeyGenPromptWithTimeline`). Forced speed distorts dialect cadence.
 
-### 2. Resilient Retry + Model Fallback
+**Expand `DIALECT_DIRECTIVES`** from one-liners to rich phonetic reading instructions. Example for Moroccan Darija:
 
-Add a generic `withRetryAndFallback` utility at the top of the function:
+Current (line 101):
+> "Speak ONLY in Moroccan Darija. Use: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca."
 
-```typescript
-async function withRetryAndFallback<T>(
-  fn: (model: string) => Promise<T>,
-  models: string[],
-  retriesPerModel: number = 3,
-  label: string = "call"
-): Promise<T> {
-  for (const model of models) {
-    for (let attempt = 1; attempt <= retriesPerModel; attempt++) {
-      try {
-        return await fn(model);
-      } catch (err) {
-        console.warn(`[${label}] ${model} attempt ${attempt}/${retriesPerModel} failed:`, err);
-        if (attempt < retriesPerModel) await new Promise(r => setTimeout(r, attempt * 3000));
-      }
-    }
-  }
-  throw new Error(`${label} failed across all models: ${models.join(" → ")}`);
-}
-```
+Replace with:
+> "Read the script EXACTLY as a native Moroccan Darija speaker from Casablanca would say it in a casual conversation with a friend. Pronunciation rules: pronounce 'ق' as a glottal stop (not 'qaf'), merge French-borrowed words naturally (تليفون, فارماسي, طوموبيل). Rhythm: use the natural Moroccan melodic speech pattern — rising intonation mid-sentence, soft falling at the end. Contractions: use natural Darija contractions (ماشي not ليس, كيفاش not كيف). Filler words: add natural Moroccan fillers like 'يعني' and 'والله' where they'd naturally appear. Tone: warm, excited, genuine — like recommending something to a close friend. NOT formal Arabic. NOT news-style. NOT robotic."
 
-- Apply to `generateTimeline`: already has model chain + retries — ensure 3 retries per model (currently 2), extend model chain to include Lovable AI gateway as final fallback
-- Apply to `generateFirstFrame`: already has 3 retries — no change needed
-- Apply to `generateHeyGenPrompt`: currently no retries per model — wrap with 2 retries per model
-- Checkpointing: already implemented via `completeStepState` after each step — verified working
+Same approach for Egyptian (Cairo street cadence, 'ازيك' fillers), Gulf (Khaliji drawl, 'يالله' fillers), Levantine (quick rhythmic pace, 'يعني' fillers), etc.
 
-### 3. First Frame — Avatar Diversity & Product Interaction Logic
+**Replace VOICE SETTINGS section** in both prompt builders:
+- Remove: `SPEED: 1.2 (speak 20% faster than default — this is mandatory)`
+- Add: `SPEED: Natural conversational pace (do NOT speed up or slow down artificially)`
+- Add: `READING STYLE: The avatar must read the script the way a REAL ${targetCountry} person would naturally say these words out loud. Match the local speech rhythm, pronunciation patterns, and emotional cadence of ${dialect}. The delivery must sound indistinguishable from a real native speaker recording a selfie video.`
 
-Refactor `generateFirstFrame` prompt construction (~lines 408-417):
+### 2. B-Roll: Product-Specific Enhancement
 
-**Diversity Injector:**
-- Generate a random "character seed" from a pool of varied descriptors per gender/region (e.g., "curly-haired woman with round face", "slim man with short beard and angular jaw")
-- Use `crypto.randomUUID()` to seed random selection from a curated array of 15-20 appearance variations per region
-- Replace generic "a woman from Morocco" with specific varied descriptors
+**Do NOT remove B-roll** — instead make the instructions hyper-specific to the actual product.
 
-**Physical Logic Engine — Product Interaction Categories:**
-```typescript
-function resolveProductInteraction(productName: string, description: string, interaction?: string) {
-  if (interaction) return interaction; // user-provided takes priority
-  const text = `${productName} ${description}`.toLowerCase();
-  
-  // Large/furniture → place beside, gesture
-  if (/furniture|sofa|chair|table|desk|bed|fridge|washer/.test(text))
-    return { pose: "standing next to", hold: false, scale: "large" };
-  // Apparel → wearing
-  if (/shirt|dress|jacket|hoodie|shoes|sneakers|clothing|wear/.test(text))
-    return { pose: "wearing", hold: false, scale: "worn" };
-  // Skincare/beauty → applying
-  if (/cream|serum|lotion|moisturizer|lipstick|foundation|makeup/.test(text))
-    return { pose: "applying on face/skin", hold: true, scale: "small" };
-  // Drinks → holding and tasting
-  if (/drink|juice|coffee|tea|water|bottle|supplement/.test(text))
-    return { pose: "holding near mouth, about to taste", hold: true, scale: "small" };
-  // Electronics/phones → showing screen
-  if (/phone|tablet|headphone|earbuds|watch|gadget/.test(text))
-    return { pose: "holding and showing to camera", hold: true, scale: "small" };
-  // Default small product
-  return { pose: "holding near chest, showing to camera", hold: true, scale: "medium" };
-}
-```
+**In `generateHeyGenPrompt` (meta-prompt section 6)**, replace generic B-roll instruction:
+- Current: `"B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}""`
+- New: `"B-ROLL DIRECTIONS — Generate B-roll that shows the EXACT product from the uploaded reference images being actively used/demonstrated. Specific shots: "${args.brollVisual}". The B-roll must show: (1) Close-up of hands physically using/applying/opening the product, (2) The product in its real-world usage context (e.g., skincare being applied to skin, a blender mixing ingredients, a phone showing its screen). The product in B-roll MUST match the uploaded product image exactly — same packaging, same colors, same labels. NO generic stock footage. NO similar-looking products. NO static product photos with zoom effects."`
 
-- Prompt explicitly states product scale relative to avatar
-- For `scale: "large"`: product placed on surface, avatar gestures toward it
-- For `scale: "worn"`: avatar is wearing the product
-- For `scale: "small"`: selfie-style hold near face/chest
+**In `buildHeyGenPromptWithTimeline` (static template, line 1112)**, replace the B-roll paragraph:
+- Current: `"B-roll segments MUST be real video footage showing the EXACT same product..."`
+- New: More detailed instructions that specify:
+  - B-roll must show the **exact uploaded product** being physically used
+  - Each B-roll clip should demonstrate a specific benefit/feature from the selling points
+  - B-roll should show hands-on interaction: unboxing, applying, pouring, wearing, etc.
+  - Product packaging/labels must be visible and match the reference images
+  - Keep B-roll clips short (2-4 seconds) and always return to presenter
 
-### 4. Timeline — Scene-Based, No Forced Timing
+**In timeline generation prompt** (line 710-711), strengthen B-roll scene descriptions:
+- Add: `"When a scene includes B-roll or product demonstration, describe EXACTLY what the product looks like and HOW it is being used — e.g., 'Close-up of hands squeezing the white tube of cream and applying it to forearm skin' NOT just 'product being used'."`
 
-The `generateTimeline` function (lines 471-686) already uses scene-based approach ("3-5 SCENES, NOT second-by-second") and explicitly says "Do NOT specify exact timestamps or durations". This is correct.
+### 3. Timeline: Reinforce Natural Reading Flow
 
-Additional refinements:
-- Add to prompt: "Do NOT assign per-second narration timing. The presenter will speak at their natural pace — scenes are logical groupings, not time-locked segments."
-- Add: "If the script is short, the presenter should speak at natural speed and let HeyGen handle pacing — do NOT pad with artificial pauses."
-- Remove any remaining timestamp references in the tool schema (change `timestamp` description from "Scene label" to just scene label)
+In the timeline prompt, add after line 706:
+- `"The narration for each scene should be written as natural speech — the way a real person from ${targetCountry} would actually SAY these words, not how they'd be written formally."`
 
-### 5. HeyGen Dispatch — Enforce Dialect Voice
-
-In the HeyGen prompt construction (`buildHeyGenPromptWithTimeline` and `generateHeyGenPrompt`):
-
-- Already includes accent mapping and dialect directives — strengthen enforcement:
-- Add explicit voice configuration instruction: "VOICE CONFIGURATION: You MUST select a voice that speaks ${dialect} natively. The accent MUST be ${accent}. Do NOT use a generic Arabic voice for a Moroccan script. The voice must sound authentically from ${targetCountry}."
-- In the static template prompt, move voice settings to the very top (already there) and add: "If no voice matches ${accent} exactly, pick the closest regional match — NEVER use a different language's voice."
-- Add to scene flow section: "The presenter speaks the ENTIRE script continuously at natural pace. Scenes flow organically — there must be ZERO silent gaps between scenes."
-
-### 6. Memory Update
-Update `mem://project/flow-management-config` to reflect the 3-step pipeline (timeline → first_frame → heygen).
-
-## Files Modified
+### Files Modified
 1. `supabase/functions/generate-hg-video-ad/index.ts` — All changes above
-2. `mem://project/flow-management-config` — Updated pipeline description
 
-## Deployment
-Deploy `generate-hg-video-ad` edge function after changes.
+### Deployment
+Deploy `generate-hg-video-ad` after changes.
 
