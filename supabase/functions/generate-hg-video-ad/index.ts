@@ -1548,8 +1548,68 @@ Deno.serve(async (req) => {
         updated_at: new Date().toISOString(),
       }).eq("id", projectId);
 
-      fireNextStep("heygen");
+      // Arabic dialects → route through ElevenLabs voice step; others → straight to HeyGen
+      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const resolvedLanguage = hgPipeline.resolvedLanguage || project.language;
+      if (isArabicDialect(resolvedDialect, resolvedLanguage)) {
+        console.log(`[HG-Pipeline] Arabic dialect detected (${resolvedDialect}) → routing to elevenlabs_voice step`);
+        fireNextStep("elevenlabs_voice");
+      } else {
+        fireNextStep("heygen");
+      }
       return json({ success: true, step: "first_frame", projectId });
+    }
+
+    // ════════════════════════════════════════════════════════════════
+    // STEP 2.5/4 — ELEVENLABS VOICE GENERATION (Arabic only)
+    // ════════════════════════════════════════════════════════════════
+    if (currentStep === "elevenlabs_voice") {
+      const claimed = await claimStep("elevenlabs_voice");
+      if (!claimed) {
+        console.log(`[HG-Pipeline] Skipping duplicate elevenlabs_voice invocation for project ${projectId}`);
+        return json({ success: true, skipped: true, step: "elevenlabs_voice", reason: "already-running-or-updated" });
+      }
+
+      const narration = hgPipeline.narration || "";
+      const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
+      const presenterGender = intakeInputs.presenterGender || "female";
+
+      console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generating voice-over for project ${projectId}, dialect=${resolvedDialect}`);
+
+      let voiceAudioUrl: string | null = null;
+      try {
+        const audioBuffer = await generateElevenLabsVoice(narration, resolvedDialect, presenterGender);
+        voiceAudioUrl = await uploadAudioToSupabase(audioBuffer, projectId!, sb);
+        console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generated ✅ — ${voiceAudioUrl}`);
+
+        // Track cost (~$0.005 per 15s clip)
+        await sb.from("generation_costs").insert({
+          project_id: projectId,
+          model: "elevenlabs-multilingual-v2",
+          call_type: "elevenlabs_tts",
+          cost_usd: 0.005,
+        });
+      } catch (err) {
+        console.warn(`[HG-Pipeline] ElevenLabs voice generation failed, falling back to HeyGen autonomous voice:`, err);
+        // Don't throw — fall through to HeyGen without custom audio
+      }
+
+      const updatedTextContent = {
+        ...existingTextContent,
+        hg_pipeline: {
+          ...hgPipeline,
+          voiceAudioUrl: voiceAudioUrl || null,
+          step_state: completeStepState("elevenlabs_voice"),
+        },
+      };
+
+      await sb.from("projects").update({
+        text_content: updatedTextContent,
+        updated_at: new Date().toISOString(),
+      }).eq("id", projectId);
+
+      fireNextStep("heygen");
+      return json({ success: true, step: "elevenlabs_voice", projectId, hasVoice: !!voiceAudioUrl });
     }
 
     // ════════════════════════════════════════════════════════════════
