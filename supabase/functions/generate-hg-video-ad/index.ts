@@ -1735,6 +1735,17 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Inject audio override instructions when ElevenLabs voice is available
+      if (voiceAudioUrl) {
+        prompt += `\n\nAUDIO OVERRIDE (CRITICAL — THIS IS THE #1 PRIORITY):
+An audio file has been uploaded as one of the assets. This audio file contains the EXACT voice-over narration that the presenter MUST lip-sync to.
+- The avatar MUST lip-sync to this uploaded audio file EXACTLY. Do NOT generate a separate voice — use ONLY the provided audio track.
+- The lip movements must match the audio perfectly — every word, every pause, every breath.
+- Do NOT modify, speed up, slow down, or re-record the audio. Play it exactly as provided.
+- The voice in the audio is the FINAL voice — do NOT override it with any TTS engine.`;
+        console.log(`[HG-Pipeline] Added audio override instructions to prompt`);
+      }
+
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
 
       const heygenOrientation = videoSize === "16:9" ? "landscape" : videoSize === "1:1" ? "square" : "portrait";
