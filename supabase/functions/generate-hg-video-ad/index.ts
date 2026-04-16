@@ -1355,7 +1355,7 @@ Deno.serve(async (req) => {
     const hgPipeline = existingTextContent?.hg_pipeline || {};
     const invocationId = crypto.randomUUID();
 
-    const claimStep = async (stepName: "timeline" | "first_frame" | "heygen") => {
+    const claimStep = async (stepName: "timeline" | "first_frame" | "elevenlabs_voice" | "heygen") => {
       const claimedTextContent = {
         ...existingTextContent,
         hg_pipeline: {
@@ -1386,7 +1386,7 @@ Deno.serve(async (req) => {
       return !!data;
     };
 
-    const completeStepState = (stepName: "timeline" | "first_frame" | "heygen") => ({
+    const completeStepState = (stepName: "timeline" | "first_frame" | "elevenlabs_voice" | "heygen") => ({
       ...(hgPipeline.step_state || {}),
       [stepName]: {
         status: "completed",
