@@ -98,13 +98,55 @@ function resolveAccent(targetCountry?: string): string {
 }
 
 const DIALECT_DIRECTIVES: Record<string, string> = {
-  "Moroccan Darija": "Speak ONLY in Moroccan Darija (الدارجة المغربية). Use Moroccan words: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca.",
-  "Egyptian Arabic": "Speak ONLY in Egyptian Arabic (مصري). Use: دلوقتي, كده, خالص, اوي. Sound like a native Egyptian from Cairo.",
-  "Saudi Arabic": "Speak ONLY in Saudi Arabic (سعودي). Use Saudi vocabulary and pronunciation. Sound like a native Saudi.",
-  "Gulf Arabic": "Speak ONLY in Gulf/Khaliji Arabic. Native Gulf pronunciation and vocabulary.",
-  "Levantine Arabic": "Speak ONLY in Levantine Arabic (شامي). Use: هلق, كتير, منيح.",
-  "Algerian Arabic": "Speak ONLY in Algerian Arabic (الدارجة الجزائرية). Sound Algerian.",
-  "Tunisian Arabic": "Speak ONLY in Tunisian Arabic (تونسي). Use: توا, برشا, باهي.",
+  "Moroccan Darija": `Read the script EXACTLY as a native Moroccan Darija speaker from Casablanca would say it in a casual conversation with a friend.
+Pronunciation: pronounce 'ق' as a glottal stop (not 'qaf'), merge French-borrowed words naturally (تليفون, فارماسي, طوموبيل).
+Rhythm: use the natural Moroccan melodic speech pattern — rising intonation mid-sentence, soft falling at the end.
+Contractions: use natural Darija contractions (ماشي not ليس, كيفاش not كيف, فين not أين).
+Fillers: weave in natural Moroccan fillers like 'يعني', 'والله', 'أ صاحبي' where they'd naturally appear.
+Vocabulary: use دابا, بزاف, مزيان, واخا, شنو, غادي — NOT formal MSA equivalents.
+Tone: warm, excited, genuine — like recommending something amazing to a close friend over coffee. NOT formal Arabic. NOT news-style. NOT robotic text-to-speech.`,
+
+  "Egyptian Arabic": `Read the script EXACTLY as a native Egyptian from Cairo would say it — casual, street-smart, warm.
+Pronunciation: pronounce 'ج' as a hard 'g' (not 'j'), 'ق' as a glottal stop. Use Egyptian vowel patterns.
+Rhythm: quick, expressive, with the signature Egyptian melodic cadence — rising excitement mid-phrase, punchy endings.
+Fillers: use natural Egyptian fillers like 'يعني', 'بجد', 'طبعاً', 'والنبي' where natural.
+Vocabulary: use دلوقتي, كده, خالص, أوي, عايز — NOT formal MSA.
+Tone: enthusiastic Cairo street energy — like a friend excitedly showing you something at a market. NOT news anchor. NOT robotic.`,
+
+  "Saudi Arabic": `Read the script EXACTLY as a native Saudi from Riyadh would say it — confident, warm, with natural Najdi or Hijazi cadence.
+Pronunciation: use Saudi pronunciation patterns — softened consonants, Saudi vowel lengthening.
+Rhythm: measured but warm Saudi pace — not rushed, with natural pauses at emphatic points.
+Fillers: use يالله, ماشاء الله, وش رايك where natural.
+Vocabulary: use Saudi words and expressions naturally.
+Tone: genuine, confident, like a trusted friend recommending a product. NOT formal. NOT robotic.`,
+
+  "Gulf Arabic": `Read the script EXACTLY as a native Gulf/Khaliji speaker would say it — with authentic Khaliji drawl and warm confidence.
+Pronunciation: use Gulf pronunciation with characteristic Khaliji softening of consonants and vowel patterns.
+Rhythm: the signature Khaliji relaxed but confident pace with natural melodic rises.
+Fillers: use يالله, ماشاء الله, شلونك where natural.
+Vocabulary: native Gulf vocabulary and expressions.
+Tone: warm, confident Gulf style — like recommending to a friend at a majlis. NOT formal. NOT robotic.`,
+
+  "Levantine Arabic": `Read the script EXACTLY as a native Levantine speaker from Amman/Beirut/Damascus would say it — quick, rhythmic, expressive.
+Pronunciation: use Levantine pronunciation — softer consonants, characteristic Shami vowel patterns.
+Rhythm: quick rhythmic Levantine pace with natural musical intonation — rising and falling expressively.
+Fillers: use يعني, هيك, كتير, والله where natural.
+Vocabulary: use هلق/هلأ, كتير, منيح, شو — NOT formal MSA.
+Tone: friendly, expressive Levantine energy — animated and genuine. NOT formal. NOT robotic.`,
+
+  "Algerian Arabic": `Read the script EXACTLY as a native Algerian from Algiers would say it — with natural Algerian Darija cadence and French-Arabic code-switching.
+Pronunciation: use Algerian pronunciation patterns, naturally integrate French words where Algerians would.
+Rhythm: the natural Algerian speech flow — energetic, direct, with characteristic intonation.
+Fillers: use واش, بزاف, صحيت where natural.
+Vocabulary: use Algerian Darija vocabulary. NOT formal MSA.
+Tone: warm, direct, genuine — like talking to a neighbor. NOT formal. NOT robotic.`,
+
+  "Tunisian Arabic": `Read the script EXACTLY as a native Tunisian from Tunis would say it — with authentic Tunisian cadence and natural French-Arabic mixing.
+Pronunciation: use Tunisian pronunciation patterns, naturally blend French words where Tunisians would.
+Rhythm: the characteristic Tunisian melodic speech pattern — quick and expressive.
+Fillers: use يعيشك, برشا, توا where natural.
+Vocabulary: use توا, برشا, باهي, ياخي — NOT formal MSA.
+Tone: friendly, expressive Tunisian warmth — genuine and enthusiastic. NOT formal. NOT robotic.`,
 };
 
 const COUNTRY_ETHNICITY: Record<string, { ethnicity: string; clothing: string }> = {
@@ -709,7 +751,14 @@ SCENE STRUCTURE RULES:
 CRITICAL — NO STATIC IMAGES:
 - Every visual description MUST describe MOTION VIDEO — a person talking, demonstrating, B-roll of the product being used, camera movements, etc.
 - NEVER describe showing a static product photo or still image at any point
-- Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph${scriptEnforcement}`;
+- Product showcase moments must be the presenter physically holding, rotating, or demonstrating the product — NOT cutting to a product photograph
+
+NATURAL SPEECH STYLE:
+- The narration for each scene should be written as natural speech — the way a real person from ${args.targetCountry} would actually SAY these words, not how they'd be written formally.
+
+B-ROLL SCENE DESCRIPTIONS:
+- When a scene includes B-roll or product demonstration, describe EXACTLY what the product looks like and HOW it is being used — e.g., 'Close-up of hands squeezing the white tube of cream and applying it to forearm skin' NOT just 'product being used'.
+- B-roll descriptions must reference the EXACT product from the uploaded assets — same packaging, colors, labels.${scriptEnforcement}`;
 
   const MAX_RETRIES_PER_MODEL = 3;
 
@@ -907,7 +956,7 @@ SCRIPT CONTEXT:
 - B-roll visual ideas: "${args.brollVisual}"
 
 ${timelineSection}
-TARGET: ${args.targetCountry} | VOICE: ${args.accent} accent, speed 1.2x (mandatory)
+TARGET: ${args.targetCountry} | VOICE: ${args.accent} accent, natural conversational pace
 
 VOICE CONFIGURATION (CRITICAL — THIS IS THE #1 PRIORITY):
 - You MUST select a voice that speaks ${args.dialect || args.language} natively.
@@ -920,12 +969,12 @@ PRESENTER: ${genderLabel}, age ${args.ageRange}, from ${args.targetCountry}
 FORMAT: ${orientLabel} | LENGTH: ${args.videoLength} seconds
 
 Your prompt MUST include ALL of the following sections:
-1. VOICE SETTINGS — accent: "${args.accent}", speed: 1.2x (mandatory, non-negotiable)
+1. VOICE SETTINGS — accent: "${args.accent}", speed: natural conversational pace (do NOT artificially speed up or slow down)
 2. LANGUAGE — ${dialectNote}
 3. SCRIPT — the exact narration above word-for-word
 4. PRESENTER APPEARANCE — authentic look from ${args.targetCountry}, age ${args.ageRange}
 5. PRODUCT INTERACTION — use this exact interaction: "${args.productInteraction}"
-6. B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}" — HeyGen should generate B-roll as live video of the product being used/demonstrated (NOT static images)
+6. B-ROLL DIRECTIONS — Generate B-roll that shows the EXACT product from the uploaded reference images being actively used/demonstrated. Specific shots: "${args.brollVisual}". The B-roll MUST show: (1) Close-up of hands physically using/applying/opening the EXACT product from the assets, (2) The product in its real-world usage context matching the selling points (e.g., skincare being applied to skin, a blender mixing ingredients). The product in B-roll MUST match the uploaded product image exactly — same packaging, same colors, same labels. NO generic stock footage. NO similar-looking substitute products. NO static product photos with zoom/pan effects. Each B-roll clip should demonstrate a specific benefit from the selling points. Keep B-roll clips SHORT (2-4 seconds) and always return to presenter.
 7. SCENE FLOW — follow the scene breakdown above naturally. The presenter speaks the ENTIRE script continuously at natural pace. Scenes flow organically — there must be ZERO silent gaps between scenes.
 8. VIDEO FORMAT — ${orientLabel} orientation (enforce throughout)
 9. FIRST FRAME — presenter must match the provided reference image exactly (same pose, same product, same setting)
@@ -934,7 +983,8 @@ Your prompt MUST include ALL of the following sections:
 12. CAPTIONS — ${args.showCaptions ? "Add dynamic word-by-word captions in bold white text with semi-transparent dark background, synchronized with speech" : "NO captions, NO subtitles"}
 13. ${args.showDesignElements !== false ? "Subtle branded design elements allowed" : "NO overlays, NO design elements, NO graphics — raw authentic video only"}
 14. NO background music — presenter voice only
-15. Speaking pace — natural, fast-casual conversational speed. ZERO dead air. ZERO silent gaps between sentences.
+15. Speaking pace — natural conversational speed, like a real person talking to a friend. ZERO dead air. ZERO silent gaps between sentences.
+16. VOICE DELIVERY — The avatar must read the script the way a REAL ${args.targetCountry} native would naturally say these words out loud. Match the local speech rhythm, pronunciation patterns, and emotional cadence of ${args.dialect || args.language}. The delivery must sound indistinguishable from a real native speaker recording a selfie video. NOT robotic. NOT text-to-speech. HUMAN and NATURAL.
 
 Make the prompt creative and specific to "${args.productName}". The visual directions should uniquely reflect how this exact product should be demonstrated based on the script strategy "${args.tone}".`;
 
@@ -1062,10 +1112,11 @@ function buildHeyGenPromptWithTimeline(args: {
 
 VOICE SETTINGS (CRITICAL — configure the avatar voice with these exact settings):
 - ACCENT: ${accent}
-- SPEED: 1.2 (speak 20% faster than default — this is mandatory, do NOT use default speed)
+- SPEED: Natural conversational pace (do NOT artificially speed up or slow down — let the presenter speak at the pace a real native speaker would use)
 - The presenter MUST use a ${accent} accent. The voice must sound authentically local to ${targetCountry}.
 - You MUST select a voice that speaks ${dialect || language} natively. The accent MUST be ${accent}.
 - If no voice matches ${accent} exactly, pick the closest regional match — NEVER use a different language's voice.
+- READING STYLE: The avatar must read the script the way a REAL ${targetCountry} person would naturally say these words out loud. Match the local speech rhythm, pronunciation patterns, and emotional cadence of ${dialect || language}. The delivery must sound indistinguishable from a real native speaker recording a selfie video — warm, genuine, human. NOT robotic. NOT text-to-speech.
 
 LANGUAGE (CRITICAL): ${dialectNote}
 
@@ -1109,8 +1160,10 @@ ABSOLUTE BAN ON STATIC IMAGES (CRITICAL — THIS IS THE #1 RULE):
 - NEVER, under ANY circumstance, show a static image, still photograph, frozen frame, or motionless picture of the product or anything else at any point in the video. This is strictly FORBIDDEN.
 - Every single frame of the entire ${videoLength}-second video must contain REAL MOTION VIDEO — people moving, hands gesturing, product being rotated, camera panning, etc.
 - If you want to showcase the product close-up, it MUST be as LIVE VIDEO: the presenter actively holding it, rotating it in their hands, demonstrating it, opening it, applying it — with real continuous motion. NEVER a still product photo with a zoom/pan effect applied on top.
-- B-roll segments MUST be real video footage showing the EXACT same product (matching the uploaded assets) being used, unboxed, or demonstrated — NOT stock footage, NOT generic similar products, NOT static images with artificial motion/ken-burns effects applied.
-- Keep B-roll segments SHORT (2-4 seconds maximum each). The majority of the video should be the presenter talking to camera.
+- B-roll segments MUST be real video footage showing the EXACT same product (matching the uploaded assets) being actively used, unboxed, applied, or demonstrated by real hands — NOT stock footage, NOT generic similar products, NOT static images with artificial motion/ken-burns effects applied.
+- Each B-roll clip MUST demonstrate a specific benefit or feature of the product: close-up of hands physically using/applying/opening the product, the product in its real-world usage context (e.g., skincare being applied to skin, a blender mixing ingredients, a phone showing its screen). Product packaging/labels MUST be visible and match the uploaded reference images exactly.
+- B-roll should show hands-on interaction: unboxing, applying, pouring, rotating, wearing — NOT passive shots of the product sitting on a surface.
+- Keep B-roll segments SHORT (2-4 seconds maximum each) and always return to the presenter talking to camera. The majority of the video should be presenter-on-camera.
 - ANY frame that looks like a photograph or still image is a FAILURE. The entire video must feel like continuous, natural, handheld video recording.
 
 ADDITIONAL RULES:
@@ -1403,7 +1456,7 @@ Deno.serve(async (req) => {
       console.log(`[HG-Pipeline] Step 3/3 (HeyGen): Dispatching video for project ${projectId}`);
 
       const accent = resolveAccent(targetCountry);
-      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: 1.2x`);
+      console.log(`[HG-Pipeline] Accent: ${accent}, Speed: natural`);
 
       // Try AI-generated prompt first, fall back to static template
       let prompt: string;
