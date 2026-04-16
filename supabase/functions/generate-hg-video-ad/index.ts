@@ -211,24 +211,86 @@ function isArabicDialect(dialect?: string, language?: string): boolean {
 
 /* ── ElevenLabs Voice-Over Generation ────────────────── */
 
-const ARABIC_VOICE_MAP: Record<string, { female: string; male: string }> = {
-  "Moroccan Darija":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" }, // Sarah / George
-  "Egyptian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Saudi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Gulf Arabic":       { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Levantine Arabic":  { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Algerian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Tunisian Arabic":   { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-  "Iraqi Arabic":      { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
-};
+/* ── Find an Arabic voice from ElevenLabs Voice Library ── */
 
-function resolveElevenLabsVoiceId(dialect?: string, gender?: string): string {
-  const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
-  if (dialect && ARABIC_VOICE_MAP[dialect]) {
-    return ARABIC_VOICE_MAP[dialect][genderKey];
+let _cachedArabicVoices: { male: string; female: string } | null = null;
+
+async function findArabicVoiceFromLibrary(apiKey: string, gender: string): Promise<string | null> {
+  try {
+    // Search for Arabic voices in the user's library + shared library
+    const resp = await fetch(
+      "https://api.elevenlabs.io/v2/voices?search=arabic&page_size=50",
+      { headers: { "xi-api-key": apiKey } }
+    );
+    if (!resp.ok) {
+      console.warn(`[ElevenLabs] Voice search failed: ${resp.status}`);
+      return null;
+    }
+    const data = await resp.json();
+    const voices = data.voices || [];
+
+    // Find voices that have Arabic-related labels
+    const arabicVoices = voices.filter((v: any) => {
+      const labels = v.labels || {};
+      const lang = (labels.language || "").toLowerCase();
+      const accent = (labels.accent || "").toLowerCase();
+      const name = (v.name || "").toLowerCase();
+      const desc = (labels.description || v.description || "").toLowerCase();
+      return lang.includes("arabic") || lang.includes("ar") ||
+             accent.includes("arabic") || accent.includes("arab") ||
+             name.includes("arabic") || name.includes("haytham") ||
+             name.includes("sana") || name.includes("farah");
+    });
+
+    if (arabicVoices.length === 0) {
+      console.log(`[ElevenLabs] No Arabic voices found in library, trying shared voices...`);
+      // Try shared voices endpoint
+      const sharedResp = await fetch(
+        "https://api.elevenlabs.io/v1/shared-voices?language=ar&page_size=20&sort=usage_character_count_change_to_last_month&sort_direction=desc",
+        { headers: { "xi-api-key": apiKey } }
+      );
+      if (sharedResp.ok) {
+        const sharedData = await sharedResp.json();
+        const sharedVoices = sharedData.voices || [];
+        // Find matching gender
+        const genderMatch = sharedVoices.find((v: any) =>
+          (v.gender || "").toLowerCase() === gender.toLowerCase()
+        );
+        if (genderMatch) {
+          console.log(`[ElevenLabs] Found shared Arabic voice: ${genderMatch.name} (${genderMatch.voice_id}), gender=${genderMatch.gender}`);
+          return genderMatch.voice_id;
+        }
+        if (sharedVoices.length > 0) {
+          console.log(`[ElevenLabs] Using top shared Arabic voice: ${sharedVoices[0].name} (${sharedVoices[0].voice_id})`);
+          return sharedVoices[0].voice_id;
+        }
+      }
+      return null;
+    }
+
+    // Prefer gender match
+    const genderMatch = arabicVoices.find((v: any) => {
+      const vGender = (v.labels?.gender || v.gender || "").toLowerCase();
+      return vGender === gender.toLowerCase();
+    });
+
+    const chosen = genderMatch || arabicVoices[0];
+    console.log(`[ElevenLabs] Found Arabic voice: ${chosen.name} (${chosen.voice_id}), gender=${chosen.labels?.gender || chosen.gender}`);
+    return chosen.voice_id;
+  } catch (e) {
+    console.warn(`[ElevenLabs] Voice library search error: ${(e as Error).message}`);
+    return null;
   }
-  // Default to Sarah (female) / George (male)
-  return genderKey === "male" ? "JBFqnCBsd6RMkjVDRZzb" : "EXAVITQu4vr4xnSDxMaL";
+}
+
+async function resolveArabicVoiceId(apiKey: string, gender: string): Promise<string> {
+  // Try to find a real Arabic voice from the library
+  const libraryVoiceId = await findArabicVoiceFromLibrary(apiKey, gender);
+  if (libraryVoiceId) return libraryVoiceId;
+
+  // Fallback: use multilingual voices with language_code enforcement
+  console.warn(`[ElevenLabs] No Arabic voice found in library, falling back to multilingual voice with language_code=ar`);
+  return gender === "male" ? "JBFqnCBsd6RMkjVDRZzb" : "EXAVITQu4vr4xnSDxMaL";
 }
 
 async function generateElevenLabsVoice(narration: string, dialect?: string, gender?: string): Promise<ArrayBuffer> {
@@ -237,8 +299,9 @@ async function generateElevenLabsVoice(narration: string, dialect?: string, gend
     throw new Error("ELEVENLABS_API_KEY is not configured");
   }
 
-  const voiceId = resolveElevenLabsVoiceId(dialect, gender);
-  console.log(`[ElevenLabs] Generating voice-over: voiceId=${voiceId}, dialect=${dialect}, gender=${gender}, text length=${narration.length}`);
+  const genderKey = (gender || "female").toLowerCase() === "male" ? "male" : "female";
+  const voiceId = await resolveArabicVoiceId(ELEVENLABS_API_KEY, genderKey);
+  console.log(`[ElevenLabs] Generating voice-over: voiceId=${voiceId}, dialect=${dialect}, gender=${genderKey}, text length=${narration.length}`);
 
   const response = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
@@ -251,10 +314,11 @@ async function generateElevenLabsVoice(narration: string, dialect?: string, gend
       body: JSON.stringify({
         text: narration,
         model_id: "eleven_multilingual_v2",
+        language_code: "ar",
         voice_settings: {
-          stability: 0.4,
-          similarity_boost: 0.75,
-          style: 0.5,
+          stability: 0.35,
+          similarity_boost: 0.8,
+          style: 0.6,
           use_speaker_boost: true,
           speed: 1.0,
         },
