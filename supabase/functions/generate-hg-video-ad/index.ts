@@ -1688,8 +1688,15 @@ Deno.serve(async (req) => {
       const appearance = getPresenterAppearance(resolvedDialect);
       const interaction = resolveProductInteraction(productName, description, script?.productInteraction);
 
+      // Build dialect speech instruction for Kling native audio
+      const dialectDirective = DIALECT_DIRECTIVES[resolvedDialect || ""] || `Speak in ${resolvedDialect || resolvedLanguage} with native accent and natural intonation.`;
+
       let motionPrompt = `A ${genderLabel} from ${targetCountry}, ${appearance.ethnicity}, age ${ageRange}, wearing ${appearance.clothing}, `;
       motionPrompt += `${interaction.pose} the product "${productName}". `;
+
+      // Add speech/narration instructions for Kling native audio
+      motionPrompt += `\n\nSPEECH INSTRUCTIONS: The person in the video MUST speak the following narration OUT LOUD in ${resolvedDialect || resolvedLanguage}:\n"${narration}"\n\n`;
+      motionPrompt += `${dialectDirective}\n\n`;
 
       // Embed scene visuals from timeline
       if (timeline && timeline.length > 0) {
@@ -1712,7 +1719,7 @@ Deno.serve(async (req) => {
         motionPrompt = motionPrompt.substring(0, 2497) + "...";
       }
 
-      console.log(`[HG-Pipeline] Kling 3.0 prompt (${motionPrompt.length} chars): ${motionPrompt.substring(0, 200)}...`);
+      console.log(`[HG-Pipeline] Kling 3.0 prompt (${motionPrompt.length} chars): ${motionPrompt.substring(0, 300)}...`);
 
       // Use the first frame as the image input
       const imageUrl = firstFrameUrl || productImageUrl;
@@ -1729,7 +1736,7 @@ Deno.serve(async (req) => {
       const modelName = "kling-3.0/video";
       const grokAspectRatio = videoSize === "16:9" ? "16:9" : videoSize === "1:1" ? "1:1" : "9:16";
 
-      console.log(`[HG-Pipeline] Using model: ${modelName}, aspect=${grokAspectRatio}, duration=${videoLength}s, hasVO=${!!voiceAudioUrl}`);
+      console.log(`[HG-Pipeline] Using model: ${modelName}, aspect=${grokAspectRatio}, duration=${videoLength}s, sound=true (native VO)`);
 
       for (let attempt = 1; attempt <= MAX_STEP_RETRIES; attempt++) {
         try {
@@ -1738,7 +1745,7 @@ Deno.serve(async (req) => {
             prompt: motionPrompt,
             duration: String(Math.min(videoLength, 15)),  // Kling 3.0 max 15s
             aspect_ratio: grokAspectRatio,
-            sound: false,  // We have our own VO, don't generate sound
+            sound: true,  // Kling generates native voice-over from prompt
           };
 
           const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
