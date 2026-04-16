@@ -1591,7 +1591,7 @@ Deno.serve(async (req) => {
     }
 
     // ════════════════════════════════════════════════════════════════
-    // STEP 2.5/4 — ELEVENLABS VOICE GENERATION (Arabic only)
+    // STEP 2.5/4 — DARIJAT VOICE GENERATION (Arabic only)
     // ════════════════════════════════════════════════════════════════
     if (currentStep === "elevenlabs_voice") {
       const claimed = await claimStep("elevenlabs_voice");
@@ -1604,23 +1604,23 @@ Deno.serve(async (req) => {
       const resolvedDialect = hgPipeline.resolvedDialect || intakeInputs.dialect;
       const presenterGender = intakeInputs.presenterGender || "female";
 
-      console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generating voice-over for project ${projectId}, dialect=${resolvedDialect}`);
+      console.log(`[HG-Pipeline] Step 2.5 (Darijat Voice): Generating voice-over for project ${projectId}, dialect=${resolvedDialect}`);
 
       let voiceAudioUrl: string | null = null;
       try {
-        const audioBuffer = await generateElevenLabsVoice(narration, resolvedDialect, presenterGender);
+        const audioBuffer = await generateDarijatVoice(narration, resolvedDialect, presenterGender);
         voiceAudioUrl = await uploadAudioToSupabase(audioBuffer, projectId!, sb);
-        console.log(`[HG-Pipeline] Step 2.5 (ElevenLabs Voice): Generated ✅ — ${voiceAudioUrl}`);
+        console.log(`[HG-Pipeline] Step 2.5 (Darijat Voice): Generated ✅ — ${voiceAudioUrl}`);
 
-        // Track cost (~$0.005 per 15s clip)
+        // Track cost (~$0.002 per generation (Darijat is cheaper)
         await sb.from("generation_costs").insert({
           project_id: projectId,
-          model: "elevenlabs-multilingual-v2",
-          call_type: "elevenlabs_tts",
-          cost_usd: 0.005,
+          model: "darijat-v2.5",
+          call_type: "darijat_tts",
+          cost_usd: 0.002,
         });
       } catch (err) {
-        console.warn(`[HG-Pipeline] ElevenLabs voice generation failed, falling back to HeyGen autonomous voice:`, err);
+        console.warn(`[HG-Pipeline] Darijat voice generation failed, falling back to HeyGen autonomous voice:`, err);
         // Don't throw — fall through to HeyGen without custom audio
       }
 
