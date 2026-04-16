@@ -1,60 +1,93 @@
 
 
-# Fix UGC Video: Authentic Dialect Voice-Over + Enhanced B-Roll
+# ElevenLabs Voice-Over for Arabic Dialects + HeyGen Lip Sync
 
-## Problems
-1. **Robotic voice-over**: The prompt enforces `speed: 1.2x` which distorts natural speech rhythm. The `DIALECT_DIRECTIVES` are too short — HeyGen needs detailed phonetic and reading-style instructions so the avatar **reads the script the way a native local speaker would naturally say it**.
-2. **Bad B-roll**: HeyGen generates generic stock-style cutaways. The B-roll instructions need to be far more specific — tying each B-roll moment to the **exact product** and **exact usage scenario** so HeyGen generates relevant product demonstration footage.
+## Summary
+For Arabic-language countries, generate the voice-over externally via **ElevenLabs TTS** (which has authentic Arabic dialect voices), then pass that audio to HeyGen so it lip-syncs the avatar to our pre-generated audio. Non-Arabic languages continue using HeyGen Video Agent as-is.
 
-## Changes (single file: `supabase/functions/generate-hg-video-ad/index.ts`)
+## Why This Works
+- HeyGen Video Agent picks voices autonomously — we cannot control dialect quality
+- ElevenLabs `eleven_multilingual_v2` model supports Arabic with natural delivery
+- HeyGen's **Video Translate / Lip Sync API** (`POST /v2/video_translate/target_language_lip_sync`) can take an uploaded audio file and lip-sync an existing video to it
+- Alternative: HeyGen's **Studio API** (`POST /v2/video/generate`) accepts `voice.type: "audio"` with an `audio_url` to drive avatar lip-sync directly
 
-### 1. Voice-Over: Enforce Native Dialect Reading Style
+## Architecture Change
 
-**Remove all `speed: 1.2x` / `speed 1.2` references** (~6 occurrences across `generateHeyGenPrompt` and `buildHeyGenPromptWithTimeline`). Forced speed distorts dialect cadence.
+The pipeline becomes **4 steps for Arabic, 3 steps for non-Arabic**:
 
-**Expand `DIALECT_DIRECTIVES`** from one-liners to rich phonetic reading instructions. Example for Moroccan Darija:
+```text
+Arabic flow:
+  timeline → first_frame → elevenlabs_voice → heygen (with audio)
 
-Current (line 101):
-> "Speak ONLY in Moroccan Darija. Use: دابا, بزاف, مزيان, واخا, شنو, غادي. Sound like a native Moroccan from Casablanca."
+Non-Arabic flow (unchanged):
+  timeline → first_frame → heygen (Video Agent, autonomous voice)
+```
 
-Replace with:
-> "Read the script EXACTLY as a native Moroccan Darija speaker from Casablanca would say it in a casual conversation with a friend. Pronunciation rules: pronounce 'ق' as a glottal stop (not 'qaf'), merge French-borrowed words naturally (تليفون, فارماسي, طوموبيل). Rhythm: use the natural Moroccan melodic speech pattern — rising intonation mid-sentence, soft falling at the end. Contractions: use natural Darija contractions (ماشي not ليس, كيفاش not كيف). Filler words: add natural Moroccan fillers like 'يعني' and 'والله' where they'd naturally appear. Tone: warm, excited, genuine — like recommending something to a close friend. NOT formal Arabic. NOT news-style. NOT robotic."
+## Changes
 
-Same approach for Egyptian (Cairo street cadence, 'ازيك' fillers), Gulf (Khaliji drawl, 'يالله' fillers), Levantine (quick rhythmic pace, 'يعني' fillers), etc.
+### File: `supabase/functions/generate-hg-video-ad/index.ts`
 
-**Replace VOICE SETTINGS section** in both prompt builders:
-- Remove: `SPEED: 1.2 (speak 20% faster than default — this is mandatory)`
-- Add: `SPEED: Natural conversational pace (do NOT speed up or slow down artificially)`
-- Add: `READING STYLE: The avatar must read the script the way a REAL ${targetCountry} person would naturally say these words out loud. Match the local speech rhythm, pronunciation patterns, and emotional cadence of ${dialect}. The delivery must sound indistinguishable from a real native speaker recording a selfie video.`
+**1. Add `isArabicDialect()` helper**
+- Check if the resolved dialect/language contains "Arabic" or "Darija"
+- Returns boolean — used to branch the pipeline
 
-### 2. B-Roll: Product-Specific Enhancement
+**2. Add `generateElevenLabsVoice()` function**
+- Calls ElevenLabs TTS API: `POST /v1/text-to-speech/{voice_id}?output_format=mp3_44100_128`
+- Uses `eleven_multilingual_v2` model for multilingual support
+- Voice settings: `stability: 0.4, similarity_boost: 0.75, style: 0.5, speed: 1.0` (conversational)
+- Picks a voice_id based on gender (ElevenLabs has Arabic-capable voices: Sarah for female, George for male — or we can use their Arabic-specific voices)
+- Returns the audio as an ArrayBuffer
 
-**Do NOT remove B-roll** — instead make the instructions hyper-specific to the actual product.
+**3. Add `uploadAudioToSupabase()` function**
+- Uploads the MP3 audio to Supabase storage bucket (`video-assets`)
+- Returns a public URL for the audio file
+- This URL is then passed to HeyGen
 
-**In `generateHeyGenPrompt` (meta-prompt section 6)**, replace generic B-roll instruction:
-- Current: `"B-ROLL DIRECTIONS — use these specific shots: "${args.brollVisual}""`
-- New: `"B-ROLL DIRECTIONS — Generate B-roll that shows the EXACT product from the uploaded reference images being actively used/demonstrated. Specific shots: "${args.brollVisual}". The B-roll must show: (1) Close-up of hands physically using/applying/opening the product, (2) The product in its real-world usage context (e.g., skincare being applied to skin, a blender mixing ingredients, a phone showing its screen). The product in B-roll MUST match the uploaded product image exactly — same packaging, same colors, same labels. NO generic stock footage. NO similar-looking products. NO static product photos with zoom effects."`
+**4. Add new pipeline step: `elevenlabs_voice` (between first_frame and heygen)**
+- Only runs when `isArabicDialect()` is true
+- Generates voice audio from the narration script via ElevenLabs
+- Uploads to Supabase storage
+- Stores `voiceAudioUrl` in `hg_pipeline`
+- Chains to `heygen` step
 
-**In `buildHeyGenPromptWithTimeline` (static template, line 1112)**, replace the B-roll paragraph:
-- Current: `"B-roll segments MUST be real video footage showing the EXACT same product..."`
-- New: More detailed instructions that specify:
-  - B-roll must show the **exact uploaded product** being physically used
-  - Each B-roll clip should demonstrate a specific benefit/feature from the selling points
-  - B-roll should show hands-on interaction: unboxing, applying, pouring, wearing, etc.
-  - Product packaging/labels must be visible and match the reference images
-  - Keep B-roll clips short (2-4 seconds) and always return to presenter
+**5. Modify step chaining in `first_frame` step**
+- Currently: always fires `heygen` next
+- New: if Arabic → fire `elevenlabs_voice`; else → fire `heygen`
 
-**In timeline generation prompt** (line 710-711), strengthen B-roll scene descriptions:
-- Add: `"When a scene includes B-roll or product demonstration, describe EXACTLY what the product looks like and HOW it is being used — e.g., 'Close-up of hands squeezing the white tube of cream and applying it to forearm skin' NOT just 'product being used'."`
+**6. Modify `heygen` step to use custom audio when available**
+- Check if `hg_pipeline.voiceAudioUrl` exists
+- If yes: upload the audio to HeyGen as an asset, and add explicit instruction in the prompt: "Use the uploaded audio file as the voice-over. The avatar MUST lip-sync to this audio exactly. Do NOT generate a separate voice — use the provided audio track."
+- The audio file is included in the `files` array as an additional asset
+- Add to prompt: "AUDIO OVERRIDE: An audio file has been uploaded. The presenter MUST lip-sync to this audio. Do NOT use any other voice."
 
-### 3. Timeline: Reinforce Natural Reading Flow
+**7. Add ElevenLabs voice-id mapping for Arabic dialects**
+```typescript
+const ARABIC_VOICE_MAP: Record<string, { female: string; male: string }> = {
+  "Moroccan Darija": { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  "Egyptian Arabic": { female: "EXAVITQu4vr4xnSDxMaL", male: "JBFqnCBsd6RMkjVDRZzb" },
+  // ... same pattern for other Arabic dialects
+};
+```
+(We'll use ElevenLabs' multilingual voices — Sarah/George — which handle Arabic well. The dialect quality comes from the text itself and the model.)
 
-In the timeline prompt, add after line 706:
-- `"The narration for each scene should be written as natural speech — the way a real person from ${targetCountry} would actually SAY these words, not how they'd be written formally."`
+**8. Create storage bucket migration**
+- Create `video-assets` bucket if it doesn't exist (public, for audio files)
 
-### Files Modified
-1. `supabase/functions/generate-hg-video-ad/index.ts` — All changes above
+### File: `supabase/functions/generate-hg-video-ad/index.ts` — Step state updates
+- Add `elevenlabs_voice` to `claimStep` type union
+- Add `completeStepState` for the new step
+- Add cost tracking for ElevenLabs (~$0.003-0.01 per generation)
 
-### Deployment
-Deploy `generate-hg-video-ad` after changes.
+### Memory update
+- Update `mem://features/ugc-video-flow-v2` with the new 4-step Arabic pipeline
+
+## Risk & Fallback
+- If ElevenLabs fails, fall back to HeyGen Video Agent (autonomous voice) — still works, just lower quality
+- If HeyGen Video Agent ignores the uploaded audio, we may need to switch to HeyGen Studio API (`/v2/video/generate`) which has explicit `voice.type: "audio"` support — this would be a follow-up iteration
+- ElevenLabs cost is minimal (~$0.003-0.01 per 15s clip)
+
+## Files Modified
+1. `supabase/functions/generate-hg-video-ad/index.ts` — New ElevenLabs step, conditional pipeline branching
+2. Database migration — Create `video-assets` storage bucket
+3. `mem://features/ugc-video-flow-v2` — Updated pipeline docs
 
