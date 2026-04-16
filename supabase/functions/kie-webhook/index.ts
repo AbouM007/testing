@@ -132,6 +132,7 @@ serve(async (req) => {
         const prompt = sceneConfig?.prompt || "";
         const aspectRatio = pipeline.aspectRatio || "9:16";
         const durationSeconds = sceneConfig?.durationSeconds || 15;
+        const voiceAudioUrl = pipeline.voiceAudioUrl || null;
 
         const retryFunctionName = getRetryFunctionName(proj, pipeline);
         console.log(`kie-webhook: retrying scene ${sceneIndex} via ${retryFunctionName} (attempt ${currentRetryCount + 1}/${MAX_VIDEO_RETRIES}) for project ${projectId}`);
@@ -149,6 +150,7 @@ serve(async (req) => {
               aspectRatio,
               durationSeconds,
               referenceImageUrl,
+              voiceAudioUrl,
               sceneIndex,
               totalScenes,
             }),
