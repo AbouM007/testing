@@ -1777,16 +1777,11 @@ Deno.serve(async (req) => {
             const firstFrameAssetId = await uploadHeyGenAssetFromUrl(firstFrameUrl, HEYGEN_API_KEY, "first_frame_image");
             files.push({ asset_id: firstFrameAssetId });
           }
-          // Upload ElevenLabs voice audio as a HeyGen asset (Arabic dialects only)
+          // NOTE: HeyGen Video Agent does NOT support audio assets in files[].
+          // The ElevenLabs audio is stored for future use with HeyGen Studio API.
+          // For now, we include voice/accent instructions in the prompt instead.
           if (voiceAudioUrl) {
-            try {
-              const audioAssetId = await uploadHeyGenAudioAsset(voiceAudioUrl, HEYGEN_API_KEY);
-              files.push({ asset_id: audioAssetId });
-              console.log(`[HG-Pipeline] Voice audio asset uploaded: ${audioAssetId} ✅`);
-            } catch (audioErr) {
-              console.warn(`[HG-Pipeline] Voice audio asset upload failed (non-fatal):`, audioErr);
-              // Continue without audio asset — HeyGen will use autonomous voice
-            }
+            console.log(`[HG-Pipeline] ElevenLabs voice ready at ${voiceAudioUrl.substring(0, 80)}... (not sent as file — Video Agent doesn't support audio assets)`);
           }
           console.log(`[HG-Pipeline] Asset upload succeeded: ${files.length} files ✅`);
           break;
@@ -1799,15 +1794,15 @@ Deno.serve(async (req) => {
         }
       }
 
-      // Inject audio override instructions when ElevenLabs voice is available
+      // When ElevenLabs voice is available, add strong accent/dialect instructions
+      // (Video Agent will use its own voice, but we guide the accent)
       if (voiceAudioUrl) {
-        prompt += `\n\nAUDIO OVERRIDE (CRITICAL — THIS IS THE #1 PRIORITY):
-An audio file has been uploaded as one of the assets. This audio file contains the EXACT voice-over narration that the presenter MUST lip-sync to.
-- The avatar MUST lip-sync to this uploaded audio file EXACTLY. Do NOT generate a separate voice — use ONLY the provided audio track.
-- The lip movements must match the audio perfectly — every word, every pause, every breath.
-- Do NOT modify, speed up, slow down, or re-record the audio. Play it exactly as provided.
-- The voice in the audio is the FINAL voice — do NOT override it with any TTS engine.`;
-        console.log(`[HG-Pipeline] Added audio override instructions to prompt`);
+        const dialectName = resolvedDialect || "Arabic";
+        prompt += `\n\nCRITICAL VOICE INSTRUCTION:
+The presenter MUST speak in ${dialectName} dialect — NOT standard/formal Arabic, NOT English.
+The accent must sound like a native ${dialectName} speaker from a real conversation.
+Speak naturally, conversationally, and warmly — as if talking to a friend about this product.`;
+        console.log(`[HG-Pipeline] Added dialect voice instructions for ${dialectName}`);
       }
 
       console.log(`[HG-Pipeline] Calling HeyGen API. Prompt: ${prompt.length} chars, Files: ${files.length}`);
