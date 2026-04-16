@@ -831,10 +831,10 @@ async function generateFirstFrame(args: {
 
 /* ── Generate detailed timeline via KIE LLM ──────────── */
 
-const TIMELINE_MODEL_CHAIN: { model: string; gateway: "kie" | "lovable" }[] = [
-  { model: "gemini-2.5-flash", gateway: "kie" },
-  { model: "openai/gpt-5-mini", gateway: "lovable" },
-  { model: "google/gemini-2.5-pro", gateway: "lovable" },
+const TIMELINE_MODEL_CHAIN: string[] = [
+  "gemini-2.5-flash",
+  "chatgpt-4o-latest",
+  "claude-sonnet-4-20250514",
 ];
 
 async function generateTimeline(args: {
