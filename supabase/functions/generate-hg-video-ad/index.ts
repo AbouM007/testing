@@ -1864,34 +1864,24 @@ Deno.serve(async (req) => {
 
       const retryPrompt = body.prompt;
       const retryImageUrl = body.referenceImageUrl;
-      const retryAudioUrl = body.voiceAudioUrl || null;
       const sceneIndex = body.sceneIndex || 0;
       const totalScenes = body.totalScenes || 1;
       const aspectRatio = body.aspectRatio || "9:16";
+      const durationSeconds = body.durationSeconds || 15;
 
-      // Use InfiniteTalk if audio is available, otherwise Grok I2V
-      const useInfiniteTalk = !!retryAudioUrl;
-      const retryModel = useInfiniteTalk ? "infinitalk/from-audio" : "grok-imagine/image-to-video";
+      const retryModel = "kling-3.0/video";
 
-      console.log(`[HG-Pipeline] ${retryModel} RETRY for project ${projectId}, scene ${sceneIndex} (hasAudio=${useInfiniteTalk})`);
+      console.log(`[HG-Pipeline] Kling 3.0 RETRY for project ${projectId}, scene ${sceneIndex}`);
 
       const callbackUrl = `${SUPABASE_URL}/functions/v1/kie-webhook?projectId=${projectId}&sceneIndex=${sceneIndex}&totalScenes=${totalScenes}`;
 
-      const retryInput: any = useInfiniteTalk
-        ? {
-            image_url: retryImageUrl,
-            audio_url: retryAudioUrl,
-            prompt: retryPrompt,
-            resolution: "480p",
-          }
-        : {
-            image_urls: [retryImageUrl],
-            prompt: retryPrompt,
-            mode: "normal",
-            duration: String(body.durationSeconds || 15),
-            resolution: "480p",
-            aspect_ratio: aspectRatio,
-          };
+      const retryInput: any = {
+        image_urls: [retryImageUrl],
+        prompt: retryPrompt,
+        duration: String(Math.min(durationSeconds, 15)),
+        aspect_ratio: aspectRatio,
+        sound: false,
+      };
 
       const createResp = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
         method: "POST",
@@ -1907,18 +1897,18 @@ Deno.serve(async (req) => {
       });
 
       const respText = await createResp.text();
-      console.log(`[HG-Pipeline] ${retryModel} retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
+      console.log(`[HG-Pipeline] Kling 3.0 retry response [${createResp.status}]: ${respText.substring(0, 300)}`);
 
       let respData: any;
       try { respData = JSON.parse(respText); } catch { throw new Error("KIE returned non-JSON"); }
 
       const taskId = respData?.data?.taskId;
       if (!createResp.ok || !taskId) {
-        throw new Error(`${retryModel} retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
+        throw new Error(`Kling 3.0 retry failed [${createResp.status}]: ${respData?.message || "unknown"}`);
       }
 
       heygenDispatched = true;
-      console.log(`[HG-Pipeline] ${retryModel} retry dispatched: taskId=${taskId} ✅`);
+      console.log(`[HG-Pipeline] Kling 3.0 retry dispatched: taskId=${taskId} ✅`);
       return json({ success: true, taskId, step: "grok_retry" });
     }
 
